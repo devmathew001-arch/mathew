@@ -282,191 +282,90 @@
       <div class="work-orbit" aria-hidden="true"><span></span></div>
     </article>
 
-    <div class="projects">
-      <article class="project reveal">
-        <div class="project-head">
-          <p class="project-kicker">Platform · 2026</p>
-          <h3>Buildora</h3>
-          <a class="repo" href="https://github.com/devmathew001-arch/buildora" target="_blank" rel="noopener">View on GitHub</a>
-        </div>
-        <div class="project-body">
-          <p class="project-what">
-            A business management platform: point of sale, inventory, invoicing,
-            e-commerce and CRM, in Arabic and English.
-          </p>
-          <p>
-            <span class="project-label">What I built</span>
-            The product site and its admin and security screens, the shipping
-            integrations for Aramex, Bosta and DHL, and the Google Apps Script
-            backend the forms run on.
-          </p>
-          <p class="project-why">
-            It is the one place the whole stack sits together: a bilingual front
-            end, admin tooling and a script backend, with real carrier logos and
-            invoices behind it.
-          </p>
-        </div>
-        <div class="project-foot">
-          <ul class="tags"><li>HTML</li><li>JavaScript</li><li>Apps Script</li></ul>
-        </div>
-      </article>
-
-      <article class="project reveal">
-        <div class="project-head">
-          <p class="project-kicker">Web app · Next.js</p>
-          <h3>Isaiah Class platform</h3>
-          <a class="repo" href="https://github.com/devmathew001-arch/knysa" target="_blank" rel="noopener">View on GitHub</a>
-        </div>
-        <div class="project-body">
-          <p class="project-what">
-            A church class platform for St. Mark Cleopatra Church: events,
-            attendance, confession records, points and Bible competitions.
-          </p>
-          <p>
-            <span class="project-label">What I built</span>
-            The Next.js front end and the Supabase schema behind it, including an
-            audited points ledger where every award is a transaction tied to its
-            source, plus the tables for events, confessions and competitions.
-          </p>
-          <p class="project-why">
-            It handles records people actually care about, so the data model had
-            to be right: points are never edited in place, they are logged.
-          </p>
-        </div>
-        <div class="project-foot">
-          <ul class="tags"><li>Next.js</li><li>TypeScript</li><li>Supabase</li></ul>
-        </div>
-      </article>
-
-      <article class="project reveal">
-        <div class="project-head">
-          <p class="project-kicker">Product · menu</p>
-          <h3>Digital menu</h3>
-          <a class="repo" href="https://github.com/devmathew001-arch/menu" target="_blank" rel="noopener">View on GitHub</a>
-        </div>
-        <div class="project-body">
-          <p class="project-what">
-            A digital menu for restaurants and cafes: a QR code customers scan,
-            live menu data, and a dashboard behind it.
-          </p>
-          <p>
-            <span class="project-label">What I built</span>
-            The Next.js app and the Supabase data layer, QR code generation, and
-            the owner-side screens with their charts.
-          </p>
-          <p class="project-why">
-            A printed menu goes stale the day it is printed. Here the code on the
-            table stays the same and the menu behind it changes.
-          </p>
-        </div>
-        <div class="project-foot">
-          <ul class="tags"><li>Next.js</li><li>TypeScript</li><li>Supabase</li></ul>
-        </div>
-      </article>
-    </div>
-
-
-    <div class="more-work">
-      <div class="more-head reveal">
-        <h3>More work</h3>
+        <div class="ring-block reveal" id="ringBlock">
+      <div class="ring-head">
+        <h3>Projects</h3>
         <span class="more-line"></span>
-        <p>Client and product sites I have built or worked on.</p>
+        <p>12 projects. Spin the ring, tap one to open it.</p>
       </div>
-      <div class="work-grid">
-      <article class="wcard reveal">
-        <div class="wcard-tile" style="--a: #ec4899"><span>Sports Academy Egypt</span></div>
-        <div class="wcard-body">
-          <p class="wcard-cat">Sports &amp; Youth Platform</p>
-          <h4>Sports Academy Egypt</h4>
-          <p>A leading accredited sports academy platform in Egypt serving over 10+ years of national champions, gymnastics, martial arts, and official youth sports programs.</p>
-          <ul class="tags"><li>Web Platform</li><li>Sports Tech</li><li>Egypt</li></ul>
-          <a class="wcard-link" href="https://sportsacademyeg.com/ar/" target="_blank" rel="noopener">Visit site</a>
+      <div class="ring-stage" id="ringStage" tabindex="0" role="group" aria-roledescription="carousel"
+           aria-label="Project ring. Left and right arrow keys turn it, Enter opens the project in front.">
+        <div class="ring-glow" aria-hidden="true"></div>
+        <div class="ring-rot" id="ringRot">
+        <button class="ring-card" type="button" tabindex="-1" data-i="0" style="--i:0;--a:#4f8ef7" aria-label="Open Buildora">
+          <span class="rc-tile"><span>Buildora</span></span>
+          <span class="rc-cat">Platform · 2026</span>
+        </button>
+        <button class="ring-card" type="button" tabindex="-1" data-i="1" style="--i:1;--a:#a855f7" aria-label="Open Isaiah Class platform">
+          <span class="rc-tile"><span>Isaiah Class platform</span></span>
+          <span class="rc-cat">Web app · Next.js</span>
+        </button>
+        <button class="ring-card" type="button" tabindex="-1" data-i="2" style="--i:2;--a:#10b981" aria-label="Open Digital menu">
+          <span class="rc-tile"><span>Digital menu</span></span>
+          <span class="rc-cat">Product · menu</span>
+        </button>
+        <button class="ring-card" type="button" tabindex="-1" data-i="3" style="--i:3;--a:#ec4899" aria-label="Open Sports Academy Egypt">
+          <span class="rc-tile"><span>Sports Academy Egypt</span></span>
+          <span class="rc-cat">Sports &amp; Youth Platform</span>
+        </button>
+        <button class="ring-card" type="button" tabindex="-1" data-i="4" style="--i:4;--a:#10b981" aria-label="Open Smart Gym Platform">
+          <span class="rc-tile"><span>Smart Gym Platform</span></span>
+          <span class="rc-cat">Fitness &amp; Health Tech</span>
+        </button>
+        <button class="ring-card" type="button" tabindex="-1" data-i="5" style="--i:5;--a:#a855f7" aria-label="Open St. Markos Cleopatra Portal">
+          <span class="rc-tile"><span>St. Markos Cleopatra Portal</span></span>
+          <span class="rc-cat">Community &amp; Media Portal</span>
+        </button>
+        <button class="ring-card" type="button" tabindex="-1" data-i="6" style="--i:6;--a:#4f8ef7" aria-label="Open Nexamind Help Center">
+          <span class="rc-tile"><span>Nexamind Help Center</span></span>
+          <span class="rc-cat">Support Platform</span>
+        </button>
+        <button class="ring-card" type="button" tabindex="-1" data-i="7" style="--i:7;--a:#a855f7" aria-label="Open Vega Egypt">
+          <span class="rc-tile"><span>Vega Egypt</span></span>
+          <span class="rc-cat">Business</span>
+        </button>
+        <button class="ring-card" type="button" tabindex="-1" data-i="8" style="--i:8;--a:#ec4899" aria-label="Open Misfaten">
+          <span class="rc-tile"><span>Misfaten</span></span>
+          <span class="rc-cat">Digital Platform</span>
+        </button>
+        <button class="ring-card" type="button" tabindex="-1" data-i="9" style="--i:9;--a:#4f8ef7" aria-label="Open Orcas.io">
+          <span class="rc-tile"><span>Orcas.io</span></span>
+          <span class="rc-cat">Tech Startup</span>
+        </button>
+        <button class="ring-card" type="button" tabindex="-1" data-i="10" style="--i:10;--a:#f59e0b" aria-label="Open Dolt Egypt">
+          <span class="rc-tile"><span>Dolt Egypt</span></span>
+          <span class="rc-cat">E-Commerce</span>
+        </button>
+        <button class="ring-card" type="button" tabindex="-1" data-i="11" style="--i:11;--a:#10b981" aria-label="Open GenZ-S">
+          <span class="rc-tile"><span>GenZ-S</span></span>
+          <span class="rc-cat">Community</span>
+        </button>
         </div>
-      </article>
-      <article class="wcard reveal">
-        <div class="wcard-tile" style="--a: #10b981"><span>Smart Gym Platform</span></div>
-        <div class="wcard-body">
-          <p class="wcard-cat">Fitness &amp; Health Tech</p>
-          <h4>Smart Gym Platform</h4>
-          <p>A modern health and fitness platform delivering digital workout memberships, trainer scheduling, and premium gym experiences across Egypt.</p>
-          <ul class="tags"><li>Web App</li><li>Fitness</li><li>Health Tech</li></ul>
-          <a class="wcard-link" href="https://www.smart-gym.com/" target="_blank" rel="noopener">Visit site</a>
-        </div>
-      </article>
-      <article class="wcard reveal">
-        <div class="wcard-tile" style="--a: #a855f7"><span>St. Markos Cleopatra Portal</span></div>
-        <div class="wcard-body">
-          <p class="wcard-cat">Community &amp; Media Portal</p>
-          <h4>St. Markos Cleopatra Portal</h4>
-          <p>A comprehensive digital portal for St. Markos Cleopatra, featuring media archives, live digital streaming, community services, and event schedules.</p>
-          <ul class="tags"><li>Community Portal</li><li>Media Hub</li><li>Services</li></ul>
-          <a class="wcard-link" href="https://stmarkos.org/index.php/ar/" target="_blank" rel="noopener">Visit site</a>
-        </div>
-      </article>
-      <article class="wcard reveal">
-        <div class="wcard-tile" style="--a: #4f8ef7"><span>Nexamind Help Center</span></div>
-        <div class="wcard-body">
-          <p class="wcard-cat">Support Platform</p>
-          <h4>Nexamind Help Center</h4>
-          <p>A comprehensive help center designed to assist Nexamind users with modern look and seamless navigation.</p>
-          <ul class="tags"><li>Web App</li><li>Support</li><li>UI/UX</li></ul>
-          <a class="wcard-link" href="https://nexamind-helpcenter.wasmer.app" target="_blank" rel="noopener">Visit site</a>
-        </div>
-      </article>
-      <article class="wcard reveal">
-        <div class="wcard-tile" style="--a: #a855f7"><span>Vega Egypt</span></div>
-        <div class="wcard-body">
-          <p class="wcard-cat">Business</p>
-          <h4>Vega Egypt</h4>
-          <p>A professional business platform developed for the Egyptian market. Built with modern web technologies delivering a seamless digital experience.</p>
-          <ul class="tags"><li>Web Dev</li><li>Egypt</li><li>Business</li></ul>
-          <a class="wcard-link" href="https://vegaegy.com/" target="_blank" rel="noopener">Visit site</a>
-        </div>
-      </article>
-      <article class="wcard reveal">
-        <div class="wcard-tile" style="--a: #ec4899"><span>Misfaten</span></div>
-        <div class="wcard-body">
-          <p class="wcard-cat">Digital Platform</p>
-          <h4>Misfaten</h4>
-          <p>A creative digital platform with a unique user experience. Designed and developed with attention to aesthetic detail and modern interaction patterns.</p>
-          <ul class="tags"><li>Web Dev</li><li>UI Design</li><li>Creative</li></ul>
-          <a class="wcard-link" href="https://misfaten.xo.je/" target="_blank" rel="noopener">Visit site</a>
-        </div>
-      </article>
-      <article class="wcard reveal">
-        <div class="wcard-tile" style="--a: #4f8ef7"><span>Orcas.io</span></div>
-        <div class="wcard-body">
-          <p class="wcard-cat">Tech Startup</p>
-          <h4>Orcas.io</h4>
-          <p>A technology startup platform delivering innovative digital solutions. Contributed to building scalable web infrastructure and sleek front-end interfaces.</p>
-          <ul class="tags"><li>Tech</li><li>Startup</li><li>Web App</li></ul>
-          <a class="wcard-link" href="https://www.orcas.io/" target="_blank" rel="noopener">Visit site</a>
-        </div>
-      </article>
-      <article class="wcard reveal">
-        <div class="wcard-tile" style="--a: #f59e0b"><span>Dolt Egypt</span></div>
-        <div class="wcard-body">
-          <p class="wcard-cat">E-Commerce</p>
-          <h4>Dolt Egypt</h4>
-          <p>An Egyptian market platform with rich product experiences. Built a fast, responsive interface optimized for performance and user engagement.</p>
-          <ul class="tags"><li>E-Commerce</li><li>Egypt</li><li>Frontend</li></ul>
-          <a class="wcard-link" href="https://dolt-eg.com/" target="_blank" rel="noopener">Visit site</a>
-        </div>
-      </article>
-      <article class="wcard reveal">
-        <div class="wcard-tile" style="--a: #10b981"><span>GenZ-S</span></div>
-        <div class="wcard-body">
-          <p class="wcard-cat">Community</p>
-          <h4>GenZ-S</h4>
-          <p>A vibrant platform targeting the Gen Z audience with modern aesthetics. Designed with a youthful, energetic interface that resonates with the next generation.</p>
-          <ul class="tags"><li>Community</li><li>Gen Z</li><li>Design</li></ul>
-          <a class="wcard-link" href="https://genz-s.com/" target="_blank" rel="noopener">Visit site</a>
-        </div>
-      </article>
+      </div>
+      <div class="ring-foot">
+        <p class="ring-hint">Drag or press the ring to spin &middot; tap a project to open it</p>
+        <button class="ring-spin" id="ringSpin" type="button">Spin the ring</button>
       </div>
     </div>
 
-    <p class="work-note reveal">
+    <div class="ring-detail" id="ringDetail" hidden>
+      <div class="rd-scrim" data-ring-close></div>
+      <div class="rd-panel" role="dialog" aria-modal="true" aria-labelledby="rdTitle" aria-describedby="rdWhat">
+        <div class="rd-band" id="rdBand"><span id="rdBandName"></span></div>
+        <button class="rd-close" type="button" data-ring-close aria-label="Close project">&times;</button>
+        <div class="rd-body">
+          <p class="rd-kicker" id="rdKicker"></p>
+          <h2 class="rd-title" id="rdTitle"></h2>
+          <p class="rd-what" id="rdWhat"></p>
+          <p class="rd-built" id="rdBuilt"><span class="project-label">What I built</span> <span id="rdBuiltText"></span></p>
+          <p class="rd-why" id="rdWhy"></p>
+          <ul class="rd-tags tags" id="rdTags"></ul>
+          <a class="rd-link" id="rdLink" href="#" target="_blank" rel="noopener"></a>
+        </div>
+      </div>
+    </div>
+
+<p class="work-note reveal">
       Smaller experiments and older work live on
       <a href="https://github.com/devmathew001-arch" target="_blank" rel="noopener">GitHub</a>.
     </p>
@@ -534,5 +433,7 @@
 
 <script src="script.js" defer></script>
 <script src="chat.js" defer></script>
+<script type="application/json" id="ringData">[{"title":"Buildora","cat":"Platform · 2026","what":"A business management platform: point of sale, inventory, invoicing, e-commerce and CRM, in Arabic and English.","built":"The product site and its admin and security screens, the shipping integrations for Aramex, Bosta and DHL, and the Google Apps Script backend the forms run on.","why":"It is the one place the whole stack sits together: a bilingual front end, admin tooling and a script backend, with real carrier logos and invoices behind it.","tags":["HTML","JavaScript","Apps Script"],"link":"https://github.com/devmathew001-arch/buildora","linkLabel":"View on GitHub","accent":"#4f8ef7"},{"title":"Isaiah Class platform","cat":"Web app · Next.js","what":"A church class platform for St. Mark Cleopatra Church: events, attendance, confession records, points and Bible competitions.","built":"The Next.js front end and the Supabase schema behind it, including an audited points ledger where every award is a transaction tied to its source, plus the tables for events, confessions and competitions.","why":"It handles records people actually care about, so the data model had to be right: points are never edited in place, they are logged.","tags":["Next.js","TypeScript","Supabase"],"link":"https://github.com/devmathew001-arch/knysa","linkLabel":"View on GitHub","accent":"#a855f7"},{"title":"Digital menu","cat":"Product · menu","what":"A digital menu for restaurants and cafes: a QR code customers scan, live menu data, and a dashboard behind it.","built":"The Next.js app and the Supabase data layer, QR code generation, and the owner-side screens with their charts.","why":"A printed menu goes stale the day it is printed. Here the code on the table stays the same and the menu behind it changes.","tags":["Next.js","TypeScript","Supabase"],"link":"https://github.com/devmathew001-arch/menu","linkLabel":"View on GitHub","accent":"#10b981"},{"title":"Sports Academy Egypt","cat":"Sports & Youth Platform","what":"A leading accredited sports academy platform in Egypt serving over 10+ years of national champions, gymnastics, martial arts, and official youth sports programs.","built":"","why":"","tags":["Web Platform","Sports Tech","Egypt"],"link":"https://sportsacademyeg.com/ar/","linkLabel":"Visit site","accent":"#ec4899"},{"title":"Smart Gym Platform","cat":"Fitness & Health Tech","what":"A modern health and fitness platform delivering digital workout memberships, trainer scheduling, and premium gym experiences across Egypt.","built":"","why":"","tags":["Web App","Fitness","Health Tech"],"link":"https://www.smart-gym.com/","linkLabel":"Visit site","accent":"#10b981"},{"title":"St. Markos Cleopatra Portal","cat":"Community & Media Portal","what":"A comprehensive digital portal for St. Markos Cleopatra, featuring media archives, live digital streaming, community services, and event schedules.","built":"","why":"","tags":["Community Portal","Media Hub","Services"],"link":"https://stmarkos.org/index.php/ar/","linkLabel":"Visit site","accent":"#a855f7"},{"title":"Nexamind Help Center","cat":"Support Platform","what":"A comprehensive help center designed to assist Nexamind users with modern look and seamless navigation.","built":"","why":"","tags":["Web App","Support","UI/UX"],"link":"https://nexamind-helpcenter.wasmer.app","linkLabel":"Visit site","accent":"#4f8ef7"},{"title":"Vega Egypt","cat":"Business","what":"A professional business platform developed for the Egyptian market. Built with modern web technologies delivering a seamless digital experience.","built":"","why":"","tags":["Web Dev","Egypt","Business"],"link":"https://vegaegy.com/","linkLabel":"Visit site","accent":"#a855f7"},{"title":"Misfaten","cat":"Digital Platform","what":"A creative digital platform with a unique user experience. Designed and developed with attention to aesthetic detail and modern interaction patterns.","built":"","why":"","tags":["Web Dev","UI Design","Creative"],"link":"https://misfaten.xo.je/","linkLabel":"Visit site","accent":"#ec4899"},{"title":"Orcas.io","cat":"Tech Startup","what":"A technology startup platform delivering innovative digital solutions. Contributed to building scalable web infrastructure and sleek front-end interfaces.","built":"","why":"","tags":["Tech","Startup","Web App"],"link":"https://www.orcas.io/","linkLabel":"Visit site","accent":"#4f8ef7"},{"title":"Dolt Egypt","cat":"E-Commerce","what":"An Egyptian market platform with rich product experiences. Built a fast, responsive interface optimized for performance and user engagement.","built":"","why":"","tags":["E-Commerce","Egypt","Frontend"],"link":"https://dolt-eg.com/","linkLabel":"Visit site","accent":"#f59e0b"},{"title":"GenZ-S","cat":"Community","what":"A vibrant platform targeting the Gen Z audience with modern aesthetics. Designed with a youthful, energetic interface that resonates with the next generation.","built":"","why":"","tags":["Community","Gen Z","Design"],"link":"https://genz-s.com/","linkLabel":"Visit site","accent":"#10b981"}]</script>
+<script src="ring.js" defer></script>
 </body>
 </html>
