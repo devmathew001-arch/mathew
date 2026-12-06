@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://devmathew001-arch.github.io/mathew/sitemap.xml
