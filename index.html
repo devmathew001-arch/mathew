@@ -91,8 +91,9 @@
     </div>
 
     <div class="hero-portrait reveal">
-      <div class="portrait-frame tilt">
+      <div class="portrait-frame tilt" role="button" tabindex="0" data-ask-open aria-expanded="false" aria-label="Ask about Mathew — opens a short chat">
         <img src="profile.png" alt="Mathew Maged" width="720" height="960" loading="eager" decoding="async" />
+        <span class="portrait-hint">Ask me anything</span>
       </div>
       <div class="portrait-ring" aria-hidden="true"></div>
     </div>
@@ -341,6 +342,29 @@
   </section>
 </main>
 
+<button class="ask-launch" id="ask-launch" type="button" data-ask-open aria-expanded="false" aria-controls="ask-panel" aria-haspopup="dialog">
+  <span class="ask-launch-dot" aria-hidden="true"></span>
+  Ask about me
+</button>
+
+<section class="ask" id="ask-panel" role="dialog" aria-modal="false" aria-labelledby="ask-title" hidden>
+  <header class="ask-head">
+    <img class="ask-avatar" src="profile.png" alt="" width="44" height="44" />
+    <div class="ask-id">
+      <p class="ask-title" id="ask-title">Ask about Mathew</p>
+      <p class="ask-sub">Answers from his CV, nothing made up</p>
+    </div>
+    <button class="ask-close" id="ask-close" type="button" aria-label="Close chat">&times;</button>
+  </header>
+  <div class="ask-log" id="ask-log" role="log" aria-live="polite" aria-relevant="additions"></div>
+  <div class="ask-chips" id="ask-chips"></div>
+  <form class="ask-form" id="ask-form">
+    <label class="sr-only" for="ask-input">Your question</label>
+    <input id="ask-input" type="text" autocomplete="off" placeholder="Ask about his work, stack, availability" />
+    <button class="ask-send" type="submit" aria-label="Send question">&rarr;</button>
+  </form>
+</section>
+
 <footer class="foot">
   <span>© <span id="year">2026</span> Mathew Maged</span>
   <span>Cairo, Egypt</span>
@@ -353,5 +377,6 @@
 </div>
 
 <script src="script.js" defer></script>
+<script src="chat.js" defer></script>
 </body>
 </html>
