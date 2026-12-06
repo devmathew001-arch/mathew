@@ -1,358 +1,349 @@
-/**
- * MATHEW MAGED | PORTFOLIO — PREMIUM JAVASCRIPT LOGIC
- */
+/* Mathew Maged — site script
+   - liquid background (hand-written WebGL, no libraries)
+   - scroll reveals, pointer tilt, certificate lightbox
+   Everything degrades to a static gradient if WebGL is unavailable. */
 
-document.addEventListener('DOMContentLoaded', () => {
+(function () {
+  "use strict";
 
-  // ==================== 1. PRELOADER ====================
-  const loader = document.getElementById('loader');
-  const termText = document.getElementById('term-text');
-  
-  // Set body to loading state
-  document.body.classList.add('loading');
-  
-  if (termText) {
-    const loadingSteps = [
-      "fetching global styles...",
-      "resolving graphic assets...",
-      "compiling Javascript modules...",
-      "initializing background canvas...",
-      "Done! Routing to homepage..."
-    ];
-    let step = 0;
-    
-    // Animate the terminal commands
-    const interval = setInterval(() => {
-      if (step < loadingSteps.length) {
-        termText.textContent = `> ${loadingSteps[step]}`;
-        step++;
-      } else {
-        clearInterval(interval);
-      }
-    }, 450); // fast hacker typing
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var yearEl = document.getElementById("year");
+  if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 
-    setTimeout(() => {
-      clearInterval(interval);
-      loader.classList.add('hidden');
-      document.body.classList.remove('loading');
-      setTimeout(revealElements, 100);
-      animateNumbers();
-      initTypist();
-    }, 2800);
+  /* ---------------- nav state ---------------- */
+  var nav = document.getElementById("nav");
+  var lastStuck = false;
+  function onScrollNav() {
+    var stuck = window.scrollY > 24;
+    if (stuck !== lastStuck && nav) {
+      nav.classList.toggle("is-stuck", stuck);
+      lastStuck = stuck;
+    }
+  }
+  window.addEventListener("scroll", onScrollNav, { passive: true });
+  onScrollNav();
+
+  /* ---------------- reveals ---------------- */
+  var revealEls = [].slice.call(document.querySelectorAll(".reveal"));
+  if (!("IntersectionObserver" in window) || reduceMotion) {
+    revealEls.forEach(function (el) { el.classList.add("in"); });
   } else {
-    // Fallback if not found
-    setTimeout(() => {
-      loader.classList.add('hidden');
-      document.body.classList.remove('loading');
-      setTimeout(revealElements, 100);
-      animateNumbers();
-      initTypist();
-    }, 2000);
-  }
-
-  // ==================== 2. NAVBAR SCROLL & HAMBURGER ====================
-  const navbar = document.getElementById('navbar');
-  const hamburger = document.getElementById('hamburger');
-  const navLinks = document.getElementById('nav-links');
-  
-  // Navbar blur on scroll
-  window.addEventListener('scroll', () => {
-    if (window.scrollY > 50) {
-      navbar.classList.add('scrolled');
-    } else {
-      navbar.classList.remove('scrolled');
-    }
-  });
-
-  // Hamburger toggle
-  if (hamburger) {
-    hamburger.addEventListener('click', () => {
-      navLinks.classList.toggle('open');
-      // Simple animation for hamburger icon can be added here
-    });
-  }
-
-  // Close menu on link click (mobile)
-  navLinks.querySelectorAll('a').forEach(link => {
-    link.addEventListener('click', () => {
-      navLinks.classList.remove('open');
-    });
-  });
-
-  // ==================== 4. TYPEWRITER EFFECT ====================
-  function initTypist() {
-    const typedSpan = document.getElementById("typed");
-    if (!typedSpan) return;
-    
-    const textArray = ["Founder & CEO, Sahlahaly", "Google Cloud Certified ML Engineer", "Flutter & Web Developer", "Python & AI Automation"];
-    const typingDelay = 100;
-    const erasingDelay = 50;
-    const newTextDelay = 2000; 
-    let textArrayIndex = 0;
-    let charIndex = 0;
-
-    function type() {
-      if (charIndex < textArray[textArrayIndex].length) {
-        typedSpan.textContent += textArray[textArrayIndex].charAt(charIndex);
-        charIndex++;
-        setTimeout(type, typingDelay);
-      } else {
-        setTimeout(erase, newTextDelay);
-      }
-    }
-
-    function erase() {
-      if (charIndex > 0) {
-        typedSpan.textContent = textArray[textArrayIndex].substring(0, charIndex - 1);
-        charIndex--;
-        setTimeout(erase, erasingDelay);
-      } else {
-        textArrayIndex++;
-        if (textArrayIndex >= textArray.length) textArrayIndex = 0;
-        setTimeout(type, typingDelay + 500);
-      }
-    }
-    
-    // Start typing
-    setTimeout(type, 1000);
-  }
-
-  // ==================== 5. SCROLL REVEAL ANIMATIONS ====================
-  const revealElements = () => {
-    const reveals = document.querySelectorAll('.reveal-item');
-    const windowHeight = window.innerHeight;
-    
-    reveals.forEach(reveal => {
-      const revealTop = reveal.getBoundingClientRect().top;
-      const revealPoint = 100; // Offset before revealing
-      
-      if (revealTop < windowHeight - revealPoint) {
-        reveal.classList.add('revealed');
-      }
-    });
-  };
-
-  window.addEventListener('scroll', revealElements);
-  // Also run on resize to ensure elements don't get stuck
-  window.addEventListener('resize', revealElements);
-
-  // ==================== 6. NUMBER COUNTER ====================
-  function animateNumbers() {
-    const numbers = document.querySelectorAll('.stat-number[data-target]');
-    
-    numbers.forEach(num => {
-      const target = +num.getAttribute('data-target');
-      const duration = 2000; // ms
-      const increment = target / (duration / 16); // 60fps
-      
-      let current = 0;
-      const updateNumber = () => {
-        current += increment;
-        if (current < target) {
-          num.textContent = Math.ceil(current) + "+";
-          requestAnimationFrame(updateNumber);
-        } else {
-          num.textContent = target + "+";
+    var revealIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          var el = entry.target;
+          var siblings = [].slice.call(el.parentNode.children).indexOf(el);
+          el.style.transitionDelay = Math.min(siblings, 6) * 70 + "ms";
+          el.classList.add("in");
+          revealIO.unobserve(el);
         }
-      };
-      
-      updateNumber();
-    });
-  }
-
-  // ==================== 7. PARTICLES BACKGROUND (HTML5 CANVAS) ====================
-  const canvas = document.getElementById('particles-canvas');
-  if (canvas && window.matchMedia("(min-width: 1024px)").matches) {
-    const ctx = canvas.getContext('2d');
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-
-    let particlesArray = [];
-    const colors = ['rgba(79, 142, 247, 0.4)', 'rgba(168, 85, 247, 0.4)', 'rgba(16, 185, 129, 0.3)'];
-    const elements = ['< />', '{ }', '[ ]', '=>', '0 1', ';', 'px', '⌘', 'div', '#', '✦', '✧'];
-
-    class ElementNode {
-      constructor() {
-        this.x = Math.random() * canvas.width;
-        this.y = Math.random() * canvas.height;
-        this.text = elements[Math.floor(Math.random() * elements.length)];
-        this.fontSize = Math.random() * 16 + 10;
-        this.speedX = Math.random() * 0.3 - 0.15;
-        this.speedY = Math.random() * 0.4 - 0.2;
-        this.color = colors[Math.floor(Math.random() * colors.length)];
-        this.rotation = Math.random() * 360;
-        this.rotationSpeed = (Math.random() - 0.5) * 0.4;
-      }
-      update() {
-        this.x += this.speedX;
-        this.y += this.speedY;
-        this.rotation += this.rotationSpeed;
-        
-        // Wrap around smoothly to keep a continuous flow
-        if (this.x > canvas.width + 50) this.x = -50;
-        else if (this.x < -50) this.x = canvas.width + 50;
-        if (this.y > canvas.height + 50) this.y = -50;
-        else if (this.y < -50) this.y = canvas.height + 50;
-      }
-      draw() {
-        ctx.save();
-        ctx.translate(this.x, this.y);
-        ctx.rotate(this.rotation * Math.PI / 180);
-        ctx.font = `600 ${this.fontSize}px 'Space Grotesk', monospace`;
-        ctx.fillStyle = this.color;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(this.text, 0, 0);
-        ctx.restore();
-      }
-    }
-
-    function initParticles() {
-      particlesArray = [];
-      const numberOfNodes = (canvas.width * canvas.height) / 25000; // Optimal density for text
-      for (let i = 0; i < numberOfNodes; i++) {
-        particlesArray.push(new ElementNode());
-      }
-    }
-
-    function animateParticles() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      for (let i = 0; i < particlesArray.length; i++) {
-        particlesArray[i].update();
-        particlesArray[i].draw();
-      }
-      requestAnimationFrame(animateParticles);
-    }
-
-    initParticles();
-    animateParticles();
-
-    // Handle Resize
-    window.addEventListener('resize', () => {
-      if(window.innerWidth >= 1024) {
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
-        initParticles();
-      }
-    });
-  }
-
-  // ==================== 8. CONTACT FORM SUBMISSION ====================
-  const contactForm = document.getElementById('contact-form');
-  const formSuccess = document.getElementById('form-success');
-  const submitBtn = document.getElementById('form-submit');
-  
-  // Initialize intl-tel-input for Phone Field
-  const phoneInputField = document.querySelector("#cf-phone");
-  let phoneInputInstance = null;
-  if (phoneInputField) {
-    phoneInputInstance = window.intlTelInput(phoneInputField, {
-      preferredCountries: ["eg", "ae", "sa", "us"],
-      initialCountry: "eg",
-      utilsScript: "https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/js/utils.js"
-    });
-  }
-
-  if (contactForm) {
-    contactForm.addEventListener('submit', (e) => {
-      // Simple validation check (excluding hidden iframe inputs)
-      const inputs = contactForm.querySelectorAll('input:not([type="hidden"]), textarea');
-      let isValid = true;
-      inputs.forEach(input => {
-        if (!input.value.trim()) isValid = false;
       });
+    }, { rootMargin: "0px 0px -6% 0px", threshold: 0 });
+    revealEls.forEach(function (el) { revealIO.observe(el); });
 
-      if (!isValid) {
-        e.preventDefault();
-        alert("Please fill out all fields.");
-        return;
+    /* safety net: anything already on screen at load shows even if the
+       observer never fires for it (some mobile browsers mis-report tall items) */
+    function sweep() {
+      revealEls.forEach(function (el) {
+        if (el.classList.contains("in")) return;
+        var r = el.getBoundingClientRect();
+        if (r.top < window.innerHeight * 0.98 && r.bottom > 0) el.classList.add("in");
+      });
+    }
+    window.addEventListener("load", function () { requestAnimationFrame(sweep); });
+    setTimeout(sweep, 900);
+  }
+
+  /* ---------------- pointer tilt ---------------- */
+  var canHover = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  if (canHover && !reduceMotion) {
+    [].slice.call(document.querySelectorAll(".tilt")).forEach(function (card) {
+      var raf = 0;
+      function move(e) {
+        if (raf) return;
+        raf = requestAnimationFrame(function () {
+          raf = 0;
+          var r = card.getBoundingClientRect();
+          var px = (e.clientX - r.left) / r.width - 0.5;
+          var py = (e.clientY - r.top) / r.height - 0.5;
+          card.style.setProperty("--ry", (px * 9).toFixed(2) + "deg");
+          card.style.setProperty("--rx", (-py * 9).toFixed(2) + "deg");
+        });
       }
-      
-      // Update phone input value with the full international number before sending
-      if (phoneInputInstance) {
-        phoneInputField.value = phoneInputInstance.getNumber();
-      }
-
-      // DO NOT call e.preventDefault() here. Allow native HTML form to submit to hiddenCapture!
-      
-      // UI Sending State
-      submitBtn.innerHTML = '<span>Sending...</span>';
-      submitBtn.style.opacity = '0.7';
-      submitBtn.style.pointerEvents = 'none';
-
-      // Simulate completion since we can't reliably get load event from cross-origin iframe
-      setTimeout(() => {
-        // Success state UI
-        contactForm.reset();
-        formSuccess.classList.add('show');
-        
-        submitBtn.innerHTML = `
-          <span>Send Message</span>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-        `;
-        submitBtn.style.opacity = '1';
-        submitBtn.style.pointerEvents = 'auto';
-
-        if (formSuccess.classList.contains('show')) {
-          setTimeout(() => {
-            formSuccess.classList.remove('show');
-          }, 5000);
-        }
-      }, 1500);
+      card.addEventListener("pointermove", move);
+      card.addEventListener("pointerleave", function () {
+        card.style.setProperty("--rx", "0deg");
+        card.style.setProperty("--ry", "0deg");
+      });
     });
   }
-  // ==================== 9. MAKE CARDS CLICKABLE ====================
-  const projectCards = document.querySelectorAll('.project-card, .design-item');
-  projectCards.forEach(card => {
-    // Add pointer cursor indicating it's clickable
-    card.style.cursor = 'pointer';
-    
-    card.addEventListener('click', (e) => {
-      // If user clicked exactly on the button/link, don't double trigger
-      if (e.target.closest('a')) return;
-      
-      const link = card.querySelector('a');
-      const video = card.querySelector('video');
-      const img = card.querySelector('img');
-      
-      if (link && link.href) {
-        window.open(link.href, '_blank', 'noopener');
-      } else if (video && video.src) {
-        window.open(video.src, '_blank', 'noopener');
-      } else if (img && img.src) {
-        // For the Photoshop design images
-        window.open(img.src, '_blank', 'noopener');
-      }
+
+  /* ---------------- certificate lightbox ---------------- */
+  var lb = document.getElementById("lightbox");
+  var lbImg = document.getElementById("lightbox-img");
+  var lbTitle = document.getElementById("lightbox-title");
+  var lbClose = document.getElementById("lightbox-close");
+  var lastFocus = null;
+
+  function openLightbox(src, title) {
+    if (!lb || !lbImg) return;
+    lastFocus = document.activeElement;
+    lbImg.src = src;
+    lbImg.alt = title || "";
+    if (lbTitle) lbTitle.textContent = title || "";
+    lb.hidden = false;
+    document.body.style.overflow = "hidden";
+    if (lbClose) lbClose.focus();
+  }
+  function closeLightbox() {
+    if (!lb) return;
+    lb.hidden = true;
+    document.body.style.overflow = "";
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  [].slice.call(document.querySelectorAll(".cert[data-img]")).forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      openLightbox(btn.getAttribute("data-img"), btn.getAttribute("data-title"));
     });
   });
-});
-
-// ==================== 10. CERTIFICATE MODAL LIGHTBOX ====================
-function openCertModal(imageSrc, titleText) {
-  const modal = document.getElementById('cert-modal');
-  const modalImg = document.getElementById('cert-modal-img');
-  const modalTitle = document.getElementById('cert-modal-title');
-
-  if (modal && modalImg) {
-    modalImg.src = imageSrc;
-    if (modalTitle) modalTitle.textContent = titleText || '';
-    modal.classList.add('active');
-    document.body.style.overflow = 'hidden';
+  if (lbClose) lbClose.addEventListener("click", closeLightbox);
+  if (lb) {
+    lb.addEventListener("click", function (e) {
+      if (e.target === lb) closeLightbox();
+    });
   }
-}
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && lb && !lb.hidden) closeLightbox();
+  });
 
-function closeCertModal() {
-  const modal = document.getElementById('cert-modal');
-  if (modal) {
-    modal.classList.remove('active');
-    document.body.style.overflow = '';
+  /* ---------------- liquid background ---------------- */
+  var canvas = document.getElementById("liquid");
+  if (!canvas) return;
+
+  var VERT = "attribute vec2 aPos;void main(){gl_Position=vec4(aPos,0.0,1.0);}";
+  var FRAG = [
+    "precision highp float;",
+    "uniform vec2 uRes;",
+    "uniform float uTime;",
+    "uniform vec2 uPtr;",
+    "float smin(float a,float b,float k){",
+    "  float h=clamp(0.5+0.5*(b-a)/k,0.0,1.0);",
+    "  return mix(b,a,h)-k*h*(1.0-h);",
+    "}",
+    "float field(vec2 p,float t){",
+    "  float d=1e5;",
+    "  for(int i=0;i<5;i++){",
+    "    float fi=float(i);",
+    "    vec2 c=vec2(sin(t*(0.29+fi*0.06)+fi*1.7)*0.62,cos(t*(0.24+fi*0.05)+fi*2.3)*0.36);",
+    "    float r=0.245+0.075*sin(t*0.45+fi*1.1);",
+    "    d=smin(d,length(p-c)-r,0.30);",
+    "  }",
+    "  return d;",
+    "}",
+    "void main(){",
+    "  float mn=min(uRes.x,uRes.y);",
+    "  vec2 uv=(gl_FragCoord.xy-0.5*uRes)/mn;",
+    "  vec2 ptr=(uPtr-0.5*uRes)/mn;",
+    "  float t=uTime*0.32;",
+    "  float land=step(1.0,uRes.x/uRes.y);",
+    "  float sc=mix(1.52,1.08,land);",
+    "  vec2 p=uv*sc-ptr*0.09;",
+    "  p.x-=0.26*land;",
+    "  float w=field(p,t);",
+    "  vec2 q=p+vec2(sin(w*2.4+t),cos(w*2.1-t))*0.10;",
+    "  float d=field(q,t);",
+    "  float inside=smoothstep(0.012,-0.012,d);",
+    "  float depth=clamp(-d*1.7,0.0,1.0);",
+    "  vec3 col=vec3(0.0);",
+    "  vec3 core=mix(vec3(0.11,0.20,0.46),vec3(0.02,0.03,0.09),depth);",
+    "  float sheen=pow(clamp(0.5+0.5*sin((q.x*1.6-q.y)*3.1+depth*7.0-t*0.7),0.0,1.0),3.0);",
+    "  core+=vec3(0.52,0.66,1.0)*sheen*0.55;",
+    "  float rim=smoothstep(0.052,0.0,abs(d));",
+    "  core+=vec3(0.86,0.93,1.0)*rim*0.95;",
+    "  col+=core*inside;",
+    "  float glow=exp(-max(d,0.0)*8.0);",
+    "  col+=vec3(0.24,0.40,0.95)*glow*0.34;",
+    "  col+=vec3(0.30,0.34,0.70)*pow(glow,2.5)*0.22;",
+    "  col*=smoothstep(2.0,0.15,length(uv));",
+    "  col*=0.78;",
+    "  gl_FragColor=vec4(clamp(col,0.0,1.0),1.0);",
+    "}"
+  ].join("\n");
+
+  var gl = null;
+  try {
+    gl = canvas.getContext("webgl", { antialias: false, alpha: false, depth: false, powerPreference: "low-power" })
+      || canvas.getContext("experimental-webgl", { antialias: false, alpha: false });
+  } catch (err) {
+    gl = null;
   }
-}
 
-// Close modal on Escape key
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
-    closeCertModal();
+  function fallback() {
+    canvas.style.display = "none";
+    document.body.classList.add("no-webgl");
   }
-});
 
+  if (!gl) { fallback(); return; }
+
+  function compile(type, src) {
+    var sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      gl.deleteShader(sh);
+      return null;
+    }
+    return sh;
+  }
+
+  var vs = compile(gl.VERTEX_SHADER, VERT);
+  var fs = compile(gl.FRAGMENT_SHADER, FRAG);
+  if (!vs || !fs) { fallback(); return; }
+
+  var prog = gl.createProgram();
+  gl.attachShader(prog, vs);
+  gl.attachShader(prog, fs);
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { fallback(); return; }
+  gl.useProgram(prog);
+
+  var buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  var aPos = gl.getAttribLocation(prog, "aPos");
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+  var uRes = gl.getUniformLocation(prog, "uRes");
+  var uTime = gl.getUniformLocation(prog, "uTime");
+  var uPtr = gl.getUniformLocation(prog, "uPtr");
+
+  var dpr = 1, w = 0, h = 0;
+  function resize() {
+    var rect = canvas.getBoundingClientRect();
+    var cssW = Math.max(1, Math.round(rect.width));
+    var cssH = Math.max(1, Math.round(rect.height));
+    var scale = Math.min(window.devicePixelRatio || 1, 1.75);
+    var budget = 2200000; /* keep the fragment count sane on mid-range phones */
+    if (cssW * cssH * scale * scale > budget) {
+      scale = Math.max(0.75, Math.sqrt(budget / (cssW * cssH)));
+    }
+    dpr = scale;
+    w = Math.max(1, Math.round(cssW * scale));
+    h = Math.max(1, Math.round(cssH * scale));
+    canvas.width = w;
+    canvas.height = h;
+    gl.viewport(0, 0, w, h);
+  }
+  resize();
+
+  var ptrX = w * 0.5, ptrY = h * 0.55;
+  var targetX = ptrX, targetY = ptrY;
+  var pointerBound = false;
+
+  function bindPointer() {
+    if (pointerBound) return;
+    pointerBound = true;
+    window.addEventListener("pointermove", function (e) {
+      var rect = canvas.getBoundingClientRect();
+      if (rect.height <= 0) return;
+      var nx = (e.clientX - rect.left) / rect.width;
+      var ny = 1.0 - (e.clientY - rect.top) / rect.height;
+      if (nx < -0.2 || nx > 1.2 || ny < -0.2 || ny > 1.2) return;
+      targetX = nx * w;
+      targetY = ny * h;
+    }, { passive: true });
+  }
+  if (!reduceMotion) bindPointer();
+
+  var start = 0, raf = 0, visible = true, running = false;
+  var scrollPhase = 0;
+
+  function draw(time) {
+    gl.uniform2f(uRes, w, h);
+    gl.uniform1f(uTime, time);
+    gl.uniform2f(uPtr, ptrX, ptrY);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  function frame(now) {
+    raf = 0;
+    if (!running) return;
+    var t = (now - start) / 1000 + scrollPhase;
+    ptrX += (targetX - ptrX) * 0.05;
+    ptrY += (targetY - ptrY) * 0.05;
+    draw(t);
+    raf = requestAnimationFrame(frame);
+  }
+
+  function play() {
+    if (running || reduceMotion) return;
+    running = true;
+    if (!raf) raf = requestAnimationFrame(frame);
+  }
+  function pause() {
+    running = false;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+  }
+
+  start = performance.now();
+  draw(reduceMotion ? 12.0 : 0.0);
+  if (!reduceMotion) play();
+
+  /* pause when the hero is off screen or the tab is hidden */
+  var heroEl = document.querySelector(".hero");
+  if ("IntersectionObserver" in window && heroEl) {
+    new IntersectionObserver(function (entries) {
+      visible = entries[0].isIntersecting;
+      if (visible && !document.hidden) play(); else pause();
+    }, { threshold: 0.02 }).observe(heroEl);
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) pause();
+    else if (visible) play();
+  });
+
+  /* slow the shader with scroll so it feels tied to the page */
+  var scrollRaf = 0;
+  window.addEventListener("scroll", function () {
+    if (scrollRaf) return;
+    scrollRaf = requestAnimationFrame(function () {
+      scrollRaf = 0;
+      scrollPhase = window.scrollY / Math.max(1, window.innerHeight) * 0.35;
+      var heroH = heroEl ? heroEl.offsetHeight : window.innerHeight;
+      var op = Math.max(0, 1 - window.scrollY / Math.max(1, heroH * 0.8));
+      canvas.style.opacity = op.toFixed(3);
+      if (op <= 0.02) pause();
+      else if (visible && !document.hidden) play();
+    });
+  }, { passive: true });
+
+  var resizeRaf = 0;
+  window.addEventListener("resize", function () {
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(function () {
+      resizeRaf = 0;
+      var rect = canvas.getBoundingClientRect();
+      if (rect.height <= 0) return;
+      var scale = Math.min(window.devicePixelRatio || 1, 1.75);
+      if (Math.round(rect.width) * Math.round(rect.height) * scale * scale > 2200000) {
+        scale = Math.max(0.75, Math.sqrt(2200000 / (Math.round(rect.width) * Math.round(rect.height))));
+      }
+      w = Math.max(1, Math.round(rect.width * scale));
+      h = Math.max(1, Math.round(rect.height * scale));
+      canvas.width = w;
+      canvas.height = h;
+      gl.viewport(0, 0, w, h);
+      targetX = Math.min(targetX, w); targetY = Math.min(targetY, h);
+      ptrX = w * 0.5; ptrY = h * 0.55;
+      draw(reduceMotion ? 12.0 : (performance.now() - start) / 1000 + scrollPhase);
+    });
+  }, { passive: true });
+
+  canvas.addEventListener("webglcontextlost", function (e) {
+    e.preventDefault();
+    pause();
+    fallback();
+  }, false);
+})();
