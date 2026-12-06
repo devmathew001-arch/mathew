@@ -266,7 +266,10 @@
     <article class="work-card reveal">
       <div class="work-glow" aria-hidden="true"></div>
       <div class="work-body">
-        <p class="work-status">In build · launching January 2027</p>
+        <div class="work-top">
+          <img class="work-mark" src="sahlahaly-mark.png" alt="Sahlahaly logo" width="40" height="40" loading="lazy" />
+          <p class="work-status">In build · launching January 2027</p>
+        </div>
         <h3>Sahlahaly</h3>
         <p class="work-desc">
           One platform for the services people already need: online menus and
@@ -281,33 +284,84 @@
 
     <div class="projects">
       <article class="project reveal">
-        <h3>Buildora</h3>
-        <p>
-          A business management platform: point of sale, inventory, invoicing,
-          e-commerce and CRM, with Arabic and English interfaces.
-        </p>
-        <ul class="tags"><li>HTML</li><li>JavaScript</li><li>Apps Script</li></ul>
-        <a class="repo" href="https://github.com/devmathew001-arch/buildora" target="_blank" rel="noopener">View on GitHub</a>
+        <div class="project-head">
+          <p class="project-kicker">Platform · 2026</p>
+          <h3>Buildora</h3>
+          <a class="repo" href="https://github.com/devmathew001-arch/buildora" target="_blank" rel="noopener">View on GitHub</a>
+        </div>
+        <div class="project-body">
+          <p class="project-what">
+            A business management platform: point of sale, inventory, invoicing,
+            e-commerce and CRM, in Arabic and English.
+          </p>
+          <p>
+            <span class="project-label">What I built</span>
+            The product site and its admin and security screens, the shipping
+            integrations for Aramex, Bosta and DHL, and the Google Apps Script
+            backend the forms run on.
+          </p>
+          <p class="project-why">
+            It is the one place the whole stack sits together: a bilingual front
+            end, admin tooling and a script backend, with real carrier logos and
+            invoices behind it.
+          </p>
+        </div>
+        <div class="project-foot">
+          <ul class="tags"><li>HTML</li><li>JavaScript</li><li>Apps Script</li></ul>
+        </div>
       </article>
 
       <article class="project reveal">
-        <h3>Isaiah Class platform</h3>
-        <p>
-          Events, attendance, confession records, points and Bible competitions for
-          a church class, with a Supabase database behind it.
-        </p>
-        <ul class="tags"><li>Next.js</li><li>TypeScript</li><li>Supabase</li></ul>
-        <a class="repo" href="https://github.com/devmathew001-arch/knysa" target="_blank" rel="noopener">View on GitHub</a>
+        <div class="project-head">
+          <p class="project-kicker">Web app · Next.js</p>
+          <h3>Isaiah Class platform</h3>
+          <a class="repo" href="https://github.com/devmathew001-arch/knysa" target="_blank" rel="noopener">View on GitHub</a>
+        </div>
+        <div class="project-body">
+          <p class="project-what">
+            A church class platform for St. Mark Cleopatra Church: events,
+            attendance, confession records, points and Bible competitions.
+          </p>
+          <p>
+            <span class="project-label">What I built</span>
+            The Next.js front end and the Supabase schema behind it, including an
+            audited points ledger where every award is a transaction tied to its
+            source, plus the tables for events, confessions and competitions.
+          </p>
+          <p class="project-why">
+            It handles records people actually care about, so the data model had
+            to be right: points are never edited in place, they are logged.
+          </p>
+        </div>
+        <div class="project-foot">
+          <ul class="tags"><li>Next.js</li><li>TypeScript</li><li>Supabase</li></ul>
+        </div>
       </article>
 
       <article class="project reveal">
-        <h3>Digital menu</h3>
-        <p>
-          A Next.js menu app with QR codes and live menu data from Supabase, built
-          for the Sahlahaly menu product.
-        </p>
-        <ul class="tags"><li>Next.js</li><li>TypeScript</li><li>Supabase</li></ul>
-        <a class="repo" href="https://github.com/devmathew001-arch/menu" target="_blank" rel="noopener">View on GitHub</a>
+        <div class="project-head">
+          <p class="project-kicker">Product · menu</p>
+          <h3>Digital menu</h3>
+          <a class="repo" href="https://github.com/devmathew001-arch/menu" target="_blank" rel="noopener">View on GitHub</a>
+        </div>
+        <div class="project-body">
+          <p class="project-what">
+            A digital menu for restaurants and cafes: a QR code customers scan,
+            live menu data, and a dashboard behind it.
+          </p>
+          <p>
+            <span class="project-label">What I built</span>
+            The Next.js app and the Supabase data layer, QR code generation, and
+            the owner-side screens with their charts.
+          </p>
+          <p class="project-why">
+            A printed menu goes stale the day it is printed. Here the code on the
+            table stays the same and the menu behind it changes.
+          </p>
+        </div>
+        <div class="project-foot">
+          <ul class="tags"><li>Next.js</li><li>TypeScript</li><li>Supabase</li></ul>
+        </div>
       </article>
     </div>
 
@@ -354,6 +408,7 @@
       <p class="ask-title" id="ask-title">Ask about Mathew</p>
       <p class="ask-sub">Answers from his CV, nothing made up</p>
     </div>
+    <img class="ask-mark" src="sahlahaly-mark.png" alt="Sahlahaly" width="18" height="18" />
     <button class="ask-close" id="ask-close" type="button" aria-label="Close chat">&times;</button>
   </header>
   <div class="ask-log" id="ask-log" role="log" aria-live="polite" aria-relevant="additions"></div>
