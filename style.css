@@ -1673,4 +1673,39 @@ body::after {
   .hero-actions { flex-direction: column; }
   .btn { justify-content: center; }
   .section { padding: 70px 0; }
+  /* Added: keep the hero inside the screen on small phones */
+  .hero-content { max-width: 100%; }
+  .hero-description { max-width: 100%; font-size: 0.95rem; }
+  .hero-stats { flex-wrap: wrap; gap: 16px 20px; }
+  .stat-divider { display: none; }
+  .floating-card { display: none; }
 }
+
+
+/* ===== Added: text-only fallbacks for cards without an image ===== */
+.cert-image-fallback,
+.project-image-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--c, #4f8ef7) 30%, transparent), rgba(6, 8, 18, 0.9) 70%);
+  border: 1px solid color-mix(in srgb, var(--c, #4f8ef7) 35%, transparent);
+  cursor: default;
+}
+
+.cert-image-fallback { height: 260px; }
+.project-image-fallback { aspect-ratio: 16/9; }
+
+.cert-fallback-mark,
+.project-fallback-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #fff;
+  text-shadow: 0 4px 24px color-mix(in srgb, var(--c, #4f8ef7) 60%, transparent);
+}
+
+.cert-fallback-mark { font-size: 3.5rem; }
+.project-fallback-title { font-size: 2rem; }
+
+.cert-image-fallback:hover { transform: none; box-shadow: none; }

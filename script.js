@@ -84,7 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const typedSpan = document.getElementById("typed");
     if (!typedSpan) return;
     
-    const textArray = ["AI Automation Specialist", "Content Creator", "Web Developer", "UI/UX Designer", "Programmer"];
+    const textArray = ["Founder & CEO, Sahlahaly", "Google Cloud Certified ML Engineer", "Flutter & Web Developer", "Python & AI Automation"];
     const typingDelay = 100;
     const erasingDelay = 50;
     const newTextDelay = 2000; 
