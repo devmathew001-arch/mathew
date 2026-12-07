@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+    
 <style>
 :root{--rose:#ffd9e6;--gold:#f3d9a4;--ink:#f6eef4;--muted:#c9b6c2}
 *{box-sizing:border-box}
@@ -214,7 +215,7 @@ tr:last-child td{border-bottom:0}
 [data-theme="burgundy"]{--card-pad:20px}
 </style>
 </head>
-<body data-theme="burgundy">
+<body data-theme="burgundy" data-layout="classic">
 <audio id="music" src="music/ambient.mp3" loop preload="none" playsinline></audio>
 <div class="gate" id="gate">
   <div class="gate-in">
@@ -269,7 +270,7 @@ tr:last-child td{border-bottom:0}
     </div>
 
     <h2 class="h">هتحضر؟</h2>
-    <form id="rsvp" action="/i/xwrrjyrh/rsvp" method="post" novalidate>
+    <form id="rsvp" action="/i/4qkqzesu/rsvp" method="post" novalidate>
       <input id="name" name="name" type="text" placeholder="اكتب اسمك" autocomplete="name" required />
       
       <div class="party">
@@ -335,7 +336,7 @@ tr:last-child td{border-bottom:0}
     var name = (document.getElementById('msg-name').value || '').trim();
     var body = (document.getElementById('msg-body').value || '').trim();
     if (name.length < 2 || body.length < 2) { form.querySelector('.upbtn').textContent = 'اكتب اسمك والكلمة'; return; }
-    fetch('/i/' + "xwrrjyrh" + '/message', {
+    fetch('/i/' + "4qkqzesu" + '/message', {
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json' },
       body: JSON.stringify({ name: name, body: body })
@@ -434,7 +435,7 @@ tr:last-child td{border-bottom:0}
   });
   }
 
-  var link = location.origin + '/i/xwrrjyrh';
+  var link = location.origin + '/i/4qkqzesu';
   var wa = document.getElementById('wa-share');
   wa.href = 'https://wa.me/?text=' + encodeURIComponent('دعوة زفاف\n' + link);
   document.getElementById('copy-link').addEventListener('click', function (e) {
@@ -453,7 +454,7 @@ tr:last-child td{border-bottom:0}
   var muteBtn = document.getElementById('mute');
   var tune = document.getElementById('tune');
   var tunePlay = document.getElementById('tune-play');
-  var key = 'sahlahaly-mute:xwrrjyrh';
+  var key = 'sahlahaly-mute:4qkqzesu';
   var muted = false, opened = false, customPlaying = false, yt = null, ytAsked = false;
   try { muted = localStorage.getItem(key) === '1'; } catch (e) {}
 
@@ -486,6 +487,10 @@ tr:last-child td{border-bottom:0}
      ask for the couple's song with one tap. */
   function fallback() {
     if (customPlaying) return;
+    /* A Spotify embed is a real player the guest can press, and it tells us
+       nothing about its own playback. Folding it away would hide the couple's
+       song for good, so it stays open and the house track stays off. */
+    if (tune && tune.querySelector('.tune-frame.spot')) return;
     if (tune) tune.classList.add('dim');
     if (tunePlay) tunePlay.hidden = false;
     house();
@@ -594,7 +599,7 @@ body{padding-bottom:44px}
     if (url.indexOf('/rsvp') !== -1) {
       try {
         var body = JSON.parse((o && o.body) || '{}');
-        var k = 'sahlahaly-demo-rsvp:xwrrjyrh';
+        var k = 'sahlahaly-demo-rsvp:4qkqzesu';
         var all = JSON.parse(localStorage.getItem(k) || '[]');
         all.push(body);
         localStorage.setItem(k, JSON.stringify(all));
