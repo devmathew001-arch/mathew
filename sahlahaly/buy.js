@@ -7,7 +7,7 @@
    reference the customer quotes back to us.
    ========================================================================== */
 
-import { modules, packages, launchOffer, bulk } from './content.js';
+import { modules, packages, launchOffer, bulk } from './content.js?v=2';
 
 const root = document.documentElement;
 const MAIL_TO = 'sahlahaly@zohomail.com';

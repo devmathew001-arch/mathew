@@ -7,7 +7,7 @@
    - boots the WebGL background; the page works fine without it
    ========================================================================== */
 
-import { modules, icons, packages, launchOffer } from './content.js';
+import { modules, icons, packages, launchOffer } from './content.js?v=2';
 import { initLiquid } from './liquid.js';
 
 const root = document.documentElement;
@@ -70,7 +70,7 @@ function renderModules() {
           </div>
           <h3><span class="i18n-ar">${m.ar.title}</span><span class="i18n-en">${m.en.title}</span></h3>
           <p><span class="i18n-ar">${m.ar.desc}</span><span class="i18n-en">${m.en.desc}</span></p>
-          ${m.demo ? `<a class="card-demo" href="${m.demo}"><span class="i18n-ar">شوف دعوة حقيقية</span><span class="i18n-en">See a real invitation</span></a>` : ''}
+          ${m.demo ? `<a class="card-demo" href="${m.demo}" target="_blank" rel="noopener"><span class="i18n-ar">شوف دعوة حقيقية</span><span class="i18n-en">See a real invitation</span></a>` : ''}
         </div>
       </article>`;
   }).join('');
