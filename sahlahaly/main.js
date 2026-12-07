@@ -16,21 +16,24 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
 
 const VISUALS = {
   book: `<div class="vis vis-book" aria-hidden="true">
+      <div class="vb-head"><b><span class="i18n-ar">الحجوزات</span><span class="i18n-en">Bookings</span></b><i></i></div>
       <div class="vb-week"><span>س</span><span>ح</span><span class="on">ن</span><span>ث</span><span>ر</span><span>خ</span><span>ج</span></div>
-      <div class="vb-slots"><i class="on"></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i></div>
+      <div class="vb-slots"><i class="on">٩</i><i></i><i class="on">١١</i><i class="booked">١٢</i><i></i><i class="on">٣</i></div>
     </div>`,
   menu: `<div class="vis vis-menu" aria-hidden="true">
-      <div class="vm-row"><span class="vm-thumb"></span><span class="vm-lines"><i></i><i class="short"></i></span><span class="vm-price"></span></div>
-      <div class="vm-row"><span class="vm-thumb alt"></span><span class="vm-lines"><i></i><i class="short"></i></span><span class="vm-price"></span></div>
-      <div class="vm-row"><span class="vm-thumb warm"></span><span class="vm-lines"><i></i><i class="short"></i></span><span class="vm-price"></span></div>
+      <div class="vm-head"><b><span class="i18n-ar">المنيو</span><span class="i18n-en">Menu</span></b><span class="vm-cart"></span></div>
+      <div class="vm-row"><span class="vm-thumb"></span><span class="vm-lines"><i></i><i class="short"></i></span><span class="vm-price">٤٥</span></div>
+      <div class="vm-row"><span class="vm-thumb alt"></span><span class="vm-lines"><i></i><i class="short"></i></span><span class="vm-price">٧٠</span></div>
+      <div class="vm-row"><span class="vm-thumb warm"></span><span class="vm-lines"><i></i><i class="short"></i></span><span class="vm-price">٣٥</span></div>
     </div>`,
   site: `<div class="vis vis-site" aria-hidden="true">
-      <div class="vs-bar"><i></i><i></i><i></i></div>
+      <div class="vs-bar"><i></i><i></i><i></i><span class="vs-url"></span></div>
       <div class="vs-body"><span class="vs-play"></span><span class="vs-lines"><i></i><i class="short"></i><i class="short"></i></span></div>
+      <div class="vs-chips"><i></i><i></i><i></i></div>
     </div>`,
   invite: `<div class="vis vis-invite" aria-hidden="true">
-      <div class="vi-card"><span class="vi-bow"></span><i></i><i class="short"></i></div>
-      <span class="vi-dot d1"></span><span class="vi-dot d2"></span><span class="vi-dot d3"></span><span class="vi-dot d4"></span>
+      <div class="vi-card"><span class="vi-bow"></span><i class="vi-kicker"></i><i></i><i class="short"></i><span class="vi-seal"></span></div>
+      <span class="vi-dot d1"></span><span class="vi-dot d2"></span><span class="vi-dot d3"></span><span class="vi-dot d4"></span><span class="vi-dot d5"></span><span class="vi-dot d6"></span>
     </div>`
 };
 
@@ -47,6 +50,8 @@ function renderModules() {
     const num = String(i + 1).padStart(2, '0');
     return `
       <article class="card reveal" data-tilt data-system="${m.id}" role="button" tabindex="0"
+               data-visual="${m.visual}" data-title-ar="${m.ar.title}" data-title-en="${m.en.title}"
+               data-tag-ar="${m.tagline.ar}" data-tag-en="${m.tagline.en}"
                aria-label="${m.en.title}" style="--d:${i}; --a:${accents[i % accents.length]}">
         <div class="card-tile">
           <span class="card-tile-sheen"></span>
@@ -225,31 +230,35 @@ function initSystems() {
   let opener = null;
   let closing = false;
 
-  function fill(id) {
-    const m = modules.find(x => x.id === id);
-    if (!m) return;
-    title.innerHTML = `<span class="i18n-ar">${m.ar.title}</span><span class="i18n-en">${m.en.title}</span>`;
-    mount.dataset.system = id;
+  function fill(card) {
+    const d = card.dataset;
+    const visual = d.visual || 'book';
+    title.innerHTML = `<span class="i18n-ar">${d.titleAr}</span><span class="i18n-en">${d.titleEn}</span>`;
+    mount.dataset.system = d.system || '';
     mount.innerHTML = `
-      <div class="system-soon">
-        <div class="system-frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-        <div class="system-art">${VISUALS[m.visual] || ''}</div>
-        <p class="system-line">
-          <span class="i18n-ar">النظام ده لسه بيتجهز.</span>
-          <span class="i18n-en">This system is still being built.</span>
+      <div class="system-hero">${VISUALS[visual] || ''}</div>
+      <div class="system-info">
+        <h3 class="system-line"><span class="i18n-ar">${d.titleAr}</span><span class="i18n-en">${d.titleEn}</span></h3>
+        <p class="system-sub"><span class="i18n-ar">${d.tagAr}</span><span class="i18n-en">${d.tagEn}</span></p>
+        <p class="system-note">
+          <span class="i18n-ar">النظام نفسه لسه بيتجهز، وده مكانه بالظبط. أول ما يخلص بيتفتح هنا.</span>
+          <span class="i18n-en">The system itself is still being built, and this is exactly where it goes. It opens here the moment it is ready.</span>
         </p>
-        <p class="system-sub">
-          <span class="i18n-ar">هيتفتح هنا في نفس المكان أول ما يخلص — والشكل اللي شايفه هو مكانه.</span>
-          <span class="i18n-en">It opens right here as soon as it is ready. What you see is where it goes.</span>
-        </p>
+        <div class="system-actions">
+          <a class="btn btn-solid" href="https://wa.me/201017799018" target="_blank" rel="noopener noreferrer">
+            <span class="i18n-ar">اطلبه على واتساب</span><span class="i18n-en">Order it on WhatsApp</span>
+          </a>
+          <button class="btn btn-glass" type="button" id="system-back">
+            <span class="i18n-ar">رجوع</span><span class="i18n-en">Back</span>
+          </button>
+        </div>
       </div>`;
   }
 
   function open(card) {
-    const id = card.dataset.system;
-    if (!id) return;
+    if (!card.dataset.system) return;
     opener = card;
-    fill(id);
+    fill(card);
     view.hidden = false;
     document.body.style.overflow = 'hidden';
     const r = card.getBoundingClientRect();
@@ -300,7 +309,9 @@ function initSystems() {
     });
   });
 
-  view.addEventListener('click', (e) => { if (e.target.dataset.close) close(); });
+  view.addEventListener('click', (e) => {
+    if (e.target.dataset.close || e.target.closest('#system-back')) close();
+  });
   closeBtn.addEventListener('click', close);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 }

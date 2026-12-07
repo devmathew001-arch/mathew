@@ -18,6 +18,7 @@ export const modules = [
       title: 'الحجوزات',
       desc: 'موقع بيحجز منه العميل بنفسه: يختار الخدمة والوقت وياخد تأكيد، والمواعيد توصل لك مرتبة على تقويم واحد.'
     },
+    tagline: { ar: 'العميل يحجز لوحده، وكل المواعيد توصل لك على تقويم واحد.', en: 'Customers book themselves, and every appointment lands on one calendar.' },
     en: {
       title: 'Bookings',
       desc: 'A site your customers book from: they pick a service and a time and get a confirmation, and every appointment lands on one calendar.'
@@ -32,6 +33,7 @@ export const modules = [
       title: 'المنيو',
       desc: 'منيو أونلاين بصور الأطباق والأسعار، والعميل يطلب من الصفحة على طول والطلب يوصلك.'
     },
+    tagline: { ar: 'منيو بصور وأسعار، والطلب يوصلك من نفس الصفحة.', en: 'A menu with photos and prices, and the order reaches you from the same page.' },
     en: {
       title: 'Menu',
       desc: 'An online menu with dish photos and prices. The customer orders straight from the page and the order reaches you.'
@@ -46,6 +48,7 @@ export const modules = [
       title: 'مواقع المدرسين',
       desc: 'موقع باسم المدرس: الكورسات، فيديو تعريف، وطريقة يتواصل بيها الطالب معاك.'
     },
+    tagline: { ar: 'موقع باسم المدرس: الكورسات والفيديو وطريقة توصل الطالب بيه.', en: 'A site in the teacher name: the courses, the video and the way a student reaches them.' },
     en: {
       title: 'Teacher sites',
       desc: 'A site in the teacher name: the courses, an intro video, and a way for a student to reach you.'
@@ -60,6 +63,7 @@ export const modules = [
       title: 'الدعوات',
       desc: 'دعوات بتتصمم وتتبعت بلينك: أعياد ميلاد، دعوات أفراح، وكروت معايدة زي ميري كريسماس.'
     },
+    tagline: { ar: 'دعوة بتتصمم وتوصل بلينك: ميلاد، فرح، أو كارت معايدة.', en: 'An invitation designed and sent as a link: a birthday, a wedding, or a greeting card.' },
     en: {
       title: 'Invitations',
       desc: 'Invitations designed and sent as a link: birthdays, wedding invites, and greeting cards like Merry Christmas.'
