@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<script>(function(){try{
+    if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: no-preference)').matches){
+      document.documentElement.setAttribute('data-motion','on');
+    }}catch(e){}})();</script>
 <title>طارق و ياسمين — دعوة زفاف</title>
 <meta name="robots" content="noindex, nofollow" />
 <meta name="theme-color" content="#0a0710" />
@@ -166,9 +170,11 @@ tr:last-child td{border-bottom:0}
 [data-theme] .addcal a{font-family:'Amiri',serif;font-size:.84rem;color:var(--accent);text-decoration:none;border-bottom:1px solid var(--border);padding-bottom:3px}
 
 /* the way in, and the sound */
-[data-theme] .gate{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:var(--bg-c);transition:opacity .9s ease,visibility .9s ease}
+[data-theme] .gate{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background-color:var(--bg-c);transform:translate3d(0,0,0);will-change:transform;transition:transform 820ms cubic-bezier(.62,.02,.34,1),visibility 0s linear 820ms}
 [data-theme] .gate:before{content:'';position:absolute;inset:22px;border:1px solid var(--border);border-radius:150px 150px 3px 3px;pointer-events:none}
-[data-theme] .gate.gone{opacity:0;visibility:hidden;pointer-events:none}
+[data-theme] .gate.gone{transform:translate3d(0,-101%,0);visibility:hidden;pointer-events:none}
+[data-theme] .gate:after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:26px;pointer-events:none;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.34))}
+@media (prefers-reduced-motion: reduce){[data-theme] .gate{transition:none}[data-theme] .gate.gone{transform:none}}
 [data-theme] .gate-in{text-align:center;padding:0 26px;max-width:330px}
 [data-theme] .gate-kicker{font-family:'Amiri',serif;letter-spacing:.3em;font-size:.74rem;color:var(--accent);margin:0 0 16px}
 [data-theme] .gate-names{font-family:'Aref Ruqaa',serif;font-size:1.45rem;line-height:1.55;color:var(--fg);margin:0 0 12px}
@@ -323,6 +329,72 @@ table.date.v-table td{padding:7px 0;border-bottom:1px solid var(--border-soft);c
 .head.v-poster .rule{display:block;height:2px;background:var(--fg);margin:10px 0 0}
 .head.v-medallion .medal{display:flex;align-items:center;justify-content:center}
 .head.v-split{text-align:start}
+body[data-theme]{background-color:var(--bg-c)}
+
+/* desktop: the card is a card, sized to be looked at, with the ground still
+   visible around it. One rule for every theme, so a new style inherits it. */
+@media (min-width:900px){
+  .wrap{max-width:620px;margin:0 auto;padding-top:18px}
+  .card{max-width:620px;margin-inline:auto}
+}
+@media (min-width:900px){
+  body[data-theme="bw-photo"].has-photo:before,
+  body[data-theme="bw-photo"].has-photo:after{height:min(calc(100vw * 1.25), 640px)}
+  [data-theme="bw-photo"] .card{padding-top:calc(min(100vw * 1.17, 600px) + 64px)}
+}
+</style>
+<style>
+@media (prefers-reduced-motion: no-preference){
+html[data-motion="on"]:not([data-ready="on"]) .card{opacity:0;animation:none}
+
+html[data-motion="on"] .card{animation:m-rise 760ms cubic-bezier(.16,.84,.3,1) 60ms backwards;
+  transform-style:preserve-3d;will-change:transform}
+html[data-motion="on"] .card > *{animation:m-fade 460ms ease 1120ms backwards}
+html[data-motion="on"] .card > *:nth-child(1){an
+/* the card waits for the cover to leave the screen; the cover lifts as one
+   opaque sheet, so the two screens are never on screen together */
+html[data-motion="on"]:not([data-open="on"]) .card,
+html[data-motion="on"]:not([data-open="on"]) .card > *,
+html[data-motion="on"]:not([data-open="on"]) .names > span,
+html[data-motion="on"]:not([data-open="on"]) .m-frame i,
+html[data-motion="on"]:not([data-open="on"]) .orn.v-seal .seal{animation-play-state:paused}
+html[data-motion="on"][data-settled="on"] .card{will-change:auto}imation-delay:1120ms}
+html[data-motion="on"] .card > *:nth-child(2){animation-delay:1175ms}
+html[data-motion="on"] .card > *:nth-child(3){animation-delay:1230ms}
+html[data-motion="on"] .card > *:nth-child(4){animation-delay:1285ms}
+html[data-motion="on"] .card > *:nth-child(5){animation-delay:1340ms}
+html[data-motion="on"] .card > *:nth-child(6){animation-delay:1395ms}
+html[data-motion="on"] .card > *:nth-child(7){animation-delay:1450ms}
+html[data-motion="on"] .card > *:nth-child(8){animation-delay:1505ms}
+html[data-motion="on"] .card > *:nth-child(9){animation-delay:1560ms}
+html[data-motion="on"] .card > *:nth-child(10){animation-delay:1615ms}
+html[data-motion="on"] .card > *:nth-child(11){animation-delay:1670ms}
+html[data-motion="on"] .card > *:nth-child(12){animation-delay:1725ms}
+html[data-motion="on"] .names{animation:m-wipe 1250ms cubic-bezier(.3,.08,.2,1) 420ms backwards}
+html[data-motion="on"] .card > .names{animation-name:m-wipe}
+html[data-motion="on"] .orn.v-seal .seal{animation:m-press 0ms cubic-bezier(.2,1.08,.3,1) 0ms backwards}
+
+html[data-motion="on"] .m-sheen{position:absolute;inset:0;pointer-events:none;z-index:3;opacity:0;
+  transition:opacity 420ms ease;
+  background:radial-gradient(58% 52% at var(--mx,50%) var(--my,26%),rgba(255,255,255,.4),rgba(255,255,255,0) 72%);
+  mix-blend-mode:soft-light}
+html[data-motion="on"] .m-sheen.on{opacity:.85}
+html[data-motion="on"] .orn.v-seal + *, html[data-motion="on"] .spray{animation:m-sway 9s ease-in-out infinite alternate;transform-origin:50% 0}
+html[data-motion="on"] #countdown b.m-roll{animation:m-roll 300ms cubic-bezier(.3,.1,.2,1)}
+html[data-motion="on"] .orn.v-seal .seal{transition:transform 140ms ease}
+html[data-motion="on"] .orn.v-seal .seal.press{transform:scale(.94)}
+}
+@keyframes m-rise{from{opacity:0;transform:translate3d(0,22px,0) scale(.985)}to{opacity:1;transform:none}}
+@keyframes m-fade{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:none}}
+@keyframes m-wipe{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0 0 0 0)}}
+@keyframes m-press{0%{opacity:0;transform:translate3d(0,-16px,0) scale(1.2)}
+  68%{opacity:1;transform:translate3d(0,1px,0) scale(.982)}100%{opacity:1;transform:none}}
+@keyframes m-edge-x{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes m-edge-y{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes m-shimmer{0%{transform:translate3d(-120%,0,0)}14%{transform:translate3d(320%,0,0)}
+  100%{transform:translate3d(320%,0,0)}}
+@keyframes m-sway{from{transform:rotate(-1.2deg)}to{transform:rotate(1.2deg)}}
+@keyframes m-roll{from{transform:translate3d(0,55%,0);opacity:0}to{transform:none;opacity:1}}
 </style>
 </head>
 <body data-theme="bw-photo" data-layout="overlay" class="has-photo" style="--photo-url:url('photo.jpg')">
@@ -330,9 +402,7 @@ table.date.v-table td{padding:7px 0;border-bottom:1px solid var(--border-soft);c
 <div class="gate" id="gate">
   <div class="gate-in">
     <span class="gate-orn" aria-hidden="true"></span>
-    <p class="gate-kicker">دعوة زفاف</p>
     <p class="gate-names">طارق<span>&#10070;</span>ياسمين</p>
-    <p class="gate-date">٧ محرم ١٤٤٩هـ</p>
     <button type="button" class="gate-open" id="gate-open">افتح الدعوة</button>
     <button type="button" class="gate-skip" id="gate-skip">من غير صوت</button>
   </div>
@@ -664,6 +734,16 @@ table.date.v-table td{padding:7px 0;border-bottom:1px solid var(--border-soft);c
     paint();
     gate.classList.add('gone');
     document.body.classList.add('opened');
+    /* The card's entrance starts only once the curtain has left the screen, so
+       the cover and the card are never visible at the same time. */
+    var lifted = false;
+    function liftDone() {
+      if (lifted) return;
+      lifted = true;
+      document.documentElement.setAttribute('data-open', 'on');
+    }
+    gate.addEventListener('transitionend', function (e) { if (e.propertyName === 'transform') liftDone(); });
+    setTimeout(liftDone, 900);
     if (!withSound) return;
     if (!startCustom()) house();
     applyMute();
@@ -693,6 +773,134 @@ table.date.v-table td{padding:7px 0;border-bottom:1px solid var(--border-soft);c
   paint();
 })();
 </script>
+<script>(function(){
+  var root = document.documentElement;
+  if (root.getAttribute('data-motion') !== 'on') return;
+  var card = document.querySelector('.card');
+  if (!card) return;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  if (reduce && reduce.matches) return;
+  /* the entrance waits for every photograph the theme paints - the couple's
+     photo, and the ground it sits on - so a slow connection never shows the
+     names fading in over a black screen. Capped, so it always starts. */
+  function decodeOne(src) {
+    return new Promise(function (res) {
+      var im = new Image();
+      var done = false;
+      var fin = function () { if (!done) { done = true; res(); } };
+      im.onload = function () { if (im.decode) { im.decode().then(fin).catch(fin); } else { fin(); } };
+      im.onerror = fin;
+      im.src = src;
+      if (im.complete && im.naturalWidth) { if (im.decode) { im.decode().then(fin).catch(fin); } else { fin(); } }
+    });
+  }
+  var urls = [];
+  var photoUrl = getComputedStyle(document.body).getPropertyValue('--photo-url') || '';
+  var bgUrl = getComputedStyle(document.body).backgroundImage || '';
+  [photoUrl, bgUrl].forEach(function (v) {
+    var u = v.indexOf('url(');
+    if (u === -1) return;
+    var rest = v.slice(u + 4);
+    var close = rest.lastIndexOf(')');
+    if (close !== -1) rest = rest.slice(0, close);
+    rest = rest.replace(/^["']|["']$/g, '').trim();
+    if (rest && rest.indexOf('data:') !== 0 && urls.indexOf(rest) === -1) urls.push(rest);
+  });
+  var settled = false;
+  function ready() { if (!settled) { settled = true; root.setAttribute('data-ready', 'on'); } }
+  setTimeout(ready, 1500);
+  if (urls.length) {
+    Promise.all(urls.map(decodeOne)).then(ready).catch(ready);
+  } else { ready(); }
+  card.addEventListener('animationend', function () { root.setAttribute('data-settled', 'on'); });
+
+
+  /* the frame the gold draws itself along, and the highlight that follows the pointer */
+  if (false) {
+    var frame = document.createElement('div');
+    frame.className = 'm-frame';
+    frame.innerHTML = '<i></i><i></i><i></i><i></i>';
+    card.appendChild(frame);
+  }
+  var sheen = null;
+  if (true) { sheen = document.createElement('div'); sheen.className = 'm-sheen'; card.appendChild(sheen); }
+
+  var maxTilt = 4;
+  var parallax = 0.06;
+  var tx = 0, ty = 0, cx = 0, cy = 0, scrollY = 0, queued = false, tiltOn = false;
+
+  function paint() {
+    queued = false;
+    /* ease toward the target so a fast pointer does not snap the paper */
+    cx += (tx - cx) * 0.14; cy += (ty - cy) * 0.14;
+    card.style.transform = 'perspective(1100px) rotateX(' + cy.toFixed(2) + 'deg) rotateY(' + cx.toFixed(2) +
+      'deg) translate3d(0,' + (-scrollY * parallax).toFixed(1) + 'px,0)';
+    if (Math.abs(tx - cx) > 0.05 || Math.abs(ty - cy) > 0.05) request();
+  }
+  function request() { if (!queued) { queued = true; requestAnimationFrame(paint); } }
+
+  if (maxTilt > 0) {
+    window.addEventListener('pointermove', function (e) {
+      if (e.pointerType === 'touch') return;
+      var r = card.getBoundingClientRect();
+      var nx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+      var ny = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+      tx = Math.max(-1, Math.min(1, nx)) * maxTilt;
+      ty = -Math.max(-1, Math.min(1, ny)) * maxTilt;
+      tiltOn = true;
+      if (sheen) {
+        sheen.classList.add('on');
+        sheen.style.setProperty('--mx', ((nx + 1) * 50).toFixed(0) + '%');
+        sheen.style.setProperty('--my', ((ny + 1) * 40 + 8).toFixed(0) + '%');
+      }
+      request();
+    }, { passive: true });
+    window.addEventListener('pointerleave', function () {
+      tx = 0; ty = 0; if (sheen) sheen.classList.remove('on'); request();
+    });
+    /* a phone: the paper answers the way the hand holds it, and settles when it is still */
+    window.addEventListener('deviceorientation', function (e) {
+      if (tiltOn || e.gamma == null) return;
+      var g = Math.max(-30, Math.min(30, e.gamma));
+      var b = Math.max(-30, Math.min(30, (e.beta || 0) - 40));
+      tx = (g / 30) * maxTilt;
+      ty = -(b / 30) * maxTilt;
+      request();
+    }, { passive: true });
+  }
+
+  if (parallax > 0) {
+    window.addEventListener('scroll', function () { scrollY = window.pageYOffset || 0; request(); }, { passive: true });
+    scrollY = window.pageYOffset || 0;
+  }
+
+  /* the countdown rolls when a digit actually changes */
+  if (true) {
+    var cd = document.getElementById('countdown');
+    if (cd && window.MutationObserver) {
+      new MutationObserver(function (rows) {
+        rows.forEach(function (row) {
+          var el = row.target;
+          if (!el || el.tagName !== 'B') return;
+          el.classList.remove('m-roll');
+          void el.offsetWidth;
+          el.classList.add('m-roll');
+        });
+      }).observe(cd, { childList: true, characterData: true, subtree: true });
+    }
+  }
+
+  /* the seal gives a little when it is pressed */
+  if (true) {
+    var seal = card.querySelector('.orn.v-seal .seal');
+    if (seal) {
+      seal.addEventListener('pointerdown', function () { seal.classList.add('press'); });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
+        seal.addEventListener(ev, function () { seal.classList.remove('press'); });
+      });
+    }
+  }
+})();</script>
 
 <style>
 .demo-note{position:fixed;inset-inline:0;bottom:0;z-index:80;background:rgba(8,8,10,.92);color:#f3ecdf;
