@@ -1310,7 +1310,7 @@ html[dir="rtl"] .card-tile:has(.vis) .card-tile-num { inset: 9px auto auto 11px;
 }
 .system-close:hover { background: rgba(255, 255, 255, 0.16); border-color: rgba(150, 190, 255, 0.5); transform: rotate(90deg); }
 
-.system-stage { flex: 1 1 auto; min-height: 0; padding: clamp(12px, 2vw, 20px); display: flex; }
+.system-stage { flex: 1 1 auto; min-height: 0; padding: clamp(12px, 2vw, 20px); display: flex; overflow-y: auto; }
 .system-mount {
   flex: 1 1 auto;
   display: grid;
@@ -1626,3 +1626,63 @@ body.no-webgl { background: var(--ink); }
 
 /* nothing on the site may scroll sideways on a phone */
 html, body { overflow-x: clip; }
+
+/* ---- prices inside the opened offer, not on the section ---- */
+.system-price {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0 4px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--glass-border);
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03));
+}
+.sp-kicker { font-size: 0.7rem; letter-spacing: 0.18em; color: var(--violet); }
+.sp-row { display: flex; align-items: baseline; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.09); }
+.sp-name { font-family: var(--ar-head); font-size: 0.95rem; color: #fff; }
+.sp-live { flex: 1; font-size: 0.72rem; color: var(--muted); }
+.sp-price { font-family: var(--serif); font-size: 1.35rem; color: #fff; }
+.sp-price em { font-style: normal; font-size: 0.7rem; color: var(--muted); margin-inline-start: 3px; }
+.sp-launch { margin: 8px 0 2px; font-size: 0.8rem; color: var(--mint); }
+.sp-buy { margin-top: 8px; justify-self: start; }
+.sp-quote { margin: 4px 0 0; font-size: 0.86rem; color: var(--muted); line-height: 1.7; }
+@media (max-width: 720px) {
+  .system-price { padding: 12px; }
+  .sp-row { flex-wrap: wrap; gap: 4px 10px; }
+  .sp-live { flex: 1 0 100%; order: 3; }
+}
+
+/* the invitation card inside the opened panel */
+.of-invite { display: grid; place-items: center; height: 100%; }
+.of-invite-card {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  width: min(240px, 78%);
+  padding: 26px 20px 30px;
+  border-radius: 4px; color: #3b2a1c; text-align: center;
+  background: linear-gradient(160deg, #fdf6e9, #f1e3cb);
+  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.85);
+}
+.of-invite-kicker { font-size: 0.6rem; letter-spacing: 0.42em; color: #a8874b; }
+.of-invite-names { font-family: "Gulzar", var(--ar-head); font-size: 1.4rem; line-height: 1.6; color: #7d2b3a; }
+.of-invite-date { font-family: var(--ar-head); font-size: 0.78rem; color: #4a3826; }
+.of-invite-greg { font-size: 0.66rem; letter-spacing: 0.14em; color: #8c765c; }
+.of-invite-venue { font-size: 0.64rem; color: #6b563f; }
+.of-invite-rsvp { margin-top: 6px; padding: 7px 18px; border-radius: 999px; font-size: 0.66rem; color: #fdf3e6; background: linear-gradient(135deg, #8a1f2f, #5e1220); }
+.of-invite-seal { position: absolute; bottom: -12px; left: 50%; transform: translateX(-50%); width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #a3273f, #6d1425 66%); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.22); }
+
+/* the panel has to scroll to the buy button on a phone */
+@media (max-width: 760px) {
+  .system-mount { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+  .system-info { overflow-y: auto; overscroll-behavior: contain; padding-bottom: 6px; }
+  .system-hero { min-height: 190px; }
+}
+@media (max-width: 760px) {
+  .of-invite-card { width: min(196px, 66%); padding: 20px 16px 24px; }
+  .of-invite-names { font-size: 1.22rem; }
+  .of-invite-seal { width: 24px; height: 24px; bottom: -10px; }
+}
+
+/* the invitation card in the panel needs room at desktop too */
+.system-hero { min-height: 220px; }
+.of-invite-card { width: min(200px, 62%); }

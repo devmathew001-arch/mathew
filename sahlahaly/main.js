@@ -217,20 +217,59 @@ function initSystems() {
   let opener = null;
   let closing = false;
 
+  /* the prices live in here, inside the offer the visitor opened, not on the
+     section itself: pick a system, see what it costs, start buying */
+  function priceBlock(system) {
+    if (system !== 'invites') {
+      return `<div class="system-price system-price-quote">
+        <span class="sp-kicker"><span class="i18n-ar">السعر</span><span class="i18n-en">Price</span></span>
+        <p class="sp-quote"><span class="i18n-ar">السعر حسب النظام اللي تختاره، وبنبعتلك الرقم كامل قبل ما تدفع أي حاجة.</span><span class="i18n-en">The price depends on the system you pick, and we send you the full figure before anything is paid.</span></p>
+      </div>`;
+    }
+    const rows = packages.map(p => `
+          <div class="sp-row">
+            <span class="sp-name">${p.ar}</span>
+            <span class="sp-live">${p.live.ar}</span>
+            <span class="sp-price">${p.price}<em>ج.م</em></span>
+          </div>`).join('');
+    return `<div class="system-price">
+        <span class="sp-kicker"><span class="i18n-ar">الأسعار</span><span class="i18n-en">Prices</span></span>
+        ${rows}
+        <p class="sp-launch"><span class="i18n-ar">أول ${launchOffer.spots} دعوات بنص السعر: ${packages.map(p => p.launch).join(' / ')} ج.م</span><span class="i18n-en">The first ${launchOffer.spots} invitations are half price: ${packages.map(p => p.launch).join(' / ')} EGP</span></p>
+        <a class="btn btn-solid sp-buy" href="buy.html"><span class="i18n-ar">اختار وابدأ الشراء</span><span class="i18n-en">Pick one and start</span></a>
+      </div>`;
+  }
+
+  /* the invitation, as the guest receives it: shown in the panel so the thing
+     being priced is the thing on screen */
+  const INVITE_CARD = `<div class="of-invite">
+      <div class="of-invite-card">
+        <span class="of-invite-kicker">دعوة زفاف</span>
+        <span class="of-invite-names">طارق <i>✦</i> ياسمين</span>
+        <span class="of-invite-date">٧ محرم ١٤٤٩</span>
+        <span class="of-invite-greg">١٢ يونيو ٢٠٢٧</span>
+        <span class="of-invite-venue">قاعة اللؤلؤة الكبرى · الإسكندرية</span>
+        <span class="of-invite-rsvp">افتح الدعوة</span>
+        <span class="of-invite-seal"></span>
+      </div>
+    </div>`;
+
   function fill(card) {
     const d = card.dataset;
     const visual = d.visual || 'book';
     const demo = d.demo || '';
+    const heroHtml = d.system === 'invites' ? INVITE_CARD : (VISUALS[visual] || '');
     title.innerHTML = `<span class="i18n-ar">${d.titleAr}</span><span class="i18n-en">${d.titleEn}</span>`;
     mount.dataset.system = d.system || '';
     mount.innerHTML = `
-      <div class="system-hero">${VISUALS[visual] || ''}</div>
+      <div class="system-hero">${heroHtml}</div>
       <div class="system-info">
         <span class="system-state ${demo ? 'is-live' : ''}">${demo
           ? '<span class="i18n-ar">نموذج شغال</span><span class="i18n-en">A working sample</span>'
           : '<span class="i18n-ar">نسخة تجريبية قيد التجهيز</span><span class="i18n-en">Trial version in preparation</span>'}</span>
         <h3 class="system-line"><span class="i18n-ar">${d.titleAr}</span><span class="i18n-en">${d.titleEn}</span></h3>
         <p class="system-sub"><span class="i18n-ar">${d.tagAr}</span><span class="i18n-en">${d.tagEn}</span></p>
+        ${priceBlock(d.system || '')}
         <p class="system-note">${demo
           ? '<span class="i18n-ar">دي دعوة حقيقية شغالة. افتحها من موبايلك وجرب التأكيد والعدّاد بنفسك.</span><span class="i18n-en">A real working invitation. Open it on your phone and try the RSVP and the countdown yourself.</span>'
           : '<span class="i18n-ar">دي معاينة لشكل النظام. النسخة التجريبية الشغالة قيد التجهيز، وبنبعتلك العرض الكامل على واتساب.</span><span class="i18n-en">This is a preview of how the system looks. The working trial is in preparation, and we send you the full offer on WhatsApp.</span>'}</p>

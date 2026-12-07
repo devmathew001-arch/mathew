@@ -290,14 +290,14 @@ tr:last-child td{border-bottom:0}
    somewhere a different poster would put it: low and left, hard against the
    bottom, the numeral as the loudest thing, split across a circle, two
    columns with the middle left open, and a band straight across the frame. */
-[data-theme] .gate[data-layout="left-low"]{align-items:flex-end;justify-content:flex-start}
-[data-theme] .gate[data-layout="left-low"] .gate-in{max-width:250px;margin-block-end:16vh;margin-inline-start:30px;text-align:start;padding:0}
-[data-theme] .gate[data-layout="left-low"] .gate-orn{width:1px;height:44px;margin:0 0 20px;background:linear-gradient(transparent,var(--gold))}
+[data-theme] .gate[data-layout="left-low"]{align-items:flex-end;justify-content:flex-end}
+[data-theme] .gate[data-layout="left-low"] .gate-in{max-width:206px;margin-block:0 15vh;margin-inline:0 46px;text-align:end;padding:0}
+[data-theme] .gate[data-layout="left-low"] .gate-orn{width:1px;height:44px;margin:0 0 20px auto;background:linear-gradient(transparent,var(--gold))}
 [data-theme] .gate[data-layout="left-low"] .gate-orn:after{display:none}
-[data-theme] .gate[data-layout="left-low"] .gate-names{margin:0 0 16px;line-height:1.35}
+[data-theme] .gate[data-layout="left-low"] .gate-names{margin:0 0 16px;line-height:1.35;font-size:1.9rem}
 [data-theme] .gate[data-layout="left-low"] .gate-open{padding:0;border:0;text-decoration:underline;text-underline-offset:7px;font-size:1.02rem;letter-spacing:.04em}
 [data-theme] .gate[data-layout="left-low"] .gate-open:after{display:none}
-[data-theme] .gate[data-layout="left-low"] .gate-skip{display:table;margin:16px auto 0;margin-inline-end:auto;text-align:start}
+[data-theme] .gate[data-layout="left-low"] .gate-skip{display:table;margin-block:16px 0;margin-inline:auto 0;text-align:end}
 
 [data-theme] .gate[data-layout="bottom"]{align-items:stretch}
 [data-theme] .gate[data-layout="bottom"] .gate-in{display:flex;flex-direction:column;justify-content:flex-end;max-width:300px;margin:0 auto;height:100%;padding:0 0 30px;text-align:center}
@@ -345,12 +345,19 @@ tr:last-child td{border-bottom:0}
 /* the two photo covers: the block goes on the empty side of the frame, and a
    scrim sits under it so every word reads against whatever is behind it */
 [data-theme] .gate[data-layout="photo-left"]{align-items:center;justify-content:flex-start}
-[data-theme] .gate[data-layout="photo-left"] .gate-in{max-width:250px;margin-inline-start:30px;text-align:start;padding:0}
+[data-theme] .gate[data-layout="photo-left"] .gate-in{max-width:186px;margin-block:0;margin-inline:0 26px;text-align:end;padding:0}
 [data-theme] .gate[data-layout="photo-left"] .gate-names{margin:0 0 18px;line-height:1.4}
 [data-theme] .gate[data-layout="photo-left"] .gate-open{padding:0;border:0;text-decoration:underline;text-underline-offset:7px;font-size:1.02rem}
 [data-theme] .gate[data-layout="photo-left"] .gate-open:after{display:none}
-[data-theme] .gate[data-layout="photo-left"] .gate-skip{display:table;margin:16px auto 0;margin-inline-end:auto;text-align:start}
+[data-theme] .gate[data-layout="photo-left"] .gate-skip{display:table;margin-block:16px 0;margin-inline:auto 0;text-align:end}
 [data-theme="bw-photo"] .gate:after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(8,8,8,.74) 0%,rgba(8,8,8,.52) 34%,rgba(8,8,8,.12) 58%,rgba(8,8,8,.44) 100%)}
+
+/* if the numeral elements are not in the page, the date itself carries the poster */
+[data-theme] .gate[data-layout="poster"] .gate-date{font-family:var(--name-face,'Amiri'),serif;font-size:2.6rem;line-height:1.15;margin:4px 0 26px;color:var(--gate-ink,#f6ecdc);letter-spacing:0}
+
+/* lateef sits on the physical right of its linen: start side, start text */
+[data-theme] .gate[data-layout="right-low"] .gate-in{max-width:236px;margin-block:0 40px;margin-inline:32px auto;text-align:start;padding:0}
+[data-theme] .gate[data-layout="right-low"] .gate-skip{display:table;margin-block:14px 0;margin-inline:0 auto;text-align:start}
 
 /* countdown variants */
 .countdown.v-boxes,.countdown.v-overlay{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 0}
@@ -857,6 +864,23 @@ html[data-motion="on"] .orn.v-seal .seal.press{transform:scale(.94)}
 
   paint();
 })();
+</script>
+<script>
+  /* the poster arrangement leads with the day numeral. If a build ships the
+     arrangement without its two elements, build them here from the date, so
+     the cover still reads as a poster instead of a corner block. */
+  (function () {
+    var g = document.getElementById('gate');
+    if (!g || g.getAttribute('data-layout') !== 'poster' || g.querySelector('.gate-num')) return;
+    var d = g.querySelector('.gate-date');
+    if (!d) return;
+    var parts = (d.textContent || '').trim().split(/\s+/);
+    var num = document.createElement('p'); num.className = 'gate-num'; num.textContent = parts.shift() || '';
+    var rest = document.createElement('p'); rest.className = 'gate-monyear'; rest.textContent = parts.join(' ');
+    d.parentNode.insertBefore(num, d);
+    d.parentNode.insertBefore(rest, d);
+    d.remove();
+  })();
 </script>
 <script>(function(){
   var root = document.documentElement;
