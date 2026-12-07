@@ -8,6 +8,7 @@
    ========================================================================== */
 
 import { modules, trades, icons } from './content.js';
+import { initLiquid } from './liquid.js';
 
 const root = document.documentElement;
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -32,7 +33,7 @@ const VISUALS = {
       <div class="vs-chips"><i></i><i></i><i></i></div>
     </div>`,
   invite: `<div class="vis vis-invite" aria-hidden="true">
-      <div class="vi-card"><span class="vi-bow"></span><i class="vi-kicker"></i><i></i><i class="short"></i><span class="vi-seal"></span></div>
+      <div class="vi-card"><span class="vi-bow"></span><i class="vi-kicker"></i><span class="vi-date">١٢ رجب ١٤٤٧</span><span class="vi-date greg">١ يناير ٢٠٢٦</span><i></i><i class="short"></i><span class="vi-seal"></span></div>
       <span class="vi-dot d1"></span><span class="vi-dot d2"></span><span class="vi-dot d3"></span><span class="vi-dot d4"></span><span class="vi-dot d5"></span><span class="vi-dot d6"></span>
     </div>`
 };
@@ -354,6 +355,10 @@ function boot() {
 
   const year = document.getElementById('year');
   if (year) year.textContent = new Date().getFullYear();
+
+  if (document.getElementById('liquid')) {
+    try { initLiquid(); } catch (e) { /* the CSS gradient stays as the background */ }
+  }
 
   if (document.getElementById('gl')) {
     import('./scene.js')

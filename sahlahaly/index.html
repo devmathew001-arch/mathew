@@ -29,6 +29,7 @@
 <body>
   <div class="progress" id="progress" aria-hidden="true"></div>
 
+<canvas id="liquid" aria-hidden="true"></canvas>
 <canvas id="gl" aria-hidden="true"></canvas>
 <div class="veil" aria-hidden="true"></div>
 
@@ -46,6 +47,7 @@
   <nav class="nav-links" aria-label="Sections">
     <a href="#platform"><span class="i18n-ar">المنصة</span><span class="i18n-en">Platform</span></a>
     <a href="#device"><span class="i18n-ar">من أي حتة</span><span class="i18n-en">Anywhere</span></a>
+    <a href="#why"><span class="i18n-ar">ليه سهلهالي</span><span class="i18n-en">Why us</span></a>
     <a href="#faq"><span class="i18n-ar">الأسئلة</span><span class="i18n-en">FAQ</span></a>
     <a href="buy.html"><span class="i18n-ar">الشراء</span><span class="i18n-en">Buy</span></a>
   </nav>
@@ -213,6 +215,110 @@
 
 
 
+  <section class="section" id="why">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="index">02</span>
+        <h2>
+          <span class="i18n-ar">ليه سهلهالي؟</span>
+          <span class="i18n-en">Why sahlahaly</span>
+        </h2>
+      </div>
+      <p class="section-lead reveal">
+        <span class="i18n-ar">حاجات بتفرق فعلاً، وكلها شغالة من أول يوم.</span>
+        <span class="i18n-en">Things that actually make a difference, and all of them work from day one.</span>
+      </p>
+      <div class="why">
+        <article class="why-card reveal">
+          <h3><span class="i18n-ar">عربي أول، مش ترجمة</span><span class="i18n-en">Arabic first, not translated</span></h3>
+          <p><span class="i18n-ar">الصفحات متبنية من اليمين للشمال من الأول، مش طبقة عربي فوق منتج إنجليزي.</span><span class="i18n-en">The pages are built right-to-left from the start, not an Arabic layer over an English product.</span></p>
+        </article>
+        <article class="why-card reveal">
+          <h3><span class="i18n-ar">التاريخ الهجري الأول</span><span class="i18n-en">Hijri date first</span></h3>
+          <p><span class="i18n-ar">التاريخ الهجري والميلادي جنب بعض، والهجري هو اللي بيبدأ.</span><span class="i18n-en">The Hijri and Gregorian dates sit together, with the Hijri one leading.</span></p>
+        </article>
+        <article class="why-card reveal">
+          <h3><span class="i18n-ar">دعوة رجالي ونسائي</span><span class="i18n-en">Separate men and women invitations</span></h3>
+          <p><span class="i18n-ar">كل واحدة بلينك منفصل وتأكيد حضور منفصل.</span><span class="i18n-en">Each one gets its own link and its own attendance confirmation.</span></p>
+        </article>
+        <article class="why-card reveal">
+          <h3><span class="i18n-ar">اسم العروس اختياري</span><span class="i18n-en">The bride name is optional</span></h3>
+          <p><span class="i18n-ar">تقدر تظهر اسم العروس في الدعوة أو تخفيه، حسب اللي تحبه.</span><span class="i18n-en">Show the bride name on the invitation or leave it off, whichever you prefer.</span></p>
+        </article>
+        <article class="why-card reveal">
+          <h3><span class="i18n-ar">الضيف مش بينزّل تطبيق</span><span class="i18n-en">The guest installs nothing</span></h3>
+          <p><span class="i18n-ar">الدعوة والمنيو وصفحة الحجز كلها بتفتح من لينك، من غير تحميل.</span><span class="i18n-en">The invitation, the menu and the booking page all open from a link, nothing to download.</span></p>
+        </article>
+        <article class="why-card reveal">
+          <h3><span class="i18n-ar">منيو بـ QR</span><span class="i18n-en">Menu behind a QR</span></h3>
+          <p><span class="i18n-ar">الصور والأسعار، وتغيّر السعر في ثانية.</span><span class="i18n-en">Photos and prices, and a price change takes a second.</span></p>
+        </article>
+        <article class="why-card reveal">
+          <h3><span class="i18n-ar">معاينة قبل ما تدفع</span><span class="i18n-en">Preview before you pay</span></h3>
+          <p><span class="i18n-ar">تشوف التصميم كامل قبل أي حساب.</span><span class="i18n-en">You see the whole design before any payment.</span></p>
+        </article>
+        <article class="why-card reveal">
+          <h3><span class="i18n-ar">مشاركة على واتساب</span><span class="i18n-en">Share on WhatsApp</span></h3>
+          <p><span class="i18n-ar">تبعت الدعوة أو المنيو أو صفحة الحجز على واتساب بضغطة.</span><span class="i18n-en">Send the invitation, the menu or the booking page on WhatsApp in one tap.</span></p>
+        </article>
+        <article class="why-card reveal">
+          <h3><span class="i18n-ar">عربي وإنجليزي لكل قسم</span><span class="i18n-en">Arabic or English per section</span></h3>
+          <p><span class="i18n-ar">تختار لغة كل قسم لوحده، مش الموقع كله مرة واحدة.</span><span class="i18n-en">Pick the language for each section on its own, not the whole site at once.</span></p>
+        </article>
+        <article class="why-card reveal">
+          <h3><span class="i18n-ar">ترخيص مرة واحدة</span><span class="i18n-en">One licence, once</span></h3>
+          <p><span class="i18n-ar">بتدفع مرة واحدة. مفيش اشتراك شهري، ومفيش فاتورة شهرية على الطلبة أو الحصص.</span><span class="i18n-en">You pay once. No monthly subscription, and no monthly bill on students or lessons.</span></p>
+        </article>
+        <article class="why-card reveal">
+          <h3><span class="i18n-ar">موقع باسم المدرس</span><span class="i18n-en">A site in the teacher name</span></h3>
+          <p><span class="i18n-ar">اسمه ومادته والصفوف اللي بيدرّسها ونبذة وصورة وجدول وأسعار وآراء طلابه وزر واتساب وQR.</span><span class="i18n-en">Their name, subject, the grades they teach, a short bio, a photo, a timetable, prices, student reviews, a WhatsApp button and a QR.</span></p>
+        </article>
+        <article class="why-card reveal">
+          <h3><span class="i18n-ar">حصة تجريبية بلينك</span><span class="i18n-en">A trial lesson by link</span></h3>
+          <p><span class="i18n-ar">الحصة التجريبية بتوصل لفيديو المدرس على يوتيوب أو درايف، من غير استضافة عندنا.</span><span class="i18n-en">The trial lesson points at the teacher video on YouTube or Drive, with no hosting on our side.</span></p>
+        </article>
+        <article class="why-card reveal">
+          <h3><span class="i18n-ar">طلب الحجز بيوصلك</span><span class="i18n-en">The booking request reaches you</span></h3>
+          <p><span class="i18n-ar">فورم فيه الاسم والصف والمادة والوقت المفضل ورقم الواتساب، وبيوصلك على واتساب أو الإيميل.</span><span class="i18n-en">A form with the name, grade, subject, preferred time and WhatsApp number, delivered to you on WhatsApp or by email.</span></p>
+        </article>
+        <article class="why-card reveal">
+          <h3><span class="i18n-ar">السعر بالحصة وبالشهر</span><span class="i18n-en">Priced per lesson and per month</span></h3>
+          <p><span class="i18n-ar">بتكتب السعر بالحصة وبالشهر، لأن دي طريقة بيع الدروس في مصر.</span><span class="i18n-en">You show the price per lesson and per month, because that is how lessons are sold in Egypt.</span></p>
+        </article>
+      </div>
+
+      <div class="soon-block reveal">
+        <div class="soon-head">
+          <h3>
+            <span class="i18n-ar">قريباً</span>
+            <span class="i18n-en">Coming soon</span>
+          </h3>
+          <p>
+            <span class="i18n-ar">حاجات الناس بتسأل عليها ولسه مش متاحة. مبنبيعش حاجة مش جاهزة.</span>
+            <span class="i18n-en">Things people ask for that are not available yet. We do not sell what is not ready.</span>
+          </p>
+        </div>
+        <ul class="soon-list">
+          <li><span class="i18n-ar">تأكيد حضور حي ولوحة حضور</span><span class="i18n-en">Live RSVP and a check-in board</span></li>
+          <li><span class="i18n-ar">إرسال واتساب تلقائي وتذكيرات</span><span class="i18n-en">Automatic WhatsApp sends and reminders</span></li>
+          <li><span class="i18n-ar">عربون أو دفع أونلاين بفودافون كاش وإنستاباي وفوري</span><span class="i18n-en">A deposit or online payment with Vodafone Cash, InstaPay and Fawry</span></li>
+          <li><span class="i18n-ar">سكان QR على الباب</span><span class="i18n-en">QR check-in at the door</span></li>
+          <li><span class="i18n-ar">باقات وعضويات</span><span class="i18n-en">Packages and memberships</span></li>
+          <li><span class="i18n-ar">فروع متعددة</span><span class="i18n-en">Multiple branches</span></li>
+          <li><span class="i18n-ar">إدخال المنيو من صورة بالذكاء الاصطناعي</span><span class="i18n-en">Menu entry from a photo with AI</span></li>
+          <li><span class="i18n-ar">كوبونات وكروت هدايا</span><span class="i18n-en">Coupons and gift cards</span></li>
+          <li><span class="i18n-ar">رسالة صوتية في بطاقة التهنئة</span><span class="i18n-en">A voice note inside the greeting card</span></li>
+          <li><span class="i18n-ar">حسابات طلاب</span><span class="i18n-en">Student accounts</span></li>
+          <li><span class="i18n-ar">فيديو مستضاف بعلامة مائية</span><span class="i18n-en">Hosted video with a watermark</span></li>
+          <li><span class="i18n-ar">امتحانات وشهادات</span><span class="i18n-en">Exams and certificates</span></li>
+          <li><span class="i18n-ar">حصص لايف</span><span class="i18n-en">Live classes</span></li>
+          <li><span class="i18n-ar">تقارير لولي الأمر</span><span class="i18n-en">Reports for the parent</span></li>
+          <li><span class="i18n-ar">إدارة مجموعات وحضور</span><span class="i18n-en">Group and attendance management</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
   <section class="section" id="faq">
     <div class="wrap">
       <div class="section-head reveal">
@@ -326,6 +432,7 @@
       <h3><span class="i18n-ar">المنصة</span><span class="i18n-en">Platform</span></h3>
       <a href="#platform"><span class="i18n-ar">الأنظمة</span><span class="i18n-en">Systems</span></a>
       <a href="#device"><span class="i18n-ar">من أي حتة</span><span class="i18n-en">Anywhere</span></a>
+    <a href="#why"><span class="i18n-ar">ليه سهلهالي</span><span class="i18n-en">Why us</span></a>
     <a href="#faq"><span class="i18n-ar">الأسئلة</span><span class="i18n-en">FAQ</span></a>
     </div>
     <div class="footer-col">

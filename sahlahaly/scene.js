@@ -149,6 +149,7 @@ export function initScene() {
     blending: THREE.AdditiveBlending
   }));
   scene.add(points);
+  points.visible = false; /* the liquid canvas is the background now */
 
   /* two thin orbit rings around the mark */
   const rings = [];

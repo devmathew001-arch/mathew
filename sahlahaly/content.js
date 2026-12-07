@@ -46,12 +46,12 @@ export const modules = [
     icon: 'user',
     ar: {
       title: 'مواقع المدرسين',
-      desc: 'موقع باسم المدرس: الكورسات، فيديو تعريف، وطريقة يتواصل بيها الطالب معاك.'
+      desc: 'موقع باسم المدرس: اسمه ومادته والصفوف اللي بيدرّسها، جدول وأسعار بالحصة وبالشهر، آراء طلابه، وزر واتساب. الحصة التجريبية بلينك على يوتيوب أو درايف، والطلب بيوصلك على واتساب.'
     },
-    tagline: { ar: 'موقع باسم المدرس: الكورسات والفيديو وطريقة توصل الطالب بيه.', en: 'A site in the teacher name: the courses, the video and the way a student reaches them.' },
+    tagline: { ar: 'اسمه ومادته وجدوله وأسعاره وآراء طلابه، وزر واتساب. والطلب بيوصلك على واتساب.', en: 'Their name, subject, timetable, prices and reviews with a WhatsApp button, and the booking request reaches you on WhatsApp.' },
     en: {
       title: 'Teacher sites',
-      desc: 'A site in the teacher name: the courses, an intro video, and a way for a student to reach you.'
+      desc: 'A site in the teacher name: their name, subject and grades, a timetable, prices per lesson and per month, student reviews and a WhatsApp button. The trial lesson links out to YouTube or Drive, and the booking request reaches you on WhatsApp.'
     }
   },
   {

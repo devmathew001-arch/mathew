@@ -1365,3 +1365,140 @@ section[id] { scroll-margin-top: 92px; }
 .system-info { min-height: 0; }
 
 .system-view[hidden] { display: none !important; }
+
+
+/* ---------- the liquid background ---------- */
+
+#liquid {
+  position: fixed; top: 0; left: 0;
+  width: 100%; height: 100svh;
+  display: block;
+  z-index: 0;
+  opacity: 0.95;
+  pointer-events: none;
+}
+body.no-webgl #liquid { display: none; }
+body.no-webgl { background: var(--ink); }
+
+/* the veil: readable copy over a moving background */
+.veil {
+  background:
+    radial-gradient(120% 78% at 50% -8%, transparent 32%, rgba(4, 5, 10, 0.42) 74%, rgba(4, 5, 10, 0.88) 100%),
+    linear-gradient(180deg, rgba(4, 5, 10, 0.16) 0%, rgba(4, 5, 10, 0.36) 42%, rgba(4, 5, 10, 0.84) 78%, var(--ink) 100%);
+}
+.veil::before {
+  content: "";
+  position: absolute; inset: 0;
+  background: radial-gradient(64% 48% at 50% 46%, rgba(4, 5, 10, 0) 0%, rgba(4, 5, 10, 0.22) 64%, rgba(4, 5, 10, 0.58) 100%);
+}
+
+/* the drifting glow is gone, the shader is the background now */
+.hero::after { display: none; }
+
+/* ---------- why sahlahaly ---------- */
+
+.why {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(12px, 1.6vw, 18px);
+}
+@media (min-width: 720px) { .why { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1080px) { .why { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.why-card {
+  position: relative;
+  padding: 24px 22px 26px;
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  box-shadow: var(--glass-shadow);
+  transition: transform 0.5s var(--ease), border-color 0.45s var(--ease), box-shadow 0.45s var(--ease);
+}
+.why-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(150, 180, 255, 0.45);
+  box-shadow: var(--glass-shadow), 0 40px 90px -54px rgba(110, 168, 255, 0.9);
+}
+.why-card h3 {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  font-size: 1.02rem; margin: 0 0 8px; color: #eef3ff;
+}
+.why-card p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.why-card.is-soon { border-style: dashed; }
+.why-card.is-soon h3 { color: #d9e3f7; }
+.why-card .tag { font-size: 0.66rem; padding: 3px 10px; }
+
+
+/* the preview fills its frame: the picture is the point */
+.system-hero .vis { padding: clamp(18px, 3.2vw, 40px); }
+.system-hero .vb-head b, .system-hero .vm-head b { font-size: 0.72rem; }
+.system-hero .vb-head i { width: 26px; height: 8px; }
+.system-hero .vb-week span { font-size: 0.78rem; padding: 14px 0; border-radius: 11px; }
+.system-hero .vb-slots i { height: clamp(34px, 4.6vw, 54px); font-size: 0.7rem; border-radius: 11px; }
+.system-hero .vm-row { gap: 14px; }
+.system-hero .vm-thumb { width: clamp(34px, 4vw, 54px); height: clamp(34px, 4vw, 54px); border-radius: 13px; }
+.system-hero .vm-lines i { height: 8px; }
+.system-hero .vm-price { height: 22px; font-size: 0.6rem; padding: 0 10px; }
+.system-hero .vs-bar { padding: 13px 16px; }
+.system-hero .vs-body { padding: 18px 20px; gap: 16px; }
+.system-hero .vs-lines i { height: 9px; background: linear-gradient(90deg, rgba(190, 214, 255, 0.55), rgba(150, 190, 255, 0.18)); }
+.system-hero .vs-chips { padding: 0 20px 16px; gap: 8px; }
+.system-hero .vs-chips i { height: 16px; background: rgba(150, 190, 255, 0.22); }
+.system-hero .vi-card {
+  width: 74%; max-width: 430px;
+  padding: clamp(28px, 3.6vw, 44px) clamp(22px, 3vw, 34px) clamp(22px, 3vw, 32px);
+  gap: 10px; border-radius: 16px;
+}
+.system-hero .vi-card i { height: 7px; }
+.system-hero .vi-kicker { width: 34%; height: 7px; }
+.system-hero .vi-seal { width: 22px; height: 22px; bottom: -10px; inset-inline-end: 18px; }
+.system-hero .vi-bow { width: 34px; height: 20px; top: -11px; }
+.system-hero .vi-bow::before, .system-hero .vi-bow::after { width: 16px; height: 16px; border-width: 3px; }
+
+
+/* ---------- the soon block ---------- */
+
+.soon-block {
+  margin-top: clamp(22px, 3vw, 34px);
+  padding: clamp(20px, 2.4vw, 30px);
+  border: 1px dashed rgba(255, 255, 255, 0.22);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.028);
+}
+.soon-head { display: grid; gap: 6px; margin-bottom: 16px; }
+.soon-head h3 {
+  display: inline-flex; align-items: center; gap: 10px;
+  margin: 0; font-size: 1rem; color: #e9eefb;
+}
+.soon-head h3::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--violet); box-shadow: 0 0 12px var(--violet);
+}
+.soon-head p { margin: 0; font-size: 0.86rem; color: var(--muted); }
+.soon-list {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-wrap: wrap; gap: 8px;
+}
+.soon-list li {
+  font-size: 0.82rem; color: #d5dced;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 99px; padding: 7px 14px;
+}
+
+/* invitation date line, Hijri first */
+.vi-date {
+  font-family: var(--ar-head);
+  font-size: 0.5rem;
+  color: #ffe9f2;
+  letter-spacing: 0;
+}
+.vi-date.greg { font-size: 0.42rem; color: rgba(255, 232, 242, 0.62); }
+.system-hero .vi-date { font-size: 0.68rem; }
+.system-hero .vi-date.greg { font-size: 0.56rem; }
+
+/* four offers, two by two */
+.cards { grid-template-columns: 1fr; }
+@media (min-width: 700px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
