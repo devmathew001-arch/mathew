@@ -1499,6 +1499,7 @@ body.no-webgl { background: var(--ink); }
 
 .card-demo {
   display: inline-flex; align-items: center; gap: 7px;
+  align-self: flex-start;
   margin-top: 14px; padding: 9px 15px; border-radius: 99px;
   font-size: 0.82rem; color: #eef3ff; text-decoration: none;
   border: 1px solid rgba(255, 214, 232, 0.34);
