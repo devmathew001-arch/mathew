@@ -7,7 +7,7 @@
    reference the customer quotes back to us.
    ========================================================================== */
 
-import { modules } from './content.js';
+import { modules, packages, launchOffer, bulk } from './content.js';
 
 const root = document.documentElement;
 const MAIL_TO = 'sahlahaly@zohomail.com';
@@ -50,6 +50,16 @@ function renderPick() {
     subEn: ''
   }));
 
+  /* the big numbers are their own path: priced by count, so a quote */
+  rows.push({
+    id: 'bulk',
+    ar: 'دعوات بالجملة',
+    en: 'Bulk invitations',
+    soon: false,
+    subAr: `${bulk.minGuests} دعوة أو أكثر — حسب العدد، اطلب عرض سعر`,
+    subEn: `${bulk.minGuests} invitations or more — priced by count, ask for a quote`
+  });
+
   box.innerHTML = rows.map((row, i) => `
     <label class="pick-item">
       <input type="radio" name="system" value="${row.id}" ${i === 0 ? 'checked' : ''} />
@@ -58,15 +68,118 @@ function renderPick() {
         <span class="pick-sub"><span class="i18n-ar">${row.subAr}</span><span class="i18n-en">${row.subEn}</span></span>
       </span>
     </label>`).join('');
+
+  box.addEventListener('change', syncMode);
+  syncMode();
+}
+
+/* ---------- the packages ---------- */
+
+let chosenPack = null;
+
+function renderPacks() {
+  const grid = document.getElementById('packs-grid');
+  if (!grid) return;
+
+  const onOffer = launchOffer.left > 0;
+  grid.innerHTML = packages.map((pack) => {
+    const now = onOffer ? pack.launch : pack.price;
+    return `
+    <article class="pack" data-pack="${pack.id}">
+      ${onOffer ? `<span class="pack-badge"><span class="i18n-ar">عرض الافتتاح</span><span class="i18n-en">Launch offer</span></span>` : ''}
+      <h3><span class="i18n-ar">${pack.ar}</span><span class="i18n-en">${pack.en}</span></h3>
+      <p class="pack-price">
+        <span class="pack-now">${now}</span>
+        ${onOffer ? `<s class="pack-was">${pack.price}</s>` : ''}
+        <span class="pack-cur"><span class="i18n-ar">ج.م</span><span class="i18n-en">EGP</span></span>
+      </p>
+      <ul class="pack-items">
+        ${pack.items.map(it => `<li><span class="i18n-ar">${it.ar}</span><span class="i18n-en">${it.en}</span></li>`).join('')}
+      </ul>
+      <p class="pack-live"><span class="i18n-ar">${pack.live.ar}</span><span class="i18n-en">${pack.live.en}</span></p>
+      <button class="btn btn-glass pack-btn" type="button" data-pack="${pack.id}">
+        <span class="i18n-ar">اطلب ${pack.ar}</span>
+        <span class="i18n-en">Order ${pack.en}</span>
+      </button>
+    </article>`;
+  }).join('');
+
+  const spots = document.getElementById('spots');
+  const spotsEn = document.getElementById('spots-en');
+  if (spots) spots.textContent = String(launchOffer.left);
+  if (spotsEn) spotsEn.textContent = String(launchOffer.left);
+  const ribbon = document.getElementById('launch');
+  if (ribbon && !onOffer) ribbon.hidden = true;
+
+  grid.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-pack]');
+    if (!btn) return;
+    pickPack(btn.dataset.pack);
+  });
+}
+
+function packById(id) {
+  return packages.find(p => p.id === id) || null;
+}
+
+function pickPack(id) {
+  const pack = packById(id);
+  if (!pack) return;
+
+  chosenPack = id;
+  const radio = document.querySelector('input[name="system"][value="invites"]');
+  if (radio) radio.checked = true;
+  syncMode();
+
+  const chip = document.getElementById('pack-chip');
+  if (chip) {
+    const onOffer = launchOffer.left > 0;
+    const now = onOffer ? pack.launch : pack.price;
+    chip.innerHTML = `
+      <span class="i18n-ar">الباقة المختارة: <b>${pack.ar}</b> — <b>${now} ج.م</b>${onOffer ? ` (بدل <s>${pack.price}</s>)` : ''}</span>
+      <span class="i18n-en">Chosen package: <b>${pack.en}</b> — <b>${now} EGP</b>${onOffer ? ` (was <s>${pack.price}</s>)` : ''}</span>`;
+    chip.hidden = false;
+  }
+
+  const form = document.getElementById('order-form');
+  if (form) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ---------- what the form asks for ---------- */
+
+function pickedSystem() {
+  const picked = document.querySelector('input[name="system"]:checked');
+  return picked ? picked.value : '';
+}
+
+function syncMode() {
+  const isBulk = pickedSystem() === 'bulk';
+  const bulkBox = document.getElementById('bulk-fields');
+  if (bulkBox) bulkBox.hidden = !isBulk;
+
+  /* a quote comes from a couple, not a business */
+  const business = document.getElementById('f-business');
+  if (business) business.hidden = isBulk;
+
+  const subAr = document.getElementById('submit-ar');
+  const subEn = document.getElementById('submit-en');
+  if (subAr) subAr.textContent = isBulk ? 'اطلب عرض سعر على واتساب' : 'ابعت الطلب على واتساب';
+  if (subEn) subEn.textContent = isBulk ? 'Ask for a quote on WhatsApp' : 'Send the order on WhatsApp';
+
+  const chip = document.getElementById('pack-chip');
+  if (chip && isBulk) chip.hidden = true;
+  if (!isBulk && chosenPack) {
+    const pack = packById(chosenPack);
+    if (pack && pickedSystem() === 'invites') {
+      if (chip) chip.hidden = false;
+    } else if (chip) {
+      chip.hidden = true;
+    }
+  }
 }
 
 /* ---------- order ---------- */
 
-function orderRef() {
-  const stamp = Date.now().toString(36).toUpperCase().slice(-5);
-  const salt = Math.random().toString(36).toUpperCase().slice(2, 5);
-  return `SHL-${stamp}${salt}`;
-}
 
 function systemLabel(id) {
   const m = modules.find(x => x.id === id);
@@ -76,7 +189,6 @@ function systemLabel(id) {
 function initForm() {
   const form = document.getElementById('order-form');
   const done = document.getElementById('done');
-  const refEl = document.getElementById('order-ref');
   const mailEl = document.getElementById('mail-fallback');
   if (!form) return;
 
@@ -120,38 +232,73 @@ function initForm() {
       system: picked ? picked.value : ''
     };
 
-    const missing = ['name', 'business', 'phone', 'email', 'system'].filter((k) => !data[k]);
+    const isBulk = data.system === 'bulk';
+    const guests = isBulk ? Number(get('guests')) : 0;
+    const eventDate = isBulk ? get('event-date') : '';
+
+    /* a quote needs who you are and how many, not a business name or an inbox */
+    const required = isBulk ? ['name', 'phone', 'system'] : ['name', 'business', 'phone', 'email', 'system'];
+    const missing = required.filter((k) => !data[k]);
     if (missing.length) {
       const first = document.getElementById(missing[0] === 'system' ? 'name' : missing[0]);
       if (first) first.focus();
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(data.email)) {
+    if (isBulk && !(guests >= bulk.minGuests)) {
+      const el = document.getElementById('guests');
+      if (el) el.focus();
+      return;
+    }
+    if (!isBulk && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(data.email)) {
       document.getElementById('email').focus();
       return;
     }
 
-    const ref = orderRef();
+    const pack = !isBulk && data.system === 'invites' ? packById(chosenPack) : null;
+    const onOffer = launchOffer.left > 0;
+
     /* one readable line per fact, so the message reads like an order and not a wall */
-    const lines = [
-      'طلب شراء نظام — سهلهالي',
-      `مرجع الطلب: ${ref}`,
-      '',
-      `النظام: ${systemLabel(data.system)}`,
-      `الاسم: ${data.name}`,
-      `النشاط: ${data.business}`,
-      `الموبايل: ${data.phone}`,
-      `الإيميل: ${data.email}`
-    ];
-    if (data.notes) lines.push(`ملاحظات: ${data.notes}`);
-    lines.push('', 'الطلب جاي من صفحة الشراء على موقع سهلهالي.');
+    const lines = isBulk
+      ? [
+          'طلب عرض سعر — دعوات بالجملة — سهلهالي',
+          '',
+          `عدد الدعوات: ${guests}`,
+          eventDate ? `تاريخ المناسبة: ${eventDate}` : null,
+          `الاسم: ${data.name}`,
+          `الموبايل: ${data.phone}`,
+          data.business ? `النشاط: ${data.business}` : null,
+          data.email ? `الإيميل: ${data.email}` : null,
+          data.notes ? `ملاحظات: ${data.notes}` : null,
+          '',
+          'السعر بيتحدد حسب العدد، فمحتاج عرض سعر.',
+          'الطلب جاي من صفحة الشراء على موقع سهلهالي.'
+        ].filter(line => line !== null)
+      : [
+          'طلب شراء نظام — سهلهالي',
+          '',
+          `النظام: ${systemLabel(data.system)}`,
+          pack ? `الباقة: ${pack.ar} — ${onOffer ? pack.launch : pack.price} ج.م${onOffer ? ` (عرض الافتتاح، بدل ${pack.price})` : ''}` : null,
+          `الاسم: ${data.name}`,
+          `النشاط: ${data.business}`,
+          `الموبايل: ${data.phone}`,
+          `الإيميل: ${data.email}`,
+          data.notes ? `ملاحظات: ${data.notes}` : null,
+          '',
+          'الطلب جاي من صفحة الشراء على موقع سهلهالي.'
+        ].filter(line => line !== null);
 
     const text = lines.join('\n');
-    const subject = `طلب شراء نظام — سهلهالي — ${ref}`;
+    const subject = `${isBulk ? 'طلب عرض سعر' : 'طلب شراء نظام'} — سهلهالي`;
     const waUrl = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
     const mailUrl = `mailto:${MAIL_TO}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
 
-    if (refEl) refEl.textContent = ref;
+    const doneHead = document.getElementById('done-head');
+    if (doneHead) {
+      doneHead.innerHTML = isBulk
+        ? '<span class="i18n-ar">افتح واتساب وابعت طلب عرض السعر</span><span class="i18n-en">Open WhatsApp and send the quote request</span>'
+        : '<span class="i18n-ar">افتح واتساب وابعت الرسالة</span><span class="i18n-en">Open WhatsApp and send the message</span>';
+    }
+
     if (mailEl) mailEl.href = mailUrl;
     if (done) done.classList.add('is-open');
 
@@ -165,6 +312,7 @@ function initForm() {
 
 function boot() {
   initLang();
+  renderPacks();
   renderPick();
   initForm();
 

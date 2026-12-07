@@ -82,3 +82,64 @@ export const icons = {
   user: '<circle cx="12" cy="8.5" r="3.4"/><path d="M5.5 20c0-3 2.9-5.2 6.5-5.2s6.5 2.2 6.5 5.2"/>',
   mail: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3.6 7.2 12 13l8.4-5.8"/>'
 };
+
+/* ==========================================================================
+   invitation packages — the only prices on the site
+   --------------------------------------------------------------------------
+   One invitation is bought once and stays live for a period. The guest count
+   never changes the price. The launch offer halves the first five.
+   `launchOffer.left` is maintained by hand as orders come in; nothing on the
+   page decrements it by itself.
+   ========================================================================== */
+
+export const launchOffer = { spots: 5, left: 5 };
+
+export const packages = [
+  {
+    id: 'basic',
+    ar: 'أساسي',
+    en: 'Basic',
+    price: 249,
+    launch: 125,
+    live: { ar: 'شغالة لحد ٣ أيام بعد الفرح', en: 'Live until three days after the wedding' },
+    items: [
+      { ar: 'رابط الدعوة لوحده، يتفتح على أي موبايل', en: 'The invitation has its own link and opens on any phone' },
+      { ar: 'التاريخ الهجري والميلادي والعد التنازلي', en: 'Hijri and Gregorian date, with a countdown' },
+      { ar: 'مكان الحفل والخريطة', en: 'The venue and the map' },
+      { ar: 'تأكيد الحضور وعدد الأفراد', en: 'RSVP with the number of guests' },
+      { ar: 'صفحة ليك فيها الردود والأرقام', en: 'Your own page with the replies and the totals' }
+    ]
+  },
+  {
+    id: 'full',
+    ar: 'كامل',
+    en: 'Full',
+    price: 449,
+    launch: 225,
+    live: { ar: 'شغالة لحد ٣ أيام بعد الفرح', en: 'Live until three days after the wedding' },
+    items: [
+      { ar: 'كل حاجة في أساسي', en: 'Everything in Basic' },
+      { ar: 'الثيمات الستة', en: 'All six themes' },
+      { ar: 'أغنية الدعوة', en: 'Music on the invitation' },
+      { ar: 'صور العروسين جوه الدعوة', en: "The couple's photos inside the invitation" },
+      { ar: 'تصدير الردود على إكسل', en: 'Export the replies to Excel' },
+      { ar: 'رابط باسم العروسين', en: 'A link in the couple’s names' }
+    ]
+  },
+  {
+    id: 'premium',
+    ar: 'بريميوم',
+    en: 'Premium',
+    price: 749,
+    launch: 375,
+    live: { ar: 'شغالة ٩٠ يوم بعد الفرح', en: 'Live for 90 days after the wedding' },
+    items: [
+      { ar: 'كل حاجة في كامل', en: 'Everything in Full' },
+      { ar: 'الدعوة شغالة ٩٠ يوم بعد الفرح', en: 'The invitation stays live for 90 days after the wedding' },
+      { ar: 'متابعة معاك لحد يوم الفرح', en: 'We stay with you until the wedding day' }
+    ]
+  }
+];
+
+/* the big numbers: priced by count, so they go through a quote instead */
+export const bulk = { minGuests: 600 };
