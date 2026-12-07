@@ -381,26 +381,31 @@ table.date.v-table td{padding:7px 0;border-bottom:1px solid var(--border-soft);c
     var name = (document.getElementById('msg-name').value || '').trim();
     var body = (document.getElementById('msg-body').value || '').trim();
     if (name.length < 2 || body.length < 2) { form.querySelector('.upbtn').textContent = 'اكتب اسمك والكلمة'; return; }
-    fetch('/i/' + "vygtym6f" + '/message', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ name: name, body: body })
-    }).then(function (r) { return r.json(); }).then(function (d) {
-      if (d && d.ok) {
-        form.querySelector('.upbtn').textContent = 'وصلت الكلمة، شكرًا!';
-        var list = document.getElementById('msglist');
-        if (list && d.message) {
-          var div = document.createElement('div');
-          div.className = 'msg';
-          var b = document.createElement('b'); b.textContent = d.message.name;
-          var s = document.createElement('span'); s.textContent = d.message.body;
-          div.appendChild(b); div.appendChild(s);
-          list.insertBefore(div, list.firstChild);
-        }
-      } else {
-        form.querySelector('.upbtn').textContent = 'مش عارف أبعت، جرّب تاني';
-      }
-    }).catch(function () { form.querySelector('.upbtn').textContent = 'النت قطع، جرّب تاني'; });
+    /* the demo keeps the word on this device: nothing is posted anywhere */
+    var saved = { name: name, body: body };
+    try {
+      var mk = 'sahlahaly-demo-words:vygtym6f';
+      var mAll = JSON.parse(localStorage.getItem(mk) || '[]');
+      mAll.push(saved);
+      localStorage.setItem(mk, JSON.stringify(mAll));
+    } catch (e) {}
+    form.querySelector('.upbtn').textContent = 'وصلت الكلمة، شكرًا!';
+    var list = document.getElementById('msglist');
+    if (list) {
+      var div = document.createElement('div');
+      div.className = 'msg';
+      var bEl = document.createElement('b'); bEl.textContent = saved.name;
+      var sEl = document.createElement('span'); sEl.textContent = saved.body;
+      div.appendChild(bEl); div.appendChild(sEl);
+      list.insertBefore(div, list.firstChild);
+    }
+    if (!document.getElementById('demo-msg-note')) {
+      var note = document.createElement('p');
+      note.className = 'tiny';
+      note.id = 'demo-msg-note';
+      note.textContent = 'نسخة تجريبية: الكلمة اتسجلت على الجهاز ده بس. في النسخة الحقيقية بتوصل للعروسين.';
+      form.appendChild(note);
+    }
   });
 })();
 </script>
@@ -653,28 +658,6 @@ body{padding-bottom:44px}
       var payload = {};
       try { payload = JSON.parse((o && o.body) || '{}'); } catch (e) {}
       return Promise.resolve(new Response(JSON.stringify(Object.assign({ ok: true, updated: false, demo: true }, payload)), { status: 200, headers: { 'content-type': 'application/json' } }));
-    }
-    /* the guestbook posts to /i/<slug>/message, which Pages does not serve either */
-    if (url.indexOf('/message') !== -1) {
-      var mbody = {};
-      try { mbody = JSON.parse((o && o.body) || '{}'); } catch (e) {}
-      try {
-        var mk = 'sahlahaly-demo-words:rrnujf59';
-        var mAll = JSON.parse(localStorage.getItem(mk) || '[]');
-        mAll.push(mbody);
-        localStorage.setItem(mk, JSON.stringify(mAll));
-      } catch (e) {}
-      setTimeout(function () {
-        var form = document.getElementById('msgform');
-        if (form && !document.getElementById('demo-msg-note')) {
-          var note = document.createElement('p');
-          note.className = 'tiny';
-          note.id = 'demo-msg-note';
-          note.textContent = 'نسخة تجريبية: الكلمة اتسجلت على الجهاز ده بس. في النسخة الحقيقية بتوصل للعروسين.';
-          form.appendChild(note);
-        }
-      }, 0);
-      return Promise.resolve(new Response(JSON.stringify({ ok: true, demo: true, message: { name: mbody.name || '', body: mbody.body || '' } }), { status: 200, headers: { 'content-type': 'application/json' } }));
     }
     return orig.apply(window, arguments);
   };
