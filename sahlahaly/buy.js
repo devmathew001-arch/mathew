@@ -11,7 +11,7 @@ import { modules, packages, launchOffer, bulk } from './content.js?v=2';
 
 const root = document.documentElement;
 const MAIL_TO = 'sahlahaly@zohomail.com';
-const WA_NUMBER = '201017799018';
+const WA_NUMBER = '201289301046';
 const DRAFT_KEY = 'sahlahaly-order-draft';
 
 /* ---------- language ---------- */
