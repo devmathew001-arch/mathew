@@ -76,6 +76,7 @@ function renderPick() {
 /* ---------- the packages ---------- */
 
 let chosenPack = null;
+let fromQuery = false;
 
 function renderPacks() {
   const grid = document.getElementById('packs-grid');
@@ -122,6 +123,17 @@ function packById(id) {
   return packages.find(p => p.id === id) || null;
 }
 
+function showChip(pack) {
+  const chip = document.getElementById('pack-chip');
+  if (!chip) return;
+  const onOffer = launchOffer.left > 0;
+  const now = onOffer ? pack.launch : pack.price;
+  chip.innerHTML = `
+      <span class="i18n-ar">الباقة المختارة: <b>${pack.ar}</b> — <b>${now} ج.م</b>${onOffer ? ` (بدل <s>${pack.price}</s>)` : ''}</span>
+      <span class="i18n-en">Chosen package: <b>${pack.en}</b> — <b>${now} EGP</b>${onOffer ? ` (was <s>${pack.price}</s>)` : ''}</span>`;
+  chip.hidden = false;
+}
+
 function pickPack(id) {
   const pack = packById(id);
   if (!pack) return;
@@ -130,22 +142,35 @@ function pickPack(id) {
   const radio = document.querySelector('input[name="system"][value="invites"]');
   if (radio) radio.checked = true;
   syncMode();
-
-  const chip = document.getElementById('pack-chip');
-  if (chip) {
-    const onOffer = launchOffer.left > 0;
-    const now = onOffer ? pack.launch : pack.price;
-    chip.innerHTML = `
-      <span class="i18n-ar">الباقة المختارة: <b>${pack.ar}</b> — <b>${now} ج.م</b>${onOffer ? ` (بدل <s>${pack.price}</s>)` : ''}</span>
-      <span class="i18n-en">Chosen package: <b>${pack.en}</b> — <b>${now} EGP</b>${onOffer ? ` (was <s>${pack.price}</s>)` : ''}</span>`;
-    chip.hidden = false;
-  }
+  showChip(pack);
 
   const form = document.getElementById('order-form');
   if (form) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 /* ---------- what the form asks for ---------- */
+
+/* the panel sends people here with their choice already made */
+function applyQuery() {
+  let q = null;
+  try { q = new URLSearchParams(location.search); } catch (e) { return; }
+  const sys = q.get('system');
+  const packId = q.get('pack');
+  if (sys) {
+    const radio = document.querySelector(`input[name="system"][value="${sys}"]`);
+    if (radio) { radio.checked = true; fromQuery = true; }
+  }
+  if (packId) {
+    const pack = packById(packId);
+    if (pack) {
+      chosenPack = packId;
+      const radio = document.querySelector('input[name="system"][value="invites"]');
+      if (radio) { radio.checked = true; fromQuery = true; }
+    }
+  }
+  syncMode();
+  if (chosenPack && pickedSystem() === 'invites') showChip(packById(chosenPack));
+}
 
 function pickedSystem() {
   const picked = document.querySelector('input[name="system"]:checked');
@@ -157,9 +182,9 @@ function syncMode() {
   const bulkBox = document.getElementById('bulk-fields');
   if (bulkBox) bulkBox.hidden = !isBulk;
 
-  /* a quote comes from a couple, not a business */
+  /* a quote and an invitation come from a couple, not a business */
   const business = document.getElementById('f-business');
-  if (business) business.hidden = isBulk;
+  if (business) business.hidden = isBulk || pickedSystem() === 'invites';
 
   const subAr = document.getElementById('submit-ar');
   const subEn = document.getElementById('submit-en');
@@ -186,6 +211,30 @@ function systemLabel(id) {
   return m ? `${m.ar.title} / ${m.en.title}` : id;
 }
 
+/* a field that stops the order has to say so, in place */
+function clearErrors(form) {
+  form.querySelectorAll('.field-err').forEach((el) => el.remove());
+  form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
+}
+
+function markError(el, ar, en) {
+  if (!el) return;
+  el.setAttribute('aria-invalid', 'true');
+  const p = document.createElement('p');
+  p.className = 'field-err';
+  p.innerHTML = `<span class="i18n-ar">${ar}</span><span class="i18n-en">${en}</span>`;
+  const block = el.closest('.field-block') || el.parentNode;
+  block.appendChild(p);
+}
+
+function showFirst(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const block = el.closest('.field-block') || el;
+  block.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.focus({ preventScroll: true });
+}
+
 function initForm() {
   const form = document.getElementById('order-form');
   const done = document.getElementById('done');
@@ -208,14 +257,23 @@ function initForm() {
     try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) { return; }
     if (!draft) return;
     fields.forEach((k) => { const el = document.getElementById(k); if (el && draft[k]) el.value = draft[k]; });
-    if (draft.system) {
+    if (draft.system && !fromQuery) {
       const radio = document.querySelector(`input[name="system"][value="${draft.system}"]`);
       if (radio) radio.checked = true;
     }
   }
 
   loadDraft();
-  form.addEventListener('input', saveDraft);
+  form.addEventListener('input', (event) => {
+    saveDraft();
+    const el = event.target;
+    if (el && el.getAttribute && el.getAttribute('aria-invalid')) {
+      el.removeAttribute('aria-invalid');
+      const block = el.closest('.field-block');
+      const err = block && block.querySelector('.field-err');
+      if (err) err.remove();
+    }
+  });
   form.addEventListener('change', saveDraft);
 
   form.addEventListener('submit', (event) => {
@@ -233,24 +291,29 @@ function initForm() {
     };
 
     const isBulk = data.system === 'bulk';
+    const isInvites = data.system === 'invites';
     const guests = isBulk ? Number(get('guests')) : 0;
     const eventDate = isBulk ? get('event-date') : '';
 
-    /* a quote needs who you are and how many, not a business name or an inbox */
-    const required = isBulk ? ['name', 'phone', 'system'] : ['name', 'business', 'phone', 'email', 'system'];
+    clearErrors(form);
+
+    /* a couple ordering an invitation has no business name and no inbox yet,
+       so the invitation asks for a name and a number and nothing more */
+    const required = (isBulk || isInvites) ? ['name', 'phone'] : ['name', 'business', 'phone', 'email'];
     const missing = required.filter((k) => !data[k]);
     if (missing.length) {
-      const first = document.getElementById(missing[0] === 'system' ? 'name' : missing[0]);
-      if (first) first.focus();
+      missing.forEach((k) => markError(document.getElementById(k), 'الحقل ده مطلوب', 'This field is required'));
+      showFirst(missing[0]);
       return;
     }
     if (isBulk && !(guests >= bulk.minGuests)) {
-      const el = document.getElementById('guests');
-      if (el) el.focus();
+      markError(document.getElementById('guests'), `محتاجين ${bulk.minGuests} دعوة أو أكثر`, `We need ${bulk.minGuests} invitations or more`);
+      showFirst('guests');
       return;
     }
-    if (!isBulk && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(data.email)) {
-      document.getElementById('email').focus();
+    if (!isBulk && data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(data.email)) {
+      markError(document.getElementById('email'), 'الإيميل مش مظبوط', 'That email does not look right');
+      showFirst('email');
       return;
     }
 
@@ -279,7 +342,7 @@ function initForm() {
           `النظام: ${systemLabel(data.system)}`,
           pack ? `الباقة: ${pack.ar} — ${onOffer ? pack.launch : pack.price} ج.م${onOffer ? ` (عرض الافتتاح، بدل ${pack.price})` : ''}` : null,
           `الاسم: ${data.name}`,
-          `النشاط: ${data.business}`,
+          data.business ? `النشاط: ${data.business}` : null,
           `الموبايل: ${data.phone}`,
           `الإيميل: ${data.email}`,
           data.notes ? `ملاحظات: ${data.notes}` : null,
@@ -314,6 +377,7 @@ function boot() {
   initLang();
   renderPacks();
   renderPick();
+  applyQuery();
   initForm();
 
   const year = document.getElementById('year');

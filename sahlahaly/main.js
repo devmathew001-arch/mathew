@@ -227,16 +227,16 @@ function initSystems() {
       </div>`;
     }
     const rows = packages.map(p => `
-          <div class="sp-row">
+          <a class="sp-row" href="buy.html?system=invites&pack=${p.id}">
             <span class="sp-name">${p.ar}</span>
             <span class="sp-live">${p.live.ar}</span>
             <span class="sp-price">${p.price}<em>ج.م</em></span>
-          </div>`).join('');
+          </a>`).join('');
     return `<div class="system-price">
         <span class="sp-kicker"><span class="i18n-ar">الأسعار</span><span class="i18n-en">Prices</span></span>
         ${rows}
         <p class="sp-launch"><span class="i18n-ar">أول ${launchOffer.spots} دعوات بنص السعر: ${packages.map(p => p.launch).join(' / ')} ج.م</span><span class="i18n-en">The first ${launchOffer.spots} invitations are half price: ${packages.map(p => p.launch).join(' / ')} EGP</span></p>
-        <a class="btn btn-solid sp-buy" href="buy.html"><span class="i18n-ar">اختار وابدأ الشراء</span><span class="i18n-en">Pick one and start</span></a>
+        <a class="btn btn-solid sp-buy" href="buy.html?system=invites"><span class="i18n-ar">اختار وابدأ الشراء</span><span class="i18n-en">Pick one and start</span></a>
       </div>`;
   }
 
