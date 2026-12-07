@@ -455,7 +455,7 @@ body[data-theme="gulzar-fullbleed"].has-photo{background-image:linear-gradient(r
   });
   }
 
-  var link = location.origin + '/i/y3gsbu8x';
+  var link = location.href.split('#')[0].split('?')[0];
   var wa = document.getElementById('wa-share');
   wa.href = 'https://wa.me/?text=' + encodeURIComponent('دعوة زفاف\n' + link);
   document.getElementById('copy-link').addEventListener('click', function (e) {

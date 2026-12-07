@@ -465,7 +465,7 @@ tr:last-child td{border-bottom:0}
   });
   }
 
-  var link = location.origin + '/i/vkjk5ca4';
+  var link = location.href.split('#')[0].split('?')[0];
   var wa = document.getElementById('wa-share');
   wa.href = 'https://wa.me/?text=' + encodeURIComponent('دعوة زفاف\n' + link);
   document.getElementById('copy-link').addEventListener('click', function (e) {
