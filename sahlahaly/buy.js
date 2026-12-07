@@ -344,7 +344,7 @@ function initForm() {
           `الاسم: ${data.name}`,
           data.business ? `النشاط: ${data.business}` : null,
           `الموبايل: ${data.phone}`,
-          `الإيميل: ${data.email}`,
+          data.email ? `الإيميل: ${data.email}` : null,
           data.notes ? `ملاحظات: ${data.notes}` : null,
           '',
           'الطلب جاي من صفحة الشراء على موقع سهلهالي.'
