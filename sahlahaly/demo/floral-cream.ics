@@ -4,15 +4,15 @@ PRODID:-//Sahlahaly//Invitations//AR
 CALSCALE:GREGORIAN
 METHOD:PUBLISH
 BEGIN:VEVENT
-UID:r8yku4m9@sahlahaly
-DTSTAMP:20261207T184851Z
+UID:5qbxjseb@sahlahaly
+DTSTAMP:20261207T185008Z
 DTSTART:20270612T170000Z
 DTEND:20270612T210000Z
 SUMMARY:طارق و ياسمين
 LOCATION:The Grand Pearl Banquet\, الإسكندرية
 DESCRIPTION:دعوة زفاف\nThe Grand Pearl Banquet\nhttp://127.0.0.1:87
- 87/i/r8yku4m9
-URL:http://127.0.0.1:8787/i/r8yku4m9
+ 87/i/5qbxjseb
+URL:http://127.0.0.1:8787/i/5qbxjseb
 BEGIN:VALARM
 TRIGGER:-P1D
 ACTION:DISPLAY

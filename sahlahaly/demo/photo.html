@@ -143,6 +143,10 @@ tr:last-child td{border-bottom:0}
 [data-theme] .countdown .cell s{color:var(--muted)}
 [data-theme] .venue a{color:var(--accent)}
 [data-theme] .maplink a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--border-soft);padding-bottom:2px}
+[data-theme] a{color:inherit}
+[data-theme] .done{border:0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);border-radius:0;background:none;color:var(--fg);padding:16px 2px}
+[data-theme] .done b{color:var(--accent);font-family:'Aref Ruqaa',serif}
+[data-theme] .done button{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--border-soft)}
 [data-theme] .maplink{color:var(--muted)}
 [data-theme] .upbtn{border-radius:2px;background:var(--accent);color:var(--yes-fg);letter-spacing:.08em}
 [data-theme] .orn{display:flex;align-items:center;gap:10px;justify-content:center;color:var(--gold);margin:14px 0}
@@ -265,7 +269,7 @@ body[data-theme="photo"].has-photo{background-image:linear-gradient(rgba(0,0,0,.
     </div>
 
     <h2 class="h">هتحضر؟</h2>
-    <form id="rsvp" action="/i/wpy84kxz/rsvp" method="post" novalidate>
+    <form id="rsvp" action="/i/twyn7nk7/rsvp" method="post" novalidate>
       <input id="name" name="name" type="text" placeholder="اكتب اسمك" autocomplete="name" required />
       
       <div class="party">
@@ -331,7 +335,7 @@ body[data-theme="photo"].has-photo{background-image:linear-gradient(rgba(0,0,0,.
     var name = (document.getElementById('msg-name').value || '').trim();
     var body = (document.getElementById('msg-body').value || '').trim();
     if (name.length < 2 || body.length < 2) { form.querySelector('.upbtn').textContent = 'اكتب اسمك والكلمة'; return; }
-    fetch('/i/' + "wpy84kxz" + '/message', {
+    fetch('/i/' + "twyn7nk7" + '/message', {
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json' },
       body: JSON.stringify({ name: name, body: body })
@@ -387,11 +391,15 @@ body[data-theme="photo"].has-photo{background-image:linear-gradient(rgba(0,0,0,.
   function show(reply, updated) {
     form.style.display = 'none';
     done.classList.add('show');
-    if (reply.answer === 'yes') {
-      title.textContent = (updated ? 'تم تحديث ردك يا ' : 'تم تأكيد حضورك يا ') + reply.name;
+    /* never print a name that is not there: "وصلنا ردك يا undefined" is worse
+       than no name at all */
+    var who = (reply && typeof reply.name === 'string' ? reply.name.trim() : '');
+    var hey = who ? ' يا ' + who : '';
+    if (reply && reply.answer === 'yes') {
+      title.textContent = (updated ? 'تم تحديث ردك' : 'تم تأكيد حضورك') + hey;
       body.textContent = 'وصلنا إنك هتحضر' + (reply.party > 1 ? ' و' + ar(reply.party) + ' أفراد' : '') + '. بنستناك.';
     } else {
-      title.textContent = (updated ? 'تم تحديث ردك يا ' : 'وصلنا ردك يا ') + reply.name;
+      title.textContent = (updated ? 'تم تحديث ردك' : 'وصلنا ردك') + hey;
       body.textContent = 'هنوحشك. تقدر تغيّر ردك في أي وقت من نفس اللينك.';
     }
   }
@@ -426,7 +434,7 @@ body[data-theme="photo"].has-photo{background-image:linear-gradient(rgba(0,0,0,.
   });
   }
 
-  var link = location.origin + '/i/wpy84kxz';
+  var link = location.origin + '/i/twyn7nk7';
   var wa = document.getElementById('wa-share');
   wa.href = 'https://wa.me/?text=' + encodeURIComponent('دعوة زفاف\n' + link);
   document.getElementById('copy-link').addEventListener('click', function (e) {
@@ -445,7 +453,7 @@ body[data-theme="photo"].has-photo{background-image:linear-gradient(rgba(0,0,0,.
   var muteBtn = document.getElementById('mute');
   var tune = document.getElementById('tune');
   var tunePlay = document.getElementById('tune-play');
-  var key = 'sahlahaly-mute:wpy84kxz';
+  var key = 'sahlahaly-mute:twyn7nk7';
   var muted = false, opened = false, customPlaying = false, yt = null, ytAsked = false;
   try { muted = localStorage.getItem(key) === '1'; } catch (e) {}
 
@@ -586,7 +594,7 @@ body{padding-bottom:44px}
     if (url.indexOf('/rsvp') !== -1) {
       try {
         var body = JSON.parse((o && o.body) || '{}');
-        var k = 'sahlahaly-demo-rsvp:wpy84kxz';
+        var k = 'sahlahaly-demo-rsvp:twyn7nk7';
         var all = JSON.parse(localStorage.getItem(k) || '[]');
         all.push(body);
         localStorage.setItem(k, JSON.stringify(all));
