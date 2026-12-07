@@ -289,7 +289,7 @@ tr:last-child td{border-bottom:0}
     </div>
 
     <h2 class="h">هتحضر؟</h2>
-    <form id="rsvp" action="/i/fzpcm65c/rsvp" method="post" novalidate>
+    <form id="rsvp" action="/i/urtz9fwg/rsvp" method="post" novalidate>
       <input id="name" name="name" type="text" placeholder="اكتب اسمك" autocomplete="name" required />
       
       <div class="party">
@@ -355,7 +355,7 @@ tr:last-child td{border-bottom:0}
     var name = (document.getElementById('msg-name').value || '').trim();
     var body = (document.getElementById('msg-body').value || '').trim();
     if (name.length < 2 || body.length < 2) { form.querySelector('.upbtn').textContent = 'اكتب اسمك والكلمة'; return; }
-    fetch('/i/' + "fzpcm65c" + '/message', {
+    fetch('/i/' + "urtz9fwg" + '/message', {
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json' },
       body: JSON.stringify({ name: name, body: body })
@@ -454,7 +454,7 @@ tr:last-child td{border-bottom:0}
   });
   }
 
-  var link = location.origin + '/i/fzpcm65c';
+  var link = location.origin + '/i/urtz9fwg';
   var wa = document.getElementById('wa-share');
   wa.href = 'https://wa.me/?text=' + encodeURIComponent('دعوة زفاف\n' + link);
   document.getElementById('copy-link').addEventListener('click', function (e) {
@@ -473,7 +473,7 @@ tr:last-child td{border-bottom:0}
   var muteBtn = document.getElementById('mute');
   var tune = document.getElementById('tune');
   var tunePlay = document.getElementById('tune-play');
-  var key = 'sahlahaly-mute:fzpcm65c';
+  var key = 'sahlahaly-mute:urtz9fwg';
   var muted = false, opened = false, customPlaying = false, yt = null, ytAsked = false;
   try { muted = localStorage.getItem(key) === '1'; } catch (e) {}
 
@@ -618,7 +618,7 @@ body{padding-bottom:44px}
     if (url.indexOf('/rsvp') !== -1) {
       try {
         var body = JSON.parse((o && o.body) || '{}');
-        var k = 'sahlahaly-demo-rsvp:fzpcm65c';
+        var k = 'sahlahaly-demo-rsvp:urtz9fwg';
         var all = JSON.parse(localStorage.getItem(k) || '[]');
         all.push(body);
         localStorage.setItem(k, JSON.stringify(all));
