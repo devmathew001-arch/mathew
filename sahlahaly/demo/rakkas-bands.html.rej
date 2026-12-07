@@ -1,0 +1,144 @@
+diff a/sahlahaly/demo/rakkas-bands.html b/sahlahaly/demo/rakkas-bands.html	(rejected hunks)
+@@ -188,7 +188,7 @@ tr:last-child td{border-bottom:0}
+ [data-theme] .gate-open{font-family:'Aref Ruqaa',serif;font-size:1.26rem;line-height:1.6;color:var(--fg);background:none;border:0;border-top:1px solid var(--gold);border-bottom:1px solid var(--gold);padding:22px 44px;cursor:pointer;border-radius:0;position:relative;letter-spacing:.02em}
+ [data-theme] .gate-open:after{content:'';position:absolute;inset:7px 9px;border-top:1px solid var(--border-soft);border-bottom:1px solid var(--border-soft);pointer-events:none}
+ [data-theme] .gate-open:hover,[data-theme] .gate-open:focus-visible{border-color:var(--accent);outline:none}
+-[data-theme] .gate-skip{display:block;margin:24px auto 0;background:none;border:0;color:var(--muted);font:inherit;font-size:.74rem;line-height:1.6;letter-spacing:.08em;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:7px}
++[data-theme] .gate-skip{display:block;margin:24px auto 0;background:none;border:0;color:var(--muted);font:inherit;font-size:.74rem;line-height:1.6;letter-spacing:.08em;cursor:pointer;text-align:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:7px}
+ [data-theme] .mute-row{text-align:center;margin:30px 0 0}
+ [data-theme] .mute{display:inline-flex;align-items:center;gap:8px;padding:8px 2px;background:none;border:0;border-bottom:1px solid var(--border-soft);color:var(--muted);font:inherit;font-size:.72rem;letter-spacing:.1em;cursor:pointer;border-radius:0}
+ [data-theme] .mute svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+@@ -445,6 +445,74 @@ body[data-theme="rakkas-bands"] .gate:before{border-color:rgba(169,133,63,.92)}
+ [data-theme] .gate[data-align="left"] .gate-open{margin-left:0}
+ [data-theme] .gate[data-align="right"] .gate-open{margin-right:0}
+ 
++/* Six arrangements that are not the centred stack. Each one moves the block
++   somewhere a different poster would put it: low and left, hard against the
++   bottom, the numeral as the loudest thing, split across a circle, two
++   columns with the middle left open, and a band straight across the frame. */
++[data-theme] .gate[data-layout="left-low"]{align-items:flex-end;justify-content:flex-start}
++[data-theme] .gate[data-layout="left-low"] .gate-in{max-width:250px;margin:0 0 16vh 30px;text-align:left;padding:0}
++[data-theme] .gate[data-layout="left-low"] .gate-orn{width:1px;height:44px;margin:0 0 20px;background:linear-gradient(transparent,var(--gold))}
++[data-theme] .gate[data-layout="left-low"] .gate-orn:after{display:none}
++[data-theme] .gate[data-layout="left-low"] .gate-names{margin:0 0 16px;line-height:1.35}
++[data-theme] .gate[data-layout="left-low"] .gate-open{padding:0;border:0;text-decoration:underline;text-underline-offset:7px;font-size:1.02rem;letter-spacing:.04em}
++[data-theme] .gate[data-layout="left-low"] .gate-open:after{display:none}
++[data-theme] .gate[data-layout="left-low"] .gate-skip{display:table;margin:16px auto 0 0;text-align:left}
++
++[data-theme] .gate[data-layout="bottom"]{align-items:stretch}
++[data-theme] .gate[data-layout="bottom"] .gate-in{display:flex;flex-direction:column;justify-content:flex-end;max-width:300px;margin:0 auto;height:100%;padding:0 0 30px;text-align:center}
++[data-theme] .gate[data-layout="bottom"] .gate-names{margin:0 0 10px}
++[data-theme] .gate[data-layout="bottom"] .gate-date{margin:0 0 30px}
++[data-theme] .gate[data-layout="bottom"] .gate-open{margin:0;padding:0;border:0;text-decoration:underline;text-underline-offset:7px;font-size:1.02rem}
++[data-theme] .gate[data-layout="bottom"] .gate-open:after{display:none}
++[data-theme] .gate[data-layout="bottom"] .gate-skip{margin:14px auto 0}
++
++[data-theme] .gate[data-layout="poster"]{align-items:center;justify-content:flex-start}
++[data-theme] .gate[data-layout="poster"] .gate-in{max-width:300px;padding:0 34px;text-align:left}
++[data-theme] .gate[data-layout="poster"] .gate-orn{display:none}
++[data-theme] .gate[data-layout="poster"] .gate-names{font-size:1.4rem;line-height:1.3;margin:0 0 2px}
++[data-theme] .gate[data-layout="poster"] .gate-names span{font-size:.4em;margin:4px 0 6px}
++[data-theme] .gate[data-layout="poster"] .gate-num{font-family:var(--name-face,'Amiri'),serif;font-size:6.2rem;line-height:.86;margin:0;letter-spacing:-.02em;color:var(--gate-ink,#f6ecdc)}
++[data-theme] .gate[data-layout="poster"] .gate-monyear{font-family:'Amiri',serif;font-size:.8rem;letter-spacing:.26em;margin:12px 0 30px;color:var(--gate-soft,#d9c9a8)}
++[data-theme] .gate[data-layout="poster"] .gate-open{padding:0;border:0;text-decoration:underline;text-underline-offset:7px;font-size:1rem}
++[data-theme] .gate[data-layout="poster"] .gate-open:after{display:none}
++[data-theme] .gate[data-layout="poster"] .gate-skip{display:table;margin:16px auto 0 0;text-align:left}
++
++[data-theme] .gate[data-layout="split"]{align-items:stretch}
++[data-theme] .gate[data-layout="split"] .gate-in{display:flex;flex-direction:column;justify-content:center;max-width:230px;margin:0 auto;height:100%;padding:0;text-align:center}
++[data-theme] .gate[data-layout="split"] .gate-orn{margin:0 auto 0}
++[data-theme] .gate[data-layout="split"] .gate-names{margin:0 0 34px;padding-top:0}
++[data-theme] .gate[data-layout="split"] .gate-date{border-top:1px solid var(--gold);padding-top:18px;margin:0 0 14px}
++[data-theme] .gate[data-layout="split"] .gate-open{margin:0 0 8px}
++[data-theme] .gate[data-layout="split"] .gate-skip{margin:14px auto 0}
++
++[data-theme] .gate[data-layout="columns"] .gate-in{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto;align-content:center;column-gap:22px;max-width:100%;padding:0 30px}
++[data-theme] .gate[data-layout="columns"] .gate-orn{grid-row:1;grid-column:1;justify-self:start;margin:0 0 14px}
++[data-theme] .gate[data-layout="columns"] .gate-names{grid-row:2;grid-column:1;justify-self:start;margin:0;line-height:1.35}
++[data-theme] .gate[data-layout="columns"] .gate-date{grid-row:1;grid-column:2;justify-self:end;margin:0 0 14px;text-align:right}
++[data-theme] .gate[data-layout="columns"] .gate-open{grid-row:2;grid-column:2;justify-self:end;padding:0;border:0;text-decoration:underline;text-underline-offset:7px;font-size:1rem}
++[data-theme] .gate[data-layout="columns"] .gate-open:after{display:none}
++[data-theme] .gate[data-layout="columns"] .gate-skip{grid-row:3;grid-column:2;justify-self:end;margin:14px 0 0;text-align:right}
++
++[data-theme] .gate[data-layout="band"]{align-items:stretch}
++[data-theme] .gate[data-layout="band"] .gate-in{position:relative;display:flex;align-items:center;justify-content:center;max-width:100%;width:100%;height:100%;padding:0;text-align:center}
++[data-theme] .gate[data-layout="band"] .gate-orn{margin:0 auto 0}
++[data-theme] .gate[data-layout="band"] .gate-names{width:100%;margin:0;padding:30px 0;line-height:1.45;font-size:2.2rem;background:var(--band,rgba(0,0,0,.45))}
++[data-theme] .gate[data-layout="band"] .gate-open{position:absolute;left:0;right:0;bottom:58px;margin:0;padding:0;border:0;text-decoration:underline;text-underline-offset:7px;font-size:1rem}
++[data-theme] .gate[data-layout="band"] .gate-open:after{display:none}
++[data-theme] .gate[data-layout="band"] .gate-skip{position:absolute;left:0;right:0;bottom:28px;margin:0}
++
++/* the two photo covers: the block goes on the empty side of the frame, and a
++   scrim sits under it so every word reads against whatever is behind it */
++[data-theme] .gate[data-layout="photo-left"]{align-items:center;justify-content:flex-start}
++[data-theme] .gate[data-layout="photo-left"] .gate-in{max-width:250px;margin:0 0 0 30px;text-align:left;padding:0}
++[data-theme] .gate[data-layout="photo-left"] .gate-names{margin:0 0 18px;line-height:1.4}
++[data-theme] .gate[data-layout="photo-left"] .gate-open{padding:0;border:0;text-decoration:underline;text-underline-offset:7px;font-size:1.02rem}
++[data-theme] .gate[data-layout="photo-left"] .gate-open:after{display:none}
++[data-theme] .gate[data-layout="photo-left"] .gate-skip{display:table;margin:16px auto 0 0;text-align:left}
++[data-theme="bw-photo"] .gate:after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(8,8,8,.74) 0%,rgba(8,8,8,.52) 34%,rgba(8,8,8,.12) 58%,rgba(8,8,8,.44) 100%)}
++[data-theme="gulzar-fullbleed"] .gate:after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(10,8,7,.76) 0%,rgba(10,8,7,.54) 34%,rgba(10,8,7,.14) 58%,rgba(10,8,7,.48) 100%)}
++
++
+ /* countdown variants */
+ .countdown.v-boxes,.countdown.v-overlay{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 0}
+ .countdown .cell{text-align:center;padding:10px 4px;border:1px solid var(--border-soft);border-radius:12px}
+@@ -583,11 +651,12 @@ html[data-motion="on"] .orn.v-seal .seal.press{transform:scale(.94)}
+ </head>
+ <body data-theme="rakkas-bands" data-layout="bands">
+ <audio id="music" src="music/ambient.mp3" loop preload="none" playsinline></audio>
+-<div class="gate" id="gate" data-frame="bands" data-names="stack" data-orn="none" data-entry="band" data-align="center">
++<div class="gate" id="gate" data-frame="bands" data-names="stack" data-orn="none" data-entry="band" data-align="center" data-layout="stack">
+   <div class="gate-in">
+     <span class="gate-orn" aria-hidden="true"></span>
+     <p class="gate-names">طارق<span>&#10070;</span>ياسمين</p>
+     
++    
+     <button type="button" class="gate-open" id="gate-open">افتح الدعوة</button>
+     <button type="button" class="gate-skip" id="gate-skip">من غير صوت</button>
+   </div>
+@@ -624,7 +693,7 @@ html[data-motion="on"] .orn.v-seal .seal.press{transform:scale(.94)}
+       <div class="cell"><b id="cd-s">—</b><s>ثانية</s></div></div>
+ 
+     <h2 class="h">هتحضر؟</h2>
+-    <form id="rsvp" class="v-card" action="/i/72rtptce/rsvp" method="post" novalidate>
++    <form id="rsvp" class="v-card" action="/i/b5nvmfhz/rsvp" method="post" novalidate>
+       <input id="name" name="name" type="text" placeholder="اكتب اسمك" autocomplete="name" required />
+       
+       <div class="party">
+@@ -690,7 +759,7 @@ html[data-motion="on"] .orn.v-seal .seal.press{transform:scale(.94)}
+     var name = (document.getElementById('msg-name').value || '').trim();
+     var body = (document.getElementById('msg-body').value || '').trim();
+     if (name.length < 2 || body.length < 2) { form.querySelector('.upbtn').textContent = 'اكتب اسمك والكلمة'; return; }
+-    fetch('/i/' + "72rtptce" + '/message', {
++    fetch('/i/' + "b5nvmfhz" + '/message', {
+       method: 'POST',
+       headers: { 'content-type': 'application/json', accept: 'application/json' },
+       body: JSON.stringify({ name: name, body: body })
+@@ -812,7 +881,7 @@ html[data-motion="on"] .orn.v-seal .seal.press{transform:scale(.94)}
+   var muteBtn = document.getElementById('mute');
+   var tune = document.getElementById('tune');
+   var tunePlay = document.getElementById('tune-play');
+-  var key = 'sahlahaly-mute:72rtptce';
++  var key = 'sahlahaly-mute:b5nvmfhz';
+   var muted = false, opened = false, customPlaying = false, yt = null, ytAsked = false;
+   try { muted = localStorage.getItem(key) === '1'; } catch (e) {}
+ 
+@@ -1103,7 +1172,7 @@ body{padding-bottom:44px}
+     if (url.indexOf('/rsvp') !== -1) {
+       try {
+         var body = JSON.parse((o && o.body) || '{}');
+-        var k = 'sahlahaly-demo-rsvp:72rtptce';
++        var k = 'sahlahaly-demo-rsvp:b5nvmfhz';
+         var all = JSON.parse(localStorage.getItem(k) || '[]');
+         all.push(body);
+         localStorage.setItem(k, JSON.stringify(all));
+@@ -1117,7 +1186,7 @@ body{padding-bottom:44px}
+       var mbody = {};
+       try { mbody = JSON.parse((o && o.body) || '{}'); } catch (e) {}
+       try {
+-        var mk = 'sahlahaly-demo-words:72rtptce';
++        var mk = 'sahlahaly-demo-words:b5nvmfhz';
+         var mAll = JSON.parse(localStorage.getItem(mk) || '[]');
+         mAll.push(mbody);
+         localStorage.setItem(mk, JSON.stringify(mAll));

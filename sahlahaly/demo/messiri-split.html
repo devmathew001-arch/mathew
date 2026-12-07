@@ -185,7 +185,7 @@ tr:last-child td{border-bottom:0}
 [data-theme] .gate-open{font-family:'Aref Ruqaa',serif;font-size:1.26rem;line-height:1.7;color:var(--fg);background:none;border:0;border-top:1px solid var(--gold);border-bottom:1px solid var(--gold);padding:14px 42px;cursor:pointer;border-radius:0;position:relative;letter-spacing:.02em}
 [data-theme] .gate-open:after{content:'';position:absolute;inset:3px 6px;border-top:1px solid var(--border-soft);border-bottom:1px solid var(--border-soft);pointer-events:none}
 [data-theme] .gate-open:hover,[data-theme] .gate-open:focus-visible{border-color:var(--accent);outline:none}
-[data-theme] .gate-skip{display:block;margin:20px auto 0;background:none;border:0;color:var(--muted);font:inherit;font-size:.74rem;letter-spacing:.08em;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+[data-theme] .gate-skip{display:block;margin:24px auto 0;background:none;border:0;color:var(--muted);font:inherit;font-size:.74rem;line-height:1.6;letter-spacing:.08em;cursor:pointer;text-align:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:7px}
 [data-theme] .mute-row{text-align:center;margin:30px 0 0}
 [data-theme] .mute{display:inline-flex;align-items:center;gap:8px;padding:8px 2px;background:none;border:0;border-bottom:1px solid var(--border-soft);color:var(--muted);font:inherit;font-size:.72rem;letter-spacing:.1em;cursor:pointer;border-radius:0}
 [data-theme] .mute svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
@@ -246,6 +246,72 @@ tr:last-child td{border-bottom:0}
 [data-theme="messiri-split"] .gate-names{color:#3a3020;font-family:'El Messiri',sans-serif}
 [data-theme="messiri-split"] .gate-date,[data-theme="messiri-split"] .gate-skip{color:#8b7c62}
 [data-theme="messiri-split"] .gate-open{color:#3a3020;border-top-color:#b39a63;border-bottom-color:#b39a63;font-family:'El Messiri',sans-serif}
+
+/* Six arrangements that are not the centred stack. Each one moves the block
+   somewhere a different poster would put it: low and left, hard against the
+   bottom, the numeral as the loudest thing, split across a circle, two
+   columns with the middle left open, and a band straight across the frame. */
+[data-theme] .gate[data-layout="left-low"]{align-items:flex-end;justify-content:flex-start}
+[data-theme] .gate[data-layout="left-low"] .gate-in{max-width:250px;margin:0 0 16vh 30px;text-align:left;padding:0}
+[data-theme] .gate[data-layout="left-low"] .gate-orn{width:1px;height:44px;margin:0 0 20px;background:linear-gradient(transparent,var(--gold))}
+[data-theme] .gate[data-layout="left-low"] .gate-orn:after{display:none}
+[data-theme] .gate[data-layout="left-low"] .gate-names{margin:0 0 16px;line-height:1.35}
+[data-theme] .gate[data-layout="left-low"] .gate-open{padding:0;border:0;text-decoration:underline;text-underline-offset:7px;font-size:1.02rem;letter-spacing:.04em}
+[data-theme] .gate[data-layout="left-low"] .gate-open:after{display:none}
+[data-theme] .gate[data-layout="left-low"] .gate-skip{display:table;margin:16px auto 0 0;text-align:left}
+
+[data-theme] .gate[data-layout="bottom"]{align-items:stretch}
+[data-theme] .gate[data-layout="bottom"] .gate-in{display:flex;flex-direction:column;justify-content:flex-end;max-width:300px;margin:0 auto;height:100%;padding:0 0 30px;text-align:center}
+[data-theme] .gate[data-layout="bottom"] .gate-names{margin:0 0 10px}
+[data-theme] .gate[data-layout="bottom"] .gate-date{margin:0 0 30px}
+[data-theme] .gate[data-layout="bottom"] .gate-open{margin:0;padding:0;border:0;text-decoration:underline;text-underline-offset:7px;font-size:1.02rem}
+[data-theme] .gate[data-layout="bottom"] .gate-open:after{display:none}
+[data-theme] .gate[data-layout="bottom"] .gate-skip{margin:14px auto 0}
+
+[data-theme] .gate[data-layout="poster"]{align-items:center;justify-content:flex-start}
+[data-theme] .gate[data-layout="poster"] .gate-in{max-width:300px;padding:0 34px;text-align:left}
+[data-theme] .gate[data-layout="poster"] .gate-orn{display:none}
+[data-theme] .gate[data-layout="poster"] .gate-names{font-size:1.4rem;line-height:1.3;margin:0 0 2px}
+[data-theme] .gate[data-layout="poster"] .gate-names span{font-size:.4em;margin:4px 0 6px}
+[data-theme] .gate[data-layout="poster"] .gate-num{font-family:var(--name-face,'Amiri'),serif;font-size:6.2rem;line-height:.86;margin:0;letter-spacing:-.02em;color:var(--gate-ink,#f6ecdc)}
+[data-theme] .gate[data-layout="poster"] .gate-monyear{font-family:'Amiri',serif;font-size:.8rem;letter-spacing:.26em;margin:12px 0 30px;color:var(--gate-soft,#d9c9a8)}
+[data-theme] .gate[data-layout="poster"] .gate-open{padding:0;border:0;text-decoration:underline;text-underline-offset:7px;font-size:1rem}
+[data-theme] .gate[data-layout="poster"] .gate-open:after{display:none}
+[data-theme] .gate[data-layout="poster"] .gate-skip{display:table;margin:16px auto 0 0;text-align:left}
+
+[data-theme] .gate[data-layout="split"]{align-items:stretch}
+[data-theme] .gate[data-layout="split"] .gate-in{display:flex;flex-direction:column;justify-content:center;max-width:230px;margin:0 auto;height:100%;padding:0;text-align:center}
+[data-theme] .gate[data-layout="split"] .gate-orn{margin:0 auto 0}
+[data-theme] .gate[data-layout="split"] .gate-names{margin:0 0 34px;padding-top:0}
+[data-theme] .gate[data-layout="split"] .gate-date{border-top:1px solid var(--gold);padding-top:18px;margin:0 0 14px}
+[data-theme] .gate[data-layout="split"] .gate-open{margin:0 0 8px}
+[data-theme] .gate[data-layout="split"] .gate-skip{margin:14px auto 0}
+
+[data-theme] .gate[data-layout="columns"] .gate-in{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto;align-content:center;column-gap:22px;max-width:100%;padding:0 30px}
+[data-theme] .gate[data-layout="columns"] .gate-orn{grid-row:1;grid-column:1;justify-self:start;margin:0 0 14px}
+[data-theme] .gate[data-layout="columns"] .gate-names{grid-row:2;grid-column:1;justify-self:start;margin:0;line-height:1.35}
+[data-theme] .gate[data-layout="columns"] .gate-date{grid-row:1;grid-column:2;justify-self:end;margin:0 0 14px;text-align:right}
+[data-theme] .gate[data-layout="columns"] .gate-open{grid-row:2;grid-column:2;justify-self:end;padding:0;border:0;text-decoration:underline;text-underline-offset:7px;font-size:1rem}
+[data-theme] .gate[data-layout="columns"] .gate-open:after{display:none}
+[data-theme] .gate[data-layout="columns"] .gate-skip{grid-row:3;grid-column:2;justify-self:end;margin:14px 0 0;text-align:right}
+
+[data-theme] .gate[data-layout="band"]{align-items:stretch}
+[data-theme] .gate[data-layout="band"] .gate-in{position:relative;display:flex;align-items:center;justify-content:center;max-width:100%;width:100%;height:100%;padding:0;text-align:center}
+[data-theme] .gate[data-layout="band"] .gate-orn{margin:0 auto 0}
+[data-theme] .gate[data-layout="band"] .gate-names{width:100%;margin:0;padding:30px 0;line-height:1.45;font-size:2.2rem;background:var(--band,rgba(0,0,0,.45))}
+[data-theme] .gate[data-layout="band"] .gate-open{position:absolute;left:0;right:0;bottom:58px;margin:0;padding:0;border:0;text-decoration:underline;text-underline-offset:7px;font-size:1rem}
+[data-theme] .gate[data-layout="band"] .gate-open:after{display:none}
+[data-theme] .gate[data-layout="band"] .gate-skip{position:absolute;left:0;right:0;bottom:28px;margin:0}
+
+/* the two photo covers: the block goes on the empty side of the frame, and a
+   scrim sits under it so every word reads against whatever is behind it */
+[data-theme] .gate[data-layout="photo-left"]{align-items:center;justify-content:flex-start}
+[data-theme] .gate[data-layout="photo-left"] .gate-in{max-width:250px;margin:0 0 0 30px;text-align:left;padding:0}
+[data-theme] .gate[data-layout="photo-left"] .gate-names{margin:0 0 18px;line-height:1.4}
+[data-theme] .gate[data-layout="photo-left"] .gate-open{padding:0;border:0;text-decoration:underline;text-underline-offset:7px;font-size:1.02rem}
+[data-theme] .gate[data-layout="photo-left"] .gate-open:after{display:none}
+[data-theme] .gate[data-layout="photo-left"] .gate-skip{display:table;margin:16px auto 0 0;text-align:left}
+[data-theme="bw-photo"] .gate:after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(8,8,8,.74) 0%,rgba(8,8,8,.52) 34%,rgba(8,8,8,.12) 58%,rgba(8,8,8,.44) 100%)}
 
 /* countdown variants */
 .countdown.v-boxes,.countdown.v-overlay{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 0}
@@ -385,7 +451,7 @@ html[data-motion="on"] .orn.v-seal .seal.press{transform:scale(.94)}
 </head>
 <body data-theme="messiri-split" data-layout="split">
 <audio id="music" src="music/ambient.mp3" loop preload="none" playsinline></audio>
-<div class="gate" id="gate">
+<div class="gate" id="gate" data-layout="stack">
   <div class="gate-in">
     <span class="gate-orn" aria-hidden="true"></span>
     <p class="gate-names">طارق<span>&#10070;</span>ياسمين</p>
