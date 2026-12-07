@@ -1,15 +1,18 @@
 /* ==========================================================================
    sahlahaly — buy page
-   The order is assembled in the browser and sent from the customer's own mail
-   app to the company inbox. Nothing is charged here, no licence key is
-   issued, and no backend is invented: the page only prepares the message and
-   shows the order reference the customer quotes back to us.
+   The order is assembled in the browser and handed to WhatsApp as a ready
+   message to the support number, with the same text offered as an email link
+   underneath. Nothing is charged here, no licence key is issued, and no
+   backend is invented: the page prepares the message and shows the order
+   reference the customer quotes back to us.
    ========================================================================== */
 
 import { modules } from './content.js';
 
 const root = document.documentElement;
 const MAIL_TO = 'sahlahaly@zohomail.com';
+const WA_NUMBER = '201017799018';
+const DRAFT_KEY = 'sahlahaly-order-draft';
 
 /* ---------- language ---------- */
 
@@ -74,13 +77,40 @@ function initForm() {
   const form = document.getElementById('order-form');
   const done = document.getElementById('done');
   const refEl = document.getElementById('order-ref');
+  const mailEl = document.getElementById('mail-fallback');
   if (!form) return;
+
+  const fields = ['name', 'business', 'phone', 'email', 'notes'];
+
+  /* the draft survives a reload, a closed tab or a dead battery */
+  function saveDraft() {
+    const draft = {};
+    fields.forEach((k) => { const el = document.getElementById(k); if (el) draft[k] = el.value; });
+    const picked = document.querySelector('input[name="system"]:checked');
+    if (picked) draft.system = picked.value;
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch (e) { /* private mode */ }
+  }
+
+  function loadDraft() {
+    let draft = null;
+    try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) { return; }
+    if (!draft) return;
+    fields.forEach((k) => { const el = document.getElementById(k); if (el && draft[k]) el.value = draft[k]; });
+    if (draft.system) {
+      const radio = document.querySelector(`input[name="system"][value="${draft.system}"]`);
+      if (radio) radio.checked = true;
+    }
+  }
+
+  loadDraft();
+  form.addEventListener('input', saveDraft);
+  form.addEventListener('change', saveDraft);
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
 
     const get = (id) => (document.getElementById(id)?.value || '').trim();
-    const picked = form.querySelector('input[name="system"]:checked');
+    const picked = document.querySelector('input[name="system"]:checked');
     const data = {
       name: get('name'),
       business: get('business'),
@@ -90,7 +120,7 @@ function initForm() {
       system: picked ? picked.value : ''
     };
 
-    const missing = ['name', 'business', 'phone', 'email', 'system'].filter(k => !data[k]);
+    const missing = ['name', 'business', 'phone', 'email', 'system'].filter((k) => !data[k]);
     if (missing.length) {
       const first = document.getElementById(missing[0] === 'system' ? 'name' : missing[0]);
       if (first) first.focus();
@@ -102,24 +132,32 @@ function initForm() {
     }
 
     const ref = orderRef();
-    const subject = `طلب شراء نظام — سهلهالي — ${ref}`;
-    const body = [
+    /* one readable line per fact, so the message reads like an order and not a wall */
+    const lines = [
+      'طلب شراء نظام — سهلهالي',
       `مرجع الطلب: ${ref}`,
-      `النظام: ${systemLabel(data.system)}`,
       '',
+      `النظام: ${systemLabel(data.system)}`,
       `الاسم: ${data.name}`,
       `النشاط: ${data.business}`,
       `الموبايل: ${data.phone}`,
-      `الإيميل: ${data.email}`,
-      data.notes ? `ملاحظات: ${data.notes}` : '',
-      '',
-      'الطلب جاي من صفحة الشراء على موقع سهلهالي.'
-    ].filter(Boolean).join('\n');
+      `الإيميل: ${data.email}`
+    ];
+    if (data.notes) lines.push(`ملاحظات: ${data.notes}`);
+    lines.push('', 'الطلب جاي من صفحة الشراء على موقع سهلهالي.');
+
+    const text = lines.join('\n');
+    const subject = `طلب شراء نظام — سهلهالي — ${ref}`;
+    const waUrl = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
+    const mailUrl = `mailto:${MAIL_TO}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
 
     if (refEl) refEl.textContent = ref;
+    if (mailEl) mailEl.href = mailUrl;
     if (done) done.classList.add('is-open');
 
-    window.location.href = `mailto:${MAIL_TO}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    /* WhatsApp is the primary route: it works with no mail client set up */
+    const opened = window.open(waUrl, '_blank', 'noopener');
+    if (!opened) window.location.href = waUrl;
   });
 }
 

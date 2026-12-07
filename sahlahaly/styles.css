@@ -229,12 +229,13 @@ body::after {
   position: relative;
   width: 60%;
   transform-style: preserve-3d;
-  animation: logoMove 13s ease-in-out infinite;
+  animation: logoIn 1.5s var(--ease) both;
 }
-@keyframes logoMove {
-  0%   { transform: rotateY(-18deg) rotateX(7deg) translateZ(0); }
-  50%  { transform: rotateY(18deg) rotateX(-5deg) translateZ(18px); }
-  100% { transform: rotateY(-18deg) rotateX(7deg) translateZ(0); }
+/* the mark resolves into place once, then holds still: no drift, no tilt, no sinking */
+@keyframes logoIn {
+  0%   { opacity: 0; transform: scale(0.84); filter: blur(12px); }
+  55%  { opacity: 1; }
+  100% { opacity: 1; transform: none; filter: blur(0); }
 }
 .logo-img { width: 100%; filter: drop-shadow(0 18px 46px rgba(110, 168, 255, 0.6)); }
 
@@ -1458,36 +1459,6 @@ body.no-webgl { background: var(--ink); }
 .system-hero .vi-bow::before, .system-hero .vi-bow::after { width: 16px; height: 16px; border-width: 3px; }
 
 
-/* ---------- the soon block ---------- */
-
-.soon-block {
-  margin-top: clamp(22px, 3vw, 34px);
-  padding: clamp(20px, 2.4vw, 30px);
-  border: 1px dashed rgba(255, 255, 255, 0.22);
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.028);
-}
-.soon-head { display: grid; gap: 6px; margin-bottom: 16px; }
-.soon-head h3 {
-  display: inline-flex; align-items: center; gap: 10px;
-  margin: 0; font-size: 1rem; color: #e9eefb;
-}
-.soon-head h3::before {
-  content: ""; width: 7px; height: 7px; border-radius: 50%;
-  background: var(--violet); box-shadow: 0 0 12px var(--violet);
-}
-.soon-head p { margin: 0; font-size: 0.86rem; color: var(--muted); }
-.soon-list {
-  list-style: none; margin: 0; padding: 0;
-  display: flex; flex-wrap: wrap; gap: 8px;
-}
-.soon-list li {
-  font-size: 0.82rem; color: #d5dced;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 99px; padding: 7px 14px;
-}
-
 /* invitation date line, Hijri first */
 .vi-date {
   font-family: var(--ar-head);
@@ -1502,3 +1473,57 @@ body.no-webgl { background: var(--ink); }
 /* four offers, two by two */
 .cards { grid-template-columns: 1fr; }
 @media (min-width: 700px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+
+
+/* ---------- bigger, plainer FAQ ---------- */
+
+#faq .section-head h2 { font-size: clamp(1.95rem, 4.6vw, 3.3rem); }
+.faq-lead { max-width: 64ch; font-size: 1.02rem; margin-bottom: clamp(18px, 2.4vw, 28px); }
+#faq .faq { max-width: 1000px; gap: 12px; }
+#faq .faq-item { border-radius: 20px; padding: 0 clamp(18px, 2.4vw, 28px); }
+#faq .faq-item summary { padding: 22px 0; font-size: 1.06rem; line-height: 1.5; }
+#faq .faq-item summary::after { width: 30px; height: 30px; font-size: 1.1rem; }
+#faq .faq-item p { font-size: 0.99rem; line-height: 1.8; max-width: 76ch; margin-bottom: 22px; }
+#faq .faq-item p:last-child { margin-bottom: 22px; }
+@media (min-width: 1080px) {
+  #faq .faq-item summary { font-size: 1.14rem; }
+  #faq .faq-item p { font-size: 1.02rem; }
+}
+
+/* the WhatsApp icon sits with the other socials */
+.social-wa { color: #d9ffe9; border-color: rgba(110, 240, 208, 0.32); background: rgba(110, 240, 208, 0.10); }
+.social-wa:hover { color: #eafff5; border-color: rgba(110, 240, 208, 0.62); background: rgba(110, 240, 208, 0.2); box-shadow: 0 16px 34px -18px rgba(110, 240, 208, 0.9); }
+
+
+/* ---------- the demo link on the invitations card ---------- */
+
+.card-demo {
+  display: inline-flex; align-items: center; gap: 7px;
+  margin-top: 14px; padding: 9px 15px; border-radius: 99px;
+  font-size: 0.82rem; color: #eef3ff; text-decoration: none;
+  border: 1px solid rgba(255, 214, 232, 0.34);
+  background: rgba(255, 214, 232, 0.1);
+  transition: background 0.35s var(--ease), border-color 0.35s var(--ease), transform 0.35s var(--ease);
+}
+.card-demo::after { content: "↗"; font-size: 0.8rem; opacity: 0.8; }
+.card-demo:hover { background: rgba(255, 214, 232, 0.2); border-color: rgba(255, 214, 232, 0.6); transform: translateY(-2px); }
+
+/* ---------- what the expanded panel is, honestly ---------- */
+
+.system-state {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 0.7rem; letter-spacing: 0.02em;
+  padding: 6px 13px; border-radius: 99px;
+  color: #dbe4f6;
+  border: 1px dashed rgba(255, 255, 255, 0.26);
+  background: rgba(255, 255, 255, 0.04);
+  margin-bottom: 14px;
+}
+.system-state.is-live { border-style: solid; border-color: rgba(110, 240, 208, 0.5); background: rgba(110, 240, 208, 0.12); color: #d8fff2; }
+.system-state.is-live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #6ef0d0; box-shadow: 0 0 10px #6ef0d0; }
+
+/* ---------- the small email line under the order form ---------- */
+
+.mail-alt { margin: 10px 0 0; font-size: 0.82rem; color: var(--muted); }
+.mail-alt a { color: #dbe4f6; text-decoration: underline; text-underline-offset: 3px; }
+.mail-alt a:hover { color: #fff; }

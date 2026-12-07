@@ -7,7 +7,7 @@
    - boots the WebGL background; the page works fine without it
    ========================================================================== */
 
-import { modules, trades, icons } from './content.js';
+import { modules, icons } from './content.js';
 import { initLiquid } from './liquid.js';
 
 const root = document.documentElement;
@@ -52,7 +52,7 @@ function renderModules() {
     return `
       <article class="card reveal" data-tilt data-system="${m.id}" role="button" tabindex="0"
                data-visual="${m.visual}" data-title-ar="${m.ar.title}" data-title-en="${m.en.title}"
-               data-tag-ar="${m.tagline.ar}" data-tag-en="${m.tagline.en}"
+               data-tag-ar="${m.tagline.ar}" data-tag-en="${m.tagline.en}" data-demo="${m.demo || ''}"
                aria-label="${m.en.title}" style="--d:${i}; --a:${accents[i % accents.length]}">
         <div class="card-tile">
           <span class="card-tile-sheen"></span>
@@ -70,33 +70,16 @@ function renderModules() {
           </div>
           <h3><span class="i18n-ar">${m.ar.title}</span><span class="i18n-en">${m.en.title}</span></h3>
           <p><span class="i18n-ar">${m.ar.desc}</span><span class="i18n-en">${m.en.desc}</span></p>
+          ${m.demo ? `<a class="card-demo" href="${m.demo}"><span class="i18n-ar">شوف دعوة حقيقية</span><span class="i18n-en">See a real invitation</span></a>` : ''}
         </div>
       </article>`;
   }).join('');
 }
 
-function renderTrades() {
-  const section = document.getElementById('trades');
-  const grid = document.getElementById('trades-grid');
-  if (!grid || !section) return;
-  if (!trades.length) {
-    section.hidden = true;
-    grid.innerHTML = '';
-    return;
-  }
-  section.hidden = false;
-  grid.innerHTML = trades.map((t, i) => `
-    <article class="trade reveal">
-      <span class="trade-num">${String(i + 1).padStart(2, '0')}</span>
-      <span class="trade-name"><span class="i18n-ar">${t.ar}</span><span class="i18n-en">${t.en}</span></span>
-    </article>`).join('');
-}
-
 function renderTicker() {
   const track = document.getElementById('ticker-track');
   if (!track) return;
-  const words = modules.map(m => `<span><span class="i18n-ar">${m.ar.title}</span><span class="i18n-en">${m.en.title}</span><i></i></span>`)
-    .concat(trades.map(t => `<span><span class="i18n-ar">${t.ar}</span><span class="i18n-en">${t.en}</span><i></i></span>`));
+  const words = modules.map(m => `<span><span class="i18n-ar">${m.ar.title}</span><span class="i18n-en">${m.en.title}</span><i></i></span>`);
   const row = words.join('');
   track.innerHTML = row + row; /* duplicated so the loop is seamless */
 }
@@ -190,7 +173,10 @@ function watchReveals() {
     }, { rootMargin: '0px 0px -10% 0px', threshold: 0.08 });
   }
   items.forEach((el, i) => {
-    el.style.transitionDelay = `${Math.min(i % 6, 5) * 70}ms`;
+    /* the hero sets its own --d so the entrance runs in sequence */
+    if (!el.style.getPropertyValue('--d')) {
+      el.style.transitionDelay = `${Math.min(i % 6, 5) * 70}ms`;
+    }
     observer.observe(el);
   });
 }
@@ -234,19 +220,23 @@ function initSystems() {
   function fill(card) {
     const d = card.dataset;
     const visual = d.visual || 'book';
+    const demo = d.demo || '';
     title.innerHTML = `<span class="i18n-ar">${d.titleAr}</span><span class="i18n-en">${d.titleEn}</span>`;
     mount.dataset.system = d.system || '';
     mount.innerHTML = `
       <div class="system-hero">${VISUALS[visual] || ''}</div>
       <div class="system-info">
+        <span class="system-state ${demo ? 'is-live' : ''}">${demo
+          ? '<span class="i18n-ar">نموذج شغال</span><span class="i18n-en">A working sample</span>'
+          : '<span class="i18n-ar">نسخة تجريبية قيد التجهيز</span><span class="i18n-en">Trial version in preparation</span>'}</span>
         <h3 class="system-line"><span class="i18n-ar">${d.titleAr}</span><span class="i18n-en">${d.titleEn}</span></h3>
         <p class="system-sub"><span class="i18n-ar">${d.tagAr}</span><span class="i18n-en">${d.tagEn}</span></p>
-        <p class="system-note">
-          <span class="i18n-ar">النظام نفسه لسه بيتجهز، وده مكانه بالظبط. أول ما يخلص بيتفتح هنا.</span>
-          <span class="i18n-en">The system itself is still being built, and this is exactly where it goes. It opens here the moment it is ready.</span>
-        </p>
+        <p class="system-note">${demo
+          ? '<span class="i18n-ar">دي دعوة حقيقية شغالة. افتحها من موبايلك وجرب التأكيد والعدّاد بنفسك.</span><span class="i18n-en">A real working invitation. Open it on your phone and try the RSVP and the countdown yourself.</span>'
+          : '<span class="i18n-ar">دي معاينة لشكل النظام. النسخة التجريبية الشغالة قيد التجهيز، وبنبعتلك العرض الكامل على واتساب.</span><span class="i18n-en">This is a preview of how the system looks. The working trial is in preparation, and we send you the full offer on WhatsApp.</span>'}</p>
         <div class="system-actions">
-          <a class="btn btn-solid" href="https://wa.me/201017799018" target="_blank" rel="noopener noreferrer">
+          ${demo ? `<a class="btn btn-solid" href="${demo}"><span class="i18n-ar">شوف دعوة حقيقية</span><span class="i18n-en">See a real invitation</span></a>` : ''}
+          <a class="btn ${demo ? 'btn-glass' : 'btn-solid'}" href="https://wa.me/201017799018" target="_blank" rel="noopener noreferrer">
             <span class="i18n-ar">اطلبه على واتساب</span><span class="i18n-en">Order it on WhatsApp</span>
           </a>
           <button class="btn btn-glass" type="button" id="system-back">
@@ -304,7 +294,10 @@ function initSystems() {
 
   document.querySelectorAll('[data-system]').forEach(card => {
     if (card.closest('.system-view')) return;
-    card.addEventListener('click', () => open(card));
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('a')) return; /* the demo link inside the card goes to the demo */
+      open(card);
+    });
     card.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(card); }
     });
@@ -327,6 +320,28 @@ function initNav() {
   window.addEventListener('scroll', onScroll, { passive: true });
 }
 
+/* ---------- the entrance sound ----------
+   Browsers keep audio silent until the visitor touches the page, so the sound
+   waits for the first tap, key or scroll instead of trying to autoplay. It plays
+   once, quietly, and never holds the page up. */
+
+function initEntranceSound() {
+  if (reduceMotion) return;
+  const audio = new Audio('assets/enter.wav');
+  audio.preload = 'auto';
+  audio.volume = 0.18;
+  let played = false;
+  const events = ['pointerdown', 'keydown', 'touchstart', 'scroll'];
+  function fire() {
+    if (played) return;
+    played = true;
+    events.forEach(name => window.removeEventListener(name, fire));
+    const attempt = audio.play();
+    if (attempt && typeof attempt.catch === 'function') attempt.catch(() => {});
+  }
+  events.forEach(name => window.addEventListener(name, fire, { passive: true }));
+}
+
 /* ---------- boot ---------- */
 
 function initProgress() {
@@ -343,7 +358,6 @@ function initProgress() {
 
 function boot() {
   renderModules();
-  renderTrades();
   renderTicker();
   initLang();
   initNav();
@@ -352,6 +366,7 @@ function boot() {
   initTilt();
   initProgress();
   initSystems();
+  initEntranceSound();
 
   const year = document.getElementById('year');
   if (year) year.textContent = new Date().getFullYear();

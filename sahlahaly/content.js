@@ -59,6 +59,7 @@ export const modules = [
     status: 'soon',
     visual: 'invite',
     icon: 'mail',
+    demo: 'invite.html',
     ar: {
       title: 'الدعوات',
       desc: 'دعوات بتتصمم وتتبعت بلينك: أعياد ميلاد، دعوات أفراح، وكروت معايدة زي ميري كريسماس.'
