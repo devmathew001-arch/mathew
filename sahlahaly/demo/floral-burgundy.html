@@ -256,6 +256,62 @@ tr:last-child td{border-bottom:0}
 [data-theme="floral-burgundy"] .gate-orn{background:#c6a260}
 [data-theme="floral-burgundy"] .cal-month,[data-theme="floral-burgundy"] .addcal a{color:#7d1f33}
 [data-theme="floral-burgundy"] .cal-grid i.on b{border-color:#7d1f33;color:#6e1c30}
+
+/* countdown variants */
+.countdown.v-boxes,.countdown.v-overlay{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 0}
+.countdown .cell{text-align:center;padding:10px 4px;border:1px solid var(--border-soft);border-radius:12px}
+.countdown .cell b{display:block;font-size:1.35rem;font-weight:700;line-height:1.2}
+.countdown .cell s{display:block;font-size:.68rem;color:var(--muted);margin-top:2px;text-decoration:none}
+.countdown.v-line{margin:16px 0 0;text-align:center}
+.countdown.v-line .cd-line{margin:0;font-size:.92rem;color:var(--soft);letter-spacing:.01em}
+.countdown.v-line b{font-size:1.05rem;font-weight:700;color:var(--fg)}
+.countdown.v-bigdays{margin:18px 0 0;text-align:center}
+.countdown.v-bigdays .big{display:block;font-size:3.6rem;line-height:1;font-weight:700;color:var(--fg)}
+.countdown.v-bigdays .big-label{display:block;font-size:.74rem;letter-spacing:.22em;color:var(--muted);margin-top:6px;text-decoration:none}
+.countdown.v-bigdays .cd-sub{margin:8px 0 0;font-size:.76rem;color:var(--soft)}
+.countdown.v-bigdays .cd-sub b{font-weight:700;color:var(--fg)}
+.countdown.v-columns{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:18px 0 0}
+.countdown.v-columns .cell{border:0;border-inline-start:1px solid var(--border-soft);border-radius:0;padding:6px 4px}
+.countdown.v-columns .cell:first-child{border-inline-start:0}
+.countdown.v-columns .cell s{order:-1;margin:0 0 4px}
+.countdown.v-columns .cell b{font-size:1.1rem}
+/* date variants */
+.date.v-stack{display:flex;flex-direction:column;gap:2px;margin:16px 0 0;padding:12px 0;border-top:1px solid var(--border-soft);border-bottom:1px solid var(--border-soft)}
+.date.v-stack .hijri{font-size:1.05rem;color:var(--fg)}
+.date.v-stack .greg,.date.v-stack .time{font-size:.76rem;letter-spacing:.1em;color:var(--muted)}
+.date.v-numeral{display:flex;flex-direction:column;align-items:center;gap:2px;margin:18px 0 0}
+.date.v-numeral .num{font-size:4.2rem;line-height:.9;font-weight:700;color:var(--fg)}
+.date.v-numeral .mon{font-size:.92rem;color:var(--soft);text-decoration:none}
+.date.v-numeral .hijri{font-style:normal;font-size:.9rem;color:var(--muted)}
+.date.v-numeral .time{font-size:.84rem;color:var(--soft);text-decoration:none}
+table.date.v-table{width:100%;border-collapse:collapse;margin:16px 0 0;font-size:.86rem}
+table.date.v-table th{width:34%;text-align:start;font-weight:400;color:var(--muted);padding:7px 0;border-bottom:1px solid var(--border-soft)}
+table.date.v-table td{padding:7px 0;border-bottom:1px solid var(--border-soft);color:var(--fg)}
+.date.v-overlay{margin:18px 0 0;padding:14px 0;border-top:1px solid rgba(255,255,255,.35);border-bottom:1px solid rgba(255,255,255,.35);
+  display:flex;flex-direction:column;gap:2px}
+/* map variants */
+.mapaddr{margin:14px 0 0;text-align:center}
+.mapaddr .addr{margin:0;font-size:.95rem;color:var(--soft)}
+.mapwrap.v-wide{margin:16px calc(-1 * var(--card-pad,20px)) 0}
+/* reply variants */
+#rsvp.v-text{display:grid;gap:8px}
+#rsvp.v-text .btn{background:none;border:0;border-bottom:1px solid var(--accent);border-radius:0;padding:8px 2px}
+#rsvp.v-text input,#rsvp.v-text textarea{border:0;border-bottom:1px solid var(--border-soft);border-radius:0;background:none;padding:8px 2px}
+#rsvp.v-poster .btn{border-radius:0;border-width:2px}
+/* share variants */
+.share.v-inline{display:block;text-align:center;font-size:.8rem;border:0;padding:0}
+.share.v-inline a,.share.v-inline button{background:none;border:0;padding:0;font-size:.8rem;text-decoration:underline}
+.share.v-inline i{font-style:normal;color:var(--muted);margin:0 6px}
+/* ornament */
+.orn{display:flex;justify-content:center;margin:12px 0 0}
+.orn.v-seal .seal{width:86px;height:86px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+.orn.v-sprig .sprig{width:64px;height:106px}
+/* header variants */
+.head{text-align:center}
+.head.v-poster{text-align:start}
+.head.v-poster .rule{display:block;height:2px;background:var(--fg);margin:10px 0 0}
+.head.v-medallion .medal{display:flex;align-items:center;justify-content:center}
+.head.v-split{text-align:start}
 </style>
 </head>
 <body data-theme="floral-burgundy" data-layout="classic">
@@ -279,20 +335,12 @@ tr:last-child td{border-bottom:0}
 
   <main class="card">
     <span class="bow" aria-hidden="true"></span>
-    <p class="kicker">دعوة زفاف</p>
-    <h1 class="names">
-      <span>طارق</span>
-      <span class="amp">&#10070;</span><span>ياسمين</span>
-    </h1>
-    <figure class="couple"><img src="photo.jpg" alt="" /></figure>
+    <p class="kicker">دعوة زفاف</p><h1 class="names"><span>طارق</span><span class="amp">&#10070;</span><span>ياسمين</span></h1>
+    
+    
     <p class="line">يتشرفون بدعوتكم لحضور حفل زفافهم ومشاركتهم الفرح</p>
 
-    <div class="date">
-      <span class="hijri">٧ محرم ١٤٤٩هـ</span>
-      <span class="greg">١٢ يونيو ٢٠٢٧</span>
-      <span class="time">٨:٠٠ مساءً</span>
-    </div>
-    <div class="calwrap"><div class="cal" aria-label="التاريخ على التقويم">
+    <div class="date v-stack"><span class="hijri">٧ محرم ١٤٤٩هـ</span><span class="greg">١٢ يونيو ٢٠٢٧</span><span class="time">٨:٠٠ مساءً</span></div><div class="calwrap"><div class="cal" aria-label="التاريخ على التقويم">
       <p class="cal-month">يونيو ٢٠٢٧</p>
       <div class="cal-week"><s>س</s><s>ح</s><s>ن</s><s>ث</s><s>ر</s><s>خ</s><s>ج</s></div>
       <div class="cal-grid"><i class="off"></i><i class="off"></i><i class="off"></i><i>١</i><i>٢</i><i>٣</i><i>٤</i><i>٥</i><i>٦</i><i>٧</i><i>٨</i><i>٩</i><i>١٠</i><i>١١</i><i class="on"><b>١٢</b></i><i>١٣</i><i>١٤</i><i>١٥</i><i>١٦</i><i>١٧</i><i>١٨</i><i>١٩</i><i>٢٠</i><i>٢١</i><i>٢٢</i><i>٢٣</i><i>٢٤</i><i>٢٥</i><i>٢٦</i><i>٢٧</i><i>٢٨</i><i>٢٩</i><i>٣٠</i></div>
@@ -302,18 +350,15 @@ tr:last-child td{border-bottom:0}
       The Grand Pearl Banquet — الإسكندرية
       
     </p>
-    <div class="mapbox"><span class="mapload">الخريطة بتتحمّل…</span><iframe src="https://maps.google.com/maps?q=31.2001%2C29.9187&amp;z=15&amp;output=embed" title="خريطة المكان" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>
-    <p class="maplink"><a href="https://maps.google.com/?q=31.2001,29.9187" target="_blank" rel="noopener noreferrer">الموقع على الخريطة</a></p>
+    <div class="mapbox"><span class="mapload">الخريطة بتتحمّل…</span><iframe src="https://maps.google.com/maps?q=31.2001%2C29.9187&amp;z=15&amp;output=embed" title="خريطة المكان" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div><p class="maplink"><a href="https://maps.google.com/?q=31.2001,29.9187" target="_blank" rel="noopener noreferrer">الموقع على الخريطة</a></p>
 
-    <div class="countdown" id="countdown" aria-label="الوقت المتبقي">
-      <div class="cell"><b id="cd-d">—</b><s>يوم</s></div>
+    <div class="countdown v-boxes" id="countdown" aria-label="الوقت المتبقي"><div class="cell"><b id="cd-d">—</b><s>يوم</s></div>
       <div class="cell"><b id="cd-h">—</b><s>ساعة</s></div>
       <div class="cell"><b id="cd-m">—</b><s>دقيقة</s></div>
-      <div class="cell"><b id="cd-s">—</b><s>ثانية</s></div>
-    </div>
+      <div class="cell"><b id="cd-s">—</b><s>ثانية</s></div></div>
 
     <h2 class="h">هتحضر؟</h2>
-    <form id="rsvp" action="/i/5phwe6yu/rsvp" method="post" novalidate>
+    <form id="rsvp" class="v-card" action="/i/peb7tnnd/rsvp" method="post" novalidate>
       <input id="name" name="name" type="text" placeholder="اكتب اسمك" autocomplete="name" required />
       
       <div class="party">
@@ -335,7 +380,7 @@ tr:last-child td{border-bottom:0}
       <button type="button" id="again">غيّر ردك</button>
     </div>
 
-    <div class="share">
+    <div class="share v-row">
       <a id="wa-share" href="#" target="_blank" rel="noopener noreferrer">شارك الدعوة على واتساب</a>
       <button type="button" id="copy-link">انسخ لينك الدعوة</button>
     </div>
@@ -379,7 +424,7 @@ tr:last-child td{border-bottom:0}
     var name = (document.getElementById('msg-name').value || '').trim();
     var body = (document.getElementById('msg-body').value || '').trim();
     if (name.length < 2 || body.length < 2) { form.querySelector('.upbtn').textContent = 'اكتب اسمك والكلمة'; return; }
-    fetch('/i/' + "5phwe6yu" + '/message', {
+    fetch('/i/' + "peb7tnnd" + '/message', {
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json' },
       body: JSON.stringify({ name: name, body: body })
@@ -419,10 +464,11 @@ tr:last-child td{border-bottom:0}
   function pad(n) { return ar(String(Math.max(0, n)).padStart(2, '0')); }
   function tick() {
     var s = Math.max(0, Math.floor((target - new Date()) / 1000));
-    document.getElementById('cd-d').textContent = pad(Math.floor(s / 86400));
-    document.getElementById('cd-h').textContent = pad(Math.floor(s / 3600) % 24);
-    document.getElementById('cd-m').textContent = pad(Math.floor(s / 60) % 60);
-    document.getElementById('cd-s').textContent = pad(s % 60);
+    var set = function (id, v) { var el = document.getElementById(id); if (el) el.textContent = v; };
+    set('cd-d', pad(Math.floor(s / 86400)));
+    set('cd-h', pad(Math.floor(s / 3600) % 24));
+    set('cd-m', pad(Math.floor(s / 60) % 60));
+    set('cd-s', pad(s % 60));
   }
   if (!isNaN(target)) { tick(); setInterval(tick, 1000); }
 
@@ -497,7 +543,7 @@ tr:last-child td{border-bottom:0}
   var muteBtn = document.getElementById('mute');
   var tune = document.getElementById('tune');
   var tunePlay = document.getElementById('tune-play');
-  var key = 'sahlahaly-mute:5phwe6yu';
+  var key = 'sahlahaly-mute:peb7tnnd';
   var muted = false, opened = false, customPlaying = false, yt = null, ytAsked = false;
   try { muted = localStorage.getItem(key) === '1'; } catch (e) {}
 
@@ -642,7 +688,7 @@ body{padding-bottom:44px}
     if (url.indexOf('/rsvp') !== -1) {
       try {
         var body = JSON.parse((o && o.body) || '{}');
-        var k = 'sahlahaly-demo-rsvp:5phwe6yu';
+        var k = 'sahlahaly-demo-rsvp:peb7tnnd';
         var all = JSON.parse(localStorage.getItem(k) || '[]');
         all.push(body);
         localStorage.setItem(k, JSON.stringify(all));
