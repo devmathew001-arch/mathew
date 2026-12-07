@@ -669,6 +669,28 @@ body{padding-bottom:44px}
       try { payload = JSON.parse((o && o.body) || '{}'); } catch (e) {}
       return Promise.resolve(new Response(JSON.stringify(Object.assign({ ok: true, updated: false, demo: true }, payload)), { status: 200, headers: { 'content-type': 'application/json' } }));
     }
+    /* the guestbook posts to /i/<slug>/message, which Pages does not serve either */
+    if (url.indexOf('/message') !== -1) {
+      var mbody = {};
+      try { mbody = JSON.parse((o && o.body) || '{}'); } catch (e) {}
+      try {
+        var mk = 'sahlahaly-demo-words:wpb7m8ex';
+        var mAll = JSON.parse(localStorage.getItem(mk) || '[]');
+        mAll.push(mbody);
+        localStorage.setItem(mk, JSON.stringify(mAll));
+      } catch (e) {}
+      setTimeout(function () {
+        var form = document.getElementById('msgform');
+        if (form && !document.getElementById('demo-msg-note')) {
+          var note = document.createElement('p');
+          note.className = 'tiny';
+          note.id = 'demo-msg-note';
+          note.textContent = 'نسخة تجريبية: الكلمة اتسجلت على الجهاز ده بس. في النسخة الحقيقية بتوصل للعروسين.';
+          form.appendChild(note);
+        }
+      }, 0);
+      return Promise.resolve(new Response(JSON.stringify({ ok: true, demo: true, message: { name: mbody.name || '', body: mbody.body || '' } }), { status: 200, headers: { 'content-type': 'application/json' } }));
+    }
     return orig.apply(window, arguments);
   };
   /* the page's own confirmation reads as if it reached the couple; in the demo it did not */
@@ -682,6 +704,6 @@ body{padding-bottom:44px}
   }
 })();
 </script>
-<div class="demo-note">نسخة تجريبية للعرض — الردود بتتحفظ على الجهاز ده بس، مش على سيرفر.</div>
+<div class="demo-note">نسخة تجريبية للعرض — الردود والكلمات بتتحفظ على الجهاز ده بس، مش على سيرفر.</div>
 </body>
 </html>
