@@ -41,3 +41,15 @@ There is no build step. three.js loads from a CDN, so the page needs a connectio
 - No prices, no customer counts and no reviews are published anywhere on the site.
 - The order page charges nothing. It builds the order and opens the customer's mail app;
   no licence key is issued before a real payment flow exists.
+
+## The four offerings and the expanded view
+
+`content.js` holds four entries: bookings, menu, teacher sites, invitations. Each one
+carries a `visual` key (`book`, `menu`, `site`, `invite`) that picks the picture drawn in
+the card tile, and the copy in Arabic and English.
+
+Clicking a card opens the expanded system view (`#system-view` in `index.html`). The panel
+grows out of the card and holds `#system-mount`. That element is the mount point: put the
+real system there (an iframe pointing at the app, or the app bundle) and delete
+`.system-soon`, which is the placeholder that says the system is still being built.
+`data-system` on the mount tells you which offering was opened.

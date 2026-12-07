@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>سهلهالي — أنظمة جاهزة لشغلك</title>
-<meta name="description" content="سهلهالي: أنظمة سحابية جاهزة للأعمال — كاشير، حجوزات، عملاء، موظفين وحسابات. ترخيص واحد، بدون اشتراك شهري، وتدير كل حاجة من موبايلك." />
+<meta name="description" content="سهلهالي: أنظمة سحابية جاهزة — حجوزات، منيو أونلاين، مواقع مدرسين، ودعوات. تديرها من موبايلك." />
 <meta name="theme-color" content="#04050a" />
 <link rel="icon" type="image/png" href="assets/favicon.png" />
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
@@ -27,6 +27,7 @@
 </script>
 </head>
 <body>
+  <div class="progress" id="progress" aria-hidden="true"></div>
 
 <canvas id="gl" aria-hidden="true"></canvas>
 <div class="veil" aria-hidden="true"></div>
@@ -45,8 +46,6 @@
   <nav class="nav-links" aria-label="Sections">
     <a href="#platform"><span class="i18n-ar">المنصة</span><span class="i18n-en">Platform</span></a>
     <a href="#device"><span class="i18n-ar">من أي حتة</span><span class="i18n-en">Anywhere</span></a>
-    <a href="#trades"><span class="i18n-ar">القطاعات</span><span class="i18n-en">Trades</span></a>
-    <a href="#live"><span class="i18n-ar">المتاح الآن</span><span class="i18n-en">Live now</span></a>
     <a href="buy.html"><span class="i18n-ar">الشراء</span><span class="i18n-en">Buy</span></a>
   </nav>
 
@@ -91,8 +90,8 @@
       </h1>
 
       <p class="hero-sub reveal">
-        <span class="i18n-ar">كاشير، حجوزات، عملاء، موظفين وحسابات. ترخيص واحد، بدون اشتراك شهري، وتدير كل حاجة من موبايلك.</span>
-        <span class="i18n-en">POS, bookings, CRM, HR and finance. One licence, no monthly subscription, managed from your phone.</span>
+        <span class="i18n-ar">حجوزات، منيو أونلاين، مواقع مدرسين، ودعوات. أنظمة بتتبني على نفس الأساس، وتديرها من موبايلك.</span>
+        <span class="i18n-en">Bookings, an online menu, teacher sites and invitations. Systems built on one base, run from your phone.</span>
       </p>
 
       <div class="hero-actions reveal">
@@ -100,16 +99,10 @@
           <span class="i18n-ar">شوف الأنظمة</span>
           <span class="i18n-en">See the systems</span>
         </a>
-        <a class="btn btn-glass" href="#live">
           <span class="i18n-ar">جرّب ديمو معادي</span>
           <span class="i18n-en">See the live system</span>
         </a>
       </div>
-
-      <p class="market reveal">
-        <span class="i18n-ar">متاح في مصر دلوقتي. والسعودية والإمارات والكويت وقطر قريب.</span>
-        <span class="i18n-en">Live in Egypt today. Saudi Arabia, UAE, Kuwait and Qatar next.</span>
-      </p>
 
       <p class="promise reveal">
         <span class="i18n-ar">أنظمة قوية. وإدارة سهلة لأعمالك.</span>
@@ -141,31 +134,31 @@
         <div class="device state-phone" id="device-frame" aria-hidden="true">
           <div class="device-glass">
             <div class="device-screen">
-              <div class="screen-ui">
-                <img class="screen-logo" src="assets/logo-256.png" alt="" />
-                <p class="screen-title">
-                  <span class="i18n-ar">تسجيل الدخول</span>
-                  <span class="i18n-en">Sign in</span>
-                </p>
-                <div class="field">
-                  <span class="i18n-ar">رقم الموبايل</span>
-                  <span class="i18n-en">Mobile number</span>
+              <div class="screen-ui sys">
+                <div class="sys-top">
+                  <span class="sys-brand">
+                    <img src="assets/logo-256.png" alt="" />
+                    <b><span class="i18n-ar">سهلهالي</span><span class="i18n-en">sahlahaly</span></b>
+                  </span>
+                  <span class="sys-pill"><i class="dot"></i><span class="i18n-ar">متصل</span><span class="i18n-en">Live</span></span>
                 </div>
-                <div class="field">
-                  <span class="i18n-ar">كلمة السر</span>
-                  <span class="i18n-en">Password</span>
+                <div class="sys-body">
+                  <nav class="sys-rail" aria-hidden="true">
+                    <span class="on"></span><span></span><span></span><span></span>
+                  </nav>
+                  <div class="sys-main">
+                    <div class="sys-head">
+                      <span class="sys-h"><span class="i18n-ar">نظرة عامة</span><span class="i18n-en">Overview</span></span>
+                      <span class="sys-tab" aria-hidden="true"><span class="i18n-ar">اليوم</span><span class="i18n-en">Today</span></span>
+                    </div>
+                    <div class="sys-cal" aria-hidden="true"><span class="cal-cell"><i>س</i><b>7</b></span><span class="cal-cell"><i>ح</i><b>8</b></span><span class="cal-cell on"><i>ن</i><b>9</b></span><span class="cal-cell"><i>ث</i><b>10</b></span><span class="cal-cell"><i>ر</i><b>11</b></span><span class="cal-cell"><i>خ</i><b>12</b></span><span class="cal-cell"><i>ج</i><b>13</b></span></div>
+                    <div class="sys-bars" aria-hidden="true"><i style="--v:0.32; --i:0"></i><i style="--v:0.55; --i:1"></i><i style="--v:0.41; --i:2"></i><i style="--v:0.78; --i:3"></i><i style="--v:0.62; --i:4"></i><i style="--v:0.95; --i:5"></i><i style="--v:0.48; --i:6"></i><i style="--v:0.7; --i:7"></i><i style="--v:0.58; --i:8"></i></div>
+                    <div class="sys-list" aria-hidden="true"><div class="sys-row"><span class="sys-t">٠٩:٣٠</span><span class="sys-n">مؤكد</span><span class="sys-st "></span></div><div class="sys-row"><span class="sys-t">١١:٠٠</span><span class="sys-n">منتظر</span><span class="sys-st alt"></span></div><div class="sys-row"><span class="sys-t">١٢:٤٥</span><span class="sys-n">مكتمل</span><span class="sys-st ok"></span></div><div class="sys-row"><span class="sys-t">٠٢:١٥</span><span class="sys-n">مؤكد</span><span class="sys-st "></span></div></div>
+                  </div>
                 </div>
-                <div class="screen-btn">
-                  <span class="i18n-ar">دخول</span>
-                  <span class="i18n-en">Sign in</span>
-                </div>
-                <p class="screen-note">
-                  <span class="i18n-ar">معادي · نظام الحجز</span>
-                  <span class="i18n-en">Miaadi · booking system</span>
-                </p>
               </div>
             </div>
-            <span class="device-glare"></span>
+          <span class="device-glare"></span>
           </div>
           <div class="device-base"></div>
         </div>
@@ -188,19 +181,22 @@
       <div class="section-head reveal">
         <span class="index">01</span>
         <h2>
-          <span class="i18n-ar">وحدات المنصة</span>
-          <span class="i18n-en">Platform modules</span>
+          <span class="i18n-ar">اللي بنعمله</span>
+          <span class="i18n-en">What we build</span>
         </h2>
       </div>
       <p class="section-lead reveal">
-        <span class="i18n-ar">ست وحدات بتشتغل على نفس البيانات. تفتح اللي تحتاجه، والباقي بيستنى.</span>
-        <span class="i18n-en">Six modules running on the same data. Open the ones you need, leave the rest.</span>
+        <span class="i18n-ar">أربع أنظمة. دوس على أي واحد تشوف جواه إيه.</span>
+        <span class="i18n-en">Four systems. Open any one of them to see what is inside.</span>
       </p>
       <div class="cards" id="modules-grid"></div>
     </div>
   </section>
 
-  <section class="section" id="trades">
+  <!-- Sector list: the offer is changing. renderTrades() in main.js fills
+       #trades-grid from content.js and unhides this section as soon as the
+       trades array has entries again. Nothing here names a sector for now. -->
+  <section class="section" id="trades" hidden>
     <div class="wrap">
       <div class="section-head reveal">
         <span class="index">02</span>
@@ -209,59 +205,17 @@
           <span class="i18n-en">Ready-made systems by trade</span>
         </h2>
       </div>
-      <p class="section-lead reveal">
-        <span class="i18n-ar">النظام بيتبني على شكل الشغل نفسه: الشيفتات في الجيم، المواعيد في العيادة، الطلبات في المطعم.</span>
-        <span class="i18n-en">Each system is shaped around the work itself: shifts in a gym, appointments in a clinic, orders in a restaurant.</span>
-      </p>
+      <p class="section-lead reveal" id="trades-lead"></p>
       <div class="trades" id="trades-grid"></div>
     </div>
   </section>
 
-  <section class="section section-live" id="live">
-    <div class="wrap live-grid">
-      <div class="live-copy">
-        <p class="badge reveal">
-          <span class="dot"></span>
-          <span class="i18n-ar">متاح الآن</span>
-          <span class="i18n-en">Live now</span>
-        </p>
-        <h2 class="reveal">
-          <span class="i18n-ar">معادي — نظام الحجز</span>
-          <span class="i18n-en">Miaadi — booking system</span>
-        </h2>
-        <p class="reveal">
-          <span class="i18n-ar">ده النظام الوحيد الشغال فعلاً النهاردة. بيشتغل للعميل اللي بيحجز، وللموظف اللي مستني على التقويم.</span>
-          <span class="i18n-en">This is the one system actually running today. It works for the customer booking and for the staff member watching the calendar.</span>
-        </p>
-        <ul class="live-list reveal">
-          <li><span class="i18n-ar">صفحة حجز عامة باسم شغلك</span><span class="i18n-en">Public booking page in your business name</span></li>
-          <li><span class="i18n-ar">تقويم للموظفين والمواعيد</span><span class="i18n-en">Staff calendar and appointments</span></li>
-          <li><span class="i18n-ar">عربون قبل الحجز</span><span class="i18n-en">Deposits taken before the booking</span></li>
-          <li><span class="i18n-ar">عمولات محسوبة للموظفين</span><span class="i18n-en">Commissions worked out per staff member</span></li>
-          <li><span class="i18n-ar">مخزون للمنتجات المستخدمة</span><span class="i18n-en">Inventory for the products used</span></li>
-        </ul>
-        <a class="btn btn-solid reveal" href="mailto:sahlahaly@zohomail.com?subject=%D8%B7%D9%84%D8%A8%20%D8%AF%D9%8A%D9%85%D9%88%20%D9%85%D8%B9%D8%A7%D8%AF%D9%8A">
-          <span class="i18n-ar">اطلب ديمو معادي</span>
-          <span class="i18n-en">Request the Miaadi demo</span>
-        </a>
-      </div>
 
-      <div class="live-art reveal" aria-hidden="true">
-        <div class="stack">
-          <div class="layer l1"></div>
-          <div class="layer l2"></div>
-          <div class="layer l3">
-            <img src="assets/logo.png" alt="" />
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
 
   <section class="section section-honest" id="honest">
     <div class="wrap honest">
       <div class="section-head reveal">
-        <span class="index">03</span>
+        <span class="index">02</span>
         <h2>
           <span class="i18n-ar">اللي شغال، واللي لسه بيتعمل</span>
           <span class="i18n-en">What runs, and what is still being built</span>
@@ -269,8 +223,8 @@
       </div>
       <div class="honest-body reveal">
         <p>
-          <span class="i18n-ar">معادي متاح للبيع النهاردة. باقي الأنظمة في المنصة بتتبني واحدة واحدة، وكل نظام هيتفتح لما يخلص فعلاً — مش قبل كده. مفيش أرقام عملاء ولا تقييمات على الموقع ده.</span>
-          <span class="i18n-en">Miaadi is available to buy today. The other systems on the platform are being built one at a time, and each one opens when it is actually finished, not before. There are no customer numbers and no reviews on this site.</span>
+          <span class="i18n-ar">كل نظام بيتفتح هنا لما يخلص فعلاً — مش قبل كده. اللي بتشوفه دلوقتي هو الشكل اللي هيبقى عليه، والنظام نفسه بيتحط مكانه أول ما يجهز. مفيش أرقام ولا تقييمات على الموقع ده.</span>
+          <span class="i18n-en">Each system opens here when it is actually finished, not before. What you see now is the shape it will take; the system itself drops into place as soon as it is ready. There are no numbers and no reviews on this site.</span>
         </p>
         <a class="btn btn-glass" href="buy.html">
           <span class="i18n-ar">اطلب نظام</span>
@@ -279,6 +233,25 @@
       </div>
     </div>
   </section>
+
+
+  <!-- Expanded system view. The card that is clicked grows into this panel.
+       .system-mount is the mount point: put the real system here (an iframe or
+       the app bundle) and delete .system-soon. data-system tells you which one. -->
+  <div class="system-view" id="system-view" hidden>
+    <div class="system-backdrop" data-close="1"></div>
+    <div class="system-panel" role="dialog" aria-modal="true" aria-labelledby="sv-title">
+      <header class="system-bar">
+        <span class="system-name" id="sv-title"></span>
+        <button class="system-close" id="system-close" type="button" aria-label="Close">
+          <span aria-hidden="true">✕</span>
+        </button>
+      </header>
+      <div class="system-stage">
+        <div class="system-mount" id="system-mount" data-system=""></div>
+      </div>
+    </div>
+  </div>
 
 </main>
 
@@ -297,14 +270,13 @@
     </div>
     <div class="footer-col">
       <h3><span class="i18n-ar">المنصة</span><span class="i18n-en">Platform</span></h3>
-      <a href="#platform"><span class="i18n-ar">الوحدات</span><span class="i18n-en">Modules</span></a>
-      <a href="#trades"><span class="i18n-ar">القطاعات</span><span class="i18n-en">Trades</span></a>
-      <a href="#live"><span class="i18n-ar">معادي</span><span class="i18n-en">Miaadi</span></a>
+      <a href="#platform"><span class="i18n-ar">الأنظمة</span><span class="i18n-en">Systems</span></a>
+      <a href="#device"><span class="i18n-ar">من أي حتة</span><span class="i18n-en">Anywhere</span></a>
     </div>
     <div class="footer-col">
       <h3><span class="i18n-ar">تواصل</span><span class="i18n-en">Contact</span></h3>
       <a href="mailto:sahlahaly@zohomail.com">sahlahaly@zohomail.com</a>
-      <a href="buy.html"><span class="i18n-ar">الشراء</span><span class="i18n-en">Buy</span></a>
+      <a href="buy.html"><span class="i18n-ar">اطلب نظام</span><span class="i18n-en">Order a system</span></a>
     </div>
   </div>
   <div class="wrap footer-bottom">
@@ -313,8 +285,8 @@
       <span class="i18n-en">sahlahaly. All rights reserved.</span>
     </p>
     <p>
-      <span class="i18n-ar">متاح في مصر · السعودية والإمارات والكويت وقطر قريب</span>
-      <span class="i18n-en">Live in Egypt · Saudi Arabia, UAE, Kuwait and Qatar next</span>
+      <span class="i18n-ar">أنظمة سحابية · سهلهالي</span>
+      <span class="i18n-en">Cloud systems · sahlahaly</span>
     </p>
   </div>
 </footer>

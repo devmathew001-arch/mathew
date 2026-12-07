@@ -14,34 +14,71 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
 
 /* ---------- render the offer list ---------- */
 
+const VISUALS = {
+  book: `<div class="vis vis-book" aria-hidden="true">
+      <div class="vb-week"><span>س</span><span>ح</span><span class="on">ن</span><span>ث</span><span>ر</span><span>خ</span><span>ج</span></div>
+      <div class="vb-slots"><i class="on"></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i></div>
+    </div>`,
+  menu: `<div class="vis vis-menu" aria-hidden="true">
+      <div class="vm-row"><span class="vm-thumb"></span><span class="vm-lines"><i></i><i class="short"></i></span><span class="vm-price"></span></div>
+      <div class="vm-row"><span class="vm-thumb alt"></span><span class="vm-lines"><i></i><i class="short"></i></span><span class="vm-price"></span></div>
+      <div class="vm-row"><span class="vm-thumb warm"></span><span class="vm-lines"><i></i><i class="short"></i></span><span class="vm-price"></span></div>
+    </div>`,
+  site: `<div class="vis vis-site" aria-hidden="true">
+      <div class="vs-bar"><i></i><i></i><i></i></div>
+      <div class="vs-body"><span class="vs-play"></span><span class="vs-lines"><i></i><i class="short"></i><i class="short"></i></span></div>
+    </div>`,
+  invite: `<div class="vis vis-invite" aria-hidden="true">
+      <div class="vi-card"><span class="vi-bow"></span><i></i><i class="short"></i></div>
+      <span class="vi-dot d1"></span><span class="vi-dot d2"></span><span class="vi-dot d3"></span><span class="vi-dot d4"></span>
+    </div>`
+};
+
 function renderModules() {
   const grid = document.getElementById('modules-grid');
   if (!grid) return;
+  const accents = [
+    'rgba(110, 168, 255, 0.55)',
+    'rgba(255, 176, 120, 0.45)',
+    'rgba(110, 240, 208, 0.42)',
+    'rgba(255, 140, 190, 0.44)'
+  ];
   grid.innerHTML = modules.map((m, i) => {
     const num = String(i + 1).padStart(2, '0');
-    const statusAr = m.status === 'live' ? 'متاح الآن' : 'قريباً';
-    const statusEn = m.status === 'live' ? 'Live now' : 'Coming soon';
     return `
-      <article class="card reveal" data-tilt>
-        <div class="card-top">
-          <span class="card-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${icons[m.icon] || ''}</svg>
-          </span>
-          <span class="card-num">${num}</span>
+      <article class="card reveal" data-tilt data-system="${m.id}" role="button" tabindex="0"
+               aria-label="${m.en.title}" style="--d:${i}; --a:${accents[i % accents.length]}">
+        <div class="card-tile">
+          <span class="card-tile-sheen"></span>
+          ${VISUALS[m.visual] || ''}
+          <span class="card-tile-num">${num}</span>
         </div>
-        <h3><span class="i18n-ar">${m.ar.title}</span><span class="i18n-en">${m.en.title}</span></h3>
-        <p><span class="i18n-ar">${m.ar.desc}</span><span class="i18n-en">${m.en.desc}</span></p>
-        <span class="tag ${m.status === 'live' ? 'live' : ''}">
-          <span class="dot" aria-hidden="true"></span>
-          <span class="i18n-ar">${statusAr}</span><span class="i18n-en">${statusEn}</span>
-        </span>
+        <div class="card-body">
+          <div class="card-top">
+            <span class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${icons[m.icon] || ''}</svg>
+            </span>
+            <span class="card-open" aria-hidden="true">
+              <span class="i18n-ar">افتح</span><span class="i18n-en">Open</span>
+            </span>
+          </div>
+          <h3><span class="i18n-ar">${m.ar.title}</span><span class="i18n-en">${m.en.title}</span></h3>
+          <p><span class="i18n-ar">${m.ar.desc}</span><span class="i18n-en">${m.en.desc}</span></p>
+        </div>
       </article>`;
   }).join('');
 }
 
 function renderTrades() {
+  const section = document.getElementById('trades');
   const grid = document.getElementById('trades-grid');
-  if (!grid) return;
+  if (!grid || !section) return;
+  if (!trades.length) {
+    section.hidden = true;
+    grid.innerHTML = '';
+    return;
+  }
+  section.hidden = false;
   grid.innerHTML = trades.map((t, i) => `
     <article class="trade reveal">
       <span class="trade-num">${String(i + 1).padStart(2, '0')}</span>
@@ -175,6 +212,99 @@ function initTilt() {
   });
 }
 
+
+/* ---------- the card opens into the system view ---------- */
+
+function initSystems() {
+  const view = document.getElementById('system-view');
+  if (!view) return;
+  const panel = view.querySelector('.system-panel');
+  const mount = document.getElementById('system-mount');
+  const title = document.getElementById('sv-title');
+  const closeBtn = document.getElementById('system-close');
+  let opener = null;
+  let closing = false;
+
+  function fill(id) {
+    const m = modules.find(x => x.id === id);
+    if (!m) return;
+    title.innerHTML = `<span class="i18n-ar">${m.ar.title}</span><span class="i18n-en">${m.en.title}</span>`;
+    mount.dataset.system = id;
+    mount.innerHTML = `
+      <div class="system-soon">
+        <div class="system-frame-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="system-art">${VISUALS[m.visual] || ''}</div>
+        <p class="system-line">
+          <span class="i18n-ar">النظام ده لسه بيتجهز.</span>
+          <span class="i18n-en">This system is still being built.</span>
+        </p>
+        <p class="system-sub">
+          <span class="i18n-ar">هيتفتح هنا في نفس المكان أول ما يخلص — والشكل اللي شايفه هو مكانه.</span>
+          <span class="i18n-en">It opens right here as soon as it is ready. What you see is where it goes.</span>
+        </p>
+      </div>`;
+  }
+
+  function open(card) {
+    const id = card.dataset.system;
+    if (!id) return;
+    opener = card;
+    fill(id);
+    view.hidden = false;
+    document.body.style.overflow = 'hidden';
+    const r = card.getBoundingClientRect();
+    const pr = panel.getBoundingClientRect();
+    const dx = (r.left + r.width / 2) - (pr.left + pr.width / 2);
+    const dy = (r.top + r.height / 2) - (pr.top + pr.height / 2);
+    const sx = Math.max(r.width / pr.width, 0.16);
+    const sy = Math.max(r.height / pr.height, 0.16);
+    panel.style.transition = 'none';
+    panel.style.transform = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
+    panel.style.opacity = '0.25';
+    requestAnimationFrame(() => {
+      panel.style.transition = '';
+      panel.style.transform = 'none';
+      panel.style.opacity = '1';
+      closeBtn.focus({ preventScroll: true });
+    });
+  }
+
+  function close() {
+    if (view.hidden || closing) return;
+    closing = true;
+    const card = opener;
+    if (card) {
+      const r = card.getBoundingClientRect();
+      const pr = panel.getBoundingClientRect();
+      const dx = (r.left + r.width / 2) - (pr.left + pr.width / 2);
+      const dy = (r.top + r.height / 2) - (pr.top + pr.height / 2);
+      panel.style.transform = `translate(${dx}px, ${dy}px) scale(${Math.max(r.width / pr.width, 0.16)}, ${Math.max(r.height / pr.height, 0.16)})`;
+      panel.style.opacity = '0.2';
+    }
+    setTimeout(() => {
+      view.hidden = true;
+      document.body.style.overflow = '';
+      panel.style.transition = 'none';
+      panel.style.transform = 'none';
+      panel.style.opacity = '';
+      closing = false;
+      if (card) card.focus({ preventScroll: true });
+    }, 420);
+  }
+
+  document.querySelectorAll('[data-system]').forEach(card => {
+    if (card.closest('.system-view')) return;
+    card.addEventListener('click', () => open(card));
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(card); }
+    });
+  });
+
+  view.addEventListener('click', (e) => { if (e.target.dataset.close) close(); });
+  closeBtn.addEventListener('click', close);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+}
+
 /* ---------- nav ---------- */
 
 function initNav() {
@@ -187,6 +317,18 @@ function initNav() {
 
 /* ---------- boot ---------- */
 
+function initProgress() {
+  const bar = document.getElementById('progress');
+  if (!bar) return;
+  const onScroll = () => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    bar.style.setProperty('--p', max > 0 ? Math.min(window.scrollY / max, 1) : 0);
+  };
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll, { passive: true });
+}
+
 function boot() {
   renderModules();
   renderTrades();
@@ -196,6 +338,8 @@ function boot() {
   initDevice();
   watchReveals();
   initTilt();
+  initProgress();
+  initSystems();
 
   const year = document.getElementById('year');
   if (year) year.textContent = new Date().getFullYear();

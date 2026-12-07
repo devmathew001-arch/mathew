@@ -6,7 +6,7 @@
    shows the order reference the customer quotes back to us.
    ========================================================================== */
 
-import { modules, live } from './content.js';
+import { modules } from './content.js';
 
 const root = document.documentElement;
 const MAIL_TO = 'sahlahaly@zohomail.com';
@@ -38,30 +38,22 @@ function renderPick() {
   const box = document.getElementById('pick');
   if (!box) return;
 
-  const rows = [{
-    id: live.id,
-    ar: live.ar.name,
-    en: live.en.name,
-    soon: false,
-    subAr: 'متاح الآن',
-    subEn: 'Available now'
-  }].concat(modules.map(m => ({
+  const rows = modules.map(m => ({
     id: m.id,
     ar: m.ar.title,
     en: m.en.title,
-    soon: true,
-    subAr: 'قريباً',
-    subEn: 'Coming soon'
-  })));
+    soon: false,
+    subAr: '',
+    subEn: ''
+  }));
 
   box.innerHTML = rows.map((row, i) => `
-    <label class="pick-item ${row.soon ? 'is-soon' : ''}">
-      <input type="radio" name="system" value="${row.id}" ${row.soon ? 'disabled' : (i === 0 ? 'checked' : '')} />
+    <label class="pick-item">
+      <input type="radio" name="system" value="${row.id}" ${i === 0 ? 'checked' : ''} />
       <span class="pick-text">
         <span class="pick-name"><span class="i18n-ar">${row.ar}</span><span class="i18n-en">${row.en}</span></span>
         <span class="pick-sub"><span class="i18n-ar">${row.subAr}</span><span class="i18n-en">${row.subEn}</span></span>
       </span>
-      ${row.soon ? '<span class="pick-state tag"><span class="dot"></span><span class="i18n-ar">قريباً</span><span class="i18n-en">Soon</span></span>' : '<span class="pick-state tag live"><span class="dot"></span><span class="i18n-ar">متاح</span><span class="i18n-en">Live</span></span>'}
     </label>`).join('');
 }
 
@@ -74,7 +66,6 @@ function orderRef() {
 }
 
 function systemLabel(id) {
-  if (id === live.id) return `${live.ar.name} / ${live.en.name}`;
   const m = modules.find(x => x.id === id);
   return m ? `${m.ar.title} / ${m.en.title}` : id;
 }
