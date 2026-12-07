@@ -1673,9 +1673,17 @@ html, body { overflow-x: clip; }
 
 /* the panel has to scroll to the buy button on a phone */
 @media (max-width: 760px) {
-  .system-mount { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 0.9fr) minmax(0, 1.1fr); }
-  .system-info { overflow-y: auto; overscroll-behavior: contain; padding-bottom: 6px; }
-  .system-hero { min-height: 190px; }
+  .system-mount { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .system-info { order: -1; overflow-y: visible; padding-bottom: 0; gap: 5px; }
+  .system-hero { min-height: 0; }
+  .system-view { padding: 8px; }
+  .system-panel, .system-stage, .system-info, .system-price { min-width: 0; max-width: 100%; }
+  .system-stage { overflow-x: hidden; }
+  .sp-row { padding: 5px 0; flex-wrap: wrap; row-gap: 2px; }
+  .sp-name { font-size: 0.9rem; }
+  .sp-price { font-size: 1.2rem; }
+  .sp-live { font-size: 0.68rem; }
+  .sp-buy { width: 100%; justify-self: stretch; }
 }
 @media (max-width: 760px) {
   .of-invite-card { width: min(196px, 66%); padding: 20px 16px 24px; }
