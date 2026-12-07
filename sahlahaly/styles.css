@@ -1699,3 +1699,13 @@ html, body { overflow-x: clip; }
 .field-err { margin: 6px 0 0; font-size: 0.82rem; line-height: 1.5; color: #ff9d9d; }
 .field-block [aria-invalid="true"] { border-color: #ff9d9d; }
 a.sp-row { text-decoration: none; color: inherit; }
+
+/* the panel is two columns once there is room: the invitation on one side,
+   the prices on the other, neither of them squeezed or cut */
+@media (min-width: 900px) {
+  .system-mount { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .system-hero { min-height: 0; }
+  .of-invite { height: 100%; display: grid; place-items: center; }
+  .system-price { padding: 14px 16px; }
+  .sp-row { padding: 6px 0; }
+}
