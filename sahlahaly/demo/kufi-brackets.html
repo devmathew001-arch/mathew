@@ -339,7 +339,7 @@ table.date.v-table td{padding:7px 0;border-bottom:1px solid var(--border-soft);c
       <div class="cell"><b id="cd-s">—</b><s>ثانية</s></div></div>
 
     <h2 class="h">هتحضر؟</h2>
-    <form id="rsvp" class="v-card" action="/i/vdmtt3uk/rsvp" method="post" novalidate>
+    <form id="rsvp" class="v-card" novalidate>
       <input id="name" name="name" type="text" placeholder="اكتب اسمك" autocomplete="name" required />
       
       <div class="party">
@@ -478,6 +478,7 @@ table.date.v-table td{padding:7px 0;border-bottom:1px solid var(--border-soft);c
       title.textContent = (updated ? 'تم تحديث ردك' : 'وصلنا ردك') + hey;
       body.textContent = 'هنوحشك. تقدر تغيّر ردك في أي وقت من نفس اللينك.';
     }
+    body.textContent += ' نسخة تجريبية: ردك اتسجل على الجهاز ده بس. في النسخة الحقيقية بيوصل لصاحب الفرح على طول.';
   }
 
   form.addEventListener('submit', function (event) {
@@ -489,16 +490,14 @@ table.date.v-table td{padding:7px 0;border-bottom:1px solid var(--border-soft);c
       party: document.getElementById('party') ? document.getElementById('party').value : 1,
       note: document.getElementById('note') ? document.getElementById('note').value : ''
     };
-    fetch(form.action, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify(payload)
-    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
-      .then(function (res) {
-        if (!res.ok) { form.submit(); return; }
-        show(res.data, res.data.updated);
-      })
-      .catch(function () { form.submit(); });
+    /* the demo has no server: the reply is kept on this device */
+    var rk = 'sahlahaly-demo-rsvp:vdmtt3uk';
+    var prev = [];
+    try { prev = JSON.parse(localStorage.getItem(rk) || '[]'); } catch (e) {}
+    var already = prev.some(function (r) { return r && r.name === payload.name; });
+    prev.push(payload);
+    try { localStorage.setItem(rk, JSON.stringify(prev)); } catch (e) {}
+    show(payload, already);
   });
 
   document.getElementById('again').addEventListener('click', function () {
@@ -665,37 +664,6 @@ table.date.v-table td{padding:7px 0;border-bottom:1px solid var(--border-soft);c
  border-top:1px solid rgba(255,255,255,.18)}
 body{padding-bottom:44px}
 </style>
-<script>
-/* demo build: there is no server here, so the reply is kept on this device only */
-(function(){
-  var orig = window.fetch;
-  window.fetch = function(u, o){
-    var url = typeof u === 'string' ? u : (u && u.url) || '';
-    if (url.indexOf('/rsvp') !== -1) {
-      try {
-        var body = JSON.parse((o && o.body) || '{}');
-        var k = 'sahlahaly-demo-rsvp:vdmtt3uk';
-        var all = JSON.parse(localStorage.getItem(k) || '[]');
-        all.push(body);
-        localStorage.setItem(k, JSON.stringify(all));
-      } catch (e) {}
-      var payload = {};
-      try { payload = JSON.parse((o && o.body) || '{}'); } catch (e) {}
-      return Promise.resolve(new Response(JSON.stringify(Object.assign({ ok: true, updated: false, demo: true }, payload)), { status: 200, headers: { 'content-type': 'application/json' } }));
-    }
-    return orig.apply(window, arguments);
-  };
-  /* the page's own confirmation reads as if it reached the couple; in the demo it did not */
-  var doneEl = document.getElementById('done'), bodyEl = document.getElementById('done-body');
-  if (doneEl && bodyEl && window.MutationObserver) {
-    new MutationObserver(function () {
-      if (doneEl.classList.contains('show')) {
-        bodyEl.textContent = 'نسخة تجريبية: ردك اتسجل على الجهاز ده بس. في النسخة الحقيقية بيوصل لصاحب الفرح على طول.';
-      }
-    }).observe(doneEl, { attributes: true, attributeFilter: ['class'] });
-  }
-})();
-</script>
 <div class="demo-note">نسخة تجريبية للعرض — الردود والكلمات بتتحفظ على الجهاز ده بس، مش على سيرفر.</div>
 </body>
 </html>
