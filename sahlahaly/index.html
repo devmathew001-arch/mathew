@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>سهلهالي — أنظمة جاهزة لشغلك</title>
+<meta name="description" content="سهلهالي: أنظمة سحابية جاهزة للأعمال — كاشير، حجوزات، عملاء، موظفين وحسابات. ترخيص واحد، بدون اشتراك شهري، وتدير كل حاجة من موبايلك." />
+<meta name="theme-color" content="#04050a" />
+<link rel="icon" type="image/png" href="assets/favicon.png" />
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="سهلهالي — أنظمة جاهزة لشغلك" />
+<meta property="og:description" content="أنظمة سحابية جاهزة للأعمال. ترخيص واحد، بدون اشتراك شهري." />
+<meta property="og:image" content="assets/logo.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="veil" aria-hidden="true"></div>
+
+<a class="skip" href="#platform"><span class="i18n-ar">تخطَّ إلى المحتوى</span><span class="i18n-en">Skip to content</span></a>
+
+<header class="nav" id="nav">
+  <a class="brand" href="index.html">
+    <img class="brand-mark" src="assets/logo-256.png" alt="سهلهالي" width="36" height="36" />
+    <span class="brand-word">
+      <span class="i18n-ar">سهلهالي</span>
+      <span class="i18n-en">sahlahaly</span>
+    </span>
+  </a>
+
+  <nav class="nav-links" aria-label="Sections">
+    <a href="#platform"><span class="i18n-ar">المنصة</span><span class="i18n-en">Platform</span></a>
+    <a href="#device"><span class="i18n-ar">من أي حتة</span><span class="i18n-en">Anywhere</span></a>
+    <a href="#trades"><span class="i18n-ar">القطاعات</span><span class="i18n-en">Trades</span></a>
+    <a href="#live"><span class="i18n-ar">المتاح الآن</span><span class="i18n-en">Live now</span></a>
+    <a href="buy.html"><span class="i18n-ar">الشراء</span><span class="i18n-en">Buy</span></a>
+  </nav>
+
+  <div class="nav-actions">
+    <button class="lang" id="lang" type="button" aria-label="Switch language">
+      <span id="lang-label">EN</span>
+    </button>
+    <a class="btn btn-solid btn-sm" href="buy.html">
+      <span class="i18n-ar">اشتري نظامك</span>
+      <span class="i18n-en">Buy a system</span>
+    </a>
+  </div>
+</header>
+
+<main>
+
+  <section class="hero" id="top">
+    <div class="wrap hero-inner">
+
+      <div class="logo-stage reveal" aria-hidden="true">
+        <span class="halo"></span>
+        <span class="orbit o1"></span>
+        <span class="orbit o2"></span>
+        <span class="orbit o3"></span>
+        <div class="logo-3d">
+          <img class="logo-img" src="assets/logo.png" alt="" />
+          <span class="logo-sheen"></span>
+        </div>
+        <span class="logo-shadow"></span>
+      </div>
+
+      <p class="kicker reveal">
+        <span class="i18n-ar">سهلهالي · أنظمة سحابية للأعمال</span>
+        <span class="i18n-en">sahlahaly · cloud systems for business</span>
+      </p>
+
+      <h1 class="hero-title reveal">
+        <span class="i18n-ar">أنظمة جاهزة لشغلك.</span>
+        <span class="i18n-ar grad">تشتغل في دقايق.</span>
+        <span class="i18n-en">Ready-made systems.</span>
+        <span class="i18n-en grad">Live in minutes.</span>
+      </h1>
+
+      <p class="hero-sub reveal">
+        <span class="i18n-ar">كاشير، حجوزات، عملاء، موظفين وحسابات. ترخيص واحد، بدون اشتراك شهري، وتدير كل حاجة من موبايلك.</span>
+        <span class="i18n-en">POS, bookings, CRM, HR and finance. One licence, no monthly subscription, managed from your phone.</span>
+      </p>
+
+      <div class="hero-actions reveal">
+        <a class="btn btn-solid" href="buy.html">
+          <span class="i18n-ar">شوف الأنظمة</span>
+          <span class="i18n-en">See the systems</span>
+        </a>
+        <a class="btn btn-glass" href="#live">
+          <span class="i18n-ar">جرّب ديمو معادي</span>
+          <span class="i18n-en">See the live system</span>
+        </a>
+      </div>
+
+      <p class="market reveal">
+        <span class="i18n-ar">متاح في مصر دلوقتي. والسعودية والإمارات والكويت وقطر قريب.</span>
+        <span class="i18n-en">Live in Egypt today. Saudi Arabia, UAE, Kuwait and Qatar next.</span>
+      </p>
+
+      <p class="promise reveal">
+        <span class="i18n-ar">أنظمة قوية. وإدارة سهلة لأعمالك.</span>
+        <span class="i18n-en">Powerful systems. Simple business.</span>
+      </p>
+    </div>
+
+    <a class="scroll-cue" href="#device" aria-label="Scroll"><span></span></a>
+  </section>
+
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track" id="ticker-track"></div>
+  </div>
+
+  <section class="section section-device" id="device">
+    <div class="wrap">
+      <div class="device-head">
+        <h2 class="device-line reveal">
+          <span class="i18n-ar">تحكم في السيستم بتاعك من أي حتة</span>
+          <span class="i18n-en">Run your system from anywhere</span>
+        </h2>
+        <p class="section-lead center reveal">
+          <span class="i18n-ar">نفس الحساب، نفس البيانات. تفتحه من موبايلك في الشارع، من التابلت في المحل، أو من اللابتوب على المكتب.</span>
+          <span class="i18n-en">Same account, same data. Open it on your phone in the street, on a tablet at the counter, or on a laptop at the desk.</span>
+        </p>
+      </div>
+
+      <div class="device-stage reveal" id="device-stage">
+        <div class="device state-phone" id="device-frame" aria-hidden="true">
+          <div class="device-glass">
+            <div class="device-screen">
+              <div class="screen-ui">
+                <img class="screen-logo" src="assets/logo-256.png" alt="" />
+                <p class="screen-title">
+                  <span class="i18n-ar">تسجيل الدخول</span>
+                  <span class="i18n-en">Sign in</span>
+                </p>
+                <div class="field">
+                  <span class="i18n-ar">رقم الموبايل</span>
+                  <span class="i18n-en">Mobile number</span>
+                </div>
+                <div class="field">
+                  <span class="i18n-ar">كلمة السر</span>
+                  <span class="i18n-en">Password</span>
+                </div>
+                <div class="screen-btn">
+                  <span class="i18n-ar">دخول</span>
+                  <span class="i18n-en">Sign in</span>
+                </div>
+                <p class="screen-note">
+                  <span class="i18n-ar">معادي · نظام الحجز</span>
+                  <span class="i18n-en">Miaadi · booking system</span>
+                </p>
+              </div>
+            </div>
+            <span class="device-glare"></span>
+          </div>
+          <div class="device-base"></div>
+        </div>
+
+        <div class="device-meta">
+          <div class="device-dots" id="device-dots">
+            <span class="on"></span><span></span><span></span>
+          </div>
+          <p class="device-caption">
+            <span class="i18n-ar">شكل الواجهة على التلات أجهزة. الحساب واحد والبيانات واحدة.</span>
+            <span class="i18n-en">The same interface on all three devices. One account, one set of data.</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="platform">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="index">01</span>
+        <h2>
+          <span class="i18n-ar">وحدات المنصة</span>
+          <span class="i18n-en">Platform modules</span>
+        </h2>
+      </div>
+      <p class="section-lead reveal">
+        <span class="i18n-ar">ست وحدات بتشتغل على نفس البيانات. تفتح اللي تحتاجه، والباقي بيستنى.</span>
+        <span class="i18n-en">Six modules running on the same data. Open the ones you need, leave the rest.</span>
+      </p>
+      <div class="cards" id="modules-grid"></div>
+    </div>
+  </section>
+
+  <section class="section" id="trades">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="index">02</span>
+        <h2>
+          <span class="i18n-ar">أنظمة جاهزة لكل قطاع</span>
+          <span class="i18n-en">Ready-made systems by trade</span>
+        </h2>
+      </div>
+      <p class="section-lead reveal">
+        <span class="i18n-ar">النظام بيتبني على شكل الشغل نفسه: الشيفتات في الجيم، المواعيد في العيادة، الطلبات في المطعم.</span>
+        <span class="i18n-en">Each system is shaped around the work itself: shifts in a gym, appointments in a clinic, orders in a restaurant.</span>
+      </p>
+      <div class="trades" id="trades-grid"></div>
+    </div>
+  </section>
+
+  <section class="section section-live" id="live">
+    <div class="wrap live-grid">
+      <div class="live-copy">
+        <p class="badge reveal">
+          <span class="dot"></span>
+          <span class="i18n-ar">متاح الآن</span>
+          <span class="i18n-en">Live now</span>
+        </p>
+        <h2 class="reveal">
+          <span class="i18n-ar">معادي — نظام الحجز</span>
+          <span class="i18n-en">Miaadi — booking system</span>
+        </h2>
+        <p class="reveal">
+          <span class="i18n-ar">ده النظام الوحيد الشغال فعلاً النهاردة. بيشتغل للعميل اللي بيحجز، وللموظف اللي مستني على التقويم.</span>
+          <span class="i18n-en">This is the one system actually running today. It works for the customer booking and for the staff member watching the calendar.</span>
+        </p>
+        <ul class="live-list reveal">
+          <li><span class="i18n-ar">صفحة حجز عامة باسم شغلك</span><span class="i18n-en">Public booking page in your business name</span></li>
+          <li><span class="i18n-ar">تقويم للموظفين والمواعيد</span><span class="i18n-en">Staff calendar and appointments</span></li>
+          <li><span class="i18n-ar">عربون قبل الحجز</span><span class="i18n-en">Deposits taken before the booking</span></li>
+          <li><span class="i18n-ar">عمولات محسوبة للموظفين</span><span class="i18n-en">Commissions worked out per staff member</span></li>
+          <li><span class="i18n-ar">مخزون للمنتجات المستخدمة</span><span class="i18n-en">Inventory for the products used</span></li>
+        </ul>
+        <a class="btn btn-solid reveal" href="mailto:sahlahaly@zohomail.com?subject=%D8%B7%D9%84%D8%A8%20%D8%AF%D9%8A%D9%85%D9%88%20%D9%85%D8%B9%D8%A7%D8%AF%D9%8A">
+          <span class="i18n-ar">اطلب ديمو معادي</span>
+          <span class="i18n-en">Request the Miaadi demo</span>
+        </a>
+      </div>
+
+      <div class="live-art reveal" aria-hidden="true">
+        <div class="stack">
+          <div class="layer l1"></div>
+          <div class="layer l2"></div>
+          <div class="layer l3">
+            <img src="assets/logo.png" alt="" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-honest" id="honest">
+    <div class="wrap honest">
+      <div class="section-head reveal">
+        <span class="index">03</span>
+        <h2>
+          <span class="i18n-ar">اللي شغال، واللي لسه بيتعمل</span>
+          <span class="i18n-en">What runs, and what is still being built</span>
+        </h2>
+      </div>
+      <div class="honest-body reveal">
+        <p>
+          <span class="i18n-ar">معادي متاح للبيع النهاردة. باقي الأنظمة في المنصة بتتبني واحدة واحدة، وكل نظام هيتفتح لما يخلص فعلاً — مش قبل كده. مفيش أرقام عملاء ولا تقييمات على الموقع ده.</span>
+          <span class="i18n-en">Miaadi is available to buy today. The other systems on the platform are being built one at a time, and each one opens when it is actually finished, not before. There are no customer numbers and no reviews on this site.</span>
+        </p>
+        <a class="btn btn-glass" href="buy.html">
+          <span class="i18n-ar">اطلب نظام</span>
+          <span class="i18n-en">Order a system</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer" id="contact">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <img src="assets/logo-256.png" alt="سهلهالي" width="44" height="44" />
+      <p class="footer-name">
+        <span class="i18n-ar">سهلهالي</span>
+        <span class="i18n-en">sahlahaly</span>
+      </p>
+      <p class="footer-note">
+        <span class="i18n-ar">أنظمة سحابية جاهزة للأعمال الصغيرة والمتوسطة.</span>
+        <span class="i18n-en">Ready-made cloud systems for small and mid-size businesses.</span>
+      </p>
+    </div>
+    <div class="footer-col">
+      <h3><span class="i18n-ar">المنصة</span><span class="i18n-en">Platform</span></h3>
+      <a href="#platform"><span class="i18n-ar">الوحدات</span><span class="i18n-en">Modules</span></a>
+      <a href="#trades"><span class="i18n-ar">القطاعات</span><span class="i18n-en">Trades</span></a>
+      <a href="#live"><span class="i18n-ar">معادي</span><span class="i18n-en">Miaadi</span></a>
+    </div>
+    <div class="footer-col">
+      <h3><span class="i18n-ar">تواصل</span><span class="i18n-en">Contact</span></h3>
+      <a href="mailto:sahlahaly@zohomail.com">sahlahaly@zohomail.com</a>
+      <a href="buy.html"><span class="i18n-ar">الشراء</span><span class="i18n-en">Buy</span></a>
+    </div>
+  </div>
+  <div class="wrap footer-bottom">
+    <p>© <span id="year">2026</span>
+      <span class="i18n-ar">سهلهالي. كل الحقوق محفوظة.</span>
+      <span class="i18n-en">sahlahaly. All rights reserved.</span>
+    </p>
+    <p>
+      <span class="i18n-ar">متاح في مصر · السعودية والإمارات والكويت وقطر قريب</span>
+      <span class="i18n-en">Live in Egypt · Saudi Arabia, UAE, Kuwait and Qatar next</span>
+    </p>
+  </div>
+</footer>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>
