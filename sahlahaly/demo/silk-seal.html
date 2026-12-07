@@ -346,15 +346,7 @@ html[data-motion="on"]:not([data-ready="on"]) .card{opacity:0;animation:none}
 html[data-motion="on"] .card{animation:m-rise 680ms cubic-bezier(.16,.84,.3,1) 60ms backwards;
   transform-style:preserve-3d;will-change:transform}
 html[data-motion="on"] .card > *{animation:m-fade 420ms ease 980ms backwards}
-html[data-motion="on"] .card > *:nth-child(1){anima
-/* the card waits for the cover to leave the screen; the cover lifts as one
-   opaque sheet, so the two screens are never on screen together */
-html[data-motion="on"]:not([data-open="on"]) .card,
-html[data-motion="on"]:not([data-open="on"]) .card > *,
-html[data-motion="on"]:not([data-open="on"]) .names > span,
-html[data-motion="on"]:not([data-open="on"]) .m-frame i,
-html[data-motion="on"]:not([data-open="on"]) .orn.v-seal .seal{animation-play-state:paused}
-html[data-motion="on"][data-settled="on"] .card{will-change:auto}tion-delay:980ms}
+html[data-motion="on"] .card > *:nth-child(1){animation-delay:980ms}
 html[data-motion="on"] .card > *:nth-child(2){animation-delay:1035ms}
 html[data-motion="on"] .card > *:nth-child(3){animation-delay:1090ms}
 html[data-motion="on"] .card > *:nth-child(4){animation-delay:1145ms}
@@ -369,6 +361,14 @@ html[data-motion="on"] .card > *:nth-child(12){animation-delay:1585ms}
 html[data-motion="on"] .names{animation:m-wipe 1150ms cubic-bezier(.3,.08,.2,1) 340ms backwards}
 html[data-motion="on"] .card > .names{animation-name:m-wipe}
 html[data-motion="on"] .orn.v-seal .seal{animation:m-press 820ms cubic-bezier(.2,1.08,.3,1) 780ms backwards}
+/* the card waits for the cover to leave the screen; the cover lifts as one
+   opaque sheet, so the two screens are never on screen together */
+html[data-motion="on"]:not([data-open="on"]) .card,
+html[data-motion="on"]:not([data-open="on"]) .card > *,
+html[data-motion="on"]:not([data-open="on"]) .names > span,
+html[data-motion="on"]:not([data-open="on"]) .m-frame i,
+html[data-motion="on"]:not([data-open="on"]) .orn.v-seal .seal{animation-play-state:paused}
+html[data-motion="on"][data-settled="on"] .card{will-change:auto}
 html[data-motion="on"] .m-frame{position:absolute;inset:9px;pointer-events:none;z-index:4}
 html[data-motion="on"] .m-frame i{position:absolute;background:rgba(196,158,96,.95);opacity:.92}
 html[data-motion="on"] .m-frame i:nth-child(1){left:0;right:0;top:0;height:1px;transform-origin:right center;

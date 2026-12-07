@@ -350,15 +350,7 @@ html[data-motion="on"]:not([data-ready="on"]) .card{opacity:0;animation:none}
 html[data-motion="on"] .card{animation:m-rise 760ms cubic-bezier(.16,.84,.3,1) 60ms backwards;
   transform-style:preserve-3d;will-change:transform}
 html[data-motion="on"] .card > *{animation:m-fade 460ms ease 1120ms backwards}
-html[data-motion="on"] .card > *:nth-child(1){an
-/* the card waits for the cover to leave the screen; the cover lifts as one
-   opaque sheet, so the two screens are never on screen together */
-html[data-motion="on"]:not([data-open="on"]) .card,
-html[data-motion="on"]:not([data-open="on"]) .card > *,
-html[data-motion="on"]:not([data-open="on"]) .names > span,
-html[data-motion="on"]:not([data-open="on"]) .m-frame i,
-html[data-motion="on"]:not([data-open="on"]) .orn.v-seal .seal{animation-play-state:paused}
-html[data-motion="on"][data-settled="on"] .card{will-change:auto}imation-delay:1120ms}
+html[data-motion="on"] .card > *:nth-child(1){animation-delay:1120ms}
 html[data-motion="on"] .card > *:nth-child(2){animation-delay:1175ms}
 html[data-motion="on"] .card > *:nth-child(3){animation-delay:1230ms}
 html[data-motion="on"] .card > *:nth-child(4){animation-delay:1285ms}
@@ -373,6 +365,14 @@ html[data-motion="on"] .card > *:nth-child(12){animation-delay:1725ms}
 html[data-motion="on"] .names{animation:m-wipe 1250ms cubic-bezier(.3,.08,.2,1) 420ms backwards}
 html[data-motion="on"] .card > .names{animation-name:m-wipe}
 html[data-motion="on"] .orn.v-seal .seal{animation:m-press 0ms cubic-bezier(.2,1.08,.3,1) 0ms backwards}
+/* the card waits for the cover to leave the screen; the cover lifts as one
+   opaque sheet, so the two screens are never on screen together */
+html[data-motion="on"]:not([data-open="on"]) .card,
+html[data-motion="on"]:not([data-open="on"]) .card > *,
+html[data-motion="on"]:not([data-open="on"]) .names > span,
+html[data-motion="on"]:not([data-open="on"]) .m-frame i,
+html[data-motion="on"]:not([data-open="on"]) .orn.v-seal .seal{animation-play-state:paused}
+html[data-motion="on"][data-settled="on"] .card{will-change:auto}
 
 html[data-motion="on"] .m-sheen{position:absolute;inset:0;pointer-events:none;z-index:3;opacity:0;
   transition:opacity 420ms ease;
