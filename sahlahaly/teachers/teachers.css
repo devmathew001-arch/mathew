@@ -646,3 +646,104 @@ table.t-table tr:last-child td { border-bottom: 0; }
   .t-card, .pub-block { padding: 15px; }
   .lc-body { padding: 14px; }
 }
+
+/* ==========================================================================
+   second pass: requests, one marking queue, roomier sections
+   ========================================================================== */
+
+.app-main > * + * { margin-top: 34px; }
+.t-card, .pub-block, .pub-hero { padding: 20px; }
+.t-card > * + * { margin-top: 18px; }
+.t-card > h3, .pub-block > h2 {
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.075);
+  margin-bottom: 4px;
+}
+.t-card .card-head { margin-bottom: 0; }
+.t-card .card-head + * { margin-top: 14px; }
+
+/* ---------- registration requests ---------- */
+
+.req-card {
+  border: 1px solid rgba(143,180,255,0.28); border-radius: 18px;
+  background: linear-gradient(160deg, rgba(143,180,255,0.10), rgba(255,255,255,0.02));
+  padding: 16px;
+}
+.req-card + .req-card { margin-top: 12px; }
+.rq-head { display: flex; gap: 12px; align-items: center; }
+.rq-head .grow { flex: 1; min-width: 0; }
+.rq-head b { font-size: .98rem; display: block; }
+.rq-head p { margin: 2px 0 0; font-size: .8rem; color: var(--muted); }
+.rq-facts { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; margin-top: 14px; }
+.rq-facts div { border: 1px solid rgba(255,255,255,0.09); border-radius: 12px; background: rgba(255,255,255,0.03); padding: 9px 11px; }
+.rq-facts span { display: block; font-size: .68rem; color: var(--muted); margin-bottom: 3px; }
+.rq-facts b { font-size: .82rem; font-weight: 600; }
+.req-line { margin: 10px 0 0; font-size: .78rem; color: #cfd7e8; line-height: 1.8; }
+.req-done { text-align: center; }
+.req-tick {
+  width: 54px; height: 54px; border-radius: 50%; margin: 4px auto 14px;
+  display: grid; place-items: center; font-size: 1.4rem; color: #04120d; font-weight: 700;
+  background: linear-gradient(140deg, #b7ffe8, #6ef0d0);
+}
+
+/* ---------- marking queue ---------- */
+
+.mark-card { border-color: rgba(255,196,120,0.22); }
+.mc-title { min-width: 0; }
+.mc-title b { font-size: 1rem; display: block; }
+.mq-pair { display: grid; gap: 10px; grid-template-columns: 1fr; margin-top: 8px; }
+@media (min-width: 560px) { .mq-pair { grid-template-columns: 1fr 1fr; } }
+.mq-pair > div { border: 1px solid rgba(255,255,255,0.09); border-radius: 12px; padding: 10px 12px; background: rgba(255,255,255,0.03); }
+.mq-label { display: block; font-size: .68rem; color: var(--muted); margin-bottom: 4px; }
+.mq-ans, .mq-model { margin: 0; font-size: .84rem; line-height: 1.85; }
+.mq-model { color: #b7ffe8; }
+.pending-mark { display: grid; gap: 8px; justify-items: start; }
+.teacher-comment {
+  margin-top: 14px; padding: 12px 14px; border-radius: 14px;
+  border: 1px solid rgba(143,180,255,0.28); background: rgba(143,180,255,0.08);
+  font-size: .86rem; line-height: 1.85; color: #dbe6ff;
+}
+
+/* ---------- recorded progress ---------- */
+
+.lc-progress {
+  height: 5px; border-radius: 99px; background: rgba(255,255,255,0.1);
+  overflow: hidden; margin-top: 14px;
+}
+.lc-progress i { display: block; height: 100%; background: linear-gradient(90deg, #6ea8ff, #a78bfa); }
+
+/* ---------- demo page line ---------- */
+
+.demo-line {
+  margin: 0; font-size: .8rem; line-height: 1.85; color: #ffd9a8;
+  border: 1px solid rgba(255,196,120,0.3); border-radius: 14px;
+  background: rgba(255,196,120,0.08); padding: 12px 14px;
+}
+
+/* ---------- sticky primary action ---------- */
+
+.sticky-bar {
+  position: fixed; inset-inline: 0; bottom: 0; z-index: 40;
+  display: flex; justify-content: center;
+  padding: 12px var(--pad) calc(12px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(4,5,10,0), rgba(4,5,10,0.9) 40%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.sticky-bar .btn { width: 100%; max-width: 420px; justify-content: center; }
+body:has(.sticky-bar) .app-main { padding-bottom: 120px; }
+body:has(.sticky-bar) .t-footer { padding-bottom: 90px; }
+
+@media (max-width: 420px) {
+  .app-main > * + * { margin-top: 26px; }
+  .t-card, .pub-block, .pub-hero { padding: 17px; }
+  .rq-facts { grid-template-columns: 1fr; }
+}
+
+.tab-badge {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px;
+  margin-inline-start: 6px; padding: 0 5px; border-radius: 99px;
+  font-size: .68rem; font-style: normal; font-weight: 700; line-height: 1;
+  color: #04120d; background: linear-gradient(140deg, #b7ffe8, #6ef0d0);
+}
+.tab.on .tab-badge { color: #04120d; }

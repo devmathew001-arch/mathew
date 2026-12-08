@@ -91,7 +91,8 @@ var ui = { tab: 'overview', compose: null, editId: null, err: {}, flash: '', ste
 
 function blankDB() {
   return { v: 1, seeded: false, teachers: [], groups: [], students: [], lessons: [], files: {},
-           exams: [], homeworks: [], subs: [], attendance: [], announcements: [], messages: [], fired: {} };
+           exams: [], homeworks: [], subs: [], attendance: [], announcements: [], messages: [], fired: {},
+           requests: [], watch: {} };
 }
 function loadDB() {
   try { db = JSON.parse(localStorage.getItem(DBKEY) || 'null'); } catch (e) { db = null; }
@@ -109,6 +110,8 @@ function migrateDB() {
   db.teachers.forEach(function (t) {
     if (t.years === undefined) { t.years = ''; changed = true; }
   });
+  if (!db.requests) { db.requests = []; changed = true; }
+  if (!db.watch) { db.watch = {}; changed = true; }
   if (changed) saveDB();
 }
 
@@ -140,7 +143,7 @@ function seedDemo() {
 
   db.students.push({ id: 's1', teacherId: T, name: 'يوسف شريف', phone: '01000000001', photo: 'img/s-2.jpg', grade: '3 ثانوي', pass: '', groupIds: ['g1'], guardian: 'شريف محمود', guardianPhone: '01000000011', createdAt: new Date(now - 20 * 24 * H).toISOString() });
   db.students.push({ id: 's2', teacherId: T, name: 'مريم عادل', phone: '01000000002', photo: 'img/s-1.jpg', grade: '3 ثانوي', pass: '', groupIds: ['g1'], guardian: 'عادل حسن', guardianPhone: '01000000012', createdAt: new Date(now - 18 * 24 * H).toISOString() });
-  db.students.push({ id: 's3', teacherId: T, name: 'أحمد سمير', phone: '01000000003', photo: 'img/s-3.jpg', grade: '3 ثانوي', pass: '', groupIds: ['g2'], guardian: 'سمير فؤاد', guardianPhone: '01000000013', createdAt: new Date(now - 12 * 24 * H).toISOString() });
+  db.students.push({ id: 's3', teacherId: T, name: 'أحمد سمير', phone: '01000000003', photo: 'img/s-3.jpg', grade: '3 ثانوي', pass: '', groupIds: ['g1', 'g2'], guardian: 'سمير فؤاد', guardianPhone: '01000000013', createdAt: new Date(now - 12 * 24 * H).toISOString() });
 
   db.files['f-handout'] = { id: 'f-handout', name: 'ورقة الحصة الرابعة.pdf', size: 46356, type: 'application/pdf', url: 'img/handout-circular.pdf', at: nowISO() };
   db.files['f-book'] = { id: 'f-book', name: 'مذكرة الفصل الأول.pdf', size: 44423, type: 'application/pdf', url: 'img/book-ch1.pdf', at: nowISO() };
@@ -161,7 +164,7 @@ function seedDemo() {
     id: 'l2', teacherId: T, groupId: 'g1', title: 'مراجعة الفصل الأول', kind: 'recorded',
     desc: 'مراجعة على الحركة الدائرية قبل الامتحان.',
     startsAt: new Date(now - 8 * 24 * H).toISOString(), duration: 45,
-    videoUrl: 'https://www.youtube.com/', cover: 'img/cover-lesson.jpg', handoutId: 'f-handout', bookId: '', createdAt: new Date(now - 9 * 24 * H).toISOString()
+    videoUrl: 'img/lesson-sample.mp4', cover: 'img/cover-lesson.jpg', handoutId: 'f-handout', bookId: '', createdAt: new Date(now - 9 * 24 * H).toISOString()
   });
   db.lessons.push({
     id: 'l3', teacherId: T, groupId: 'g2', title: 'حصة المركز — الحركة الدائرية', kind: 'centre',
@@ -179,8 +182,9 @@ function seedDemo() {
       { id: 'q1', type: 'mcq', text: 'العجلة المركزية اتجاهها دايماً…', points: 1, choices: ['ناحية مركز الدائرة', 'بعيد عن المركز', 'في اتجاه الحركة', 'عمودي على مستوى الدائرة'], answer: 0 },
       { id: 'q2', type: 'mcq', text: 'جسم بيدور في مسار دائري نصف قطره 2 متر بسرعة ثابتة 4 م/ث. العجلة المركزية تساوي:', points: 1, choices: ['2 م/ث²', '4 م/ث²', '8 م/ث²', '16 م/ث²'], answer: 2 },
       { id: 'q3', type: 'tf', text: 'السرعة الزاوية بتتقاس بالراديان لكل ثانية.', points: 1, answer: true },
-      { id: 'q4', type: 'short', text: 'اكتب قانون العجلة المركزية بالرموز.', points: 1, answer: 'a = v²/r' },
-      { id: 'q5', type: 'long', text: 'اشرح الفرق بين السرعة الخطية والسرعة الزاوية بمثال من حياتك اليومية.', points: 2, answer: '' }
+      { id: 'q4', type: 'short', text: 'اكتب قانون العجلة المركزية بالرموز.', points: 1, answer: 'a = v²/r', accepted: ['a = v²/r', 'v²/r', 'العجلة المركزية = مربع السرعة على نصف القطر'] },
+      { id: 'q5', type: 'long', text: 'اشرح الفرق بين السرعة الخطية والسرعة الزاوية بمثال من حياتك اليومية.', points: 2,
+        answer: 'السرعة الخطية بتقيس المسافة اللي الجسم بيقطعها في الثانية ووحدتها م/ث. السرعة الزاوية بتقيس الزاوية اللي بيقطعها في الثانية ووحدتها راديان/ث. مثال: عجلة الملاهي، النقطة اللي على الحافة بتقطع مسافة أطول من النقطة القريبة من المركز في نفس الوقت، لكن الاتنين بيلفّوا بنفس السرعة الزاوية.' }
     ],
     createdAt: new Date(now - 2 * 24 * H).toISOString()
   });
@@ -191,16 +195,45 @@ function seedDemo() {
     published: true, paperFileId: '',
     questions: [
       { id: 'hq1', type: 'mcq', text: 'لو السرعة الخطية اتضاعفت ونصف القطر ثابت، العجلة المركزية:', points: 1, choices: ['تتضاعف', 'تقل للنص', 'تبقى زي ما هي', 'تبقى 4 أمثال'], answer: 3 },
-      { id: 'hq2', type: 'essay', text: 'اكتب قانون العجلة المركزية بصورتيه، واشرح كل رمز.', points: 2, answer: '' }
+      { id: 'hq2', type: 'essay', text: 'اكتب قانون العجلة المركزية بصورتيه، واشرح كل رمز.', points: 2,
+        answer: 'a = v²/r و a = ω²r، حيث v السرعة الخطية و ω السرعة الزاوية و r نصف القطر.' }
     ],
     createdAt: new Date(now - 1 * 24 * H).toISOString()
   });
 
   db.subs.push({
     id: 'sb1', kind: 'exam', refId: 'e1', studentId: 's2',
-    answers: { q1: 0, q2: 2, q3: 'true', q4: 'السرعة الخطية بتقيس المسافة على الزمن ووحدتها م/ث، والسرعة الزاوية بتقيس الزاوية على الزمن ووحدتها راديان/ث. مثال: عجلة الملاهي، النقطة اللي على الحافة بتقطع مسافة أطول من النقطة اللي قريبة من المركز في نفس الوقت.' },
-    autoScore: 3, maxAuto: 3, essayPending: true, teacherScore: null, submittedAt: new Date(now - 20 * H).toISOString(), fileId: ''
+    answers: {
+      q1: 0, q2: 2, q3: 'true', q4: ' v²/r ',
+      q5: 'السرعة الخطية بتقيس المسافة على الزمن ووحدتها م/ث، والسرعة الزاوية بتقيس الزاوية على الزمن ووحدتها راديان/ث. مثال: عجلة الملاهي، النقطة اللي على الحافة بتقطع مسافة أطول من النقطة اللي قريبة من المركز في نفس الوقت.'
+    },
+    autoScore: 2, maxAuto: 2, shortScore: 1, shortMax: 1, manualPoints: 2,
+    pending: ['q5'], essayPending: true, teacherScore: null, releasedAt: null,
+    submittedAt: new Date(now - 20 * H).toISOString(), fileId: ''
   });
+  db.subs.push({
+    id: 'sb2', kind: 'homework', refId: 'hw1', studentId: 's1',
+    answers: { hq1: 3, hq2: 'a = v²/r و a = ω²r. الأولى بالسرعة الخطية، والتانية بالسرعة الزاوية.' },
+    autoScore: 1, maxAuto: 1, shortScore: 0, shortMax: 0, manualPoints: 2,
+    pending: ['hq2'], essayPending: true, teacherScore: null, releasedAt: null,
+    submittedAt: new Date(now - 9 * H).toISOString(), fileId: ''
+  });
+  db.subs.push({
+    id: 'sb3', kind: 'homework', refId: 'hw1', studentId: 's3',
+    answers: { hq1: 3, hq2: 'الاتنين بيعبروا عن نفس العجلة، واحدة بالسرعة الخطية والتانية بالسرعة الزاوية.' },
+    autoScore: 1, maxAuto: 1, shortScore: 0, shortMax: 0, manualPoints: 2,
+    qscores: { hq2: 2 }, teacherScore: 2, pending: [], essayPending: false,
+    comment: 'تمام، بس كنت عايز مثال بالأرقام.',
+    releasedAt: new Date(now - 6 * H).toISOString(), submittedAt: new Date(now - 30 * H).toISOString(), fileId: ''
+  });
+
+  db.requests.push({
+    id: 'rq1', teacherId: T, name: 'منة الله سامي', phone: '01000000004', photo: 'img/s-2.jpg',
+    grade: '2 ثانوي', groupId: 'g1', guardian: 'سامي فتحي', guardianPhone: '01000000014',
+    pass: '', at: new Date(now - 3 * H).toISOString(), status: 'pending'
+  });
+
+  db.watch = { 'l2|s1': 0.42, 'l2|s2': 0.15 };
 
   db.attendance.push({ id: 'a1', lessonId: 'l0', studentId: 's1', status: 'present', at: nowISO() });
   db.attendance.push({ id: 'a2', lessonId: 'l0', studentId: 's2', status: 'late', at: nowISO() });
@@ -338,7 +371,8 @@ function setTabs(items) {
   if (!items || !items.length) { nav.hidden = true; nav.innerHTML = ''; return; }
   nav.hidden = false;
   nav.innerHTML = items.map(function (t) {
-    return '<button type="button" class="tab' + (t.on ? ' on' : '') + '" data-go="' + esc(t.href) + '">' + esc(t.label) + '</button>';
+    return '<button type="button" class="tab' + (t.on ? ' on' : '') + '" data-go="' + esc(t.href) + '">' + esc(t.label) +
+      (t.n ? '<i class="tab-badge">' + t.n + '</i>' : '') + '</button>';
   }).join('');
 }
 
@@ -454,6 +488,7 @@ function go(hash) {
 function render() {
   var p = routeParts();
   var app = $('#app');
+  ui.sticky = null;
 
   // no session yet
   if (!p.length) { setTop(''); setTabs(null); app.innerHTML = viewGate(); afterRender(); return; }
@@ -477,6 +512,9 @@ function render() {
     setTop(''); setTabs(null);
     app.innerHTML = p[1] === 'signup' ? viewTeacherSignup() : viewTeacherLogin();
     afterRender(); return;
+  }
+  if (p[0] === 'student' && p[1] === 'requested') {
+    setTop(''); setTabs(null); app.innerHTML = viewRequested(); afterRender(); return;
   }
   if (p[0] === 'student' && (p[1] === 'signup' || p[1] === 'login')) {
     setTop(''); setTabs(null);
@@ -793,6 +831,16 @@ function viewStudentSignup() {
       '<div style="margin-top:14px">' + studentRegisterForm(teacher, ui.draft || {}) + '</div>' +
     '</section>';
 }
+function viewRequested() {
+  return '<section class="t-card req-done">' +
+    '<div class="req-tick">✓</div>' +
+    '<h2 class="view-title" style="text-align:center">طلبك اتبعت للمدرس</h2>' +
+    '<p class="muted-line" style="text-align:center">المدرس هيراجع طلبك، ولما يقبله هتقدر تدخل برقمك وكلمة السر اللي اخترتهم.</p>' +
+    noteBox('الطلب محفوظ على الجهاز ده زي باقي النظام، فالمدرس لازم يفتح النظام على نفس الجهاز عشان يشوفه.') +
+    '<div class="form-actions" style="justify-content:center"><a class="btn btn-glass btn-sm" href="#/">رجوع للصفحة الأولى</a></div>' +
+  '</section>';
+}
+
 function viewStudentLogin() {
   return '' +
   '<section class="t-card">' +
@@ -836,7 +884,8 @@ function studentRegisterForm(teacher, d) {
       field({ name: 'password2', label: 'كلمة السر تاني', type: 'password', required: true }) +
     '</div>' +
     errFor('signup') +
-    '<div class="form-actions"><button class="btn btn-solid" type="submit">افتح صفحتي</button></div>' +
+    '<div class="form-actions"><button class="btn btn-solid" type="submit">طلب التسجيل</button></div>' +
+    '<p class="req-line">سيُرسَل طلبك إلى المدرّب للمراجعة، ومش بيتعمل حساب غير لما يقبله.</p>' +
   '</form>';
 }
 
@@ -870,6 +919,10 @@ function viewPublicTeacher(slug) {
       '</div>' +
     '</div>' +
   '</section>';
+
+  if (t.demo) {
+    html += '<section class="pub-block"><p class="demo-line">الصفحة دي تجريبية: الأسماء والأرقام والصور فيها أمثلة للعرض. صفحة المدرس الحقيقية بتعرض بياناته هو ومحتواه.</p></section>';
+  }
 
   if (groups.length) {
     html += '<section class="pub-block"><h2>المجموعات والمواعيد</h2>' +
@@ -907,6 +960,8 @@ function viewPublicTeacher(slug) {
     }).join('') + '</section>';
   }
 
+  ui.sticky = { label: 'طلب التسجيل', act: 'scroll-reg' };
+
   html += '<section class="pub-block pub-reg" id="reg">' +
     '<h2>سجّل مع ' + esc(t.name) + '</h2>' +
     '<p class="pub-sub">اكتب بياناتك وبيانات ولي أمرك، وهتلاقي حصص المدرس وملفاته وامتحاناته في صفحتك.</p>' +
@@ -918,8 +973,8 @@ function viewPublicTeacher(slug) {
 /* ---------- teacher shell ---------- */
 
 var T_TABS = [
-  ['overview', 'نظرة عامة'], ['groups', 'المجموعات'], ['lessons', 'الحصص'], ['exams', 'الامتحانات'], ['homework', 'الواجبات'],
-  ['students', 'الطلبة'], ['attendance', 'الحضور'], ['grades', 'الدرجات'], ['announcements', 'الإعلانات'],
+  ['overview', 'نظرة عامة'], ['requests', 'الطلبات'], ['groups', 'المجموعات'], ['lessons', 'الحصص'], ['exams', 'الامتحانات'], ['homework', 'الواجبات'],
+  ['students', 'الطلبة'], ['attendance', 'الحضور'], ['grades', 'التصحيح'], ['announcements', 'الإعلانات'],
   ['chat', 'الشات'], ['settings', 'الإعدادات']
 ];
 
@@ -936,7 +991,10 @@ function drawTeacherShell(tab) {
     '<button type="button" class="btn btn-glass btn-sm" data-act="logout">خروج</button>'
   );
   setTabs(T_TABS.map(function (x) {
-    return { label: x[1], href: '#/teacher/' + x[0], on: x[0] === tab };
+    var n = 0;
+    if (x[0] === 'requests') n = pendingRequests(t.id).length;
+    if (x[0] === 'grades') n = pendingMarks(t.id).length;
+    return { label: x[1], n: n, href: '#/teacher/' + x[0], on: x[0] === tab };
   }));
 }
 
@@ -946,6 +1004,7 @@ function viewTeacher(tab) {
   var html = '';
   if (ui.flash) { html += '<div class="note"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>' + ui.flash + '</span></div>'; ui.flash = ''; }
   switch (tab) {
+    case 'requests': html += tRequests(t); break;
     case 'groups': html += tGroups(t); break;
     case 'lessons': html += tLessons(t); break;
     case 'exams': html += tWork(t, 'exam'); break;
@@ -1029,12 +1088,32 @@ function tOverview(t) {
 
 /* ---------- lessons ---------- */
 
+function lessonRank(k) { return k === 'live' ? 0 : k === 'centre' ? 1 : 2; }
+function sortLessonsByKind(list) {
+  return list.slice().sort(function (a, b) {
+    var r = lessonRank(a.kind) - lessonRank(b.kind);
+    if (r) return r;
+    return byDate(b.startsAt, a.startsAt);
+  });
+}
+function watchProgress(l, s) {
+  if (!l || !s) return 0;
+  return ((db.watch || {})[l.id + '|' + s.id]) || 0;
+}
+function saveWatch(id, cur, dur) {
+  if (!sess || sess.role !== 'student' || !dur) return;
+  var f = Math.min(1, Math.max(0, cur / dur));
+  db.watch = db.watch || {};
+  var k = id + '|' + sess.id;
+  if (f > (db.watch[k] || 0)) { db.watch[k] = f; saveDB(); }
+}
+
 function lessonKindLabel(k) {
   return k === 'live' ? 'بث مباشر' : k === 'recorded' ? 'حصة مسجلة' : 'في المركز';
 }
 
 function tLessons(t) {
-  var lessons = myLessons(t.id);
+  var lessons = sortLessonsByKind(myLessons(t.id));
   var groups = myGroups(t.id);
 
   if (ui.compose === 'lesson') {
@@ -1088,6 +1167,8 @@ function tLessons(t) {
       var g = l.groupId ? getGroup(l.groupId) : null;
       var past = new Date(l.startsAt) < new Date();
       var cover = l.cover || '';
+      var gs = l.groupId ? groupStudents(l.groupId) : [];
+      var watched = gs.filter(function (x) { return watchProgress(l, x) > 0; }).length;
       html += '<article class="lesson-card ' + esc(l.kind) + '">' +
         (l.kind === 'recorded' && cover ? '<div class="lc-cover"><img src="' + esc(cover) + '" alt="" /></div>' : '') +
         '<div class="lc-body">' +
@@ -1103,6 +1184,8 @@ function tLessons(t) {
             (getFile(l.handoutId) ? '<a class="pill" href="' + esc(getFile(l.handoutId).url || getFile(l.handoutId).dataUrl) + '" target="_blank" rel="noopener">ورقة الحصة</a>' : '') +
             (getFile(l.bookId) ? '<a class="pill" href="' + esc(getFile(l.bookId).url || getFile(l.bookId).dataUrl) + '" target="_blank" rel="noopener">الكتاب</a>' : '') +
           '</div>' +
+          (l.kind === 'recorded' && gs.length ? '<div class="lc-progress"><i style="width:' + Math.round(watched / gs.length * 100) + '%"></i></div>' +
+            '<p class="muted-line sm" style="margin-top:6px">' + watched + ' من ' + gs.length + ' طالب بدأوا يتفرجوا</p>' : '') +
           '<div class="lc-actions">' +
             (l.kind === 'live' && l.streamUrl ? '<a class="btn btn-glass btn-sm" href="' + esc(l.streamUrl) + '" target="_blank" rel="noopener noreferrer">افتح البث</a>' : '') +
             (l.kind === 'recorded' && l.videoUrl ? '<a class="btn btn-glass btn-sm" href="' + esc(l.videoUrl) + '" target="_blank" rel="noopener noreferrer">الفيديو</a>' : '') +
@@ -1117,6 +1200,79 @@ function tLessons(t) {
   html += '</section>';
   return html;
 }
+/* ---------- registration requests ---------- */
+
+function myRequests(tid) { return (db.requests || []).filter(function (r) { return r.teacherId === tid; }); }
+function pendingRequests(tid) { return myRequests(tid).filter(function (r) { return r.status === 'pending'; }); }
+
+function tRequests(t) {
+  var reqs = myRequests(t.id).slice().sort(function (a, b) { return byDate(b.at, a.at); });
+  var pending = reqs.filter(function (r) { return r.status === 'pending'; });
+  var done = reqs.filter(function (r) { return r.status !== 'pending'; });
+
+  var html = '<section class="t-card">' +
+    '<div class="card-head"><h3>طلبات التسجيل</h3><span class="pill ' + (pending.length ? 'warn' : 'ok') + '">' + pending.length + ' مستني</span></div>' +
+    '<p class="muted-line">الطالب بيبعت طلب، وإنت اللي بتقبله. مش بيتعمل حساب غير لما توافق.</p>';
+  if (!pending.length) {
+    html += '<div style="margin-top:14px">' + emptyBox('مفيش طلبات جديدة', 'لما طالب يسجل من صفحتك، طلبه هيظهر هنا.') + '</div>';
+  } else {
+    pending.forEach(function (r) {
+      var g = r.groupId ? getGroup(r.groupId) : null;
+      html += '<div class="req-card">' +
+        '<div class="rq-head"><img class="avatar" src="' + esc(r.photo || '') + '" alt="" />' +
+          '<div class="grow"><b>' + esc(r.name) + '</b>' +
+            '<p>' + esc(r.grade || '') + (g ? ' · ' + esc(g.name) : '') + '</p>' +
+            '<p class="muted-line sm">' + esc(when(r.at)) + '</p></div></div>' +
+        '<div class="rq-facts">' +
+          '<div><span>موبايل الطالب</span><b>' + esc(r.phone || '') + '</b></div>' +
+          '<div><span>ولي الأمر</span><b>' + esc(r.guardian || '—') + '</b></div>' +
+          '<div><span>رقم ولي الأمر</span><b>' + esc(r.guardianPhone || '—') + '</b></div>' +
+        '</div>' +
+        '<div class="form-actions">' +
+          '<button type="button" class="btn btn-solid btn-sm" data-act="req-accept" data-id="' + esc(r.id) + '">اقبل الطالب</button>' +
+          '<button type="button" class="btn btn-glass btn-sm" data-act="req-decline" data-id="' + esc(r.id) + '">ارفض</button>' +
+        '</div>' +
+      '</div>';
+    });
+  }
+  html += '</section>';
+
+  if (done.length) {
+    html += '<section class="t-card"><h3>طلبات اتراجعت</h3>' + done.slice(0, 10).map(function (r) {
+      return '<div class="att-row"><div class="grow"><b>' + esc(r.name) + '</b><p>' + esc(when(r.at)) + '</p></div>' +
+        '<span class="pill ' + (r.status === 'approved' ? 'ok' : 'ghost') + '">' + (r.status === 'approved' ? 'اتقبل' : 'اترفض') + '</span></div>';
+    }).join('') + '</section>';
+  }
+  return html;
+}
+
+function acceptRequest(id) {
+  var r = null;
+  (db.requests || []).forEach(function (x) { if (x.id === id) r = x; });
+  if (!r || r.status !== 'pending') return;
+  var pin = String(Math.floor(100000 + Math.random() * 900000));
+  hashPass(pin).then(function (pinHash) {
+    var st = {
+      id: uid('s-'), teacherId: r.teacherId, name: r.name, phone: r.phone, photo: r.photo || '',
+      grade: r.grade || '', pass: r.pass || '', pin: pinHash, groupIds: r.groupId ? [r.groupId] : [],
+      guardian: r.guardian || '', guardianPhone: r.guardianPhone || '', createdAt: nowISO()
+    };
+    db.students.push(st);
+    r.status = 'approved'; r.decidedAt = nowISO();
+    saveDB();
+    ui.flash = 'اتقبل ' + esc(st.name) + '. كلمة السر بتاعته: <b>' + pin + '</b> — قولهاله، أو هو يدخل بكلمة السر اللي اختارها.';
+    render();
+  });
+}
+
+function declineRequest(id) {
+  var r = null;
+  (db.requests || []).forEach(function (x) { if (x.id === id) r = x; });
+  if (!r) return;
+  r.status = 'declined'; r.decidedAt = nowISO();
+  saveDB(); toast('الطلب اترفض'); render();
+}
+
 /* ---------- groups ---------- */
 
 function tGroups(t) {
@@ -1300,7 +1456,8 @@ function workEditor(t, w, kind) {
         (q.type === 'mcq' ? '<ul class="q-choices">' + (q.choices || []).map(function (c, ci) {
           return '<li' + (ci === q.answer ? ' class="right"' : '') + '>' + esc(c) + (ci === q.answer ? ' <span class="pill ok">صح</span>' : '') + '</li>';
         }).join('') + '</ul>' : '') +
-        (q.type !== 'mcq' && model ? '<p class="q-model">الإجابة النموذجية: ' + esc(model) + '</p>' : '') +
+        (q.type === 'short' ? '<p class="q-model">إجابات مقبولة: ' + esc((q.accepted && q.accepted.length ? q.accepted : [q.answer]).filter(Boolean).join(' / ')) + '</p>' : '') +
+        (q.type === 'long' || q.type === 'essay' ? (model ? '<p class="q-model">الإجابة النموذجية: ' + esc(model) + '</p>' : '') : '') +
         (isManual(q) ? '<p class="q-auto-note">بيتصحح بإيدك</p>' : '<p class="q-auto-note auto">بيتصحح لوحده</p>') +
         '<div class="form-actions" style="margin-top:10px"><button type="button" class="btn btn-glass btn-sm" data-act="del-q" data-kind="' + kind + '" data-id="' + esc(w.id) + '" data-q="' + esc(q.id) + '">امسح السؤال</button></div>' +
       '</div>';
@@ -1330,8 +1487,17 @@ function workEditor(t, w, kind) {
         '<div data-when="tf" hidden>' + selectField({ name: 'tfanswer', label: 'الإجابة الصح', value: 'true', empty: '', options: [
           { value: 'true', label: 'صح' }, { value: 'false', label: 'غلط' }
         ] }) + '</div>' +
-        '<div data-when="short" hidden>' + field({ name: 'model', label: 'الإجابة النموذجية', placeholder: 'a = v²/r', hint: 'بتظهرلك وانت بتصحح، والطالب مبيشوفهاش.' }) + '</div>' +
-        '<div data-when="long" hidden><p class="fhint">السؤال الطويل بيتصحح بإيدك، مفيش إجابة نموذجية مطلوبة.</p></div>' +
+        '<div data-when="short" hidden>' +
+          '<div class="form-grid2">' +
+            field({ name: 'acc1', label: 'إجابة مقبولة 1', placeholder: 'المركزية' }) +
+            field({ name: 'acc2', label: 'إجابة مقبولة 2', placeholder: 'اختياري' }) +
+            field({ name: 'acc3', label: 'إجابة مقبولة 3', placeholder: 'اختياري' }) +
+          '</div>' +
+          '<p class="fhint">بنقارن إجابة الطالب بأي واحدة منهم بعد ما نشيل التشكيل ونوحّد الألف والهاء والياء، فـ«المركزية» و«المركزيه» بيعدّوا. لو ماطابقتش ولا واحدة، السؤال بيروح لطابور التصحيح.</p>' +
+        '</div>' +
+        '<div data-when="long" hidden>' +
+          field({ name: 'lmodel', label: 'الإجابة النموذجية (اختياري)', textarea: true, hint: 'بتظهرلك وانت بتصحح، وبتساعدك تقارن. مفيش تصحيح أوتوماتيك للسؤال الطويل.' }) +
+        '</div>' +
         errFor('q') +
         '<div class="form-actions"><button class="btn btn-solid" type="submit">ضيف السؤال</button></div>' +
       '</form>' +
@@ -1430,7 +1596,8 @@ function sWatch(id) {
     (l.desc ? '<p class="lc-desc">' + esc(l.desc) + '</p>' : '') +
   '</section>';
   if (isFile) {
-    html += '<section class="t-card"><video class="watch-video" controls preload="metadata"' + (cover ? ' poster="' + esc(cover) + '"' : '') + ' src="' + esc(l.videoUrl) + '"></video>' +
+    html += '<section class="t-card"><video class="watch-video" controls preload="metadata" playsinline' + (cover ? ' poster="' + esc(cover) + '"' : '') +
+      ' ontimeupdate="saveWatch(\'' + esc(l.id) + '\', this.currentTime, this.duration)" src="' + esc(l.videoUrl) + '"></video>' +
       noteBox('الفيديو بيتبث من مكانه على النت، محتاج اتصال عشان يتفرج. مفيش تحميل أوفلاين في النسخة دي.') + '</section>';
   } else if (l.videoUrl) {
     html += '<section class="t-card">' +
@@ -1532,6 +1699,7 @@ function tAttendance(t) {
       }) }) +
     '</form>' +
     (future ? '<p class="muted-line" style="margin-top:10px">الحصة دي لسه جاية، وبتقدر تسجل حضورها من دلوقتي.</p>' : '') +
+    '<div class="form-actions"><button type="button" class="btn btn-glass btn-sm" data-act="copy-att" data-lesson="' + esc(lesson.id) + '">نسخ حضور الحصة السابقة</button></div>' +
     '<div class="stat-grid" style="grid-template-columns:repeat(3,1fr);margin-top:12px">' +
       '<div class="stat"><b id="c-present">' + counts.present + '</b><span>حاضر</span></div>' +
       '<div class="stat"><b id="c-late">' + counts.late + '</b><span>متأخر</span></div>' +
@@ -1559,78 +1727,80 @@ function tAttendance(t) {
 }
 /* ---------- grades ---------- */
 
-function tGrades(t) {
-  if (!ui.gradeKind) ui.gradeKind = 'exam';
-  var kind = ui.gradeKind;
-  var list = kind === 'exam' ? myExams(t.id) : myHws(t.id);
-  if (!list.length && kind === 'exam') { ui.gradeKind = kind = 'homework'; list = myHws(t.id); }
-  var workId = ui.gradeId && list.some(function (w) { return w.id === ui.gradeId; }) ? ui.gradeId : (list[0] ? list[0].id : '');
-  var w = workId ? (kind === 'exam' ? getExam(workId) : getHw(workId)) : null;
+function pendingMarks(tid) {
+  var out = [];
+  (db.subs || []).forEach(function (sub) {
+    if (sub.releasedAt) return;
+    var st = getStudent(sub.studentId);
+    if (!st || st.teacherId !== tid) return;
+    var w = sub.kind === 'exam' ? getExam(sub.refId) : getHw(sub.refId);
+    if (!w) return;
+    var pend = sub.pending && sub.pending.length ? sub.pending : (w.questions || []).filter(function (q) { return isManual(q); }).map(function (q) { return q.id; });
+    pend = pend.filter(function (qid) { return !(sub.qscores && sub.qscores[qid] !== undefined); });
+    if (!pend.length) return;
+    out.push({ sub: sub, work: w, student: st, pending: pend });
+  });
+  return out.sort(function (a, b) { return byDate(a.sub.submittedAt, b.sub.submittedAt); });
+}
 
-  var html = '<section class="t-card"><div class="card-head"><h3>التصحيح والدرجات</h3></div>' +
-    '<div class="seg">' +
-      '<button type="button" class="' + (kind === 'exam' ? 'on' : '') + '" data-act="grade-kind" data-kind="exam">امتحانات</button>' +
-      '<button type="button" class="' + (kind === 'homework' ? 'on' : '') + '" data-act="grade-kind" data-kind="homework">واجبات</button>' +
-    '</div>';
-  if (!list.length) {
-    html += '<div style="margin-top:12px">' + emptyBox('مفيش ' + (kind === 'exam' ? 'امتحانات' : 'واجبات'), 'اعمل واحد الأول.') + '</div>';
-  } else {
-    html += '<form data-form="pick-work" style="margin-top:12px">' + selectField({ name: 'workId', label: 'اختار', required: true, value: workId, empty: '', options: list.map(function (x) { return { value: x.id, label: x.title }; }) }) + '</form>';
+function tGrades(t) {
+  var queue = pendingMarks(t.id);
+  var done = (db.subs || []).filter(function (sub) {
+    var st = getStudent(sub.studentId);
+    return sub.releasedAt && st && st.teacherId === t.id;
+  }).sort(function (a, b) { return byDate(b.releasedAt, a.releasedAt); }).slice(0, 8);
+
+  var html = '<section class="t-card">' +
+    '<div class="card-head"><h3>طابور التصحيح</h3><span class="pill ' + (queue.length ? 'warn' : 'ok') + '">' + queue.length + ' مستني</span></div>' +
+    '<p class="muted-line">كل التسليمات اللي فيها إجابات مكتوبة، امتحانات وواجبات في مكان واحد، الأقدم الأول.</p>';
+  if (!queue.length) {
+    html += '<div style="margin-top:14px">' + emptyBox('مفيش حاجة مستنية', 'كل التسليمات اللي فيها إجابات مكتوبة اتصححت.') + '</div>';
   }
   html += '</section>';
 
-  if (!w) return html;
-
-  var qs = w.questions || [];
-  var manualQs = qs.filter(isManual);
-  var manualPoints = manualQs.reduce(function (a, q) { return a + (q.points || 1); }, 0);
-  var totalPoints = qs.reduce(function (a, q) { return a + (q.points || 1); }, 0);
-  var studs = w.groupId ? groupStudents(w.groupId) : myStudents(t.id);
-  var subs = subsFor(kind, w.id);
-  var graded = subs.filter(function (x) { return !(x.teacherScore === null && x.essayPending); });
-  var avg = graded.length ? Math.round(graded.reduce(function (a, x) { return a + x.autoScore + (x.teacherScore || 0); }, 0) / graded.length) : null;
-  var waiting = subs.filter(function (x) { return x.teacherScore === null && x.essayPending; }).length;
-
-  html += '<section class="t-card">' +
-    '<div class="card-head"><h3>' + esc(w.title) + '</h3><span class="pill">' + totalPoints + ' درجة</span></div>' +
-    '<div class="stat-grid" style="grid-template-columns:repeat(3,1fr)">' +
-      '<div class="stat"><b>' + subs.length + '</b><span>سلّموا</span></div>' +
-      '<div class="stat"><b>' + waiting + '</b><span>مستني تصحيحك</span></div>' +
-      '<div class="stat"><b>' + (avg === null ? '—' : avg) + '</b><span>المتوسط</span></div>' +
-    '</div>';
-
-  if (!studs.length) html += '<div style="margin-top:12px">' + emptyBox('مفيش طلبة في المجموعة', '') + '</div>';
-  studs.forEach(function (st) {
-    var sub = subFor(kind, w.id, st.id);
-    var total = sub ? sub.autoScore + (sub.teacherScore || 0) : 0;
-    var isOpen = sub && ui.markId === sub.id;
-    html += '<div class="mark-row">' +
-      '<div class="mr-head"><img class="avatar sm" src="' + esc(st.photo || '') + '" alt="" />' +
-        '<div class="grow"><b>' + esc(st.name) + '</b><p>' + (sub ? esc(when(sub.submittedAt)) : 'لسه ماسلّمش') + '</p></div>' +
-        (sub ? '<span class="pill ' + (sub.teacherScore === null && manualPoints ? 'warn' : 'ok') + '">' + (sub.teacherScore === null && manualPoints ? 'بيستنى تصحيح' : total + ' / ' + totalPoints) + '</span>'
-             : '<span class="pill bad">لم يسلّم</span>') +
-      '</div>' +
-      (sub && manualPoints ? '<div class="form-actions" style="margin-top:8px">' +
-        '<button type="button" class="btn btn-glass btn-sm" data-act="mark" data-sub="' + esc(sub.id) + '">' + (isOpen ? 'اقفل التصحيح' : (sub.teacherScore === null ? 'صحّح الإجابات' : 'تعديل التصحيح')) + '</button>' +
-        '<span class="pill ghost">موضوعي ' + sub.autoScore + ' من ' + sub.maxAuto + '</span>' +
-      '</div>' : '') +
-      (isOpen ? '<form data-form="save-mark" data-sub="' + esc(sub.id) + '" novalidate class="mark-sheet">' +
-        manualQs.map(function (q) {
-          var val = sub.qscores && sub.qscores[q.id] !== undefined ? sub.qscores[q.id] : '';
+  queue.forEach(function (item) {
+    var sub = item.sub, w = item.work, st = item.student;
+    html += '<section class="t-card mark-card">' +
+      '<div class="card-head"><div class="mc-title"><b>' + esc(st.name) + '</b>' +
+        '<p class="muted-line sm">' + esc(w.title) + ' · ' + (sub.kind === 'exam' ? 'امتحان' : 'واجب') + ' · سلّم ' + esc(when(sub.submittedAt)) + '</p></div>' +
+        '<span class="pill">موضوعي ' + ((sub.autoScore || 0) + (sub.shortScore || 0)) + ' / ' + ((sub.maxAuto || 0) + (sub.shortMax || 0)) + '</span></div>' +
+      '<form data-form="release-mark" data-sub="' + esc(sub.id) + '" novalidate>' +
+        item.pending.map(function (qid) {
+          var q = (w.questions || []).filter(function (x) { return x.id === qid; })[0];
+          if (!q) return '';
+          var accepted = q.type === 'short' ? (q.accepted && q.accepted.length ? q.accepted : [q.answer]).filter(Boolean).join(' / ') : (q.answer || '');
           return '<div class="mark-q">' +
             '<p class="mq-text">' + esc(q.text) + '</p>' +
-            '<p class="mq-ans"><b>إجابة الطالب:</b> ' + esc(sub.answers[q.id] || '—') + '</p>' +
-            (qModelAnswer(q) ? '<p class="mq-model"><b>النموذج:</b> ' + esc(qModelAnswer(q)) + '</p>' : '') +
+            '<div class="mq-pair">' +
+              '<div><span class="mq-label">إجابة الطالب</span><p class="mq-ans">' + esc(sub.answers[q.id] || '—') + '</p></div>' +
+              (accepted ? '<div><span class="mq-label">' + (q.type === 'short' ? 'إجابات مقبولة' : 'الإجابة النموذجية') + '</span><p class="mq-model">' + esc(accepted) + '</p></div>' : '') +
+            '</div>' +
             '<div class="field-block" style="max-width:150px"><label>من ' + (q.points || 1) + '</label>' +
-              '<input type="number" name="qs_' + esc(q.id) + '" min="0" max="' + (q.points || 1) + '" step="0.5" value="' + val + '" required /></div>' +
+              '<input type="number" name="qs_' + esc(q.id) + '" min="0" max="' + (q.points || 1) + '" step="0.5" value="' + (q.points || 1) + '" required /></div>' +
           '</div>';
         }).join('') +
-        '<div class="form-actions"><button class="btn btn-solid btn-sm" type="submit">احفظ الدرجات</button>' +
-        '<button type="button" class="btn btn-glass btn-sm" data-act="close-mark">إلغاء</button></div>' +
-      '</form>' : '') +
-    '</div>';
+        '<div class="field-block" style="margin-top:12px"><label>تعليق للطالب (اختياري)</label>' +
+          '<textarea name="comment" rows="2" placeholder="شغلك كويس في السؤال التاني، راجع القانون التالت."></textarea></div>' +
+        '<div class="form-actions"><button class="btn btn-solid" type="submit">اعتمد الدرجة وابعتها</button></div>' +
+        '<p class="muted-line sm" style="margin-top:8px">الدرجة بتظهر للطالب في صفحته، وتقدر تبعت نسخة لولي الأمر على واتساب من تحت.</p>' +
+      '</form>' +
+    '</section>';
   });
-  html += '</section>';
+
+  if (done.length) {
+    html += '<section class="t-card"><h3>اتصححت واتعتمدت</h3>' + done.map(function (sub) {
+      var st = getStudent(sub.studentId);
+      var w = sub.kind === 'exam' ? getExam(sub.refId) : getHw(sub.refId);
+      var total = (w && w.questions ? w.questions.reduce(function (a, q) { return a + (q.points || 1); }, 0) : 0);
+      var got = (sub.autoScore || 0) + (sub.shortScore || 0) + (sub.teacherScore || 0);
+      var wa = st && st.guardianPhone ? 'https://wa.me/2' + String(st.guardianPhone).replace(/^0+/, '') + '?text=' + encodeURIComponent('درجة ' + st.name + ' في ' + (w ? w.title : '') + ': ' + got + ' من ' + total) : '';
+      return '<div class="att-row"><div class="grow"><b>' + esc(st ? st.name : '') + '</b>' +
+        '<p>' + esc(w ? w.title : '') + ' · ' + esc(when(sub.releasedAt)) + '</p></div>' +
+        '<span class="pill ok">' + got + ' / ' + total + '</span>' +
+        (wa ? '<a class="btn btn-glass btn-sm" href="' + esc(wa) + '" target="_blank" rel="noopener noreferrer">لولي الأمر</a>' : '') +
+      '</div>';
+    }).join('') + '</section>';
+  }
   return html;
 }
 /* ---------- announcements ---------- */
@@ -1878,6 +2048,11 @@ function lessonCard(l, s, big) {
   }
   if (l.kind === 'centre' && l.location) actions += '<span class="pill ghost">' + esc(l.location) + '</span>';
   actions += '<button type="button" class="btn btn-glass btn-sm" data-act="ics" data-id="' + esc(l.id) + '">ضيف للتقويم</button>';
+  var prog = l.kind === 'recorded' ? watchProgress(l, s) : 0;
+  var progBlock = l.kind === 'recorded'
+    ? '<div class="lc-progress"><i style="width:' + Math.round(prog * 100) + '%"></i></div>' +
+      '<p class="muted-line sm" style="margin-top:6px">' + (prog > 0 ? 'اتفرجت على ' + Math.round(prog * 100) + '%' : 'لسه ماتفرجتش') + '</p>'
+    : '';
 
   return '<article class="lesson-card ' + esc(l.kind) + (big ? ' big' : '') + '">' +
     (l.kind === 'recorded' && cover ? '<div class="lc-cover"><img src="' + esc(cover) + '" alt="" /><span class="lc-play">▶</span></div>' : '') +
@@ -1890,6 +2065,7 @@ function lessonCard(l, s, big) {
         (hand ? '<a class="pill" href="' + esc(hand.url || hand.dataUrl) + '" target="_blank" rel="noopener">ورقة الحصة</a>' : '') +
         (book ? '<a class="pill" href="' + esc(book.url || book.dataUrl) + '" target="_blank" rel="noopener">الكتاب</a>' : '') +
       '</div>' +
+      progBlock +
       '<div class="lc-actions">' + actions + '</div>' +
     '</div>' +
   '</article>';
@@ -2008,29 +2184,62 @@ function sProfile(s) {
 
 /* ---------- taking an exam ---------- */
 
+function normAnswer(v) {
+  return String(v || '')
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+    .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+    .replace(/\u0649/g, '\u064A')
+    .replace(/\u0629/g, '\u0647')
+    .replace(/\u0624/g, '\u0648')
+    .replace(/\u0626/g, '\u064A')
+    .replace(/[^\u0621-\u064Aa-zA-Z0-9]+/g, ' ')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
+}
+
+function acceptedFor(q) {
+  var list = (q.accepted && q.accepted.length ? q.accepted : [q.answer]).filter(function (x) { return x && String(x).trim(); });
+  return list.map(normAnswer).filter(Boolean);
+}
+
 function scoreSub(work, answers) {
-  var auto = 0, maxAuto = 0, manual = 0;
+  var auto = 0, maxAuto = 0, shortScore = 0, shortMax = 0, longPoints = 0, pending = [];
   (work.questions || []).forEach(function (q) {
     var pts = q.points || 1;
-    if (isManual(q)) { manual += pts; return; }
+    if (q.type === 'long' || q.type === 'essay') { longPoints += pts; pending.push(q.id); return; }
+    if (q.type === 'short') {
+      shortMax += pts;
+      var acc = acceptedFor(q);
+      var mine = normAnswer(answers[q.id]);
+      if (mine && acc.indexOf(mine) > -1) shortScore += pts;
+      else { longPoints += pts; pending.push(q.id); }
+      return;
+    }
     maxAuto += pts;
     var a = answers[q.id];
     if (q.type === 'mcq') { if (a !== null && a !== undefined && a !== '' && Number(a) === Number(q.answer)) auto += pts; }
     if (q.type === 'tf') { if (String(a) === String(q.answer)) auto += pts; }
   });
-  return { autoScore: auto, maxAuto: maxAuto, manualPoints: manual, essayPending: manual > 0 };
+  return { autoScore: auto, maxAuto: maxAuto, shortScore: shortScore, shortMax: shortMax,
+           manualPoints: longPoints, pending: pending, essayPending: pending.length > 0 };
 }
 function resultBlock(work, sub, kind) {
   var total = (work.questions || []).reduce(function (a, q) { return a + (q.points || 1); }, 0);
-  var got = sub.autoScore + (sub.teacherScore || 0);
-  var pending = sub.teacherScore === null && sub.essayPending;
+  var released = !!sub.releasedAt;
+  var got = (sub.autoScore || 0) + (sub.shortScore || 0) + (sub.teacherScore || 0);
+  var waiting = (sub.pending || []).length;
+
   var html = '<section class="t-card">' +
-    '<div class="stat-grid" style="grid-template-columns:repeat(3,1fr)">' +
-      '<div class="stat"><b>' + got + '</b><span>من ' + total + '</span></div>' +
-      '<div class="stat"><b>' + sub.autoScore + '</b><span>موضوعي (تلقائي)</span></div>' +
-      '<div class="stat"><b>' + (sub.teacherScore === null ? '—' : sub.teacherScore) + '</b><span>مكتوب (يدوي)</span></div>' +
-    '</div>' +
-    '<p class="muted-line" style="margin-top:10px">سلّمت ' + esc(when(sub.submittedAt)) + '. ' + (pending ? 'الإجابات المكتوبة مستنية تصحيح المدرس.' : 'التصحيح كامل.') + '</p>' +
+    (released
+      ? '<div class="stat-grid" style="grid-template-columns:repeat(3,1fr)">' +
+          '<div class="stat"><b>' + got + '</b><span>من ' + total + '</span></div>' +
+          '<div class="stat"><b>' + ((sub.autoScore || 0) + (sub.shortScore || 0)) + '</b><span>اتصحح لوحده</span></div>' +
+          '<div class="stat"><b>' + (sub.teacherScore === null ? 0 : sub.teacherScore) + '</b><span>تصحيح المدرس</span></div>' +
+        '</div>'
+      : '<div class="pending-mark"><span class="pill warn">مستني تصحيح المدرس</span>' +
+        '<p class="muted-line">سلّمت ' + esc(when(sub.submittedAt)) + '. الدرجة بتظهر لما المدرس يعتمدها، وفيه ' + waiting + ' سؤال مكتوب محتاج تصحيح.</p></div>') +
+    (sub.comment ? '<div class="teacher-comment"><b>تعليق المدرس:</b> ' + esc(sub.comment) + '</div>' : '') +
   '</section>';
 
   if ((work.questions || []).length) {
@@ -2039,17 +2248,18 @@ function resultBlock(work, sub, kind) {
       var ok = null;
       if (q.type === 'mcq') ok = Number(a) === Number(q.answer);
       if (q.type === 'tf') ok = String(a) === String(q.answer);
+      if (q.type === 'short') { var acc = acceptedFor(q); ok = acc.indexOf(normAnswer(a)) > -1; }
       var myAns = q.type === 'mcq' ? ((q.choices || [])[a] !== undefined ? q.choices[a] : '—')
                 : q.type === 'tf' ? (a === 'true' ? 'صح' : a === 'false' ? 'غلط' : '—')
                 : (a || '—');
       var qs = sub.qscores && sub.qscores[q.id];
-      return '<div class="q-block"><div class="q-head"><span>سؤال ' + (i + 1) + ' · ' + qTypeLabel(q) + '</span>' +
-        (ok === null
-          ? '<span class="pill ' + (qs === undefined ? 'warn' : 'ok') + '">' + (qs === undefined ? 'مستني تصحيح' : qs + ' / ' + (q.points || 1)) + '</span>'
-          : '<span class="pill ' + (ok ? 'ok' : 'bad') + '">' + (ok ? '+' + (q.points || 1) : '0') + '</span>') + '</div>' +
+      var state;
+      if (ok === null) state = '<span class="pill ' + (qs === undefined ? 'warn' : 'ok') + '">' + (qs === undefined ? 'مستني تصحيح' : qs + ' / ' + (q.points || 1)) + '</span>';
+      else state = '<span class="pill ' + (ok ? 'ok' : 'bad') + '">' + (ok ? '+' + (q.points || 1) : '0') + '</span>';
+      return '<div class="q-block"><div class="q-head"><span>سؤال ' + (i + 1) + ' · ' + qTypeLabel(q) + '</span>' + state + '</div>' +
         '<div class="q-text">' + esc(q.text) + '</div>' +
         '<p class="q-answer"><b>إجابتي:</b> ' + esc(myAns) + '</p>' +
-        (ok === false ? '<p class="q-right">الصح: ' + esc(qModelAnswer(q)) + '</p>' : '') +
+        ((ok === false && (q.type === 'mcq' || q.type === 'tf')) ? '<p class="q-right">الصح: ' + esc(qModelAnswer(q)) + '</p>' : '') +
       '</div>';
     }).join('') + '</section>';
   }
@@ -2430,6 +2640,30 @@ function newActs(el, act, id) {
     return true;
   }
   if (act === 'edit-group') { ui.compose = 'group'; ui.editId = id; render(); return true; }
+  if (act === 'req-accept') { acceptRequest(id); return true; }
+  if (act === 'req-decline') { declineRequest(id); return true; }
+  if (act === 'copy-att') {
+    var lid2 = el.getAttribute('data-lesson');
+    var lsn = getLesson(lid2);
+    if (!lsn) return true;
+    var prev = db.lessons.filter(function (l) {
+      return l.teacherId === lsn.teacherId && l.groupId === lsn.groupId && new Date(l.startsAt) < new Date(lsn.startsAt);
+    }).sort(function (a, b) { return byDate(b.startsAt, a.startsAt); })[0];
+    if (!prev) { toast('مفيش حصة سابقة في المجموعة دي'); return true; }
+    var n = 0;
+    groupStudents(lsn.groupId).forEach(function (st) {
+      var a = attendanceFor(prev.id, st.id);
+      if (!a) return;
+      var cur = attendanceFor(lsn.id, st.id);
+      if (cur) { cur.status = a.status; cur.at = nowISO(); }
+      else db.attendance.push({ id: uid('a-'), lessonId: lsn.id, studentId: st.id, status: a.status, at: nowISO() });
+      n++;
+    });
+    saveDB();
+    toast(n ? 'اتنسخ حضور ' + n + ' طالب من «' + prev.title + '»' : 'مفيش حضور مسجل في الحصة السابقة');
+    render();
+    return true;
+  }
   if (act === 'lesson-filter') { ui.lessonFilter = el.getAttribute('data-kind'); render(); return true; }
   return false;
 }
@@ -2497,6 +2731,7 @@ function onChange(e) {
   if (el.name === 'qtype') {
     var form = el.form;
     $$('[data-when]', form).forEach(function (b) { b.hidden = b.getAttribute('data-when') !== el.value; });
+    $$('.qtype-card', form).forEach(function (c) { var i = c.querySelector('input'); if (i) c.classList.toggle('on', i.value === el.value); });
     return;
   }
   if (el.getAttribute('data-act') === 'set-pack') {
@@ -2594,15 +2829,16 @@ function onSubmit(e) {
     if (d.password !== d.password2) ui.err.password2 = 'كلمتين السر مش زي بعض.';
     db.students.forEach(function (s) { if (s.phone === d.phone && s.teacherId === t2.id) ui.err.phone = 'الرقم ده مسجل قبل كده.'; });
     if (Object.keys(ui.err).length) { ui.draft = d; render(); toast('راجع الحقول'); return; }
+    var dup = (db.requests || []).some(function (r) { return r.teacherId === t2.id && r.phone === d.phone && r.status === 'pending'; });
+    if (dup) { ui.err.signup = 'فيه طلب مبعوت بالرقم ده ومستني رد المدرس.'; ui.draft = d; render(); return; }
     hashPass(d.password).then(function (hash) {
-      var st = {
-        id: uid('s-'), teacherId: t2.id, name: d.name, phone: d.phone, photo: d['s-photo'],
-        grade: d.grade, pass: hash, groupIds: d.groupId ? [d.groupId] : [],
-        guardian: d.guardian || '', guardianPhone: d.guardianPhone || '', createdAt: nowISO()
-      };
-      db.students.push(st); saveDB(); login('student', st.id); ui.draft = null;
-      ui.flash = 'أهلاً ' + esc(st.name) + '، دي صفحتك.';
-      go('#/student/home');
+      db.requests.push({
+        id: uid('rq-'), teacherId: t2.id, name: d.name, phone: d.phone, photo: d['s-photo'] || '',
+        grade: d.grade, groupId: d.groupId || '', guardian: d.guardian || '', guardianPhone: d.guardianPhone || '',
+        pass: hash, at: nowISO(), status: 'pending'
+      });
+      saveDB(); ui.draft = null;
+      go('#/student/requested');
     });
     return;
   }
@@ -2613,7 +2849,7 @@ function onSubmit(e) {
     if (!st2) { ui.err.login = 'مفيش حساب طالب بالرقم ده.'; paintErrors(form); return; }
     if (!st2.pass) { ui.err.login = 'الحساب ده تجريبي. ادخل من زرار الحساب التجريبي.'; paintErrors(form); return; }
     hashPass(d.password).then(function (hash) {
-      if (hash !== st2.pass) { ui.err.login = 'كلمة السر غلط.'; paintErrors(form); return; }
+      if (hash !== st2.pass && hash !== st2.pin) { ui.err.login = 'كلمة السر غلط.'; paintErrors(form); return; }
       login('student', st2.id); go('#/student/home');
     });
     return;
@@ -2684,9 +2920,11 @@ function onSubmit(e) {
       else { q.choices = ch; q.answer = map.indexOf(picked); }
     }
     if (d.qtype === 'tf') q.answer = d.tfanswer === 'true';
+    if (d.qtype === 'long' && d.lmodel && String(d.lmodel).trim()) q.answer = String(d.lmodel).trim();
     if (d.qtype === 'short') {
-      if (!d.model || !d.model.trim()) ui.err.q = 'اكتب الإجابة النموذجية عشان تصحح أسرع.';
-      else q.answer = d.model.trim();
+      var acc = [d.acc1, d.acc2, d.acc3].filter(function (x) { return x && String(x).trim(); }).map(function (x) { return String(x).trim(); });
+      if (!acc.length) ui.err.q = 'اكتب إجابة مقبولة واحدة على الأقل.';
+      else { q.accepted = acc; q.answer = acc[0]; }
     }
     if (Object.keys(ui.err).length) { render(); toast('راجع السؤال'); return; }
     work.questions.push(q); saveDB(); toast('السؤال اتضاف'); render();
@@ -2742,6 +2980,32 @@ function onSubmit(e) {
 
   if (kind === 'pick-lesson') { go('#/teacher/attendance/' + d.lessonId); return; }
   if (kind === 'pick-work') { ui.gradeId = d.workId; render(); return; }
+
+  if (kind === 'release-mark') {
+    var rid = form.getAttribute('data-sub');
+    var rsub = null;
+    db.subs.forEach(function (x) { if (x.id === rid) rsub = x; });
+    if (!rsub) return;
+    var rwork = rsub.kind === 'exam' ? getExam(rsub.refId) : getHw(rsub.refId);
+    var qscores = rsub.qscores || {}, sum = 0, bad = false;
+    (rsub.pending || []).forEach(function (qid) {
+      var q = (rwork.questions || []).filter(function (x) { return x.id === qid; })[0];
+      if (!q) return;
+      var raw = d['qs_' + qid];
+      var v = Number(raw);
+      if (raw === '' || raw === undefined || isNaN(v) || v < 0 || v > (q.points || 1)) bad = true;
+      else { qscores[qid] = v; sum += v; }
+    });
+    if (bad) { toast('راجع الدرجات: كل درجة من صفر لحد درجة السؤال'); return; }
+    rsub.qscores = qscores;
+    rsub.teacherScore = sum;
+    rsub.pending = [];
+    rsub.essayPending = false;
+    rsub.comment = d.comment || '';
+    rsub.releasedAt = nowISO();
+    saveDB(); toast('الدرجة اتعتمدت وظهرت للطالب'); render();
+    return;
+  }
 
   if (kind === 'save-mark') {
     var subId = form.getAttribute('data-sub');
@@ -2811,11 +3075,14 @@ function onSubmit(e) {
     }
     db.subs.push({
       id: uid('sb-'), kind: isExam ? 'exam' : 'homework', refId: w3.id, studentId: st3.id,
-      answers: answers, autoScore: sc.autoScore, maxAuto: sc.maxAuto, essayPending: sc.essayPending,
-      teacherScore: sc.essayPending ? null : 0, submittedAt: nowISO(),
-      fileId: d.answerFile || ''
+      answers: answers, autoScore: sc.autoScore, maxAuto: sc.maxAuto,
+      shortScore: sc.shortScore, shortMax: sc.shortMax, manualPoints: sc.manualPoints,
+      pending: sc.pending, essayPending: sc.pending.length > 0,
+      teacherScore: sc.pending.length ? null : 0,
+      releasedAt: sc.pending.length ? null : nowISO(),
+      submittedAt: nowISO(), fileId: d.answerFile || ''
     });
-    saveDB(); ui.flash = 'تم التسليم. ' + (sc.essayPending ? 'الأسئلة المقالية هتتصحح من المدرس.' : 'درجتك ظهرت.');
+    saveDB(); ui.flash = 'تم التسليم. ' + (sc.pending.length ? 'فيه إجابات مكتوبة هتتصحح من المدرس قبل ما الدرجة تظهر.' : 'درجتك ظهرت.');
     go('#/student/' + (isExam ? 'exam' : 'hw') + '/' + w3.id);
     return;
   }
@@ -2850,6 +3117,15 @@ function exportData() {
 function afterRender() {
   var th = $('#chat-thread');
   if (th) th.scrollTop = th.scrollHeight;
+  var old = document.getElementById('sticky-bar');
+  if (old) old.parentNode.removeChild(old);
+  if (ui.sticky) {
+    var bar = document.createElement('div');
+    bar.id = 'sticky-bar';
+    bar.className = 'sticky-bar';
+    bar.innerHTML = '<button type="button" class="btn btn-solid" data-act="' + ui.sticky.act + '"' + (ui.sticky.id ? ' data-id="' + ui.sticky.id + '"' : '') + '>' + esc(ui.sticky.label) + '</button>';
+    document.body.appendChild(bar);
+  }
 }
 
 /* ---------- boot ---------- */
