@@ -814,54 +814,103 @@ function viewGate() {
 
 function viewTeacherSignup() {
   var d = ui.draft || {};
-  return '' +
-  '<section class="t-card">' +
-    '<a href="#/" style="font-size:.8rem;color:var(--muted)">→ رجوع</a>' +
-    '<h2 style="font-size:1.35rem;margin:10px 0 4px">سجّل كمدرس</h2>' +
-    '<p style="color:var(--muted);font-size:.86rem;margin:0 0 16px">اكتب بياناتك، ارفع صورتك، واختار الباقة — والنظام بيفتحلك صفحتك على طول.</p>' +
-    '<form data-form="teacher-signup" novalidate>' +
-      photoPicker('t-photo', d.photo || '', 'صورتك') +
-      '<div class="form-grid2" style="margin-top:12px">' +
+  var step = ui.wizStep || 1;
+  var stages = ui.wizStages || (d.stages ? String(d.stages).split('|').filter(Boolean) : []);
+  var steps = ['بياناتك', 'المراحل', 'صورتك والكفر', 'بيانات الدفع', 'الباقة'];
+  var dots = '<div class="wiz-dots">' + steps.map(function (x, n) {
+    var k = n + 1;
+    return '<span class="wiz-dot' + (k === step ? ' on' : k < step ? ' done' : '') + '"><i>' + k + '</i><b>' + esc(x) + '</b></span>';
+  }).join('') + '</div>';
+  var code = d.code || autoSlug(d.name || '');
+
+  var body = '';
+  if (step === 1) {
+    body += '<div data-step="1">' +
+      '<div class="form-grid2">' +
         field({ name: 'name', label: 'الاسم زي ما الطلبة تعرفه', placeholder: 'أ. محمود عبد الرحمن', value: d.name || '', required: true, min: 3 }) +
         field({ name: 'subject', label: 'المادة', placeholder: 'فيزياء', value: d.subject || '', required: true }) +
-        selectField({ name: 'stage', label: 'المرحلة', required: true, value: d.stage || '', empty: 'اختار المرحلة', options: [
-          { value: 'ابتدائي', label: 'ابتدائي' }, { value: 'إعدادي', label: 'إعدادي' },
-          { value: 'ثانوي', label: 'ثانوي' }, { value: 'الثانوية العامة', label: 'الثانوية العامة' },
-          { value: 'جامعة', label: 'جامعة' }
-        ] }) +
-        field({ name: 'phone', label: 'رقم الموبايل', placeholder: '01xxxxxxxxx', value: d.phone || '', required: true, hint: 'الطالب بيستخدمه للتواصل، وهو رقم حسابك.' }) +
+        field({ name: 'phone', label: 'رقم الموبايل', placeholder: '01xxxxxxxxx', value: d.phone || '', required: true, hint: 'الطالب بيتواصل عليه، وهو رقم حسابك.' }) +
+        field({ name: 'email', label: 'الإيميل', type: 'email', placeholder: 'you@mail.com', value: d.email || '', required: true, hint: 'بيتسجل معاك، ومفيش رسايل بتتبعت منه في النسخة دي.' }) +
       '</div>' +
-      field({ name: 'years', label: 'سنين الخبرة', type: 'number', placeholder: '12', value: d.years || '', hint: 'بتظهر على صفحتك للطلبة.' }) +
-      field({ name: 'code', label: 'كود صفحتك', placeholder: 'mahmoud-physics', value: d.code || '', required: true, hint: 'حروف إنجليزي صغيرة أو أرقام أو شرطة، من 3 لـ 30.', attrs: 'data-auto="' + (ui.codeAuto === false ? '0' : '1') + '"' }) +
-      '<p id="code-preview" class="fhint" style="font-size:.76rem;margin:6px 0 0;line-height:1.7;word-break:break-all">' + previewHTML(d.code, ui.codeAuto !== false) + '</p>' +
-      field({ name: 'bio', label: 'نبذة قصيرة', placeholder: 'مدرس فيزياء للثانوية العامة، حصص أونلاين وفي المركز.', value: d.bio || '', textarea: true }) +
       '<div class="form-grid2">' +
         field({ name: 'password', label: 'كلمة السر', type: 'password', required: true, min: 6, hint: '6 حروف أو أرقام على الأقل.' }) +
         field({ name: 'password2', label: 'كلمة السر تاني', type: 'password', required: true }) +
       '</div>' +
-      '<h3 style="font-size:1rem;margin:18px 0 4px">اختار الباقة</h3>' +
-      '<p style="color:var(--muted);font-size:.8rem;margin:0 0 10px">الأسعار بتتفق عليها مع سهلهالي على واتساب قبل التفعيل. كل الباقات شغالة في النسخة دي عشان تجرب النظام كله.</p>' +
-      '<div class="pick-grid">' +
-        PACKS.map(function (p) {
-          return '<label class="pick-card"><input type="radio" name="package" value="' + p.id + '"' + ((d.package || 'pro') === p.id ? ' checked' : '') + ' />' +
-            '<b>' + esc(p.name) + ' <span class="pill ghost" style="font-size:.62rem">' + esc(p.tag) + '</span></b>' +
-            '<ul>' + p.items.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul></label>';
-        }).join('') +
+    '</div>';
+  }
+  if (step === 2) {
+    body += '<div data-step="2">' +
+      '<p class="muted-line" style="margin:0 0 12px">اكتب المرحلة اللي بتدرّسها (زي «تالتة ثانوي»)، واضغط + لو بتدرّس أكتر من مرحلة.</p>' +
+      '<div class="stage-add-row">' +
+        '<input type="text" id="wiz-stage-input" placeholder="تالتة ثانوي" />' +
+        '<button type="button" class="btn btn-solid btn-sm" data-act="wiz-stage-add">+</button>' +
       '</div>' +
-      errFor('package') +
-      '<div class="note" style="margin-top:16px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16.4" r=".9" fill="currentColor"/></svg><span>النسخة دي بتحفظ كل حاجة على الجهاز ده، فمفيش حاجة بتتوصل لحد تاني لسه. جرّبها بأسماء وصور تجريبية.</span></div>' +
-          '<div class="form-grid2" style="margin-top:14px">' +
-      selectField({ name: 'payModel', label: 'طريقة الدفع', value: 'monthly', empty: '', options: [{ value: 'perLesson', label: 'بالحصة' }, { value: 'monthly', label: 'شهري' }, { value: 'term', label: 'بالترم' }] }) +
-      field({ name: 'payAmount', label: 'السعر (ج.م)', type: 'number', placeholder: '350', hint: 'مش بيظهر في صفحتك العامة. الطالب بيشوفه في تاب الدفع.' }) +
-      field({ name: 'instapay', label: 'إنستا باي (اختياري)', placeholder: 'name@instapay' }) +
-      field({ name: 'wallet', label: 'محفظة موبايل (اختياري)', placeholder: '01xxxxxxxxx' }) +
-      field({ name: 'fawry', label: 'كود فوري (اختياري)', placeholder: '778899' }) +
-    '</div>' +
-    '<p class="fhint">طرق التحصيل اختيارية، وتقدر تعدلها في الإعدادات في أي وقت.</p>' +
-    '<div class="form-actions"><button class="btn btn-solid" type="submit">افتح نظامي</button><a class="btn btn-glass" href="#/">رجوع</a></div>' +
+      '<div class="stage-chips">' + (stages.length ? stages.map(function (x, k) {
+        return '<span class="pill">' + esc(x) + ' <button type="button" class="chip-x" data-act="wiz-stage-del" data-i="' + k + '">×</button></span>';
+      }).join(' ') : '<p class="fhint" style="margin:0">لسه مفيش مراحل.</p>') + '</div>' +
+      '<input type="hidden" name="stages" value="' + esc(stages.join('|')) + '" />' +
+    '</div>';
+  }
+  if (step === 3) {
+    body += '<div data-step="3">' +
+      photoPicker('t-photo', d['t-photo'] || '', 'صورتك') +
+      photoPicker('t-cover', d['t-cover'] || '', 'صورة الكفر') +
+    '</div>';
+  }
+  if (step === 4) {
+    body += '<div data-step="4">' +
+      '<p class="muted-line" style="margin:0 0 12px">الطرق اللي الطلبة بيحولوا عليها. اكتب اللي بتستخدمه، وسيبه فاضي لو مش عايزه.</p>' +
+      '<div class="form-grid2">' +
+        field({ name: 'bank', label: 'تحويل بنكي', placeholder: 'البنك الأهلي — 1234567890', value: d.bank || '' }) +
+        field({ name: 'instapay', label: 'إنستا باي', placeholder: 'name@instapay', value: d.instapay || '' }) +
+        field({ name: 'wallet', label: 'محفظة إلكترونية', placeholder: '01xxxxxxxxx', value: d.wallet || '' }) +
+        field({ name: 'fawry', label: 'كود فوري', placeholder: '778899', value: d.fawry || '' }) +
+      '</div>' +
+      '<p class="fhint">الطالب بيشوف الطرق دي في تاب الدفع، وبيبعت صورة التحويل، وإنت بتأكدها.</p>' +
+    '</div>';
+  }
+  if (step === 5) {
+    body += '<div data-step="5">' +
+      '<p class="muted-line" style="margin:0 0 12px">اختار الباقة، والحساب بيفتح بعدها. الفرق الوحيد بين الباقات عدد الطلاب.</p>' +
+      '<div class="plan-rail">' + PLANS.map(function (x) {
+        return '<label class="plan-card' + ((d.planKey || 'p30') === x.key ? ' on' : '') + '">' +
+          '<input type="radio" name="planKey" value="' + x.key + '"' + ((d.planKey || 'p30') === x.key ? ' checked' : '') + ' style="position:absolute;opacity:0" />' +
+          '<b>' + x.cap + ' طالب</b>' + (x.sub ? '<span class="plan-sub">' + x.sub + '</span>' : '') +
+          '<div class="plan-price"><b>' + x.monthly + '</b><span>ج.م / شهر</span></div>' +
+          '<div class="plan-year">أو ' + x.yearly + ' ج.م في السنة (عشر شهور)</div>' +
+          '<div class="plan-found">عرض التأسيس: ' + x.founding + ' ج.م في الشهر، مثبتة سنة، لأول ٣٠ مدرس</div>' +
+        '</label>';
+      }).join('') + '</div>' +
+      '<p class="fhint">الدفع بيتحول لصاحب النظام، والتفعيل يدوي بعد ما التحويل يتشاف.</p>' +
+      '<div class="note" style="margin-top:14px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16.4" r=".9" fill="currentColor"/></svg><span>النسخة دي بتحفظ كل حاجة على الجهاز ده، فمفيش حاجة بتتوصل لحد تاني لسه. جرّبها بأسماء وصور تجريبية.</span></div>' +
+    '</div>';
+  }
+
+  return '' +
+  '<section class="t-card">' +
+    '<a href="#/" style="font-size:.8rem;color:var(--muted)">→ رجوع</a>' +
+    '<h2 style="font-size:1.35rem;margin:10px 0 4px">سجّل كمدرس</h2>' +
+    '<p style="color:var(--muted);font-size:.86rem;margin:0 0 14px">خمس خطوات، والحساب بيفتح في الآخر.</p>' +
+    dots +
+    '<form data-form="teacher-signup" novalidate>' +
+      body +
+      errFor('signup') +
+      '<div class="form-actions wiz-actions">' +
+        (step > 1 ? '<button type="button" class="btn btn-glass" data-act="wiz-back">السابق</button>' : '') +
+        (step < 5 ? '<button type="button" class="btn btn-solid" data-act="wiz-next">التالي</button>'
+                  : '<button class="btn btn-solid" type="submit">افتح نظامي</button>') +
+      '</div>' +
     '</form>' +
   '</section>' +
   noteBox('الحساب بيتحفظ على الجهاز ده. لو مسحت بيانات المتصفح، الحساب بيتمسح معاها.');
+}
+
+function autoSlug(name) {
+  var base = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 20);
+  if (!base || base.length < 3) base = 'teacher';
+  var code = base, n = 1;
+  while (teacherBySlug(code)) { code = base + '-' + (++n); }
+  return code;
 }
 
 function viewTeacherLogin() {
@@ -943,7 +992,7 @@ function viewStudentLogin() {
   '<section class="t-card">' +
     '<a href="#/" style="font-size:.8rem;color:var(--muted)">→ رجوع</a>' +
     '<h2 style="font-size:1.35rem;margin:10px 0 4px">دخول الطالب</h2>' +
-    '<p style="color:var(--muted);font-size:.86rem;margin:0 0 16px">برقم الموبايل وكلمة السر اللي سجلت بيهم.</p>' +
+    '<p style="color:var(--muted);font-size:.86rem;margin:0 0 16px">برقم الموبايل، وبكلمة السر اللي المدرس بعتهالك بعد ما قبل طلبك.</p>' +
     '<form data-form="student-login" novalidate>' +
       field({ name: 'phone', label: 'رقم الموبايل', placeholder: '01xxxxxxxxx', required: true }) +
       field({ name: 'password', label: 'كلمة السر', type: 'password', required: true }) +
@@ -958,25 +1007,77 @@ function viewStudentLogin() {
 
 function studentRegisterForm(teacher, d) {
   d = d || {};
-  var groups = myGroups(teacher.id);
-  return '<form data-form="student-signup" novalidate>' +
-    '<input type="hidden" name="teacherId" value="' + esc(teacher.id) + '" />' +
-    photoPicker('s-photo', d.photo || '', 'صورتك') +
-    '<div class="form-grid2" style="margin-top:14px">' +
+  var step = ui.swStep || 1;
+  var steps = ['بياناتك', 'مرحلتك', 'صورتك', 'الباقة', 'الدفع'];
+  var dots = '<div class="wiz-dots">' + steps.map(function (x, n) {
+    var k = n + 1;
+    return '<span class="wiz-dot' + (k === step ? ' on' : k < step ? ' done' : '') + '"><i>' + k + '</i><b>' + esc(x) + '</b></span>';
+  }).join('') + '</div>';
+  var pay = teacher.pay || {};
+  var models = [
+    { id: 'perLesson', label: 'بالحصة', amount: Number(pay.perLesson || 0) },
+    { id: 'monthly', label: 'شهري', amount: Number(pay.monthly || 0) },
+    { id: 'term', label: 'بالترم', amount: Number((pay.term || {}).price || 0) }
+  ].filter(function (m) { return m.amount > 0 || (pay.model || 'monthly') === m.id; });
+  if (!models.length) models = [{ id: 'monthly', label: 'شهري', amount: 0 }];
+  var col = teacher.collect || {};
+  var methods = [
+    { k: 'bank', label: 'تحويل بنكي', v: (col.bank || {}).v || '' },
+    { k: 'instapay', label: 'إنستا باي', v: (col.instapay || {}).v || '' },
+    { k: 'wallet', label: 'محفظة إلكترونية', v: (col.wallet || {}).v || '' },
+    { k: 'fawry', label: 'كود فوري', v: (col.fawry || {}).code || '' }
+  ].filter(function (m) { return m.v; });
+
+  var body = '';
+  if (step === 1) {
+    body += '<div data-step="1"><div class="form-grid2">' +
       field({ name: 'name', label: 'اسمك', placeholder: 'يوسف شريف', value: d.name || '', required: true, min: 3 }) +
       field({ name: 'phone', label: 'رقم موبايلك', placeholder: '01xxxxxxxxx', value: d.phone || '', required: true }) +
       field({ name: 'guardian', label: 'اسم ولي الأمر', placeholder: 'شريف محمود', value: d.guardian || '', required: true }) +
       field({ name: 'guardianPhone', label: 'رقم ولي الأمر', placeholder: '01xxxxxxxxx', value: d.guardianPhone || '', required: true, hint: 'المدرس بيكلم ولي الأمر عليه.' }) +
-      selectField({ name: 'grade', label: 'الصف', required: true, value: d.grade || '', empty: 'اختار الصف',
+    '</div></div>';
+  }
+  if (step === 2) {
+    body += '<div data-step="2">' +
+      selectField({ name: 'grade', label: 'مرحلتك', required: true, value: d.grade || '', empty: 'اختار المرحلة',
         options: stageList(teacher).map(function (x) { return { value: x, label: x }; }) }) +
-      '<p class="fhint">اختار مرحلتك من اللي المدرس بيدرّسه. الطلب بيروحله وهو بيراجعه ويقبلك.</p>' +
-    '</div>' +
-    '<div class="form-grid2" style="margin-top:12px">' +
-      field({ name: 'password', label: 'كلمة السر', type: 'password', required: true, min: 6 }) +
-      field({ name: 'password2', label: 'كلمة السر تاني', type: 'password', required: true }) +
-    '</div>' +
+      '<p class="fhint">دي المراحل اللي ' + esc(teacher.name) + ' بيدرّسها. هتشوف حصص ومهام ومذكرات مرحلتك بس.</p>' +
+    '</div>';
+  }
+  if (step === 3) {
+    body += '<div data-step="3">' + photoPicker('s-photo', d['s-photo'] || '', 'صورتك') + '</div>';
+  }
+  if (step === 4) {
+    body += '<div data-step="4"><p class="muted-line" style="margin:0 0 12px">الباقات اللي ' + esc(teacher.name) + ' بياخد عليها.</p>' +
+      '<div class="pick-grid">' + models.map(function (m) {
+        return '<label class="pick-card"><input type="radio" name="pkg" value="' + m.id + '"' + ((d.pkg || models[0].id) === m.id ? ' checked' : '') + ' />' +
+          '<b>' + esc(m.label) + '</b><span>' + (m.amount ? esc(String(m.amount)) + ' ج.م' : 'السعر بيتفق عليه مع المدرس') + '</span></label>';
+      }).join('') + '</div></div>';
+  }
+  if (step === 5) {
+    body += '<div data-step="5">' +
+      (methods.length ? '<div class="pay-methods">' + methods.map(function (m) {
+        return '<div class="pay-method"><span>' + esc(m.label) + '</span><b>' + esc(m.v) + '</b></div>';
+      }).join('') + '</div>' : '<p class="warn-line">المدرس لسه ماحطش طرق دفع. كلّمه على واتساب وابعتله التحويل، وارفع صورة التحويل هنا.</p>') +
+      '<div class="form-grid2" style="margin-top:12px">' +
+        field({ name: 'payFrom', label: 'الاسم اللي بتحوّل منه', placeholder: 'اسم صاحب الحساب', value: d.payFrom || '', required: true }) +
+        field({ name: 'payPhone', label: 'رقم الموبايل اللي حوّلت منه', placeholder: '01xxxxxxxxx', value: d.payPhone || '', required: true }) +
+        field({ name: 'payTime', label: 'وقت التحويل', type: 'datetime-local', value: d.payTime || '', required: true }) +
+      '</div>' +
+      fileSlot('payShot', 'صورة التحويل', 'سكرين شوت التحويل', d.payShot || '') +
+      '<p class="fhint">الطلب بيوصل للمدرس، وهو اللي بيقبله. حسابك بيفتح بعد موافقته، ومش هتقدر تدخل قبل كده.</p>' +
+    '</div>';
+  }
+
+  return '<form data-form="student-signup" novalidate>' +
+    '<input type="hidden" name="teacherId" value="' + esc(teacher.id) + '" />' +
+    dots + body +
     errFor('signup') +
-    '<div class="form-actions"><button class="btn btn-solid" type="submit">طلب التسجيل</button></div>' +
+    '<div class="form-actions wiz-actions">' +
+      (step > 1 ? '<button type="button" class="btn btn-glass" data-act="sw-back">السابق</button>' : '') +
+      (step < 5 ? '<button type="button" class="btn btn-solid" data-act="sw-next">التالي</button>'
+                : '<button class="btn btn-solid" type="submit">ابعت الطلب</button>') +
+    '</div>' +
     '<p class="req-line">سيُرسَل طلبك إلى المدرّب للمراجعة، ومش بيتعمل حساب غير لما يقبله.</p>' +
   '</form>';
 }
@@ -1387,6 +1488,8 @@ function tRequests(t) {
           '<div><span>ولي الأمر</span><b>' + esc(r.guardian || '—') + '</b></div>' +
           '<div><span>رقم ولي الأمر</span><b>' + esc(r.guardianPhone || '—') + '</b></div>' +
         '</div>' +
+        (r.payShot ? '<div class="pay-proof"><p class="muted-line sm">حوّل من: <b>' + esc(r.payFrom || '—') + '</b>' + (r.payPhone ? ' · ' + esc(r.payPhone) : '') + (r.payTime ? ' · ' + esc(when(r.payTime)) : '') + '</p>' +
+          (getFile(r.payShot) ? '<img class="pay-shot" src="' + esc(getFile(r.payShot).url || getFile(r.payShot).dataUrl) + '" alt="" />' : '') + '</div>' : '') +
         (function () {
           var gs = myGroups(t.id);
           if (!gs.length) return '<p class="fhint" style="margin:12px 0 0">لسه مفيش مراحل. اكتب مراحلك من الإعدادات الأول، وبعدها اقبل الطالب فيها.</p>';
@@ -1428,7 +1531,7 @@ function acceptRequest(id, gid) {
   hashPass(pin).then(function (pinHash) {
     var st = {
       id: uid('s-'), teacherId: r.teacherId, name: r.name, phone: r.phone, photo: r.photo || '',
-      grade: gid || r.grade || '', pass: r.pass || '', pin: pinHash,
+      grade: gid || r.grade || '', pass: r.pass || pinHash, pin: pinHash,
       guardian: r.guardian || '', guardianPhone: r.guardianPhone || '', createdAt: nowISO()
     };
     db.students.push(st);
@@ -3108,6 +3211,60 @@ function newActs(el, act, id) {
   if (act === 'open-student') { go('#/teacher/student/' + id); return true; }
   if (act === 'toggle-roster') { ui.roster = !ui.roster; render(); return true; }
   if (act === 'roster-stage') { ui.rosterStage = id; render(); return true; }
+  if (act === 'wiz-next') {
+    var wf = document.querySelector('form[data-form=teacher-signup]');
+    var cur = ui.wizStep || 1;
+    var pane = wf ? wf.querySelector('[data-step="' + cur + '"]') : null;
+    var snap = {};
+    if (wf) $$('input,select,textarea', wf).forEach(function (el) { if (el.name && el.type !== 'file') snap[el.name] = el.value; });
+    var ok = true;
+    if (pane) $$('[required]', pane).forEach(function (el) { if (!String(el.value || '').trim()) { ui.err[el.name] = 'مطلوب.'; ok = false; } });
+    if (cur === 1) {
+      var em = snap.email || '';
+      if (em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { ui.err.email = 'اكتب إيميل صح.'; ok = false; }
+      if (snap.password && String(snap.password).length < 6) { ui.err.password = '6 حروف أو أرقام على الأقل.'; ok = false; }
+      if (snap.password !== snap.password2) { ui.err.password2 = 'كلمتين السر مش زي بعض.'; ok = false; }
+    }
+    if (cur === 2 && !(ui.wizStages || []).length) { ui.err.stages = 'اكتب مرحلة واحدة على الأقل، واضغط +.'; ok = false; }
+    if (cur === 3 && !snap['t-photo']) { ui.err['t-photo'] = 'ارفع صورتك.'; ok = false; }
+    ui.draft = Object.assign({}, ui.draft || {}, snap);
+    if (!ok) { render(); toast('كمّل الحقول المطلوبة'); return true; }
+    ui.wizStep = cur + 1; render(); return true;
+  }
+  if (act === 'sw-next') {
+    var sf = document.querySelector('form[data-form=student-signup]');
+    var scur = ui.swStep || 1;
+    var spane = sf ? sf.querySelector('[data-step="' + scur + '"]') : null;
+    var ssnap = {};
+    if (sf) $$('input,select,textarea', sf).forEach(function (el) { if (el.name && el.type !== 'file') ssnap[el.name] = el.value; });
+    var sok = true;
+    if (spane) $$('[required]', spane).forEach(function (el) { if (!String(el.value || '').trim()) { ui.err[el.name] = 'مطلوب.'; sok = false; } });
+    if (scur === 1) {
+      if (ssnap.phone && !phoneOk(ssnap.phone)) { ui.err.phone = 'رقم مصري صحيح، 11 رقم.'; sok = false; }
+      if (ssnap.guardianPhone && !phoneOk(ssnap.guardianPhone)) { ui.err.guardianPhone = 'رقم مصري صحيح، 11 رقم.'; sok = false; }
+    }
+    if (scur === 3 && !ssnap['s-photo']) { ui.err['s-photo'] = 'ارفع صورتك.'; sok = false; }
+    if (scur === 5 && !ssnap.payShot) { ui.err.payShot = 'ارفع صورة التحويل.'; sok = false; }
+    ui.draft = Object.assign({}, ui.draft || {}, ssnap);
+    if (!sok) { render(); toast('كمّل الحقول المطلوبة'); return true; }
+    ui.swStep = scur + 1; render(); return true;
+  }
+  if (act === 'sw-back') { ui.swStep = Math.max(1, (ui.swStep || 1) - 1); render(); return true; }
+  if (act === 'wiz-back') { ui.wizStep = Math.max(1, (ui.wizStep || 1) - 1); render(); return true; }
+  if (act === 'wiz-stage-add') {
+    var si = document.getElementById('wiz-stage-input');
+    var sv = si ? String(si.value || '').trim() : '';
+    if (!sv) { toast('اكتب اسم المرحلة الأول'); return true; }
+    ui.wizStages = (ui.wizStages || []).concat([sv]);
+    if (ui.draft) ui.draft.stages = ui.wizStages.join('|');
+    render(); return true;
+  }
+  if (act === 'wiz-stage-del') {
+    var ix2 = Number(el.getAttribute('data-i'));
+    ui.wizStages = (ui.wizStages || []).filter(function (_, k) { return k !== ix2; });
+    if (ui.draft) ui.draft.stages = ui.wizStages.join('|');
+    render(); return true;
+  }
   if (act === 'plan-pick') { ui.planPick = id; go('#/teacher/settings'); render(); return true; }
   if (act === 'plan-cancel') { ui.planPick = null; render(); return true; }
   if (act === 'pay-confirm' || act === 'pay-reject') {
@@ -3271,31 +3428,39 @@ function onSubmit(e) {
   ui.err = {};
 
   if (kind === 'teacher-signup') {
-    var code = (d.code || '').toLowerCase();
+    d = Object.assign({}, ui.draft || {}, d);
+    var wStages = ui.wizStages || (d.stages ? String(d.stages).split('|').filter(Boolean) : []);
+    var code = autoSlug(d.name || '');
     if (!d['t-photo']) ui.err['t-photo'] = 'ارفع صورتك، هي اللي بتظهر للطلبة.';
     if (!d.name || d.name.length < 3) ui.err.name = 'اكتب اسمك كامل.';
     if (!d.subject) ui.err.subject = 'اكتب المادة.';
-    if (!d.stage) ui.err.stage = 'اختار المرحلة.';
+    if (!wStages.length) ui.err.stages = 'اكتب مرحلة واحدة على الأقل.';
     if (!phoneOk(d.phone)) ui.err.phone = 'رقم مصري صحيح، 11 رقم بيبدأ بـ 010 أو 011 أو 012 أو 015.';
-    if (!code || !/^[a-z0-9-]{3,30}$/.test(code)) ui.err.code = 'كود من 3 لـ 30 حرف إنجليزي صغير أو أرقام أو شرطة.';
-    else if (teacherBySlug(code)) ui.err.code = 'الكود ده مستخدم. جرب غيره.';
+    if (!d.email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(d.email))) ui.err.email = 'اكتب إيميل صح.';
     if (!d.password || d.password.length < 6) ui.err.password = 'كلمة السر 6 حروف أو أرقام على الأقل.';
     if (d.password !== d.password2) ui.err.password2 = 'كلمتين السر مش زي بعض.';
-    if (!d.package) ui.err.package = 'اختار الباقة.';
+    if (!d.planKey) ui.err.planKey = 'اختار الباقة.';
     if (Object.keys(ui.err).length) {
-      ui.draft = d; render(); toast('في حاجة ناقصة فوق'); return;
+      ui.draft = d; render(); toast('في حاجة ناقصة، راجع الخطوات'); return;
     }
     hashPass(d.password).then(function (hash) {
       var t = {
-        id: uid('t-'), slug: code, name: d.name, subject: d.subject, stage: d.stage, stages: (d.stages ? String(d.stages).split('|').filter(Boolean) : [d.stage]), bio: d.bio || '',
-        pay: { model: d.payModel || 'monthly', perLesson: Number(d.payAmount || 0), monthly: Number(d.payAmount || 0), term: { from: '', to: '', price: 0 } },
-        collect: { instapay: { v: d.instapay || '', holder: d.name }, wallet: { v: d.wallet || '', holder: d.name }, fawry: { code: d.fawry || '', holder: d.name } },
-        phone: d.phone, photo: d['t-photo'], pass: hash, package: d.package, stream: '', notify: false, years: d.years || '',
+        id: uid('t-'), slug: code, name: d.name, subject: d.subject, stage: wStages[0], stages: wStages, bio: d.bio || '',
+        email: d.email || '', cover: d['t-cover'] || '',
+        pay: { model: 'monthly', perLesson: 0, monthly: 0, term: { from: '', to: '', price: 0 } },
+        collect: {
+          bank: { v: d.bank || '', holder: d.name },
+          instapay: { v: d.instapay || '', holder: d.name },
+          wallet: { v: d.wallet || '', holder: d.name },
+          fawry: { code: d.fawry || '', holder: d.name }
+        },
+        plan: { key: d.planKey || 'p30', active: false, period: 'monthly', founding30: false, expiresAt: '' },
+        phone: d.phone, photo: d['t-photo'], pass: hash, package: '', stream: '', notify: false, years: d.years || '',
         createdAt: nowISO()
       };
       db.teachers.push(t);
       migrateDB();
-      saveDB(); login('teacher', t.id); ui.draft = null;
+      saveDB(); login('teacher', t.id); ui.draft = null; ui.wizStep = 1; ui.wizStages = [];
       ui.flash = 'نظامك اتفتح. ده لينك صفحتك: ' + esc(linkFor(t)) + ' — ابعته لطلبته.';
       go('#/teacher/overview');
     });
@@ -3321,6 +3486,7 @@ function onSubmit(e) {
   }
 
   if (kind === 'student-signup') {
+    d = Object.assign({}, ui.draft || {}, d);
     var t2 = getTeacher(d.teacherId);
     if (!t2) { ui.err.signup = 'مفيش مدرس.'; paintErrors(form); return; }
     if (!d['s-photo']) ui.err['s-photo'] = 'ارفع صورتك.';
@@ -3329,19 +3495,20 @@ function onSubmit(e) {
     if (!d.grade) ui.err.grade = 'اختار الصف.';
     if (!d.guardian || d.guardian.length < 3) ui.err.guardian = 'اكتب اسم ولي الأمر.';
     if (!phoneOk(d.guardianPhone)) ui.err.guardianPhone = 'رقم ولي الأمر لازم يكون رقم مصري صحيح.';
-    if (!d.password || d.password.length < 6) ui.err.password = 'كلمة السر 6 على الأقل.';
-    if (d.password !== d.password2) ui.err.password2 = 'كلمتين السر مش زي بعض.';
+    if (!d.payShot) ui.err.payShot = 'ارفع صورة التحويل.';
+    if (!d.payFrom) ui.err.payFrom = 'اكتب الاسم اللي بتحوّل منه.';
     db.students.forEach(function (s) { if (s.phone === d.phone && s.teacherId === t2.id) ui.err.phone = 'الرقم ده مسجل قبل كده.'; });
     if (Object.keys(ui.err).length) { ui.draft = d; render(); toast('راجع الحقول'); return; }
     var dup = (db.requests || []).some(function (r) { return r.teacherId === t2.id && r.phone === d.phone && r.status === 'pending'; });
     if (dup) { ui.err.signup = 'فيه طلب مبعوت بالرقم ده ومستني رد المدرس.'; ui.draft = d; render(); return; }
-    hashPass(d.password).then(function (hash) {
+    hashPass(d.payPhone || d.phone).then(function (hash) {
       db.requests.push({
         id: uid('rq-'), teacherId: t2.id, name: d.name, phone: d.phone, photo: d['s-photo'] || '',
-        grade: d.grade, groupId: d.groupId || '', guardian: d.guardian || '', guardianPhone: d.guardianPhone || '',
-        pass: hash, at: nowISO(), status: 'pending'
+        grade: d.grade, guardian: d.guardian || '', guardianPhone: d.guardianPhone || '',
+        pass: '', at: nowISO(), status: 'pending',
+        pkg: d.pkg || '', payFrom: d.payFrom || '', payPhone: d.payPhone || '', payTime: d.payTime || '', payShot: d.payShot || ''
       });
-      saveDB(); ui.draft = null;
+      saveDB(); ui.draft = null; ui.swStep = 1;
       go('#/student/requested');
     });
     return;

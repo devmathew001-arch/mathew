@@ -819,3 +819,25 @@ body:has(.sticky-bar) .t-footer { padding-bottom: 90px; }
 .plan-year { font-size: .8rem; color: var(--muted); }
 .plan-found { font-size: .76rem; color: #ffcf8a; line-height: 1.6; }
 .plan-card .btn { align-self: flex-start; margin-top: 6px; }
+
+/* --- signup wizard --- */
+.wiz-dots { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 16px; scrollbar-width: none; }
+.wiz-dots::-webkit-scrollbar { display: none; }
+.wiz-dot { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.10); color: var(--muted); font-size: .74rem; }
+.wiz-dot i { font-style: normal; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.08); font-size: .68rem; }
+.wiz-dot b { font-weight: 500; }
+.wiz-dot.on { border-color: rgba(140,140,255,.6); color: var(--text); background: rgba(120,120,255,.12); }
+.wiz-dot.done { color: var(--text); }
+.wiz-dot.done i { background: rgba(120,220,170,.25); }
+.stage-add-row { display: flex; gap: 8px; }
+.stage-add-row input { flex: 1; padding: 12px 14px; border-radius: 13px; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.05); color: var(--text); font: inherit; font-size: .92rem; }
+.stage-add-row .btn { min-width: 52px; font-size: 1.2rem; line-height: 1; }
+.stage-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.wiz-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+
+/* --- student wizard bits --- */
+.pay-methods { display: flex; flex-direction: column; gap: 8px; }
+.pay-method { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.04); font-size: .88rem; }
+.pay-method span { color: var(--muted); }
+.pay-proof { margin-top: 12px; }
+.pay-proof img { width: 100%; border-radius: 14px; margin-top: 8px; }
