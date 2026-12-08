@@ -1,0 +1,2344 @@
+/* ==========================================================================
+   سهلهالي · نظام المدرسين — app.js
+   Stage 1: everything runs in the browser and is saved on this device.
+   No server, no network calls, no fake data behind a button.
+   ========================================================================== */
+'use strict';
+
+var DBKEY = 'sahlahaly.teachers.db.v1';
+var SKEY  = 'sahlahaly.teachers.sess.v1';
+var AR    = 'ar-EG-u-nu-latn';
+
+/* ---------- helpers ---------- */
+
+function $(s, r) { return (r || document).querySelector(s); }
+function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+function esc(v) {
+  return String(v === undefined || v === null ? '' : v).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function uid(p) { return p + Math.random().toString(36).slice(2, 9); }
+function nowISO() { return new Date().toISOString(); }
+function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+function fmtDT(iso) {
+  if (!iso) return '—';
+  var d = new Date(iso);
+  if (isNaN(d)) return '—';
+  return d.toLocaleString(AR, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+}
+function fmtDate(iso) {
+  if (!iso) return '—';
+  var d = new Date(iso);
+  if (isNaN(d)) return '—';
+  return d.toLocaleDateString(AR, { weekday: 'long', day: 'numeric', month: 'long' });
+}
+function fmtShort(iso) {
+  if (!iso) return '—';
+  var d = new Date(iso);
+  if (isNaN(d)) return '—';
+  return d.toLocaleDateString(AR, { day: 'numeric', month: 'short' });
+}
+function fmtTime(iso) {
+  if (!iso) return '—';
+  var d = new Date(iso);
+  if (isNaN(d)) return '—';
+  return d.toLocaleTimeString(AR, { hour: 'numeric', minute: '2-digit' });
+}
+function dayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+
+function when(iso) {
+  if (!iso) return '—';
+  var d = new Date(iso); if (isNaN(d)) return '—';
+  var today = dayKey(), that = dayKey(d);
+  var y = new Date(); y.setDate(y.getDate() - 1);
+  if (that === today) return 'النهاردة ' + fmtTime(iso);
+  if (that === dayKey(y)) return 'امبارح ' + fmtTime(iso);
+  var t = new Date(); t.setDate(t.getDate() + 1);
+  if (that === dayKey(t)) return 'بكرة ' + fmtTime(iso);
+  return fmtDT(iso);
+}
+function until(iso) {
+  if (!iso) return '';
+  var ms = new Date(iso).getTime() - Date.now();
+  if (isNaN(ms)) return '';
+  var abs = Math.abs(ms), h = Math.round(abs / 36e5);
+  var body = h < 1 ? Math.max(1, Math.round(abs / 6e4)) + ' دقيقة'
+           : h < 48 ? h + ' ساعة'
+           : Math.round(h / 24) + ' يوم';
+  return ms >= 0 ? 'باقي ' + body : 'فاته ' + body;
+}
+function fmtSize(n) {
+  n = n || 0;
+  if (n < 1024) return n + ' بايت';
+  if (n < 1048576) return Math.round(n / 1024) + ' كيلو';
+  return (n / 1048576).toFixed(1) + ' ميجا';
+}
+function dtLocal(iso) {
+  if (!iso) return '';
+  var d = new Date(iso); if (isNaN(d)) return '';
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+function fromDTLocal(v) { return v ? new Date(v).toISOString() : ''; }
+function byDate(a, b) { return new Date(a) - new Date(b); }
+
+/* ---------- storage ---------- */
+
+var db = null;
+var sess = null;
+var ui = { tab: 'overview', compose: null, editId: null, err: {}, flash: '', step: 1, draft: null };
+
+function blankDB() {
+  return { v: 1, seeded: false, teachers: [], groups: [], students: [], lessons: [], files: {},
+           exams: [], homeworks: [], subs: [], attendance: [], announcements: [], messages: [], fired: {} };
+}
+function loadDB() {
+  try { db = JSON.parse(localStorage.getItem(DBKEY) || 'null'); } catch (e) { db = null; }
+  if (!db || !db.v) { db = blankDB(); seedDemo(); saveDB(); }
+}
+function saveDB() {
+  try {
+    localStorage.setItem(DBKEY, JSON.stringify(db));
+    return true;
+  } catch (e) {
+    toast('مساحة التخزين على الجهاز امتلت. امسح ملف كبير من الإعدادات وجرب تاني.');
+    return false;
+  }
+}
+function dbSize() { try { return JSON.stringify(db).length; } catch (e) { return 0; } }
+
+function seedDemo() {
+  if (db.seeded) return;
+  db.seeded = true;
+  var T = 't-demo';
+  var now = Date.now();
+  var H = 36e5;
+  db.teachers.push({
+    id: T, slug: 'mahmoud-physics', name: 'أ. محمود عبد الرحمن', subject: 'فيزياء',
+    stage: 'الثانوية العامة', bio: 'مدرس فيزياء للثانوية العامة. حصص أونلاين وفي المركز، وملفات وامتحانات لكل حصة.',
+    phone: '01000000000', photo: 'img/t-demo.jpg', pass: 'sha256:7d1f0c1e0e7b2b0c9f0a5e0a5d1c0e9b', package: 'pro',
+    stream: 'https://meet.google.com/new', notify: false, createdAt: new Date(now - 30 * 24 * H).toISOString(), demo: true
+  });
+  db.groups.push({ id: 'g1', teacherId: T, name: 'مجموعة السبت', note: 'فيزياء 3 ثانوي' });
+  db.groups.push({ id: 'g2', teacherId: T, name: 'مجموعة الثلاثاء', note: 'فيزياء 3 ثانوي' });
+
+  db.students.push({ id: 's1', teacherId: T, name: 'يوسف شريف', phone: '01000000001', photo: 'img/s-1.jpg', grade: '3 ثانوي', pass: '', groupIds: ['g1'], createdAt: new Date(now - 20 * 24 * H).toISOString() });
+  db.students.push({ id: 's2', teacherId: T, name: 'مريم عادل', phone: '01000000002', photo: 'img/s-2.jpg', grade: '3 ثانوي', pass: '', groupIds: ['g1'], createdAt: new Date(now - 18 * 24 * H).toISOString() });
+  db.students.push({ id: 's3', teacherId: T, name: 'أحمد سمير', phone: '01000000003', photo: 'img/s-3.jpg', grade: '3 ثانوي', pass: '', groupIds: ['g2'], createdAt: new Date(now - 12 * 24 * H).toISOString() });
+
+  db.files['f-handout'] = { id: 'f-handout', name: 'ورقة الحصة الرابعة.pdf', size: 46356, type: 'application/pdf', url: 'img/handout-circular.pdf', at: nowISO() };
+  db.files['f-book'] = { id: 'f-book', name: 'مذكرة الفصل الأول.pdf', size: 44423, type: 'application/pdf', url: 'img/book-ch1.pdf', at: nowISO() };
+
+  db.lessons.push({
+    id: 'l0', teacherId: T, groupId: 'g1', title: 'الحركة الدائرية — حصة 3', kind: 'live',
+    desc: 'تكملة قوانين الحركة الدائرية وحل مسائل الحصة.',
+    startsAt: new Date(now - 3 * 24 * H).toISOString(), duration: 90,
+    streamUrl: 'https://meet.google.com/new', handoutId: '', bookId: '', createdAt: new Date(now - 6 * 24 * H).toISOString()
+  });
+  db.lessons.push({
+    id: 'l1', teacherId: T, groupId: 'g1', title: 'الحركة الدائرية — حصة 4', kind: 'live',
+    desc: 'العجلة المركزية، والقوة اللازمة للحركة في مسار دائري، وحل مسائل ورقة الحصة.',
+    startsAt: (function () { var d = new Date(); d.setDate(d.getDate() + 1); d.setHours(20, 0, 0, 0); return d.toISOString(); })(), duration: 90,
+    streamUrl: 'https://meet.google.com/new', handoutId: 'f-handout', bookId: 'f-book', createdAt: new Date(now - 2 * 24 * H).toISOString()
+  });
+  db.lessons.push({
+    id: 'l2', teacherId: T, groupId: 'g1', title: 'مراجعة الفصل الأول', kind: 'recorded',
+    desc: 'مراجعة على الحركة الدائرية قبل الامتحان.',
+    startsAt: new Date(now - 8 * 24 * H).toISOString(), duration: 45,
+    videoUrl: 'https://www.youtube.com/', handoutId: 'f-handout', bookId: '', createdAt: new Date(now - 9 * 24 * H).toISOString()
+  });
+  db.lessons.push({
+    id: 'l3', teacherId: T, groupId: 'g2', title: 'حصة المركز — الحركة الدائرية', kind: 'centre',
+    desc: 'حصة حضورية في المركز، بنحل امتحان السنة اللي فاتت.',
+    startsAt: new Date(now + 3 * 24 * H).toISOString(), duration: 120,
+    location: 'مركز النور — شارع الجيش، الدور التاني', handoutId: '', bookId: 'f-book', createdAt: new Date(now - 1 * 24 * H).toISOString()
+  });
+
+  db.exams.push({
+    id: 'e1', teacherId: T, groupId: 'g1', title: 'امتحان الحركة الدائرية', type: 'electronic',
+    desc: 'امتحان على الحصص 3 و4. الأسئلة الموضوعية بتتصحح لوحدها، والمقالي بيتصحح من المدرس.',
+    opensAt: new Date(now - 2 * 24 * H).toISOString(), dueAt: new Date(now + 3 * 24 * H).toISOString(),
+    published: true, paperFileId: '',
+    questions: [
+      { id: 'q1', type: 'mcq', text: 'العجلة المركزية اتجاهها دايماً…', points: 1, choices: ['ناحية مركز الدائرة', 'بعيد عن المركز', 'في اتجاه الحركة', 'عمودي على مستوى الدائرة'], answer: 0 },
+      { id: 'q2', type: 'mcq', text: 'جسم بيدور في مسار دائري نصف قطره 2 متر بسرعة ثابتة 4 م/ث. العجلة المركزية تساوي:', points: 1, choices: ['2 م/ث²', '4 م/ث²', '8 م/ث²', '16 م/ث²'], answer: 2 },
+      { id: 'q3', type: 'tf', text: 'السرعة الزاوية بتتقاس بالراديان لكل ثانية.', points: 1, answer: true },
+      { id: 'q4', type: 'essay', text: 'اشرح الفرق بين السرعة الخطية والسرعة الزاوية بمثال من حياتك اليومية.', points: 2, answer: '' }
+    ],
+    createdAt: new Date(now - 2 * 24 * H).toISOString()
+  });
+  db.homeworks.push({
+    id: 'hw1', teacherId: T, groupId: 'g1', title: 'واجب مسائل الحركة الدائرية', type: 'electronic',
+    desc: 'حل المسائل وارفع صورة الحل لو حبيت. الواجب بيتقفل قبل حصة 4.',
+    opensAt: new Date(now - 1 * 24 * H).toISOString(), dueAt: new Date(now + 2 * 24 * H).toISOString(),
+    published: true, paperFileId: '',
+    questions: [
+      { id: 'hq1', type: 'mcq', text: 'لو السرعة الخطية اتضاعفت ونصف القطر ثابت، العجلة المركزية:', points: 1, choices: ['تتضاعف', 'تقل للنص', 'تبقى زي ما هي', 'تبقى 4 أمثال'], answer: 3 },
+      { id: 'hq2', type: 'essay', text: 'اكتب قانون العجلة المركزية بصورتيه، واشرح كل رمز.', points: 2, answer: '' }
+    ],
+    createdAt: new Date(now - 1 * 24 * H).toISOString()
+  });
+
+  db.subs.push({
+    id: 'sb1', kind: 'exam', refId: 'e1', studentId: 's2',
+    answers: { q1: 0, q2: 2, q3: 'true', q4: 'السرعة الخطية بتقيس المسافة على الزمن ووحدتها م/ث، والسرعة الزاوية بتقيس الزاوية على الزمن ووحدتها راديان/ث. مثال: عجلة الملاهي، النقطة اللي على الحافة بتقطع مسافة أطول من النقطة اللي قريبة من المركز في نفس الوقت.' },
+    autoScore: 3, maxAuto: 3, essayPending: true, teacherScore: null, submittedAt: new Date(now - 20 * H).toISOString(), fileId: ''
+  });
+
+  db.attendance.push({ id: 'a1', lessonId: 'l0', studentId: 's1', status: 'present', at: nowISO() });
+  db.attendance.push({ id: 'a2', lessonId: 'l0', studentId: 's2', status: 'late', at: nowISO() });
+  db.attendance.push({ id: 'a3', lessonId: 'l0', studentId: 's3', status: 'absent', at: nowISO() });
+
+  db.announcements.push({
+    id: 'an1', teacherId: T, groupId: 'g1', title: 'امتحان الحركة الدائرية',
+    body: 'الامتحان مفتوح على النظام لحد يوم الخميس. راجعوا ورقة الحصة الرابعة قبل ما تبدأوا.',
+    at: new Date(now - 26 * H).toISOString()
+  });
+
+  db.messages.push({ id: 'm1', threadId: 'grp:g1', fromRole: 'student', fromId: 's1', body: 'يا أستاذ، السؤال التاني في ورقة الحصة مش فاهمه.', at: new Date(now - 22 * H).toISOString() });
+  db.messages.push({ id: 'm2', threadId: 'grp:g1', fromRole: 'teacher', fromId: T, body: 'هنشرحه في أول الحصة بكرة، وجهزوا سؤال 3 كمان.', at: new Date(now - 21 * H).toISOString() });
+  db.messages.push({ id: 'm3', threadId: 'dm:t-demo:s2', fromRole: 'student', fromId: 's2', body: 'ممكن أعرف درجتي في الامتحان؟', at: new Date(now - 5 * H).toISOString() });
+}
+
+/* ---------- session ---------- */
+
+function loadSession() {
+  try { sess = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { sess = null; }
+  if (sess && sess.role === 'teacher' && !getTeacher(sess.id)) sess = null;
+  if (sess && sess.role === 'student' && !getStudent(sess.id)) sess = null;
+}
+function login(role, id) {
+  sess = { role: role, id: id };
+  localStorage.setItem(SKEY, JSON.stringify(sess));
+}
+function logout() {
+  sess = null; localStorage.removeItem(SKEY);
+  ui = { tab: 'overview', compose: null, editId: null, err: {}, flash: '', step: 1, draft: null };
+  location.hash = '#/';
+  render();
+}
+
+/* ---------- lookups ---------- */
+
+function getTeacher(id) { for (var i = 0; i < db.teachers.length; i++) if (db.teachers[i].id === id) return db.teachers[i]; return null; }
+function getStudent(id) { for (var i = 0; i < db.students.length; i++) if (db.students[i].id === id) return db.students[i]; return null; }
+function getGroup(id) { for (var i = 0; i < db.groups.length; i++) if (db.groups[i].id === id) return db.groups[i]; return null; }
+function getLesson(id) { for (var i = 0; i < db.lessons.length; i++) if (db.lessons[i].id === id) return db.lessons[i]; return null; }
+function getExam(id) { for (var i = 0; i < db.exams.length; i++) if (db.exams[i].id === id) return db.exams[i]; return null; }
+function getHw(id) { for (var i = 0; i < db.homeworks.length; i++) if (db.homeworks[i].id === id) return db.homeworks[i]; return null; }
+function getFile(id) { return id ? db.files[id] || null : null; }
+function teacherBySlug(slug) { for (var i = 0; i < db.teachers.length; i++) if (db.teachers[i].slug === slug) return db.teachers[i]; return null; }
+
+function myStudents(tid) { return db.students.filter(function (s) { return s.teacherId === tid; }); }
+function myGroups(tid) { return db.groups.filter(function (g) { return g.teacherId === tid; }); }
+function myLessons(tid) { return db.lessons.filter(function (l) { return l.teacherId === tid; }).sort(function (a, b) { return byDate(b.startsAt, a.startsAt); }); }
+function myExams(tid) { return db.exams.filter(function (e) { return e.teacherId === tid; }); }
+function myHws(tid) { return db.homeworks.filter(function (h) { return h.teacherId === tid; }); }
+function myAnns(tid) { return db.announcements.filter(function (a) { return a.teacherId === tid; }).sort(function (a, b) { return byDate(b.at, a.at); }); }
+function groupStudents(gid) { return db.students.filter(function (s) { return s.groupIds.indexOf(gid) > -1; }); }
+function studentGroupIds(st) { return st.groupIds || []; }
+function subFor(kind, refId, sid) {
+  for (var i = 0; i < db.subs.length; i++) {
+    var s = db.subs[i];
+    if (s.kind === kind && s.refId === refId && s.studentId === sid) return s;
+  }
+  return null;
+}
+function subsFor(kind, refId) { return db.subs.filter(function (s) { return s.kind === kind && s.refId === refId; }); }
+function attendanceFor(lessonId, sid) {
+  for (var i = 0; i < db.attendance.length; i++) {
+    var a = db.attendance[i];
+    if (a.lessonId === lessonId && a.studentId === sid) return a;
+  }
+  return null;
+}
+function lessonVisibleTo(lesson, st) {
+  if (!lesson.groupId) return true;
+  return studentGroupIds(st).indexOf(lesson.groupId) > -1;
+}
+function workVisibleTo(work, st) {
+  if (!work.groupId) return true;
+  return studentGroupIds(st).indexOf(work.groupId) > -1;
+}
+function threadLabel(threadId, viewerRole) {
+  var p = threadId.split(':');
+  if (p[0] === 'grp') {
+    var g = getGroup(p[1]);
+    return g ? ('جروب ' + g.name) : 'جروب';
+  }
+  var tid = p[1], sid = p[2];
+  if (viewerRole === 'teacher') {
+    var st = getStudent(sid);
+    return st ? st.name : 'طالب';
+  }
+  var t = getTeacher(tid);
+  return t ? t.name : 'المدرس';
+}
+function threadPhoto(threadId, viewerRole) {
+  var p = threadId.split(':');
+  if (p[0] === 'grp') return '';
+  if (viewerRole === 'teacher') { var st = getStudent(p[2]); return st ? st.photo : ''; }
+  var t = getTeacher(p[1]); return t ? t.photo : '';
+}
+
+/* ---------- password hashing ---------- */
+
+function hashPass(pw) {
+  var salted = 'st::' + pw;
+  if (window.crypto && window.crypto.subtle && window.crypto.subtle.digest) {
+    return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(salted)).then(function (buf) {
+      var arr = Array.prototype.slice.call(new Uint8Array(buf));
+      return 'sha256:' + arr.map(function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+    });
+  }
+  // http / file:// fallback: still not the plain password, and only local anyway
+  var h = 5381;
+  for (var i = 0; i < salted.length; i++) h = ((h << 5) + h + salted.charCodeAt(i)) >>> 0;
+  return Promise.resolve('djb2:' + h.toString(16));
+}
+
+/* ---------- ui bits ---------- */
+
+var toastTimer = null;
+function toast(msg) {
+  var box = $('#toast'), body = $('#toast-body');
+  if (!box || !body) return;
+  body.textContent = msg;
+  box.style.opacity = '1';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { box.style.opacity = '0'; }, 3200);
+}
+
+function setTop(html) {
+  var top = $('#app-top'), inn = $('#app-top-in');
+  if (!html) { top.hidden = true; inn.innerHTML = ''; return; }
+  top.hidden = false;
+  inn.innerHTML = html;
+}
+
+function setTabs(items) {
+  var nav = $('#app-tabs');
+  if (!items || !items.length) { nav.hidden = true; nav.innerHTML = ''; return; }
+  nav.hidden = false;
+  nav.innerHTML = items.map(function (t) {
+    return '<button type="button" class="tab' + (t.on ? ' on' : '') + '" data-go="' + esc(t.href) + '">' + esc(t.label) + '</button>';
+  }).join('');
+}
+
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { toast('اتنسخ اللينك'); }, function () { toast(text); });
+  } else {
+    toast(text);
+  }
+}
+
+function linkFor(teacher) {
+  var base = location.href.split('#')[0].split('?')[0];
+  base = base.replace(/app\.html$/, '');
+  return base + '#/t/' + teacher.slug;
+}
+
+/* ---------- router ---------- */
+
+function routeParts() {
+  var raw = (location.hash || '').replace(/^#\/?/, '');
+  raw = raw.split('?')[0];
+  return raw.split('/').filter(Boolean);
+}
+
+function go(hash) {
+  if (location.hash === hash) { render(); return; }
+  location.hash = hash;
+}
+
+function render() {
+  var p = routeParts();
+  var app = $('#app');
+
+  // no session yet
+  if (!p.length) { setTop(''); setTabs(null); app.innerHTML = viewGate(); afterRender(); return; }
+
+  // public teacher page
+  if (p[0] === 't') { setTop(''); setTabs(null); app.innerHTML = viewPublicTeacher(p[1] || ''); afterRender(); return; }
+
+  // demo login shortcuts
+  if (p[0] === 'demo') {
+    var t = teacherBySlug('mahmoud-physics');
+    if (t) { login('teacher', t.id); location.replace('#/teacher/overview'); return; }
+    location.replace('#/'); return;
+  }
+  if (p[0] === 'demo-student') {
+    var s1 = getStudent('s1');
+    if (s1) { login('student', s1.id); location.replace('#/student/home'); return; }
+    location.replace('#/'); return;
+  }
+
+  if (p[0] === 'teacher' && (p[1] === 'signup' || p[1] === 'login')) {
+    setTop(''); setTabs(null);
+    app.innerHTML = p[1] === 'signup' ? viewTeacherSignup() : viewTeacherLogin();
+    afterRender(); return;
+  }
+  if (p[0] === 'student' && (p[1] === 'signup' || p[1] === 'login')) {
+    setTop(''); setTabs(null);
+    app.innerHTML = p[1] === 'signup' ? viewStudentSignup() : viewStudentLogin();
+    afterRender(); return;
+  }
+
+  // teacher area
+  if (p[0] === 'teacher') {
+    if (!sess || sess.role !== 'teacher') { location.replace('#/teacher/login'); return; }
+    var tab = p[1] || 'overview';
+    ui.tab = tab;
+    drawTeacherShell(tab);
+    app.innerHTML = viewTeacher(tab);
+    afterRender(); return;
+  }
+
+  // student area
+  if (p[0] === 'student') {
+    if (!sess || sess.role !== 'student') { location.replace('#/student/login'); return; }
+    var stab = p[1] || 'home';
+    ui.tab = stab;
+    if (stab === 'exam' && p[2]) { drawStudentShell('work'); app.innerHTML = viewTakeExam(p[2]); afterRender(); return; }
+    if (stab === 'hw' && p[2]) { drawStudentShell('work'); app.innerHTML = viewTakeHw(p[2]); afterRender(); return; }
+    drawStudentShell(stab);
+    app.innerHTML = viewStudent(stab);
+    afterRender(); return;
+  }
+
+  // chat (both roles)
+  if (p[0] === 'chat' && p[1]) {
+    var threadId = decodeURIComponent(p.slice(1).join('/'));
+    if (!sess) { location.replace('#/'); return; }
+    if (sess.role === 'teacher') { drawTeacherShell('chat'); app.innerHTML = viewThread(threadId, 'teacher'); }
+    else { drawStudentShell('chat'); app.innerHTML = viewThread(threadId, 'student'); }
+    afterRender(); scrollThread(); return;
+  }
+
+  setTop(''); setTabs(null);
+  app.innerHTML = viewGate();
+  afterRender();
+}
+
+/* ---------- shared bits ---------- */
+
+var PACKS = [
+  { id: 'basic', name: 'أساسي', tag: 'للبداية', items: ['صفحة المدرس بلينك خاص', 'الحصص والملفات والكتب', 'الطلبة والحضور', 'شات مباشر مع الطالب'] },
+  { id: 'pro', name: 'كامل', tag: 'حصص وامتحانات', items: ['كل اللي في الأساسي', 'الامتحانات والواجبات', 'تصحيح الأسئلة الموضوعية تلقائي', 'الدرجات والتقارير'] },
+  { id: 'premium', name: 'بريميوم', tag: 'لمجموعات كبيرة', items: ['كل اللي في الكامل', 'مجموعات وجروب شات لكل مجموعة', 'الإعلانات', 'إشعارات الحصص والامتحانات'] }
+];
+function packName(id) { for (var i = 0; i < PACKS.length; i++) if (PACKS[i].id === id) return PACKS[i].name; return 'أساسي'; }
+
+function errFor(name) {
+  return ui.err[name] ? '<p class="err">' + esc(ui.err[name]) + '</p>' : '';
+}
+function field(opts) {
+  var type = opts.type || 'text';
+  var attrs = ' id="' + opts.name + '" name="' + opts.name + '"';
+  if (opts.placeholder) attrs += ' placeholder="' + esc(opts.placeholder) + '"';
+  if (opts.value !== undefined && opts.value !== null) attrs += ' value="' + esc(opts.value) + '"';
+  if (opts.required) attrs += ' required';
+  if (opts.min) attrs += ' minlength="' + opts.min + '"';
+  if (opts.type === 'datetime-local' || opts.type === 'date' || opts.type === 'number') attrs += '';
+  var input = opts.textarea
+    ? '<textarea' + attrs + '>' + esc(opts.value || '') + '</textarea>'
+    : '<input type="' + type + '"' + attrs + ' />';
+  return '<div class="field-block"><label for="' + opts.name + '">' + esc(opts.label) + (opts.required ? ' *' : '') + '</label>' + input + errFor(opts.name) + (opts.hint ? '<p class="fhint" style="font-size:.74rem;color:var(--muted);margin:0">' + esc(opts.hint) + '</p>' : '') + '</div>';
+}
+function selectField(opts) {
+  var html = '<div class="field-block"><label for="' + opts.name + '">' + esc(opts.label) + (opts.required ? ' *' : '') + '</label><select id="' + opts.name + '" name="' + opts.name + '"' + (opts.required ? ' required' : '') + ' style="width:100%;padding:12px 14px;border-radius:13px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:var(--text);font:inherit;font-size:.92rem">';
+  html += '<option value="">' + esc(opts.empty || 'اختار') + '</option>';
+  opts.options.forEach(function (o) {
+    html += '<option value="' + esc(o.value) + '"' + (o.value === opts.value ? ' selected' : '') + '>' + esc(o.label) + '</option>';
+  });
+  html += '</select>' + errFor(opts.name) + '</div>';
+  return html;
+}
+function photoPicker(id, current, label) {
+  return '<div class="field-block"><label>' + esc(label) + ' *</label>' +
+    '<div class="thumb-upload">' +
+      '<img id="' + id + '-preview" src="' + esc(current || '') + '" alt="" style="' + (current ? '' : 'display:none') + '" />' +
+      '<label class="btn btn-glass btn-sm" for="' + id + '">' + (current ? 'غيّر الصورة' : 'ارفع صورتك') + '</label>' +
+      '<input type="file" id="' + id + '" accept="image/*" data-img="' + id + '" />' +
+    '</div>' +
+    '<input type="hidden" name="' + id + '" id="' + id + '-val" value="' + esc(current || '') + '" />' +
+    '<p style="font-size:.74rem;color:var(--muted);margin:2px 0 0">صورة واضحة، بتتصغّر تلقائي عشان النظام يفضل سريع.</p>' +
+    errFor(id) +
+  '</div>';
+}
+function fileSlot(id, label, hint, currentId) {
+  var f = getFile(currentId);
+  return '<div class="field-block"><label>' + esc(label) + '</label>' +
+    '<div class="upload">' +
+      '<label class="btn btn-glass btn-sm" for="' + id + '">ارفع ملف</label>' +
+      '<input type="file" id="' + id + '" data-file="' + id + '" accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.txt" />' +
+      '<span class="fname" id="' + id + '-name">' + (f ? esc(f.name) + ' · ' + fmtSize(f.size) : 'مفيش ملف') + '</span>' +
+    '</div>' +
+    '<input type="hidden" name="' + id + '" id="' + id + '-val" value="' + esc(currentId || '') + '" />' +
+    '<p style="font-size:.74rem;color:var(--muted);margin:2px 0 0">' + esc(hint || 'PDF أو صورة، لحد 1.5 ميجا') + '</p>' +
+  '</div>';
+}
+function noteBox(text, warn) {
+  return '<div class="note' + (warn ? ' warn' : '') + '"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16.4" r=".9" fill="currentColor"/></svg><span>' + text + '</span></div>';
+}
+function emptyBox(title, body) {
+  return '<div class="empty"><b>' + esc(title) + '</b>' + esc(body || '') + '</div>';
+}
+
+/* ---------- gate ---------- */
+
+function viewGate() {
+  var t = teacherBySlug('mahmoud-physics');
+  return '' +
+  '<section class="t-card" style="text-align:center;padding:26px 18px">' +
+    '<p class="kicker" style="justify-content:center">سهلهالي · نظام المدرسين</p>' +
+    '<h2 style="font-size:clamp(1.5rem,5vw,2rem);margin:10px 0 8px;line-height:1.35">نظامك كمدرس، <span style="background:linear-gradient(100deg,#6ea8ff,#a78bfa 50%,#f0a6d0);-webkit-background-clip:text;background-clip:text;color:transparent">جاهز من أول حصة</span></h2>' +
+    '<p style="color:var(--muted);font-size:.92rem;max-width:44ch;margin:0 auto 18px">صفحة باسمك، حصص وملفات، امتحانات وواجبات، طلبة وحضور ودرجات، وشات. كله من الموبايل.</p>' +
+    '<div class="hero-cta" style="justify-content:center">' +
+      '<a class="btn btn-solid" href="#/teacher/signup">سجّل كمدرس</a>' +
+      '<a class="btn btn-glass" href="#/student/login">أنا طالب</a>' +
+    '</div>' +
+  '</section>' +
+  '<section class="gate-grid">' +
+    '<a class="gate-card" href="#/demo"><b>الحساب التجريبي</b><p>مدرس فيزياء بمجموعتين وتلات طلبة وحصص وامتحان ودرجات وشات. اتفرج على النظام كله من غير ما تسجل.</p><span class="pill ok">افتح الحساب التجريبي</span></a>' +
+    '<a class="gate-card" href="#/demo-student"><b>ادخل كطالب</b><p>نفس البيانات، من ناحية الطالب: يشوف الحصص والملفات، يدخل البث، يمتحن، ويسلّم الواجب.</p><span class="pill">ادخل كطالب تجريبي</span></a>' +
+  '</section>' +
+  (t ? '<div class="t-card"><h3>صفحة المدرس التجريبي</h3><p style="color:var(--muted);font-size:.86rem;margin:0 0 12px">دي الصفحة اللي الطالب بيشوفها لما المدرس يبعتله اللينك.</p><a class="btn btn-glass btn-sm" href="#/t/' + esc(t.slug) + '">افتح صفحة أ. محمود</a></div>' : '') +
+  noteBox('النسخة دي شغالة على الجهاز ده: كل البيانات محفوظة في المتصفح. مفيش سيرفر لسه، فالبيانات مش هتظهر على جهاز تاني.');
+}
+
+/* ---------- teacher signup / login ---------- */
+
+function viewTeacherSignup() {
+  var d = ui.draft || {};
+  return '' +
+  '<section class="t-card">' +
+    '<a href="#/" style="font-size:.8rem;color:var(--muted)">→ رجوع</a>' +
+    '<h2 style="font-size:1.35rem;margin:10px 0 4px">سجّل كمدرس</h2>' +
+    '<p style="color:var(--muted);font-size:.86rem;margin:0 0 16px">اكتب بياناتك، ارفع صورتك، واختار الباقة — والنظام بيفتحلك صفحتك على طول.</p>' +
+    '<form data-form="teacher-signup" novalidate>' +
+      photoPicker('t-photo', d.photo || '', 'صورتك') +
+      '<div class="form-grid2" style="margin-top:12px">' +
+        field({ name: 'name', label: 'الاسم زي ما الطلبة تعرفه', placeholder: 'أ. محمود عبد الرحمن', value: d.name || '', required: true, min: 3 }) +
+        field({ name: 'subject', label: 'المادة', placeholder: 'فيزياء', value: d.subject || '', required: true }) +
+        selectField({ name: 'stage', label: 'المرحلة', required: true, value: d.stage || '', empty: 'اختار المرحلة', options: [
+          { value: 'ابتدائي', label: 'ابتدائي' }, { value: 'إعدادي', label: 'إعدادي' },
+          { value: 'ثانوي', label: 'ثانوي' }, { value: 'الثانوية العامة', label: 'الثانوية العامة' },
+          { value: 'جامعة', label: 'جامعة' }
+        ] }) +
+        field({ name: 'phone', label: 'رقم الموبايل', placeholder: '01xxxxxxxxx', value: d.phone || '', required: true, hint: 'الطالب بيستخدمه للتواصل، وهو رقم حسابك.' }) +
+      '</div>' +
+      field({ name: 'code', label: 'كود صفحتك', placeholder: 'mahmoud-physics', value: d.code || '', required: true, hint: 'حروف إنجليزي صغيرة وأرقام وشرطة. اللينك هيبقى …/teachers/#/t/الكود.' }) +
+      field({ name: 'bio', label: 'نبذة قصيرة', placeholder: 'مدرس فيزياء للثانوية العامة، حصص أونلاين وفي المركز.', value: d.bio || '', textarea: true }) +
+      '<div class="form-grid2">' +
+        field({ name: 'password', label: 'كلمة السر', type: 'password', required: true, min: 6, hint: '6 حروف أو أرقام على الأقل.' }) +
+        field({ name: 'password2', label: 'كلمة السر تاني', type: 'password', required: true }) +
+      '</div>' +
+      '<h3 style="font-size:1rem;margin:18px 0 4px">اختار الباقة</h3>' +
+      '<p style="color:var(--muted);font-size:.8rem;margin:0 0 10px">الأسعار بتتفق عليها مع سهلهالي على واتساب قبل التفعيل. كل الباقات شغالة في النسخة دي عشان تجرب النظام كله.</p>' +
+      '<div class="pick-grid">' +
+        PACKS.map(function (p) {
+          return '<label class="pick-card"><input type="radio" name="package" value="' + p.id + '"' + ((d.package || 'pro') === p.id ? ' checked' : '') + ' />' +
+            '<b>' + esc(p.name) + ' <span class="pill ghost" style="font-size:.62rem">' + esc(p.tag) + '</span></b>' +
+            '<ul>' + p.items.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul></label>';
+        }).join('') +
+      '</div>' +
+      errFor('package') +
+      '<div class="form-actions"><button class="btn btn-solid" type="submit">افتح نظامي</button><a class="btn btn-glass" href="#/">رجوع</a></div>' +
+    '</form>' +
+  '</section>' +
+  noteBox('الحساب بيتحفظ على الجهاز ده. لو مسحت بيانات المتصفح، الحساب بيتمسح معاها.');
+}
+
+function viewTeacherLogin() {
+  return '' +
+  '<section class="t-card">' +
+    '<a href="#/" style="font-size:.8rem;color:var(--muted)">→ رجوع</a>' +
+    '<h2 style="font-size:1.35rem;margin:10px 0 4px">دخول المدرس</h2>' +
+    '<p style="color:var(--muted);font-size:.86rem;margin:0 0 16px">برقم الموبايل وكلمة السر.</p>' +
+    '<form data-form="teacher-login" novalidate>' +
+      field({ name: 'phone', label: 'رقم الموبايل', placeholder: '01xxxxxxxxx', required: true }) +
+      field({ name: 'password', label: 'كلمة السر', type: 'password', required: true }) +
+      errFor('login') +
+      '<div class="form-actions"><button class="btn btn-solid" type="submit">دخول</button><a class="btn btn-glass" href="#/teacher/signup">حساب جديد</a></div>' +
+    '</form>' +
+  '</section>' +
+  '<section class="t-card"><p style="margin:0;font-size:.86rem;color:var(--muted)">مش فاكر كلمة السر؟ دي نسخة محلية، فمفيش استرجاع. تقدر تعمل حساب جديد بنفس الرقم.</p></section>';
+}
+
+/* ---------- student signup / login ---------- */
+
+function hashQuery() {
+  var h = location.hash || '';
+  var i = h.indexOf('?');
+  if (i < 0) return {};
+  var out = {};
+  h.slice(i + 1).split('&').forEach(function (kv) {
+    if (!kv) return;
+    var p = kv.split('=');
+    out[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || '');
+  });
+  return out;
+}
+
+function viewStudentSignup() {
+  var q = hashQuery();
+  var code = q.t || (ui.draft && ui.draft.code) || '';
+  var teacher = code ? teacherBySlug(code) : null;
+  var groups = teacher ? myGroups(teacher.id) : [];
+  var d = ui.draft || {};
+
+  var head = '<section class="t-card">' +
+    '<a href="#/" style="font-size:.8rem;color:var(--muted)">→ رجوع</a>' +
+    '<h2 style="font-size:1.35rem;margin:10px 0 4px">سجّل كطالب</h2>' +
+    '<p style="color:var(--muted);font-size:.86rem;margin:0 0 16px">اكتب بياناتك وارفع صورتك، وهتلاقي حصص المدرس وملفاته وامتحاناته في صفحتك.</p>';
+
+  if (!teacher) {
+    return head +
+      '<form data-form="find-teacher" novalidate>' +
+        field({ name: 'code', label: 'كود المدرس (آخر جزء من لينكه)', placeholder: 'mahmoud-physics', value: code, required: true, hint: 'المدرس بيبعتلك لينك صفحته، والكود هو الجزء اللي بعد #/t/' }) +
+        errFor('code') +
+        '<div class="form-actions"><button class="btn btn-solid" type="submit">كمّل التسجيل</button></div>' +
+      '</form></section>' +
+      noteBox('مش معاك كود المدرس؟ اطلبه منه على واتساب، أو افتح اللينك اللي بعتهولك على طول.');
+  }
+
+  return head +
+    '<div class="demo-card" style="margin-bottom:14px;padding:12px">' +
+      '<img class="face" src="' + esc(teacher.photo || 'img/t-demo.jpg') + '" alt="" width="62" height="62" />' +
+      '<div class="who"><b>' + esc(teacher.name) + '</b><span>' + esc(teacher.subject) + ' · ' + esc(teacher.stage) + '</span></div>' +
+      '<a class="btn btn-glass btn-sm" href="#/t/' + esc(teacher.slug) + '">صفحته</a>' +
+    '</div>' +
+    '<form data-form="student-signup" novalidate>' +
+      '<input type="hidden" name="teacherId" value="' + esc(teacher.id) + '" />' +
+      photoPicker('s-photo', d.photo || '', 'صورتك') +
+      '<div class="form-grid2" style="margin-top:12px">' +
+        field({ name: 'name', label: 'اسمك', placeholder: 'يوسف شريف', value: d.name || '', required: true, min: 3 }) +
+        field({ name: 'phone', label: 'رقم الموبايل', placeholder: '01xxxxxxxxx', value: d.phone || '', required: true }) +
+        selectField({ name: 'grade', label: 'الصف', required: true, value: d.grade || '', empty: 'اختار الصف', options: [
+          { value: '1 ثانوي', label: '1 ثانوي' }, { value: '2 ثانوي', label: '2 ثانوي' },
+          { value: '3 ثانوي', label: '3 ثانوي' }, { value: 'الثانوية العامة', label: 'الثانوية العامة' },
+          { value: 'إعدادي', label: 'إعدادي' }
+        ] }) +
+        (groups.length
+          ? selectField({ name: 'groupId', label: 'المجموعة', required: true, value: d.groupId || '', empty: 'اختار المجموعة', options: groups.map(function (g) { return { value: g.id, label: g.name }; }) })
+          : '<div class="field-block"><label>المجموعة</label><p style="font-size:.84rem;color:var(--muted);margin:0">المدرس لسه ماعملش مجموعات. سجّل وهتلاقي المجموعة بتتضافلك لما يعملها.</p></div>') +
+      '</div>' +
+      '<div class="form-grid2">' +
+        field({ name: 'password', label: 'كلمة السر', type: 'password', required: true, min: 6 }) +
+        field({ name: 'password2', label: 'كلمة السر تاني', type: 'password', required: true }) +
+      '</div>' +
+      errFor('signup') +
+      '<div class="form-actions"><button class="btn btn-solid" type="submit">افتح صفحتي</button></div>' +
+    '</form></section>' +
+    noteBox('الحساب على الجهاز ده بس، وبيتحفظ في المتصفح.');
+}
+
+function viewStudentLogin() {
+  return '' +
+  '<section class="t-card">' +
+    '<a href="#/" style="font-size:.8rem;color:var(--muted)">→ رجوع</a>' +
+    '<h2 style="font-size:1.35rem;margin:10px 0 4px">دخول الطالب</h2>' +
+    '<p style="color:var(--muted);font-size:.86rem;margin:0 0 16px">برقم الموبايل وكلمة السر اللي سجلت بيهم.</p>' +
+    '<form data-form="student-login" novalidate>' +
+      field({ name: 'phone', label: 'رقم الموبايل', placeholder: '01xxxxxxxxx', required: true }) +
+      field({ name: 'password', label: 'كلمة السر', type: 'password', required: true }) +
+      errFor('login') +
+      '<div class="form-actions"><button class="btn btn-solid" type="submit">دخول</button><a class="btn btn-glass" href="#/student/signup">حساب جديد</a></div>' +
+    '</form>' +
+  '</section>' +
+  '<section class="t-card"><p style="margin:0 0 10px;font-size:.86rem;color:var(--muted)">بتجرب النظام؟ ادخل بحساب الطالب التجريبي.</p><a class="btn btn-glass btn-sm" href="#/demo-student">ادخل كطالب تجريبي</a></section>';
+}
+
+/* ---------- public teacher page ---------- */
+
+function viewPublicTeacher(slug) {
+  var t = teacherBySlug(slug);
+  if (!t) {
+    return '<section class="t-card"><h2 style="font-size:1.2rem;margin:0 0 8px">الصفحة مش موجودة</h2><p style="color:var(--muted);font-size:.9rem;margin:0 0 14px">مفيش مدرس بالكود ده على الجهاز. اتأكد من اللينك، أو اسأل المدرس يبعتهولك تاني.</p><a class="btn btn-glass btn-sm" href="#/">رجوع</a></section>';
+  }
+  var groups = myGroups(t.id);
+  var upcoming = myLessons(t.id).filter(function (l) { return new Date(l.startsAt) > new Date(); }).sort(function (a, b) { return byDate(a.startsAt, b.startsAt); }).slice(0, 3);
+  return '' +
+  '<section class="t-card" style="text-align:center">' +
+    '<img src="' + esc(t.photo || 'img/t-demo.jpg') + '" alt="" style="width:92px;height:92px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,.25);margin:0 auto 12px" />' +
+    '<h2 style="font-size:1.3rem;margin:0 0 4px">' + esc(t.name) + '</h2>' +
+    '<p style="color:var(--muted);font-size:.9rem;margin:0 0 10px">' + esc(t.subject) + ' · ' + esc(t.stage) + '</p>' +
+    (t.bio ? '<p style="font-size:.88rem;color:#cfd7e8;max-width:44ch;margin:0 auto 14px">' + esc(t.bio) + '</p>' : '') +
+    '<div class="hero-cta" style="justify-content:center">' +
+      '<a class="btn btn-solid" href="#/student/signup?t=' + esc(t.slug) + '">سجّل في مجموعة</a>' +
+      '<a class="btn btn-glass" href="https://wa.me/20' + esc(String(t.phone || '').replace(/^0+/, '')) + '" target="_blank" rel="noopener noreferrer">كلّم المدرس</a>' +
+    '</div>' +
+  '</section>' +
+  (groups.length ? '<section class="t-card"><h3>المجموعات</h3>' + groups.map(function (g) {
+    var n = groupStudents(g.id).length;
+    return '<div class="row-item"><div class="grow"><h4>' + esc(g.name) + '</h4><p>' + esc(g.note || '') + '</p></div>' +
+      '<a class="btn btn-glass btn-sm" href="#/student/signup?t=' + esc(t.slug) + '">سجّل</a></div>';
+  }).join('') + '</section>' : '') +
+  (upcoming.length ? '<section class="t-card"><h3>حصص جاية</h3>' + upcoming.map(function (l) {
+    var g = l.groupId ? getGroup(l.groupId) : null;
+    return '<div class="row-item"><div class="grow"><h4>' + esc(l.title) + '</h4><p>' + (g ? esc(g.name) + ' · ' : '') + when(l.startsAt) + '</p></div><span class="pill">' + (l.kind === 'live' ? 'أونلاين' : l.kind === 'centre' ? 'في المركز' : 'مسجلة') + '</span></div>';
+  }).join('') + '</section>' : '') +
+  noteBox('الصفحة دي بتعرض بيانات المدرس والحصص الجاية بس. الملفات والامتحانات والدرجات بتظهر للطالب بعد ما يسجل.');
+}
+
+/* ---------- teacher shell ---------- */
+
+var T_TABS = [
+  ['overview', 'نظرة عامة'], ['lessons', 'الحصص'], ['exams', 'الامتحانات'], ['homework', 'الواجبات'],
+  ['students', 'الطلبة'], ['attendance', 'الحضور'], ['grades', 'الدرجات'], ['announcements', 'الإعلانات'],
+  ['chat', 'الشات'], ['settings', 'الإعدادات']
+];
+
+function drawTeacherShell(tab) {
+  var t = getTeacher(sess.id);
+  setTop(
+    '<a class="brand" href="#/teacher/overview" aria-label="سهلهالي"><img class="brand-mark" src="../assets/logo-256.png" alt="" /></a>' +
+    '<div class="who"><img src="' + esc(t.photo || 'img/t-demo.jpg') + '" alt="" /><div class="txt"><b>' + esc(t.name) + '</b><span>مدرس · ' + esc(packName(t.package)) + '</span></div></div>' +
+    '<div class="spacer"></div>' +
+    '<button type="button" class="link-chip" data-act="copy-link" title="انسخ لينك صفحتك">' +
+      '<svg viewBox="0 0 24 24"><path d="M10 13a4 4 0 0 0 6 .5l2-2a4 4 0 0 0-5.6-5.6l-1 1"/><path d="M14 11a4 4 0 0 0-6-.5l-2 2A4 4 0 0 0 11.6 18l1-1"/></svg>' +
+      'لينكي' +
+    '</button>' +
+    '<button type="button" class="btn btn-glass btn-sm" data-act="logout">خروج</button>'
+  );
+  setTabs(T_TABS.map(function (x) {
+    return { label: x[1], href: '#/teacher/' + x[0], on: x[0] === tab };
+  }));
+}
+
+function viewTeacher(tab) {
+  var t = getTeacher(sess.id);
+  if (!t) return emptyBox('مفيش حساب', 'سجل من جديد.');
+  var html = '';
+  if (ui.flash) { html += '<div class="note"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>' + ui.flash + '</span></div>'; ui.flash = ''; }
+  switch (tab) {
+    case 'lessons': html += tLessons(t); break;
+    case 'exams': html += tWork(t, 'exam'); break;
+    case 'homework': html += tWork(t, 'homework'); break;
+    case 'students': html += tStudents(t); break;
+    case 'attendance': html += tAttendance(t); break;
+    case 'grades': html += tGrades(t); break;
+    case 'announcements': html += tAnns(t); break;
+    case 'chat': html += tChat(t); break;
+    case 'settings': html += tSettings(t); break;
+    default: html += tOverview(t);
+  }
+  return html;
+}
+
+/* ---------- overview ---------- */
+
+function tOverview(t) {
+  var studs = myStudents(t.id), groups = myGroups(t.id);
+  var lessons = myLessons(t.id);
+  var upcoming = lessons.filter(function (l) { return new Date(l.startsAt) > new Date(); }).sort(function (a, b) { return byDate(a.startsAt, b.startsAt); });
+  var next = upcoming[0];
+  var subs = db.subs.filter(function (s) { return s.studentId && myStudents(t.id).some(function (x) { return x.id === s.studentId; }); });
+  var pending = subs.filter(function (s) { return s.essayPending && s.teacherScore === null; });
+
+  var html = '';
+  html += '<section class="t-card">' +
+    '<div class="card-head"><h3>لينك صفحتك</h3><a class="btn btn-glass btn-sm" href="#/t/' + esc(t.slug) + '">شوفها</a></div>' +
+    '<div class="link-chip" style="max-width:100%;cursor:default;white-space:normal;word-break:break-all;display:block;text-align:start">' + esc(linkFor(t)) + '</div>' +
+    '<p style="color:var(--muted);font-size:.8rem;margin:10px 0 0">ابعت اللينك ده لطلبته. منه بيسجلوا، وبيوصلوا لحصصك وملفاتك وامتحاناتك.</p>' +
+    '<div class="form-actions"><button type="button" class="btn btn-glass btn-sm" data-act="copy-link">انسخ اللينك</button>' +
+    '<a class="btn btn-glass btn-sm" href="#/teacher/students">ضيف طالب</a></div>' +
+  '</section>';
+
+  html += '<section class="stat-grid">' +
+    '<div class="stat"><b>' + studs.length + '</b><span>طالب مسجل</span></div>' +
+    '<div class="stat"><b>' + groups.length + '</b><span>مجموعة</span></div>' +
+    '<div class="stat"><b>' + myExams(t.id).length + '</b><span>امتحان</span></div>' +
+    '<div class="stat"><b>' + myHws(t.id).length + '</b><span>واجب</span></div>' +
+  '</section>';
+
+  if (next) {
+    html += '<section class="t-card"><div class="card-head"><h3>الحصة الجاية</h3><span class="pill ' + (next.kind === 'live' ? 'live' : '') + '">' + (next.kind === 'live' ? 'أونلاين' : next.kind === 'centre' ? 'في المركز' : 'مسجلة') + '</span></div>' +
+      '<h4 style="margin:0 0 4px;font-size:1rem">' + esc(next.title) + '</h4>' +
+      '<p style="color:var(--muted);font-size:.84rem;margin:0 0 10px">' + when(next.startsAt) + ' · ' + (next.groupId ? esc((getGroup(next.groupId) || {}).name || '') : 'كل الطلبة') + ' · ' + esc(String(next.duration || 60)) + ' دقيقة</p>' +
+      '<div class="form-actions">' +
+        (next.kind === 'live' && next.streamUrl ? '<a class="btn btn-solid btn-sm" href="' + esc(next.streamUrl) + '" target="_blank" rel="noopener noreferrer">افتح البث</a>' : '') +
+        '<a class="btn btn-glass btn-sm" href="#/teacher/attendance">سجل الحضور</a>' +
+        '<a class="btn btn-glass btn-sm" href="#/teacher/lessons">كل الحصص</a>' +
+      '</div></section>';
+  } else {
+    html += '<section class="t-card"><h3>الحصة الجاية</h3>' + emptyBox('مفيش حصة جاية', 'اعمل حصة وحدد وقتها، وهتظهر هنا.') +
+      '<div class="form-actions"><a class="btn btn-solid btn-sm" href="#/teacher/lessons">اعمل حصة</a></div></section>';
+  }
+
+  html += '<section class="t-card"><div class="card-head"><h3>مستلم جديد</h3><a class="btn btn-glass btn-sm" href="#/teacher/grades">الدرجات</a></div>';
+  if (!subs.length) html += emptyBox('مفيش تسليمات لسه', 'لما الطلبة تسلّم امتحان أو واجب، هتلاقيه هنا.');
+  else {
+    html += subs.slice().sort(function (a, b) { return byDate(b.submittedAt, a.submittedAt); }).slice(0, 4).map(function (s) {
+      var st = getStudent(s.studentId);
+      var work = s.kind === 'exam' ? getExam(s.refId) : getHw(s.refId);
+      var total = s.autoScore + (s.teacherScore || 0);
+      var max = (work && work.questions ? work.questions.reduce(function (a, q) { return a + (q.points || 1); }, 0) : 0);
+      return '<div class="row-item"><img class="avatar" src="' + esc(st ? st.photo : '') + '" alt="" />' +
+        '<div class="grow"><h4>' + esc(st ? st.name : 'طالب') + '</h4>' +
+        '<p>' + esc(work ? work.title : '') + ' · ' + when(s.submittedAt) + '</p></div>' +
+        '<span class="pill ' + (s.teacherScore === null && s.essayPending ? 'warn' : 'ok') + '">' + (s.teacherScore === null && s.essayPending ? 'بيستنى تصحيح' : total + ' / ' + max) + '</span></div>';
+    }).join('');
+  }
+  html += '</section>';
+
+  if (pending.length) {
+    html += '<section class="t-card"><h3>تصحيح مستني منك</h3>' + pending.slice(0, 5).map(function (s) {
+      var st = getStudent(s.studentId);
+      return '<div class="row-item"><div class="grow"><h4>' + esc(st ? st.name : '') + '</h4><p>أسئلة مقالية محتاجة تصحيح يدوي</p></div><a class="btn btn-glass btn-sm" href="#/teacher/grades">صحّح</a></div>';
+    }).join('') + '</section>';
+  }
+  return html;
+}
+
+/* ---------- lessons ---------- */
+
+function tLessons(t) {
+  var lessons = myLessons(t.id);
+  var groups = myGroups(t.id);
+
+  if (ui.compose === 'lesson') {
+    var editing = ui.editId ? getLesson(ui.editId) : null;
+    var L = editing || {};
+    return '<section class="t-card">' +
+      '<div class="card-head"><h3>' + (editing ? 'تعديل الحصة' : 'حصة جديدة') + '</h3><button type="button" class="btn btn-glass btn-sm" data-act="cancel">إلغاء</button></div>' +
+      '<form data-form="lesson" novalidate>' +
+        field({ name: 'title', label: 'عنوان الحصة', placeholder: 'الحركة الدائرية — حصة 4', value: L.title || '', required: true }) +
+        '<div class="field-block"><label>نوع الحصة *</label><div class="seg" data-kind-seg>' +
+          ['live:أونلاين مباشرة', 'recorded:مسجلة', 'centre:في مركز'].map(function (x) {
+            var k = x.split(':');
+            return '<label class="pick-card" style="padding:10px 12px;flex:1;min-width:110px"><input type="radio" name="kind" value="' + k[0] + '"' + ((L.kind || 'live') === k[0] ? ' checked' : '') + ' style="position:static;opacity:1;pointer-events:auto;width:16px;height:16px;margin-inline-end:6px" /><b style="display:inline;font-size:.86rem">' + k[1] + '</b></label>';
+          }).join('') + '</div></div>' +
+        '<div class="form-grid2" style="margin-top:12px">' +
+          selectField({ name: 'groupId', label: 'المجموعة', required: true, value: L.groupId || (groups[0] ? groups[0].id : ''), empty: 'اختار المجموعة', options: groups.map(function (g) { return { value: g.id, label: g.name }; }) }) +
+          field({ name: 'startsAt', label: 'ميعاد الحصة', type: 'datetime-local', value: L.startsAt ? dtLocal(L.startsAt) : '', required: true }) +
+          field({ name: 'duration', label: 'المدة بالدقايق', type: 'number', value: L.duration || 60, required: true }) +
+          field({ name: 'streamUrl', label: 'لينك البث', placeholder: 'https://meet.google.com/…', value: L.streamUrl || '', hint: 'لينك زووم أو جوجل ميت. زرار البث عند الطالب بيفتحه.' }) +
+          field({ name: 'videoUrl', label: 'لينك الفيديو المسجل', placeholder: 'https://youtube.com/…', value: L.videoUrl || '', hint: 'يوتيوب أو درايف.' }) +
+          field({ name: 'location', label: 'مكان المركز', placeholder: 'مركز النور — شارع الجيش', value: L.location || '' }) +
+        '</div>' +
+        field({ name: 'desc', label: 'وصف الحصة', textarea: true, value: L.desc || '', placeholder: 'هنشرح إيه، وإيه المطلوب قبل الحصة.' }) +
+        '<div class="form-grid2" style="margin-top:12px">' +
+          fileSlot('handoutId', 'ورقة الحصة', 'PDF أو صورة', L.handoutId) +
+          fileSlot('bookId', 'الكتاب / المذكرة', 'PDF أو صورة', L.bookId) +
+        '</div>' +
+        '<div class="form-actions"><button class="btn btn-solid" type="submit">' + (editing ? 'احفظ التعديل' : 'اعمل الحصة') + '</button>' +
+        '<button type="button" class="btn btn-glass" data-act="cancel">إلغاء</button></div>' +
+      '</form></section>';
+  }
+
+  var html = '<section class="t-card"><div class="card-head"><h3>الحصص (' + lessons.length + ')</h3>' +
+    '<button type="button" class="btn btn-solid btn-sm" data-act="new-lesson">حصة جديدة</button></div>';
+  if (!lessons.length) html += emptyBox('مفيش حصص', 'اعمل أول حصة: عنوان ووقت ونوع، وارفع ورقة الحصة.');
+  else {
+    lessons.forEach(function (l) {
+      var g = l.groupId ? getGroup(l.groupId) : null;
+      var past = new Date(l.startsAt) < new Date();
+      var kindTxt = l.kind === 'live' ? 'أونلاين مباشرة' : l.kind === 'recorded' ? 'مسجلة' : 'في المركز';
+      html += '<div class="row-item"><div class="grow">' +
+        '<h4>' + esc(l.title) + '</h4>' +
+        '<p>' + (g ? esc(g.name) + ' · ' : '') + when(l.startsAt) + ' · ' + esc(kindTxt) + ' · ' + esc(String(l.duration || 60)) + ' دقيقة</p>' +
+        (l.desc ? '<p style="margin-top:4px">' + esc(l.desc) + '</p>' : '') +
+        '<div class="meta">' +
+          '<span class="pill ' + (l.kind === 'live' && !past ? 'live' : '') + '">' + esc(kindTxt) + '</span>' +
+          (past ? '<span class="pill ghost">خلصت</span>' : '<span class="pill">' + until(l.startsAt) + '</span>') +
+          (getFile(l.handoutId) ? '<a class="pill" href="' + esc(getFile(l.handoutId).url || getFile(l.handoutId).dataUrl) + '" target="_blank" rel="noopener">ورقة الحصة</a>' : '') +
+          (getFile(l.bookId) ? '<a class="pill" href="' + esc(getFile(l.bookId).url || getFile(l.bookId).dataUrl) + '" target="_blank" rel="noopener">الكتاب</a>' : '') +
+        '</div>' +
+        '<div class="form-actions" style="margin-top:8px">' +
+          (l.kind === 'live' && l.streamUrl ? '<a class="btn btn-glass btn-sm" href="' + esc(l.streamUrl) + '" target="_blank" rel="noopener noreferrer">افتح البث</a>' : '') +
+          (l.kind === 'recorded' && l.videoUrl ? '<a class="btn btn-glass btn-sm" href="' + esc(l.videoUrl) + '" target="_blank" rel="noopener noreferrer">الفيديو</a>' : '') +
+          (l.kind === 'centre' && l.location ? '<span class="pill ghost">' + esc(l.location) + '</span>' : '') +
+          '<a class="btn btn-glass btn-sm" href="#/teacher/attendance/' + esc(l.id) + '">الحضور</a>' +
+          '<button type="button" class="btn btn-glass btn-sm" data-act="edit-lesson" data-id="' + esc(l.id) + '">تعديل</button>' +
+          '<button type="button" class="btn btn-glass btn-sm" data-act="del-lesson" data-id="' + esc(l.id) + '">مسح</button>' +
+        '</div>' +
+      '</div></div>';
+    });
+  }
+  html += '</section>';
+  return html;
+}
+
+/* ---------- exams + homework ---------- */
+
+function tWork(t, kind) {
+  var isExam = kind === 'exam';
+  var p = routeParts();
+  var id = p[2] || '';
+  var list = isExam ? myExams(t.id) : myHws(t.id);
+
+  if (id) {
+    var w = isExam ? getExam(id) : getHw(id);
+    if (!w || w.teacherId !== t.id) return emptyBox('مفيش', 'العنصر مش موجود.');
+    return workEditor(t, w, kind);
+  }
+
+  if (ui.compose === kind) {
+    var groups = myGroups(t.id);
+    return '<section class="t-card">' +
+      '<div class="card-head"><h3>' + (isExam ? 'امتحان جديد' : 'واجب جديد') + '</h3><button type="button" class="btn btn-glass btn-sm" data-act="cancel">إلغاء</button></div>' +
+      '<form data-form="work-new" data-kind="' + kind + '" novalidate>' +
+        field({ name: 'title', label: 'العنوان', placeholder: isExam ? 'امتحان الحركة الدائرية' : 'واجب مسائل الحركة الدائرية', required: true }) +
+        '<div class="form-grid2" style="margin-top:12px">' +
+          selectField({ name: 'groupId', label: 'المجموعة', required: true, value: groups[0] ? groups[0].id : '', empty: 'اختار المجموعة', options: groups.map(function (g) { return { value: g.id, label: g.name }; }) }) +
+          selectField({ name: 'type', label: 'النوع', required: true, value: 'electronic', empty: '', options: [
+            { value: 'electronic', label: 'إلكتروني — أسئلة جوه النظام' },
+            { value: 'paper', label: 'ورقي ممسوح — ارفع صورة أو PDF' }
+          ] }) +
+          field({ name: 'opensAt', label: 'يفتح', type: 'datetime-local', value: dtLocal(nowISO()), required: true }) +
+          field({ name: 'dueAt', label: 'يقفل', type: 'datetime-local', required: true }) +
+        '</div>' +
+        field({ name: 'desc', label: 'تعليمات', textarea: true, placeholder: 'امتحان على الحصص 3 و4. الأسئلة الموضوعية بتتصحح لوحدها.' }) +
+        fileSlot('paperFileId', 'ورقة الامتحان الممسوحة', 'لو النوع ورقي، ارفع الصورة أو PDF هنا', '') +
+        '<div class="form-actions"><button class="btn btn-solid" type="submit">اعمل ' + (isExam ? 'الامتحان' : 'الواجب') + '</button>' +
+        '<button type="button" class="btn btn-glass" data-act="cancel">إلغاء</button></div>' +
+      '</form>' +
+      noteBox('بعد ما تحفظ، بتضيف الأسئلة واحدة واحدة. الأسئلة الموضوعية بتتصحح لوحدها، والمقالي إنت اللي بتحطه.') +
+    '</section>';
+  }
+
+  var html = '<section class="t-card"><div class="card-head"><h3>' + (isExam ? 'الامتحانات' : 'الواجبات') + ' (' + list.length + ')</h3>' +
+    '<button type="button" class="btn btn-solid btn-sm" data-act="new-work" data-kind="' + kind + '">' + (isExam ? 'امتحان جديد' : 'واجب جديد') + '</button></div>';
+  if (!list.length) {
+    html += emptyBox(isExam ? 'مفيش امتحانات' : 'مفيش واجبات', isExam ? 'اعمل امتحان إلكتروني بأسئلة، أو ارفع امتحان ورقي ممسوح.' : 'اعمل واجب بأسئلة أو بملف.');
+  } else {
+    list.forEach(function (w) {
+      var g = w.groupId ? getGroup(w.groupId) : null;
+      var qs = w.questions || [];
+      var total = qs.reduce(function (a, q) { return a + (q.points || 1); }, 0);
+      var subs = subsFor(kind, w.id);
+      var open = new Date(w.opensAt) <= new Date() && new Date(w.dueAt) > new Date();
+      html += '<div class="row-item"><div class="grow">' +
+        '<h4>' + esc(w.title) + '</h4>' +
+        '<p>' + (g ? esc(g.name) + ' · ' : '') + (w.type === 'paper' ? 'ورقي ممسوح' : (qs.length + ' سؤال · ' + total + ' درجة')) + ' · يقفل ' + when(w.dueAt) + '</p>' +
+        '<div class="meta">' +
+          '<span class="pill ' + (open ? 'ok' : 'ghost') + '">' + (open ? 'مفتوح' : (new Date(w.opensAt) > new Date() ? 'لسه مفتحش' : 'مقفول')) + '</span>' +
+          '<span class="pill ' + (w.published ? 'ok' : 'warn') + '">' + (w.published ? 'منشور' : 'مسودة') + '</span>' +
+          '<span class="pill">' + subs.length + ' تسليم</span>' +
+        '</div>' +
+        '<div class="form-actions" style="margin-top:8px">' +
+          '<a class="btn btn-glass btn-sm" href="#/teacher/' + (isExam ? 'exams' : 'homework') + '/' + esc(w.id) + '">افتح</a>' +
+          '<a class="btn btn-glass btn-sm" href="#/teacher/grades">التصحيح</a>' +
+          '<button type="button" class="btn btn-glass btn-sm" data-act="del-work" data-kind="' + kind + '" data-id="' + esc(w.id) + '">مسح</button>' +
+        '</div>' +
+      '</div></div>';
+    });
+  }
+  html += '</section>';
+  return html;
+}
+
+function workEditor(t, w, kind) {
+  var isExam = kind === 'exam';
+  var qs = w.questions || [];
+  var total = qs.reduce(function (a, q) { return a + (q.points || 1); }, 0);
+  var subs = subsFor(kind, w.id);
+  var paper = getFile(w.paperFileId);
+
+  var html = '<section class="t-card">' +
+    '<div class="card-head"><h3>' + esc(w.title) + '</h3><a class="btn btn-glass btn-sm" href="#/teacher/' + (isExam ? 'exams' : 'homework') + '">رجوع</a></div>' +
+    '<div class="meta" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">' +
+      '<span class="pill">' + (w.type === 'paper' ? 'ورقي ممسوح' : 'إلكتروني') + '</span>' +
+      '<span class="pill">' + (qs.length) + ' سؤال · ' + total + ' درجة</span>' +
+      '<span class="pill">' + subs.length + ' تسليم</span>' +
+      '<span class="pill ' + (w.published ? 'ok' : 'warn') + '">' + (w.published ? 'منشور' : 'مسودة') + '</span>' +
+    '</div>' +
+    (w.desc ? '<p style="font-size:.86rem;color:#cfd7e8;margin:0 0 8px">' + esc(w.desc) + '</p>' : '') +
+    '<p style="font-size:.8rem;color:var(--muted);margin:0">يفتح ' + when(w.opensAt) + ' · يقفل ' + when(w.dueAt) + '</p>' +
+    (paper ? '<p style="font-size:.8rem;margin:8px 0 0"><a class="pill" href="' + esc(paper.url || paper.dataUrl) + '" target="_blank" rel="noopener">' + esc(paper.name) + '</a></p>' : '') +
+    '<div class="form-actions">' +
+      '<button type="button" class="btn ' + (w.published ? 'btn-glass' : 'btn-solid') + ' btn-sm" data-act="toggle-publish" data-kind="' + kind + '" data-id="' + esc(w.id) + '">' + (w.published ? 'اخفيه عن الطلبة' : 'انشره للطلبة') + '</button>' +
+      '<a class="btn btn-glass btn-sm" href="#/teacher/grades">التصحيح والدرجات</a>' +
+    '</div>' +
+  '</section>';
+
+  html += '<section class="t-card"><h3>الأسئلة</h3>';
+  if (!qs.length) html += emptyBox('مفيش أسئلة', w.type === 'paper' ? 'ده ' + (isExam ? 'امتحان' : 'واجب') + ' ورقي: الطالب بيشوف الورقة ويسلّم إجابته بصورة أو PDF.' : 'ضيف أول سؤال من تحت.');
+  else {
+    qs.forEach(function (q, i) {
+      html += '<div class="q-block">' +
+        '<div class="q-head"><span>سؤال ' + (i + 1) + ' · ' + (q.type === 'mcq' ? 'اختيار من متعدد' : q.type === 'tf' ? 'صح أو غلط' : 'مقالي') + '</span>' +
+        '<span>' + (q.points || 1) + ' درجة</span></div>' +
+        '<div style="font-size:.92rem;line-height:1.7">' + esc(q.text) + '</div>' +
+        (q.type === 'mcq' ? '<ul style="margin:8px 0 0;padding-inline-start:18px;font-size:.84rem;color:var(--muted)">' + q.choices.map(function (c, ci) {
+          return '<li>' + esc(c) + (ci === q.answer ? ' <span class="pill ok">صح</span>' : '') + '</li>';
+        }).join('') + '</ul>' : '') +
+        (q.type === 'tf' ? '<p style="margin:6px 0 0;font-size:.84rem;color:var(--muted)">الإجابة الصح: ' + (q.answer === true ? 'صح' : 'غلط') + '</p>' : '') +
+        (q.type === 'essay' ? '<p style="margin:6px 0 0;font-size:.82rem;color:#ffd9a8">تصحيح يدوي</p>' : '') +
+        '<div class="form-actions" style="margin-top:8px"><button type="button" class="btn btn-glass btn-sm" data-act="del-q" data-kind="' + kind + '" data-id="' + esc(w.id) + '" data-q="' + esc(q.id) + '">امسح السؤال</button></div>' +
+      '</div>';
+    });
+  }
+  html += '</section>';
+
+  if (w.type !== 'paper') {
+    html += '<section class="t-card"><h3>ضيف سؤال</h3>' +
+      '<form data-form="add-q" data-kind="' + kind + '" data-id="' + esc(w.id) + '" novalidate>' +
+        selectField({ name: 'qtype', label: 'نوع السؤال', required: true, value: 'mcq', empty: '', options: [
+          { value: 'mcq', label: 'اختيار من متعدد' }, { value: 'tf', label: 'صح أو غلط' }, { value: 'essay', label: 'مقالي' }
+        ] }) +
+        field({ name: 'qtext', label: 'نص السؤال', textarea: true, required: true }) +
+        field({ name: 'points', label: 'الدرجة', type: 'number', value: 1, required: true }) +
+        '<div data-when="mcq"><div class="form-grid2" style="margin-top:10px">' +
+          field({ name: 'c1', label: 'الاختيار 1', value: '' }) +
+          field({ name: 'c2', label: 'الاختيار 2', value: '' }) +
+          field({ name: 'c3', label: 'الاختيار 3', value: '' }) +
+          field({ name: 'c4', label: 'الاختيار 4', value: '' }) +
+        '</div>' +
+        selectField({ name: 'answer', label: 'الإجابة الصح', required: true, value: '1', empty: '', options: [
+          { value: '1', label: 'الاختيار 1' }, { value: '2', label: 'الاختيار 2' },
+          { value: '3', label: 'الاختيار 3' }, { value: '4', label: 'الاختيار 4' }
+        ] }) + '</div>' +
+        '<div data-when="tf" hidden>' + selectField({ name: 'tfanswer', label: 'الإجابة الصح', value: 'true', empty: '', options: [
+          { value: 'true', label: 'صح' }, { value: 'false', label: 'غلط' }
+        ] }) + '</div>' +
+        errFor('q') +
+        '<div class="form-actions"><button class="btn btn-solid" type="submit">ضيف السؤال</button></div>' +
+      '</form>' +
+      noteBox('الاختيار من متعدد وصح/غلط بيتصححوا لوحدهم. المقالي بيستنى تصحيحك من تبويب الدرجات.') +
+    '</section>';
+  }
+  return html;
+}
+
+/* ---------- students ---------- */
+
+function studentAvg(st) {
+  var subs = db.subs.filter(function (s) { return s.studentId === st.id; });
+  if (!subs.length) return null;
+  var got = 0, max = 0;
+  subs.forEach(function (s) {
+    var w = s.kind === 'exam' ? getExam(s.refId) : getHw(s.refId);
+    if (!w) return;
+    max += (w.questions || []).reduce(function (a, q) { return a + (q.points || 1); }, 0);
+    got += s.autoScore + (s.teacherScore || 0);
+  });
+  return max ? Math.round((got / max) * 100) + '%' : null;
+}
+
+function tStudents(t) {
+  var studs = myStudents(t.id), groups = myGroups(t.id);
+  var html = '<section class="t-card"><div class="card-head"><h3>الطلبة (' + studs.length + ')</h3>' +
+    '<button type="button" class="btn btn-solid btn-sm" data-act="new-student">ضيف طالب</button></div>';
+
+  if (ui.compose === 'student') {
+    html += '<form data-form="student-add" novalidate style="margin-bottom:14px">' +
+      '<div class="form-grid2">' +
+        field({ name: 'name', label: 'اسم الطالب', required: true }) +
+        field({ name: 'phone', label: 'رقم الموبايل', placeholder: '01xxxxxxxxx', required: true }) +
+        selectField({ name: 'grade', label: 'الصف', value: '3 ثانوي', empty: 'اختار', options: [
+          { value: '1 ثانوي', label: '1 ثانوي' }, { value: '2 ثانوي', label: '2 ثانوي' },
+          { value: '3 ثانوي', label: '3 ثانوي' }, { value: 'الثانوية العامة', label: 'الثانوية العامة' }
+        ] }) +
+        selectField({ name: 'groupId', label: 'المجموعة', required: true, value: groups[0] ? groups[0].id : '', empty: 'اختار', options: groups.map(function (g) { return { value: g.id, label: g.name }; }) }) +
+      '</div>' +
+      photoPicker('ns-photo', '', 'صورة الطالب (اختياري)') +
+      '<div class="form-actions"><button class="btn btn-solid" type="submit">ضيف الطالب</button>' +
+      '<button type="button" class="btn btn-glass" data-act="cancel">إلغاء</button></div>' +
+    '</form>';
+  }
+
+  if (!studs.length) html += emptyBox('مفيش طلبة', 'ضيف طلبتك، أو ابعتلهم لينك صفحتك يسجلوا بنفسهم.');
+  else {
+    studs.forEach(function (s) {
+      var gs = studentGroupIds(s).map(function (id) { var g = getGroup(id); return g ? g.name : ''; }).filter(Boolean).join(' · ');
+      var avg = studentAvg(s);
+      html += '<div class="row-item">' +
+        '<img class="avatar" src="' + esc(s.photo || '') + '" alt="" />' +
+        '<div class="grow"><h4>' + esc(s.name) + '</h4>' +
+          '<p>' + esc(s.grade || '') + (gs ? ' · ' + esc(gs) : '') + ' · ' + esc(s.phone || '') + '</p>' +
+          '<div class="meta">' + (avg ? '<span class="pill">متوسط ' + avg + '</span>' : '<span class="pill ghost">مفيش درجات</span>') + '</div>' +
+        '</div>' +
+        '<div style="display:flex;flex-direction:column;gap:6px">' +
+          '<a class="btn btn-glass btn-sm" href="#/chat/dm:' + esc(t.id) + ':' + esc(s.id) + '">شات</a>' +
+          '<button type="button" class="btn btn-glass btn-sm" data-act="del-student" data-id="' + esc(s.id) + '">مسح</button>' +
+        '</div></div>';
+    });
+  }
+  html += '</section>';
+  if (!groups.length) html += '<section class="t-card">' + noteBox('لسه مفيش مجموعات', true) + '<div class="form-actions"><button class="btn btn-solid btn-sm" data-act="new-group">اعمل مجموعة</button></div></section>';
+  else {
+    html += '<section class="t-card"><h3>المجموعات</h3>' + groups.map(function (g) {
+      var n = groupStudents(g.id).length;
+      return '<div class="row-item"><div class="grow"><h4>' + esc(g.name) + '</h4><p>' + esc(g.note || '') + ' · ' + n + ' طالب</p></div>' +
+        '<a class="btn btn-glass btn-sm" href="#/chat/grp:' + esc(g.id) + '">جروب الشات</a></div>';
+    }).join('') +
+    (ui.compose === 'group' ? '' : '<div class="form-actions"><button type="button" class="btn btn-glass btn-sm" data-act="new-group">مجموعة جديدة</button></div>') +
+    (ui.compose === 'group' ? '<form data-form="group-add" novalidate style="margin-top:12px">' +
+      '<div class="form-grid2">' + field({ name: 'gname', label: 'اسم المجموعة', placeholder: 'مجموعة الأحد', required: true }) +
+      field({ name: 'gnote', label: 'ملاحظة', placeholder: 'فيزياء 3 ثانوي' }) + '</div>' +
+      '<div class="form-actions"><button class="btn btn-solid btn-sm" type="submit">اعمل المجموعة</button><button type="button" class="btn btn-glass btn-sm" data-act="cancel">إلغاء</button></div></form>' : '') +
+    '</section>';
+  }
+  return html;
+}
+
+/* ---------- attendance ---------- */
+
+function tAttendance(t) {
+  var p = routeParts();
+  var lessons = myLessons(t.id).slice().sort(function (a, b) { return byDate(b.startsAt, a.startsAt); });
+  if (!lessons.length) return '<section class="t-card">' + emptyBox('مفيش حصص', 'اعمل حصة الأول عشان تسجل حضور.') + '</section>';
+  var lessonId = p[2] || (lessons[0] ? lessons[0].id : '');
+  var lesson = getLesson(lessonId) || lessons[0];
+  var studs = lesson.groupId ? groupStudents(lesson.groupId) : myStudents(t.id);
+
+  var counts = { present: 0, late: 0, absent: 0, none: 0 };
+  studs.forEach(function (s) {
+    var a = attendanceFor(lesson.id, s.id);
+    if (!a) counts.none++; else counts[a.status]++;
+  });
+
+  var html = '<section class="t-card">' +
+    '<div class="card-head"><h3>الحضور</h3><span class="pill">' + esc(when(lesson.startsAt)) + '</span></div>' +
+    '<form data-form="pick-lesson" style="margin-bottom:6px">' +
+      selectField({ name: 'lessonId', label: 'الحصة', required: true, value: lesson.id, empty: '', options: lessons.map(function (l) {
+        return { value: l.id, label: l.title + ' — ' + fmtShort(l.startsAt) };
+      }) }) +
+    '</form>' +
+    '<div class="stat-grid" style="grid-template-columns:repeat(3,1fr)">' +
+      '<div class="stat"><b id="c-present">' + counts.present + '</b><span>حاضر</span></div>' +
+      '<div class="stat"><b id="c-late">' + counts.late + '</b><span>متأخر</span></div>' +
+      '<div class="stat"><b id="c-absent">' + counts.absent + '</b><span>غايب</span></div>' +
+    '</div>' +
+  '</section>';
+
+  html += '<section class="t-card"><h3>الطلبة (' + studs.length + ')</h3>';
+  if (!studs.length) html += emptyBox('مفيش طلبة في المجموعة دي', 'ضيف طلبة أو انقلهم للمجموعة.');
+  studs.forEach(function (s) {
+    var a = attendanceFor(lesson.id, s.id);
+    var st = a ? a.status : '';
+    html += '<div class="row-item"><img class="avatar" src="' + esc(s.photo || '') + '" alt="" />' +
+      '<div class="grow"><h4>' + esc(s.name) + '</h4><p>' + esc(s.phone || '') + '</p>' +
+        '<div class="seg" style="margin-top:7px" data-att="' + esc(s.id) + '">' +
+          ['present:حاضر', 'late:متأخر', 'absent:غايب'].map(function (x) {
+            var k = x.split(':');
+            return '<button type="button" class="' + (st === k[0] ? 'on' : '') + '" data-act="att" data-lesson="' + esc(lesson.id) + '" data-student="' + esc(s.id) + '" data-status="' + k[0] + '">' + k[1] + '</button>';
+          }).join('') +
+        '</div>' +
+      '</div></div>';
+  });
+  html += '</section>';
+  return html;
+}
+
+/* ---------- grades ---------- */
+
+function tGrades(t) {
+  if (!ui.gradeKind) ui.gradeKind = 'exam';
+  var kind = ui.gradeKind;
+  var list = kind === 'exam' ? myExams(t.id) : myHws(t.id);
+  if (!list.length && kind === 'exam') { ui.gradeKind = kind = 'homework'; list = myHws(t.id); }
+  var workId = ui.gradeId && list.some(function (w) { return w.id === ui.gradeId; }) ? ui.gradeId : (list[0] ? list[0].id : '');
+  var w = workId ? (kind === 'exam' ? getExam(workId) : getHw(workId)) : null;
+
+  var html = '<section class="t-card"><div class="card-head"><h3>الدرجات</h3></div>' +
+    '<div class="seg" style="margin-bottom:12px">' +
+      '<button type="button" class="' + (kind === 'exam' ? 'on' : '') + '" data-act="grade-kind" data-kind="exam">امتحانات</button>' +
+      '<button type="button" class="' + (kind === 'homework' ? 'on' : '') + '" data-act="grade-kind" data-kind="homework">واجبات</button>' +
+    '</div>';
+  if (!list.length) {
+    html += emptyBox('مفيش ' + (kind === 'exam' ? 'امتحانات' : 'واجبات'), 'اعمل واحد الأول.');
+  } else {
+    html += '<form data-form="pick-work">' + selectField({ name: 'workId', label: 'اختار', required: true, value: workId, empty: '', options: list.map(function (x) { return { value: x.id, label: x.title }; }) }) + '</form>';
+  }
+  html += '</section>';
+
+  if (!w) return html;
+
+  var qs = w.questions || [];
+  var essayPoints = qs.filter(function (q) { return q.type === 'essay'; }).reduce(function (a, q) { return a + (q.points || 1); }, 0);
+  var totalPoints = qs.reduce(function (a, q) { return a + (q.points || 1); }, 0);
+  var studs = w.groupId ? groupStudents(w.groupId) : myStudents(t.id);
+  var subs = subsFor(kind, w.id);
+  var graded = subs.filter(function (s) { return s.teacherScore !== null || !s.essayPending; });
+  var avg = graded.length ? Math.round(graded.reduce(function (a, s) { return a + s.autoScore + (s.teacherScore || 0); }, 0) / graded.length) : null;
+
+  html += '<section class="t-card"><div class="card-head"><h3>' + esc(w.title) + '</h3><span class="pill">' + totalPoints + ' درجة</span></div>' +
+    '<div class="stat-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:12px">' +
+      '<div class="stat"><b>' + subs.length + '</b><span>سلّموا</span></div>' +
+      '<div class="stat"><b>' + (studs.length - subs.length) + '</b><span>لسه</span></div>' +
+      '<div class="stat"><b>' + (avg === null ? '—' : avg) + '</b><span>متوسط الدرجات</span></div>' +
+    '</div>';
+
+  if (!studs.length) html += emptyBox('مفيش طلبة في المجموعة', '');
+  else {
+    studs.forEach(function (s) {
+      var sub = subFor(kind, w.id, s.id);
+      var total = sub ? sub.autoScore + (sub.teacherScore || 0) : 0;
+      var essayQs = qs.filter(function (q) { return q.type === 'essay'; });
+      html += '<div class="row-item"><div class="grow">' +
+        '<h4>' + esc(s.name) + '</h4>' +
+        '<p>' + (sub
+          ? when(sub.submittedAt) + ' · موضوعي ' + sub.autoScore + ' من ' + sub.maxAuto +
+            (essayPoints ? ' · مقالي ' + (sub.teacherScore === null ? 'مستني تصحيحك' : sub.teacherScore + ' من ' + essayPoints) : '')
+          : 'لسه ماسلّمش') + '</p>' +
+        '<div class="meta">' +
+          (sub ? '<span class="pill ' + (sub.teacherScore === null && essayPoints ? 'warn' : 'ok') + '">الإجمالي ' + total + ' من ' + totalPoints + '</span>'
+               : '<span class="pill bad">لم يسلّم</span>') +
+        '</div>' +
+        (sub && ui.markId === sub.id
+          ? '<div style="margin-top:10px;border-top:1px solid rgba(255,255,255,.08);padding-top:10px">' +
+            essayQs.map(function (q) {
+              var ans = sub.answers[q.id] || '—';
+              return '<div style="margin-bottom:10px"><p style="font-size:.78rem;color:var(--muted);margin:0 0 4px">' + esc(q.text) + ' (' + (q.points || 1) + ' درجة)</p>' +
+                '<p style="font-size:.86rem;margin:0;line-height:1.8">' + esc(ans) + '</p></div>';
+            }).join('') +
+            '<form data-form="save-mark" data-sub="' + esc(sub.id) + '" novalidate style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">' +
+              '<div class="field-block" style="max-width:140px"><label>درجة المقالي من ' + essayPoints + '</label><input type="number" name="score" min="0" max="' + essayPoints + '" step="0.5" value="' + (sub.teacherScore === null ? '' : sub.teacherScore) + '" required /></div>' +
+              '<button class="btn btn-solid btn-sm" type="submit">حفظ</button>' +
+              '<button type="button" class="btn btn-glass btn-sm" data-act="close-mark">إلغاء</button>' +
+            '</form></div>'
+          : '') +
+        '</div>' +
+        (sub && essayPoints ? '<button type="button" class="btn btn-glass btn-sm" data-act="mark" data-sub="' + esc(sub.id) + '">' + (sub.teacherScore === null ? 'صحّح' : 'تعديل') + '</button>' : '') +
+      '</div>';
+    });
+  }
+  html += '</section>';
+  return html;
+}
+
+/* ---------- announcements ---------- */
+
+function tAnns(t) {
+  var groups = myGroups(t.id);
+  var anns = myAnns(t.id);
+  var html = '<section class="t-card"><div class="card-head"><h3>الإعلانات</h3>' +
+    '<button type="button" class="btn btn-solid btn-sm" data-act="new-ann">إعلان جديد</button></div>';
+  if (ui.compose === 'ann') {
+    html += '<form data-form="ann" novalidate style="margin-bottom:14px">' +
+      field({ name: 'title', label: 'العنوان', required: true }) +
+      field({ name: 'body', label: 'نص الإعلان', textarea: true, required: true }) +
+      selectField({ name: 'groupId', label: 'يوصل لمين', value: '', empty: 'كل الطلبة', options: groups.map(function (g) { return { value: g.id, label: g.name }; }) }) +
+      '<div class="form-actions"><button class="btn btn-solid" type="submit">انشر</button><button type="button" class="btn btn-glass" data-act="cancel">إلغاء</button></div>' +
+    '</form>';
+  }
+  if (!anns.length) html += emptyBox('مفيش إعلانات', 'اكتب إعلان وهيظهر لكل طالب في صفحته.');
+  else anns.forEach(function (a) {
+    var g = a.groupId ? getGroup(a.groupId) : null;
+    html += '<div class="row-item"><div class="grow"><h4>' + esc(a.title) + '</h4>' +
+      '<p>' + esc(a.body) + '</p>' +
+      '<div class="meta"><span class="pill ghost">' + (g ? esc(g.name) : 'كل الطلبة') + '</span><span>' + when(a.at) + '</span></div></div>' +
+      '<button type="button" class="btn btn-glass btn-sm" data-act="del-ann" data-id="' + esc(a.id) + '">مسح</button></div>';
+  });
+  html += '</section>';
+  return html;
+}
+
+/* ---------- chat list ---------- */
+
+function tChat(t) {
+  var groups = myGroups(t.id);
+  var studs = myStudents(t.id);
+  var html = '<section class="t-card"><h3>جروبات المجموعات</h3>';
+  if (!groups.length) html += emptyBox('مفيش مجموعات', 'اعمل مجموعة عشان يبقى ليها شات.');
+  groups.forEach(function (g) {
+    var tid = 'grp:' + g.id;
+    var last = lastMsg(tid);
+    html += '<div class="row-item"><div class="grow"><h4>جروب ' + esc(g.name) + '</h4>' +
+      '<p>' + (last ? esc(last.body).slice(0, 70) : 'مفيش رسايل لسه') + '</p></div>' +
+      '<a class="btn btn-glass btn-sm" href="#/chat/' + esc(tid) + '">افتح</a></div>';
+  });
+  html += '</section>';
+
+  html += '<section class="t-card"><h3>شات مع الطلبة</h3>';
+  if (!studs.length) html += emptyBox('مفيش طلبة', '');
+  studs.forEach(function (s) {
+    var tid = 'dm:' + t.id + ':' + s.id;
+    var last = lastMsg(tid);
+    html += '<div class="row-item"><img class="avatar" src="' + esc(s.photo || '') + '" alt="" />' +
+      '<div class="grow"><h4>' + esc(s.name) + '</h4><p>' + (last ? esc(last.body).slice(0, 60) : 'ابعت أول رسالة') + '</p></div>' +
+      '<a class="btn btn-glass btn-sm" href="#/chat/' + esc(tid) + '">افتح</a></div>';
+  });
+  html += '</section>' + noteBox('الشات في النسخة دي بيتحفظ على الجهاز. مفيش إرسال حقيقي لحد ما السيرفر يشتغل، والطرف التاني بيشوف الرسالة على نفس المتصفح.', true);
+  return html;
+}
+
+function lastMsg(threadId) {
+  var list = db.messages.filter(function (m) { return m.threadId === threadId; });
+  return list.length ? list[list.length - 1] : null;
+}
+
+/* ---------- settings ---------- */
+
+function tSettings(t) {
+  var groups = myGroups(t.id);
+  var used = dbSize();
+  var pct = Math.min(100, Math.round((used / 5e6) * 100));
+  return '' +
+  '<section class="t-card"><h3>بياناتك</h3>' +
+    '<form data-form="teacher-edit" novalidate>' +
+      photoPicker('te-photo', t.photo || '', 'صورتك') +
+      '<div class="form-grid2" style="margin-top:12px">' +
+        field({ name: 'name', label: 'الاسم', value: t.name, required: true }) +
+        field({ name: 'subject', label: 'المادة', value: t.subject, required: true }) +
+        field({ name: 'stage', label: 'المرحلة', value: t.stage }) +
+        field({ name: 'phone', label: 'الموبايل', value: t.phone }) +
+      '</div>' +
+      field({ name: 'bio', label: 'النبذة', textarea: true, value: t.bio || '' }) +
+      field({ name: 'stream', label: 'لينك البث الافتراضي', value: t.stream || '', hint: 'بيتكتب تلقائي في أي حصة أونلاين جديدة.' }) +
+      '<div class="form-actions"><button class="btn btn-solid" type="submit">احفظ</button></div>' +
+    '</form>' +
+  '</section>' +
+
+  '<section class="t-card"><h3>الباقة</h3>' +
+    '<p style="font-size:.86rem;color:var(--muted);margin:0 0 10px">الباقة الحالية: <b style="color:#fff">' + esc(packName(t.package)) + '</b>. الأسعار بتتفق عليها مع سهلهالي على واتساب.</p>' +
+    '<div class="pick-grid">' + PACKS.map(function (p) {
+      return '<label class="pick-card"><input type="radio" name="pkg" value="' + p.id + '"' + (t.package === p.id ? ' checked' : '') + ' data-act="set-pack" /><b>' + esc(p.name) + '</b><ul>' + p.items.slice(0, 2).map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul></label>';
+    }).join('') + '</div>' +
+    '<div class="form-actions"><a class="btn btn-glass btn-sm" href="https://wa.me/201289301046" target="_blank" rel="noopener noreferrer">كلم سهلهالي على واتساب</a></div>' +
+  '</section>' +
+
+  '<section class="t-card"><h3>الإشعارات</h3>' +
+    '<p style="font-size:.86rem;color:var(--muted);margin:0 0 10px">' + (t.notify ? 'الإشعارات مفعّلة على الجهاز ده.' : 'الإشعارات مقفولة. فعّلها عشان يوصلك تذكير بالحصة والامتحان.') + '</p>' +
+    '<div class="form-actions">' +
+      '<button type="button" class="btn ' + (t.notify ? 'btn-glass' : 'btn-solid') + ' btn-sm" data-act="notify">' + (t.notify ? 'اقفل الإشعارات' : 'فعّل الإشعارات') + '</button>' +
+      '<button type="button" class="btn btn-glass btn-sm" data-act="test-notify">ابعت تجربة</button>' +
+    '</div>' +
+    noteBox('الإشعار بيشتغل والتطبيق مفتوح أو في الخلفية شوية. الإشعارات والتطبيق مقفول محتاجة سيرفر — المرحلة الجاية.', true) +
+  '</section>' +
+
+  '<section class="t-card"><h3>البيانات على الجهاز</h3>' +
+    '<p style="font-size:.84rem;color:var(--muted);margin:0">مستخدم ' + fmtSize(used) + ' من حوالي 5 ميجا في المتصفح.</p>' +
+    '<div class="storage-bar"><i style="width:' + pct + '%"></i></div>' +
+    '<div class="form-actions">' +
+      '<button type="button" class="btn btn-glass btn-sm" data-act="export">نزّل نسخة من بياناتك</button>' +
+      '<label class="btn btn-glass btn-sm" for="import-file">استورد نسخة</label>' +
+      '<input type="file" id="import-file" accept="application/json" data-import="1" style="display:none" />' +
+    '</div>' +
+    noteBox('النسخة الاحتياطية ملف JSON فيه كل حاجة: المدرس والطلبة والحصص والامتحانات. احتفظ بيه لو مسحت بيانات المتصفح.', true) +
+  '</section>' +
+
+  '<section class="t-card"><h3>حاجات خطيرة</h3>' +
+    '<div class="form-actions">' +
+      '<button type="button" class="btn btn-glass btn-sm" data-act="reset-demo">رجّع بيانات العرض التجريبية</button>' +
+      '<button type="button" class="btn btn-glass btn-sm" data-act="wipe">امسح كل حاجة على الجهاز</button>' +
+    '</div>' +
+    '<p style="font-size:.78rem;color:var(--muted);margin:10px 0 0">مسح البيانات مش بيرجع. نزّل نسخة الأول لو محتاجها.</p>' +
+  '</section>' +
+
+  '<section class="t-card"><h3>المجموعات</h3>' +
+    (groups.length ? groups.map(function (g) {
+      return '<div class="row-item"><div class="grow"><h4>' + esc(g.name) + '</h4><p>' + groupStudents(g.id).length + ' طالب</p></div>' +
+        '<button type="button" class="btn btn-glass btn-sm" data-act="del-group" data-id="' + esc(g.id) + '">مسح</button></div>';
+    }).join('') : '<p style="font-size:.86rem;color:var(--muted);margin:0">مفيش مجموعات.</p>') +
+  '</section>';
+}
+
+/* ---------- student shell ---------- */
+
+var S_TABS = [['home', 'الرئيسية'], ['lessons', 'الحصص'], ['work', 'الامتحانات والواجبات'], ['grades', 'درجاتي'], ['chat', 'الشات'], ['profile', 'بياناتي']];
+
+function drawStudentShell(tab) {
+  var s = getStudent(sess.id);
+  var t = getTeacher(s.teacherId);
+  setTop(
+    '<a class="brand" href="#/student/home" aria-label="سهلهالي"><img class="brand-mark" src="../assets/logo-256.png" alt="" /></a>' +
+    '<div class="who"><img src="' + esc(s.photo || '') + '" alt="" /><div class="txt"><b>' + esc(s.name) + '</b><span>طالب' + (t ? ' · ' + esc(t.subject) : '') + '</span></div></div>' +
+    '<div class="spacer"></div>' +
+    '<button type="button" class="btn btn-glass btn-sm" data-act="logout">خروج</button>'
+  );
+  setTabs(S_TABS.map(function (x) { return { label: x[1], href: '#/student/' + x[0], on: x[0] === tab }; }));
+}
+
+function viewStudent(tab) {
+  var s = getStudent(sess.id);
+  if (!s) return emptyBox('مفيش حساب', '');
+  var html = '';
+  if (ui.flash) { html += '<div class="note"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>' + ui.flash + '</span></div>'; ui.flash = ''; }
+  switch (tab) {
+    case 'lessons': html += sLessons(s); break;
+    case 'work': html += sWork(s); break;
+    case 'grades': html += sGrades(s); break;
+    case 'chat': html += sChat(s); break;
+    case 'profile': html += sProfile(s); break;
+    default: html += sHome(s);
+  }
+  return html;
+}
+
+function sLessonsVisible(s) {
+  return db.lessons.filter(function (l) { return l.teacherId === s.teacherId && lessonVisibleTo(l, s); })
+    .sort(function (a, b) { return byDate(b.startsAt, a.startsAt); });
+}
+
+function sHome(s) {
+  var t = getTeacher(s.teacherId);
+  var lessons = sLessonsVisible(s);
+  var upcoming = lessons.filter(function (l) { return new Date(l.startsAt) > new Date(); }).sort(function (a, b) { return byDate(a.startsAt, b.startsAt); });
+  var next = upcoming[0];
+  var anns = db.announcements.filter(function (a) { return a.teacherId === s.teacherId && (!a.groupId || studentGroupIds(s).indexOf(a.groupId) > -1); }).sort(function (a, b) { return byDate(b.at, a.at); });
+  var openExams = db.exams.filter(function (e) { return e.teacherId === s.teacherId && e.published && workVisibleTo(e, s) && new Date(e.dueAt) > new Date(); });
+  var openHws = db.homeworks.filter(function (h) { return h.teacherId === s.teacherId && h.published && workVisibleTo(h, s) && new Date(h.dueAt) > new Date(); });
+  var todo = 0;
+  openExams.forEach(function (e) { if (!subFor('exam', e.id, s.id)) todo++; });
+  openHws.forEach(function (h) { if (!subFor('homework', h.id, s.id)) todo++; });
+
+  var html = '<section class="t-card" style="display:flex;gap:12px;align-items:center">' +
+    '<img class="avatar lg" src="' + esc(t ? t.photo : '') + '" alt="" />' +
+    '<div style="flex:1;min-width:0"><b style="font-size:1rem">' + esc(t ? t.name : '') + '</b>' +
+    '<p style="margin:2px 0 0;font-size:.82rem;color:var(--muted)">' + esc(t ? t.subject + ' · ' + t.stage : '') + '</p></div>' +
+    '<a class="btn btn-glass btn-sm" href="#/chat/dm:' + esc(s.teacherId) + ':' + esc(s.id) + '">شات</a></section>';
+
+  if (next) {
+    var g = next.groupId ? getGroup(next.groupId) : null;
+    html += '<section class="t-card"><div class="card-head"><h3>الحصة الجاية</h3>' +
+      (next.kind === 'live' ? '<span class="pill live">أونلاين</span>' : '<span class="pill">' + (next.kind === 'centre' ? 'في المركز' : 'مسجلة') + '</span>') + '</div>' +
+      '<h4 style="margin:0 0 4px;font-size:1rem">' + esc(next.title) + '</h4>' +
+      '<p style="color:var(--muted);font-size:.84rem;margin:0 0 10px">' + when(next.startsAt) + ' · ' + esc(String(next.duration || 60)) + ' دقيقة' + (g ? ' · ' + esc(g.name) : '') + '</p>' +
+      (next.desc ? '<p style="font-size:.86rem;color:#cfd7e8;margin:0 0 10px">' + esc(next.desc) + '</p>' : '') +
+      '<div class="form-actions">' +
+        (next.kind === 'live' && next.streamUrl ? '<a class="btn btn-solid btn-sm" href="' + esc(next.streamUrl) + '" target="_blank" rel="noopener noreferrer">ادخل البث</a>' : '') +
+        (next.kind === 'centre' && next.location ? '<span class="pill">' + esc(next.location) + '</span>' : '') +
+        '<a class="btn btn-glass btn-sm" href="#/student/lessons">كل الحصص</a>' +
+      '</div></section>';
+  } else {
+    html += '<section class="t-card"><h3>الحصة الجاية</h3>' + emptyBox('مفيش حصة جاية', 'لما المدرس ينزل حصة، هتلاقيها هنا.') + '</section>';
+  }
+
+  if (todo) {
+    html += '<section class="t-card"><div class="card-head"><h3>مستني منك</h3><span class="pill warn">' + todo + ' حاجة</span></div>' +
+      '<p style="font-size:.86rem;color:var(--muted);margin:0 0 10px">عندك امتحانات أو واجبات مفتوحة لسه ماسلمتهاش.</p>' +
+      '<a class="btn btn-solid btn-sm" href="#/student/work">افتح</a></section>';
+  }
+
+  html += '<section class="t-card"><h3>إعلانات المدرس</h3>';
+  if (!anns.length) html += emptyBox('مفيش إعلانات', '');
+  else anns.slice(0, 4).forEach(function (a) {
+    html += '<div class="row-item"><div class="grow"><h4>' + esc(a.title) + '</h4><p>' + esc(a.body) + '</p>' +
+      '<div class="meta"><span>' + when(a.at) + '</span></div></div></div>';
+  });
+  html += '</section>';
+  return html;
+}
+
+function sLessons(s) {
+  var lessons = sLessonsVisible(s);
+  var now = new Date();
+  var html = '<section class="t-card"><h3>حصصي (' + lessons.length + ')</h3>';
+  if (!lessons.length) html += emptyBox('مفيش حصص لسه', 'المدرس لسه مانزلش حصص لمجموعتك.');
+  lessons.forEach(function (l) {
+    var past = new Date(l.startsAt) < now;
+    var hand = getFile(l.handoutId), book = getFile(l.bookId);
+    var att = attendanceFor(l.id, s.id);
+    html += '<div class="row-item"><div class="grow">' +
+      '<h4>' + esc(l.title) + '</h4>' +
+      '<p>' + when(l.startsAt) + ' · ' + (l.kind === 'live' ? 'أونلاين مباشرة' : l.kind === 'recorded' ? 'مسجلة' : 'في المركز') + '</p>' +
+      (l.desc ? '<p style="margin-top:4px">' + esc(l.desc) + '</p>' : '') +
+      '<div class="meta">' +
+        (att ? '<span class="pill ' + (att.status === 'absent' ? 'bad' : att.status === 'late' ? 'warn' : 'ok') + '">' + (att.status === 'present' ? 'حاضر' : att.status === 'late' ? 'متأخر' : 'غايب') + '</span>' : '') +
+        (l.kind === 'live' && !past ? '<span class="pill live">' + until(l.startsAt) + '</span>' : '') +
+        (hand ? '<a class="pill" href="' + esc(hand.url || hand.dataUrl) + '" target="_blank" rel="noopener">ورقة الحصة</a>' : '') +
+        (book ? '<a class="pill" href="' + esc(book.url || book.dataUrl) + '" target="_blank" rel="noopener">الكتاب</a>' : '') +
+      '</div>' +
+      '<div class="form-actions" style="margin-top:8px">' +
+        (l.kind === 'live' && l.streamUrl && !past ? '<a class="btn btn-solid btn-sm" href="' + esc(l.streamUrl) + '" target="_blank" rel="noopener noreferrer">ادخل البث</a>' : '') +
+        (l.kind === 'recorded' && l.videoUrl ? '<a class="btn btn-glass btn-sm" href="' + esc(l.videoUrl) + '" target="_blank" rel="noopener noreferrer">شوف الفيديو</a>' : '') +
+        (l.kind === 'centre' && l.location ? '<span class="pill ghost">' + esc(l.location) + '</span>' : '') +
+      '</div></div></div>';
+  });
+  html += '</section>';
+  return html;
+}
+
+function sWork(s) {
+  var exams = db.exams.filter(function (e) { return e.teacherId === s.teacherId && e.published && workVisibleTo(e, s); }).sort(function (a, b) { return byDate(a.dueAt, b.dueAt); });
+  var hws = db.homeworks.filter(function (h) { return h.teacherId === s.teacherId && h.published && workVisibleTo(h, s); }).sort(function (a, b) { return byDate(a.dueAt, b.dueAt); });
+
+  function card(w, kind) {
+    var sub = subFor(kind, w.id, s.id);
+    var closed = new Date(w.dueAt) < new Date();
+    var notOpen = new Date(w.opensAt) > new Date();
+    var total = (w.questions || []).reduce(function (a, q) { return a + (q.points || 1); }, 0);
+    var score = sub ? sub.autoScore + (sub.teacherScore || 0) : 0;
+    return '<div class="row-item"><div class="grow"><h4>' + esc(w.title) + '</h4>' +
+      '<p>' + (w.type === 'paper' ? 'ورقي ممسوح' : ((w.questions || []).length + ' سؤال · ' + total + ' درجة')) + ' · يقفل ' + when(w.dueAt) + '</p>' +
+      '<div class="meta">' +
+        (sub ? '<span class="pill ok">سلّمت ' + (sub.essayPending && sub.teacherScore === null ? '· بيتصحح' : '· ' + score + ' / ' + total) + '</span>'
+             : notOpen ? '<span class="pill ghost">لسه مفتحش</span>'
+             : closed ? '<span class="pill bad">فاته الميعاد</span>'
+             : '<span class="pill warn">مستني تسليمك</span>') +
+      '</div>' +
+      '<div class="form-actions" style="margin-top:8px">' +
+        (sub ? '<a class="btn btn-glass btn-sm" href="#/student/' + (kind === 'exam' ? 'exam' : 'hw') + '/' + esc(w.id) + '">شوف إجاباتي</a>'
+             : (!closed && !notOpen ? '<a class="btn btn-solid btn-sm" href="#/student/' + (kind === 'exam' ? 'exam' : 'hw') + '/' + esc(w.id) + '">' + (kind === 'exam' ? 'ابدأ الامتحان' : 'سلّم الواجب') + '</a>'
+             : '')) +
+      '</div></div></div>';
+  }
+
+  return '<section class="t-card"><h3>الامتحانات</h3>' + (exams.length ? exams.map(function (e) { return card(e, 'exam'); }).join('') : emptyBox('مفيش امتحانات', '')) + '</section>' +
+         '<section class="t-card"><h3>الواجبات</h3>' + (hws.length ? hws.map(function (h) { return card(h, 'homework'); }).join('') : emptyBox('مفيش واجبات', '')) + '</section>';
+}
+
+function sGrades(s) {
+  var subs = db.subs.filter(function (x) { return x.studentId === s.id; });
+  var html = '<section class="t-card"><h3>درجاتي</h3>';
+  if (!subs.length) html += emptyBox('مفيش درجات لسه', 'لما تسلّم امتحان أو واجب، درجتك تظهر هنا.');
+  else {
+    var got = 0, max = 0;
+    html += '<div class="table-wrap"><table class="t-table"><thead><tr><th>الحاجة</th><th>سلّمت</th><th>موضوعي</th><th>مقالي</th><th>الإجمالي</th></tr></thead><tbody>';
+    subs.forEach(function (x) {
+      var w = x.kind === 'exam' ? getExam(x.refId) : getHw(x.refId);
+      if (!w) return;
+      var total = (w.questions || []).reduce(function (a, q) { return a + (q.points || 1); }, 0);
+      var essayPoints = (w.questions || []).filter(function (q) { return q.type === 'essay'; }).reduce(function (a, q) { return a + (q.points || 1); }, 0);
+      got += x.autoScore + (x.teacherScore || 0); max += total;
+      html += '<tr><td class="wrap-cell">' + esc(w.title) + '</td><td>' + fmtShort(x.submittedAt) + '</td>' +
+        '<td>' + x.autoScore + ' / ' + x.maxAuto + '</td>' +
+        '<td>' + (essayPoints ? (x.teacherScore === null ? '<span class="pill warn">مستني</span>' : x.teacherScore + ' / ' + essayPoints) : '—') + '</td>' +
+        '<td><b>' + (x.autoScore + (x.teacherScore || 0)) + ' / ' + total + '</b></td></tr>';
+    });
+    html += '</tbody></table></div>';
+    if (max) html += '<p style="font-size:.84rem;color:var(--muted);margin:10px 0 0">إجمالي درجاتك: <b style="color:#fff">' + got + ' من ' + max + '</b></p>';
+  }
+  html += '</section>' + noteBox('الدرجة بتيجي من المدرس: الموضوعي بيتصحح لوحده، والمقالي المدرس بيحطه.');
+  return html;
+}
+
+function sChat(s) {
+  var t = getTeacher(s.teacherId);
+  var dm = 'dm:' + s.teacherId + ':' + s.id;
+  var groups = studentGroupIds(s).map(getGroup).filter(Boolean);
+  var html = '<section class="t-card"><h3>شات مع المدرس</h3>' +
+    '<div class="row-item"><img class="avatar" src="' + esc(t ? t.photo : '') + '" alt="" />' +
+    '<div class="grow"><h4>' + esc(t ? t.name : '') + '</h4><p>' + (lastMsg(dm) ? esc(lastMsg(dm).body).slice(0, 60) : 'ابعت أول رسالة') + '</p></div>' +
+    '<a class="btn btn-glass btn-sm" href="#/chat/' + esc(dm) + '">افتح</a></div></section>' +
+    '<section class="t-card"><h3>جروبات مجموعاتي</h3>' +
+    (groups.length ? groups.map(function (g) {
+      var tid = 'grp:' + g.id;
+      return '<div class="row-item"><div class="grow"><h4>' + esc(g.name) + '</h4><p>' + (lastMsg(tid) ? esc(lastMsg(tid).body).slice(0, 60) : 'مفيش رسايل') + '</p></div>' +
+        '<a class="btn btn-glass btn-sm" href="#/chat/' + esc(tid) + '">افتح</a></div>';
+    }).join('') : emptyBox('مش في مجموعة لسه', 'المدرس بيضيفك لمجموعة، وبعدها يبقى ليك جروب شات.')) +
+    '</section>' + noteBox('الشات هنا بيتحفظ على الجهاز. مفيش إرسال حقيقي لحد ما السيرفر يشتغل.', true);
+  return html;
+}
+
+function sProfile(s) {
+  var t = getTeacher(s.teacherId);
+  return '<section class="t-card"><h3>بياناتي</h3>' +
+    '<form data-form="student-edit" novalidate>' +
+      photoPicker('se-photo', s.photo || '', 'صورتك') +
+      '<div class="form-grid2" style="margin-top:12px">' +
+        field({ name: 'name', label: 'اسمك', value: s.name, required: true }) +
+        field({ name: 'phone', label: 'رقم الموبايل', value: s.phone }) +
+        selectField({ name: 'grade', label: 'الصف', value: s.grade || '', empty: 'اختار', options: [
+          { value: '1 ثانوي', label: '1 ثانوي' }, { value: '2 ثانوي', label: '2 ثانوي' },
+          { value: '3 ثانوي', label: '3 ثانوي' }, { value: 'الثانوية العامة', label: 'الثانوية العامة' }
+        ] }) +
+        '<div class="field-block"><label>المدرس</label><p style="font-size:.9rem;margin:0">' + esc(t ? t.name : '—') + '</p></div>' +
+      '</div>' +
+      '<div class="form-actions"><button class="btn btn-solid" type="submit">احفظ</button></div>' +
+    '</form></section>' +
+    '<section class="t-card"><h3>مجموعاتي</h3>' +
+      (studentGroupIds(s).length ? studentGroupIds(s).map(function (id) { var g = getGroup(id); return g ? '<span class="pill">' + esc(g.name) + '</span>' : ''; }).join(' ') : '<p style="font-size:.86rem;color:var(--muted);margin:0">مفيش مجموعة لسه.</p>') +
+    '</section>';
+}
+
+/* ---------- taking an exam ---------- */
+
+function scoreSub(work, answers) {
+  var auto = 0, maxAuto = 0, essay = false;
+  (work.questions || []).forEach(function (q) {
+    var pts = q.points || 1;
+    if (q.type === 'essay') { essay = true; return; }
+    maxAuto += pts;
+    var a = answers[q.id];
+    if (q.type === 'mcq') { if (a !== null && a !== undefined && Number(a) === Number(q.answer)) auto += pts; }
+    if (q.type === 'tf') { if (String(a) === String(q.answer)) auto += pts; }
+  });
+  return { autoScore: auto, maxAuto: maxAuto, essayPending: essay };
+}
+
+function resultBlock(work, sub, kind) {
+  var total = (work.questions || []).reduce(function (a, q) { return a + (q.points || 1); }, 0);
+  var got = sub.autoScore + (sub.teacherScore || 0);
+  var html = '<section class="t-card"><h3>تم التسليم</h3>' +
+    '<div class="stat-grid" style="grid-template-columns:repeat(3,1fr)">' +
+      '<div class="stat"><b>' + got + '</b><span>من ' + total + '</span></div>' +
+      '<div class="stat"><b>' + sub.autoScore + '</b><span>موضوعي (تلقائي)</span></div>' +
+      '<div class="stat"><b>' + (sub.teacherScore === null ? '—' : sub.teacherScore) + '</b><span>مقالي</span></div>' +
+    '</div>' +
+    '<p style="font-size:.82rem;color:var(--muted);margin:10px 0 0">سلّمت ' + when(sub.submittedAt) + '. ' + (sub.essayPending && sub.teacherScore === null ? 'الأسئلة المقالية مستنية تصحيح المدرس.' : 'التصحيح كامل.') + '</p>' +
+  '</section>';
+
+  if ((work.questions || []).length) {
+    html += '<section class="t-card"><h3>إجاباتي</h3>' + work.questions.map(function (q, i) {
+      var a = sub.answers[q.id];
+      var ok = null;
+      if (q.type === 'mcq') ok = Number(a) === Number(q.answer);
+      if (q.type === 'tf') ok = String(a) === String(q.answer);
+      var myAns = q.type === 'mcq' ? (q.choices[a] !== undefined ? q.choices[a] : '—')
+                : q.type === 'tf' ? (a === 'true' ? 'صح' : a === 'false' ? 'غلط' : '—')
+                : (a || '—');
+      var right = q.type === 'mcq' ? q.choices[q.answer] : q.type === 'tf' ? (q.answer === true ? 'صح' : 'غلط') : '';
+      return '<div class="q-block"><div class="q-head"><span>سؤال ' + (i + 1) + ' · ' + (q.type === 'mcq' ? 'اختيار' : q.type === 'tf' ? 'صح/غلط' : 'مقالي') + '</span>' +
+        (ok === null ? '<span class="pill warn">' + (q.points || 1) + ' درجة يدوي</span>' : '<span class="pill ' + (ok ? 'ok' : 'bad') + '">' + (ok ? '+' + (q.points || 1) : '0') + '</span>') + '</div>' +
+        '<div style="font-size:.9rem;line-height:1.7;margin-bottom:8px">' + esc(q.text) + '</div>' +
+        '<p style="font-size:.86rem;margin:0"><b style="color:#cfd7e8">إجابتي:</b> ' + esc(myAns) + '</p>' +
+        (ok === false ? '<p style="font-size:.84rem;margin:4px 0 0;color:#b7ffe8">الصح: ' + esc(right) + '</p>' : '') +
+      '</div>';
+    }).join('') + '</section>';
+  }
+  if (sub.fileId && getFile(sub.fileId)) {
+    html += '<section class="t-card"><h3>الملف اللي رفعته</h3><a class="pill" href="' + esc(getFile(sub.fileId).url || getFile(sub.fileId).dataUrl) + '" target="_blank" rel="noopener">' + esc(getFile(sub.fileId).name) + '</a></section>';
+  }
+  return html;
+}
+
+function viewTakeExam(id) {
+  var s = getStudent(sess.id);
+  var exam = getExam(id);
+  if (!exam) return emptyBox('الامتحان مش موجود', '');
+  var sub = subFor('exam', exam.id, s.id);
+  var back = '<a href="#/student/work" style="font-size:.8rem;color:var(--muted)">→ رجوع</a>';
+
+  if (sub) return '<section class="t-card">' + back + '<h2 style="font-size:1.2rem;margin:10px 0 4px">' + esc(exam.title) + '</h2></section>' + resultBlock(exam, sub, 'exam');
+
+  var now = new Date();
+  if (!exam.published) return '<section class="t-card">' + back + emptyBox('الامتحان لسه مش منشور', 'المدرس هينشره قريب.') + '</section>';
+  if (new Date(exam.opensAt) > now) return '<section class="t-card">' + back + emptyBox('الامتحان لسه مفتحش', 'بيفتح ' + when(exam.opensAt) + '.') + '</section>';
+  if (new Date(exam.dueAt) < now) return '<section class="t-card">' + back + emptyBox('الميعاد فات', 'الامتحان اتقفل ' + when(exam.dueAt) + '. كلم المدرس لو محتاج تدخل.') + '</section>';
+
+  var total = (exam.questions || []).reduce(function (a, q) { return a + (q.points || 1); }, 0);
+  var html = '<section class="t-card">' + back +
+    '<h2 style="font-size:1.2rem;margin:10px 0 4px">' + esc(exam.title) + '</h2>' +
+    '<p style="color:var(--muted);font-size:.84rem;margin:0 0 6px">' + (exam.questions || []).length + ' سؤال · ' + total + ' درجة · يقفل ' + when(exam.dueAt) + '</p>' +
+    (exam.desc ? '<p style="font-size:.88rem;color:#cfd7e8;margin:0 0 6px">' + esc(exam.desc) + '</p>' : '') +
+  '</section>';
+
+  if (exam.type === 'paper') {
+    var paper = getFile(exam.paperFileId);
+    html += '<section class="t-card"><h3>ورقة الامتحان</h3>' +
+      (paper ? '<a class="btn btn-glass btn-sm" href="' + esc(paper.url || paper.dataUrl) + '" target="_blank" rel="noopener">افتح ' + esc(paper.name) + '</a>' : '<p style="font-size:.86rem;color:var(--muted);margin:0">المدرس مرفعش الورقة لسه.</p>') +
+      '<form data-form="submit-exam" data-id="' + esc(exam.id) + '" novalidate style="margin-top:12px">' +
+        fileSlot('answerFile', 'صورة أو PDF إجابتك', 'صور الورقة اللي حليتها', '') +
+        '<div class="form-actions"><button class="btn btn-solid" type="submit">سلّم</button></div>' +
+      '</form></section>';
+    return html;
+  }
+
+  html += '<form data-form="submit-exam" data-id="' + esc(exam.id) + '" novalidate>';
+  html += '<section class="t-card"><h3>الأسئلة</h3>';
+  if (!(exam.questions || []).length) html += emptyBox('مفيش أسئلة', 'المدرس لسه مضافش أسئلة.');
+  (exam.questions || []).forEach(function (q, i) {
+    html += '<div class="take-q"><div class="qn">سؤال ' + (i + 1) + ' · ' + (q.points || 1) + ' درجة</div>' +
+      '<div class="qt">' + esc(q.text) + '</div>';
+    if (q.type === 'mcq') {
+      q.choices.forEach(function (c, ci) {
+        html += '<label class="take-opt"><input type="radio" name="q-' + esc(q.id) + '" value="' + ci + '" /><span>' + esc(c) + '</span></label>';
+      });
+    } else if (q.type === 'tf') {
+      html += '<label class="take-opt"><input type="radio" name="q-' + esc(q.id) + '" value="true" /><span>صح</span></label>' +
+              '<label class="take-opt"><input type="radio" name="q-' + esc(q.id) + '" value="false" /><span>غلط</span></label>';
+    } else {
+      html += '<textarea name="q-' + esc(q.id) + '" rows="4" placeholder="اكتب إجابتك" style="width:100%;padding:11px 13px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:var(--text);font:inherit;font-size:.9rem"></textarea>';
+    }
+    html += '</div>';
+  });
+  html += '</section>';
+  html += '<div class="form-actions"><button class="btn btn-solid" type="submit">سلّم الامتحان</button></div></form>';
+  html += noteBox('الأسئلة الموضوعية بتتصحح على طول، والمقالي المدرس بيصححه. مينفعش تعدّل بعد التسليم.');
+  return html;
+}
+
+function viewTakeHw(id) {
+  var s = getStudent(sess.id);
+  var hw = getHw(id);
+  if (!hw) return emptyBox('الواجب مش موجود', '');
+  var sub = subFor('homework', hw.id, s.id);
+  var back = '<a href="#/student/work" style="font-size:.8rem;color:var(--muted)">→ رجوع</a>';
+  if (sub) return '<section class="t-card">' + back + '<h2 style="font-size:1.2rem;margin:10px 0 4px">' + esc(hw.title) + '</h2></section>' + resultBlock(hw, sub, 'homework');
+
+  var now = new Date();
+  if (!hw.published) return '<section class="t-card">' + back + emptyBox('الواجب لسه مش منشور', '') + '</section>';
+  if (new Date(hw.opensAt) > now) return '<section class="t-card">' + back + emptyBox('الواجب لسه مفتحش', 'بيفتح ' + when(hw.opensAt) + '.') + '</section>';
+  if (new Date(hw.dueAt) < now) return '<section class="t-card">' + back + emptyBox('الميعاد فات', 'الواجب اتقفل ' + when(hw.dueAt) + '.') + '</section>';
+
+  var total = (hw.questions || []).reduce(function (a, q) { return a + (q.points || 1); }, 0);
+  var html = '<section class="t-card">' + back +
+    '<h2 style="font-size:1.2rem;margin:10px 0 4px">' + esc(hw.title) + '</h2>' +
+    '<p style="color:var(--muted);font-size:.84rem;margin:0 0 6px">' + (hw.questions || []).length + ' سؤال · ' + total + ' درجة · يقفل ' + when(hw.dueAt) + '</p>' +
+    (hw.desc ? '<p style="font-size:.88rem;color:#cfd7e8;margin:0">' + esc(hw.desc) + '</p>' : '') +
+  '</section>';
+
+  if (hw.type === 'paper') {
+    var paper = getFile(hw.paperFileId);
+    html += '<section class="t-card"><h3>الواجب</h3>' +
+      (paper ? '<a class="btn btn-glass btn-sm" href="' + esc(paper.url || paper.dataUrl) + '" target="_blank" rel="noopener">افتح ' + esc(paper.name) + '</a>' : '') +
+      '<form data-form="submit-hw" data-id="' + esc(hw.id) + '" novalidate style="margin-top:12px">' +
+        fileSlot('answerFile', 'صورة أو PDF حلّك', 'صور الورقة اللي حليتها', '') +
+        '<div class="form-actions"><button class="btn btn-solid" type="submit">سلّم الواجب</button></div>' +
+      '</form></section>';
+    return html;
+  }
+
+  html += '<form data-form="submit-hw" data-id="' + esc(hw.id) + '" novalidate><section class="t-card"><h3>الأسئلة</h3>';
+  (hw.questions || []).forEach(function (q, i) {
+    html += '<div class="take-q"><div class="qn">سؤال ' + (i + 1) + ' · ' + (q.points || 1) + ' درجة</div><div class="qt">' + esc(q.text) + '</div>';
+    if (q.type === 'mcq') q.choices.forEach(function (c, ci) {
+      html += '<label class="take-opt"><input type="radio" name="q-' + esc(q.id) + '" value="' + ci + '" /><span>' + esc(c) + '</span></label>';
+    });
+    else if (q.type === 'tf') html += '<label class="take-opt"><input type="radio" name="q-' + esc(q.id) + '" value="true" /><span>صح</span></label><label class="take-opt"><input type="radio" name="q-' + esc(q.id) + '" value="false" /><span>غلط</span></label>';
+    else html += '<textarea name="q-' + esc(q.id) + '" rows="4" placeholder="اكتب إجابتك" style="width:100%;padding:11px 13px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:var(--text);font:inherit;font-size:.9rem"></textarea>';
+    html += '</div>';
+  });
+  html += '</section><section class="t-card"><h3>ترفع صورة الحل؟</h3>' + fileSlot('answerFile', 'صورة أو PDF الحل', 'اختياري، لو حليت في الكشكول', '') +
+    '<div class="form-actions"><button class="btn btn-solid" type="submit">سلّم الواجب</button></div></section></form>';
+  return html;
+}
+
+/* ---------- chat thread ---------- */
+
+function viewThread(threadId, role) {
+  var t = role === 'teacher' ? getTeacher(sess.id) : null;
+  var s = role === 'student' ? getStudent(sess.id) : null;
+  var msgs = db.messages.filter(function (m) { return m.threadId === threadId; }).sort(function (a, b) { return byDate(a.at, b.at); });
+  var label = threadLabel(threadId, role);
+  var photo = threadPhoto(threadId, role);
+
+  var html = '<section class="t-card">' +
+    '<div class="card-head" style="margin-bottom:6px">' +
+      '<div style="display:flex;align-items:center;gap:10px">' +
+        (photo ? '<img class="avatar sm" src="' + esc(photo) + '" alt="" />' : '') +
+        '<h3 style="margin:0">' + esc(label) + '</h3>' +
+      '</div>' +
+      '<a class="btn btn-glass btn-sm" href="#/' + (role === 'teacher' ? 'teacher/chat' : 'student/chat') + '">رجوع</a>' +
+    '</div>' +
+    '<p style="font-size:.76rem;color:var(--muted);margin:0 0 8px">محفوظ على الجهاز ده — مفيش إرسال حقيقي في النسخة دي.</p>' +
+    '<div class="chat-thread" id="chat-thread">' +
+      (msgs.length ? msgs.map(function (m) {
+        var mine = (m.fromRole === role);
+        var who = m.fromRole === 'teacher' ? 'المدرس' : (getStudent(m.fromId) ? getStudent(m.fromId).name : 'طالب');
+        return '<div class="bubble' + (mine ? ' me' : '') + '">' + esc(m.body) + '<span class="t">' + (threadId.indexOf('grp:') === 0 && !mine ? esc(who) + ' · ' : '') + when(m.at) + '</span></div>';
+      }).join('') : '<div class="empty" style="margin:auto 0"><b>مفيش رسايل لسه</b>ابعت أول رسالة.</div>') +
+    '</div>' +
+    '<form data-form="send-msg" data-thread="' + esc(threadId) + '" class="chat-input">' +
+      '<div class="field-block"><label for="msg">رسالة</label><textarea id="msg" name="msg" placeholder="اكتب رسالتك…" rows="1" required></textarea></div>' +
+      '<button class="btn btn-solid btn-sm" type="submit">ابعت</button>' +
+    '</form>' +
+  '</section>';
+  return html;
+}
+
+function scrollThread() {
+  var el = $('#chat-thread');
+  if (el) el.scrollTop = el.scrollHeight;
+}
+
+/* ---------- uploads ---------- */
+
+function readImageFile(file, max, cb) {
+  var fr = new FileReader();
+  fr.onload = function () {
+    var img = new Image();
+    img.onload = function () {
+      var scale = Math.min(1, max / Math.max(img.width, img.height));
+      var c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * scale));
+      c.height = Math.max(1, Math.round(img.height * scale));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      var q = 0.82, url = c.toDataURL('image/jpeg', q);
+      while (url.length > 340000 && q > 0.4) { q -= 0.12; url = c.toDataURL('image/jpeg', q); }
+      cb(url);
+    };
+    img.onerror = function () { toast('مش قادر أقرا الصورة دي. جرب صورة تانية.'); };
+    img.src = fr.result;
+  };
+  fr.onerror = function () { toast('الملف مش راضي يقرا. جرب تاني.'); };
+  fr.readAsDataURL(file);
+}
+
+function storeFile(file, cb) {
+  if (file.size > 1.5 * 1024 * 1024) { toast('الملف كبير: الحد 1.5 ميجا في النسخة دي عشان التخزين على الجهاز.'); return; }
+  var fr = new FileReader();
+  fr.onload = function () {
+    var id = uid('f-');
+    db.files[id] = { id: id, name: file.name, size: file.size, type: file.type, dataUrl: fr.result, at: nowISO() };
+    if (!saveDB()) { delete db.files[id]; return; }
+    cb(id, db.files[id]);
+  };
+  fr.onerror = function () { toast('مش قادر أرفع الملف. جرب تاني.'); };
+  fr.readAsDataURL(file);
+}
+
+/* ---------- notifications ---------- */
+
+function canNotify() { return 'Notification' in window; }
+
+function askNotify() {
+  var t = getTeacher(sess.id);
+  if (!t) return;
+  if (!canNotify()) { toast('المتصفح ده مش بيدعم الإشعارات.'); return; }
+  if (t.notify) { t.notify = false; saveDB(); toast('الإشعارات اتقفلت'); render(); return; }
+  if (Notification.permission === 'granted') { t.notify = true; saveDB(); toast('الإشعارات اتفعلت'); render(); return; }
+  Notification.requestPermission().then(function (p) {
+    if (p === 'granted') { t.notify = true; saveDB(); toast('الإشعارات اتفعلت'); }
+    else { toast('المتصفح رفض الإشعارات. تقدر تسمح بيها من إعدادات الموقع.'); }
+    render();
+  });
+}
+
+function testNotify() {
+  if (!canNotify()) { toast('المتصفح ده مش بيدعم الإشعارات.'); return; }
+  if (Notification.permission !== 'granted') { toast('لازم تفعّل الإشعارات الأول.'); return; }
+  try { new Notification('سهلهالي · نظام المدرسين', { body: 'الإشعارات شغالة على الجهاز ده.', icon: 'img/icon-192.png' }); toast('اتبعت إشعار تجربة'); }
+  catch (e) { toast('الإشعارات مش شغالة على المتصفح ده.'); }
+}
+
+function checkReminders() {
+  if (!sess || !canNotify() || Notification.permission !== 'granted') return;
+  var items = [];
+  var now = Date.now(), soon = now + 24 * 36e5;
+  if (sess.role === 'teacher') {
+    var t = getTeacher(sess.id);
+    if (!t || !t.notify) return;
+    myLessons(t.id).forEach(function (l) {
+      var ts = new Date(l.startsAt).getTime();
+      if (ts > now && ts < soon) items.push({ key: 'l-' + l.id, title: 'حصة قريبة', body: l.title + ' — ' + fmtTime(l.startsAt) });
+    });
+    myExams(t.id).forEach(function (e) {
+      var ts = new Date(e.dueAt).getTime();
+      if (ts > now && ts < soon) items.push({ key: 'e-' + e.id, title: 'امتحان بيقفل قريب', body: e.title + ' — ' + fmtTime(e.dueAt) });
+    });
+  } else {
+    var s = getStudent(sess.id);
+    if (!s) return;
+    sLessonsVisible(s).forEach(function (l) {
+      var ts = new Date(l.startsAt).getTime();
+      if (ts > now && ts < soon) items.push({ key: 'l-' + l.id, title: 'حصة قريبة', body: l.title + ' — ' + fmtTime(l.startsAt) });
+    });
+    db.exams.filter(function (e) { return e.teacherId === s.teacherId && e.published && workVisibleTo(e, s); }).forEach(function (e) {
+      var ts = new Date(e.dueAt).getTime();
+      if (ts > now && ts < soon && !subFor('exam', e.id, s.id)) items.push({ key: 'e-' + e.id, title: 'امتحان بيقفل قريب', body: e.title + ' — ' + fmtTime(e.dueAt) });
+    });
+  }
+  items.slice(0, 3).forEach(function (it) {
+    var k = it.key + '@' + dayKey();
+    if (db.fired[k]) return;
+    db.fired[k] = true;
+    try { new Notification('سهلهالي · ' + it.title, { body: it.body, icon: 'img/icon-192.png' }); } catch (e) {}
+  });
+  saveDB();
+}
+
+/* ---------- form reading ---------- */
+
+function readForm(form) {
+  var out = {};
+  Array.prototype.forEach.call(form.elements, function (el) {
+    if (!el.name || el.type === 'file' || el.type === 'submit') return;
+    if (el.type === 'radio') { if (el.checked) out[el.name] = el.value; return; }
+    if (el.type === 'checkbox') { out[el.name] = el.checked; return; }
+    out[el.name] = (el.value || '').trim();
+  });
+  return out;
+}
+function phoneOk(v) { return /^01[0125][0-9]{8}$/.test(String(v || '').replace(/[\s-]/g, '')); }
+
+/* ---------- clicks ---------- */
+
+function onClick(e) {
+  var tab = e.target.closest('[data-go]');
+  if (tab) { e.preventDefault(); go(tab.getAttribute('data-go')); return; }
+  var el = e.target.closest('[data-act]');
+  if (!el) return;
+  var act = el.getAttribute('data-act');
+  var id = el.getAttribute('data-id');
+  var s, t;
+
+  switch (act) {
+    case 'logout': logout(); break;
+    case 'copy-link': copyText(linkFor(getTeacher(sess.id))); break;
+    case 'cancel': ui.compose = null; ui.editId = null; ui.err = {}; render(); break;
+    case 'new-lesson': ui.compose = 'lesson'; ui.editId = null; render(); break;
+    case 'edit-lesson': ui.compose = 'lesson'; ui.editId = id; render(); break;
+    case 'del-lesson':
+      if (confirm('تمسح الحصة دي؟')) {
+        db.lessons = db.lessons.filter(function (l) { return l.id !== id; });
+        db.attendance = db.attendance.filter(function (a) { return a.lessonId !== id; });
+        saveDB(); toast('الحصة اتمسحت'); render();
+      }
+      break;
+    case 'new-work': ui.compose = el.getAttribute('data-kind'); render(); break;
+    case 'del-work':
+      var kind = el.getAttribute('data-kind');
+      if (confirm('تمسح ' + (kind === 'exam' ? 'الامتحان' : 'الواجب') + ' ده وكل تسليماته؟')) {
+        if (kind === 'exam') db.exams = db.exams.filter(function (x) { return x.id !== id; });
+        else db.homeworks = db.homeworks.filter(function (x) { return x.id !== id; });
+        db.subs = db.subs.filter(function (x) { return !(x.kind === kind && x.refId === id); });
+        saveDB(); toast('اتمسح'); render();
+      }
+      break;
+    case 'del-q':
+      var wk = el.getAttribute('data-kind');
+      var w = wk === 'exam' ? getExam(id) : getHw(id);
+      if (w && confirm('تمسح السؤال ده؟')) {
+        w.questions = w.questions.filter(function (q) { return q.id !== el.getAttribute('data-q'); });
+        saveDB(); render();
+      }
+      break;
+    case 'toggle-publish':
+      var wk2 = el.getAttribute('data-kind');
+      var w2 = wk2 === 'exam' ? getExam(id) : getHw(id);
+      if (w2) { w2.published = !w2.published; saveDB(); toast(w2.published ? 'بقى ظاهر للطلبة' : 'اتخبى عن الطلبة'); render(); }
+      break;
+    case 'new-student': ui.compose = 'student'; render(); break;
+    case 'del-student':
+      if (confirm('تمسح الطالب ده من قايمتك؟')) {
+        db.students = db.students.filter(function (x) { return x.id !== id; });
+        db.subs = db.subs.filter(function (x) { return x.studentId !== id; });
+        saveDB(); toast('الطالب اتمسح'); render();
+      }
+      break;
+    case 'new-group': ui.compose = 'group'; render(); break;
+    case 'del-group':
+      if (confirm('تمسح المجموعة؟ الطلبة هيفضلوا في قايمتك من غير مجموعة.')) {
+        db.groups = db.groups.filter(function (g) { return g.id !== id; });
+        db.students.forEach(function (st) { st.groupIds = (st.groupIds || []).filter(function (gid) { return gid !== id; }); });
+        saveDB(); render();
+      }
+      break;
+    case 'att':
+      var lessonId = el.getAttribute('data-lesson');
+      var studentId = el.getAttribute('data-student');
+      var status = el.getAttribute('data-status');
+      var rec = attendanceFor(lessonId, studentId);
+      if (rec) { rec.status = status; rec.at = nowISO(); }
+      else db.attendance.push({ id: uid('a-'), lessonId: lessonId, studentId: studentId, status: status, at: nowISO() });
+      saveDB();
+      var wrap = el.parentNode;
+      $$('button', wrap).forEach(function (b) { b.classList.toggle('on', b === el); });
+      updateAttCounts(lessonId);
+      break;
+    case 'grade-kind': ui.gradeKind = el.getAttribute('data-kind'); ui.gradeId = null; render(); break;
+    case 'mark': ui.markId = el.getAttribute('data-sub'); render(); break;
+    case 'close-mark': ui.markId = null; render(); break;
+    case 'new-ann': ui.compose = 'ann'; render(); break;
+    case 'del-ann':
+      if (confirm('تمسح الإعلان؟')) { db.announcements = db.announcements.filter(function (a) { return a.id !== id; }); saveDB(); render(); }
+      break;
+    case 'notify': askNotify(); break;
+    case 'test-notify': testNotify(); break;
+    case 'export': exportData(); break;
+    case 'reset-demo':
+      if (confirm('ده هيمسح كل حاجة على الجهاز ويرجّع بيانات العرض التجريبية بس. تكمل؟')) {
+        localStorage.removeItem(DBKEY); localStorage.removeItem(SKEY);
+        db = blankDB(); seedDemo(); saveDB(); sess = null; location.hash = '#/'; render();
+      }
+      break;
+    case 'wipe':
+      if (confirm('ده هيمسح كل حاجة: المدرس والطلبة والحصص والامتحانات والملفات. مفيش رجوع. تكمل؟')) {
+        localStorage.removeItem(DBKEY); localStorage.removeItem(SKEY);
+        db = blankDB(); db.seeded = true; saveDB(); sess = null; location.hash = '#/'; render();
+      }
+      break;
+  }
+}
+
+function updateAttCounts(lessonId) {
+  var lesson = getLesson(lessonId);
+  if (!lesson) return;
+  var studs = lesson.groupId ? groupStudents(lesson.groupId) : [];
+  var c = { present: 0, late: 0, absent: 0 };
+  studs.forEach(function (s) { var a = attendanceFor(lessonId, s.id); if (a) c[a.status]++; });
+  if ($('#c-present')) $('#c-present').textContent = c.present;
+  if ($('#c-late')) $('#c-late').textContent = c.late;
+  if ($('#c-absent')) $('#c-absent').textContent = c.absent;
+}
+
+/* ---------- changes ---------- */
+
+function onChange(e) {
+  var el = e.target;
+
+  if (el.matches('[data-img]')) {
+    var key = el.getAttribute('data-img');
+    var file = el.files && el.files[0];
+    if (!file) return;
+    readImageFile(file, 420, function (url) {
+      var hidden = $('#' + key + '-val');
+      var prev = $('#' + key + '-preview');
+      if (hidden) hidden.value = url;
+      if (prev) { prev.src = url; prev.style.display = 'block'; }
+      if (el.previousElementSibling && el.previousElementSibling.tagName === 'LABEL') el.previousElementSibling.textContent = 'غيّر الصورة';
+      toast('الصورة جاهزة');
+    });
+    return;
+  }
+
+  if (el.matches('[data-file]')) {
+    var slot = el.getAttribute('data-file');
+    var f = el.files && el.files[0];
+    if (!f) return;
+    storeFile(f, function (id, rec) {
+      var hidden = $('#' + slot + '-val');
+      var name = $('#' + slot + '-name');
+      if (hidden) hidden.value = id;
+      if (name) name.textContent = rec.name + ' · ' + fmtSize(rec.size);
+      toast('الملف اترفع');
+    });
+    return;
+  }
+
+  if (el.matches('[data-import]')) {
+    var fi = el.files && el.files[0];
+    if (!fi) return;
+    var fr = new FileReader();
+    fr.onload = function () {
+      try {
+        var parsed = JSON.parse(fr.result);
+        if (!parsed || !parsed.v || !parsed.teachers) throw new Error('bad');
+        db = parsed; saveDB(); toast('البيانات اترجعت'); render();
+      } catch (err) { toast('الملف مش نسخة صالحة من بيانات النظام.'); }
+    };
+    fr.readAsText(fi);
+    return;
+  }
+
+  if (el.name === 'lessonId' && el.form && el.form.getAttribute('data-form') === 'pick-lesson') {
+    go('#/teacher/attendance/' + el.value); return;
+  }
+  if (el.name === 'workId' && el.form && el.form.getAttribute('data-form') === 'pick-work') {
+    ui.gradeId = el.value; render(); return;
+  }
+  if (el.name === 'qtype') {
+    var form = el.form;
+    $$('[data-when]', form).forEach(function (b) { b.hidden = b.getAttribute('data-when') !== el.value; });
+    return;
+  }
+  if (el.getAttribute('data-act') === 'set-pack') {
+    var t = getTeacher(sess.id);
+    if (t) { t.package = el.value; saveDB(); toast('الباقة اتغيرت لـ ' + packName(el.value)); }
+    return;
+  }
+}
+
+function paintErrors(form) {
+  $$('.err', form).forEach(function (n) { n.parentNode.removeChild(n); });
+  Object.keys(ui.err).forEach(function (k) {
+    var el = form.querySelector('#' + k) || form.querySelector('[name="' + k + '"]');
+    var block = el ? el.closest('.field-block') : null;
+    if (!block) block = form.querySelector('[data-form-errors]') || form;
+    var p = document.createElement('p');
+    p.className = 'err';
+    p.textContent = ui.err[k];
+    block.appendChild(p);
+  });
+  var first = form.querySelector('.err');
+  if (first && first.scrollIntoView) first.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  toast('راجع الحقول المعلّمة');
+}
+
+/* ---------- submits ---------- */
+
+function onSubmit(e) {
+  var form = e.target;
+  if (!form.matches('form[data-form]')) return;
+  e.preventDefault();
+  var kind = form.getAttribute('data-form');
+  var d = readForm(form);
+  ui.err = {};
+
+  if (kind === 'teacher-signup') {
+    var code = (d.code || '').toLowerCase();
+    if (!d['t-photo']) ui.err['t-photo'] = 'ارفع صورتك، هي اللي بتظهر للطلبة.';
+    if (!d.name || d.name.length < 3) ui.err.name = 'اكتب اسمك كامل.';
+    if (!d.subject) ui.err.subject = 'اكتب المادة.';
+    if (!d.stage) ui.err.stage = 'اختار المرحلة.';
+    if (!phoneOk(d.phone)) ui.err.phone = 'رقم مصري صحيح، 11 رقم بيبدأ بـ 010 أو 011 أو 012 أو 015.';
+    if (!code || !/^[a-z0-9-]{3,30}$/.test(code)) ui.err.code = 'كود من 3 لـ 30 حرف إنجليزي صغير أو أرقام أو شرطة.';
+    else if (teacherBySlug(code)) ui.err.code = 'الكود ده مستخدم. جرب غيره.';
+    if (!d.password || d.password.length < 6) ui.err.password = 'كلمة السر 6 حروف أو أرقام على الأقل.';
+    if (d.password !== d.password2) ui.err.password2 = 'كلمتين السر مش زي بعض.';
+    if (!d.package) ui.err.package = 'اختار الباقة.';
+    if (Object.keys(ui.err).length) {
+      ui.draft = d; render(); toast('في حاجة ناقصة فوق'); return;
+    }
+    hashPass(d.password).then(function (hash) {
+      var t = {
+        id: uid('t-'), slug: code, name: d.name, subject: d.subject, stage: d.stage, bio: d.bio || '',
+        phone: d.phone, photo: d['t-photo'], pass: hash, package: d.package, stream: '', notify: false,
+        createdAt: nowISO()
+      };
+      db.teachers.push(t);
+      db.groups.push({ id: uid('g-'), teacherId: t.id, name: 'المجموعة الأولى', note: '' });
+      saveDB(); login('teacher', t.id); ui.draft = null;
+      ui.flash = 'نظامك اتفتح. ده لينك صفحتك: ' + esc(linkFor(t)) + ' — ابعته لطلبته.';
+      go('#/teacher/overview');
+    });
+    return;
+  }
+
+  if (kind === 'teacher-login') {
+    var found = null;
+    db.teachers.forEach(function (t) { if (t.phone === d.phone) found = t; });
+    if (!found) { ui.err.login = 'مفيش حساب بالرقم ده على الجهاز.'; paintErrors(form); return; }
+    hashPass(d.password).then(function (hash) {
+      if (hash !== found.pass) { ui.err.login = 'كلمة السر غلط.'; paintErrors(form); return; }
+      login('teacher', found.id); go('#/teacher/overview');
+    });
+    return;
+  }
+
+  if (kind === 'find-teacher') {
+    var code2 = (d.code || '').toLowerCase().replace(/^.*#\/t\//, '');
+    if (!teacherBySlug(code2)) { ui.err.code = 'مفيش مدرس بالكود ده.'; paintErrors(form); return; }
+    go('#/student/signup?t=' + code2);
+    return;
+  }
+
+  if (kind === 'student-signup') {
+    var t2 = getTeacher(d.teacherId);
+    if (!t2) { ui.err.signup = 'مفيش مدرس.'; paintErrors(form); return; }
+    if (!d['s-photo']) ui.err['s-photo'] = 'ارفع صورتك.';
+    if (!d.name || d.name.length < 3) ui.err.name = 'اكتب اسمك.';
+    if (!phoneOk(d.phone)) ui.err.phone = 'رقم مصري صحيح، 11 رقم.';
+    if (!d.grade) ui.err.grade = 'اختار الصف.';
+    if (myGroups(t2.id).length && !d.groupId) ui.err.groupId = 'اختار المجموعة.';
+    if (!d.password || d.password.length < 6) ui.err.password = 'كلمة السر 6 على الأقل.';
+    if (d.password !== d.password2) ui.err.password2 = 'كلمتين السر مش زي بعض.';
+    db.students.forEach(function (s) { if (s.phone === d.phone && s.teacherId === t2.id) ui.err.phone = 'الرقم ده مسجل قبل كده.'; });
+    if (Object.keys(ui.err).length) { ui.draft = d; render(); toast('راجع الحقول'); return; }
+    hashPass(d.password).then(function (hash) {
+      var st = {
+        id: uid('s-'), teacherId: t2.id, name: d.name, phone: d.phone, photo: d['s-photo'],
+        grade: d.grade, pass: hash, groupIds: d.groupId ? [d.groupId] : [], createdAt: nowISO()
+      };
+      db.students.push(st); saveDB(); login('student', st.id); ui.draft = null;
+      ui.flash = 'أهلاً ' + esc(st.name) + '، دي صفحتك.';
+      go('#/student/home');
+    });
+    return;
+  }
+
+  if (kind === 'student-login') {
+    var st2 = null;
+    db.students.forEach(function (s) { if (s.phone === d.phone) st2 = s; });
+    if (!st2) { ui.err.login = 'مفيش حساب طالب بالرقم ده.'; paintErrors(form); return; }
+    if (!st2.pass) { ui.err.login = 'الحساب ده تجريبي. ادخل من زرار الحساب التجريبي.'; paintErrors(form); return; }
+    hashPass(d.password).then(function (hash) {
+      if (hash !== st2.pass) { ui.err.login = 'كلمة السر غلط.'; paintErrors(form); return; }
+      login('student', st2.id); go('#/student/home');
+    });
+    return;
+  }
+
+  if (kind === 'lesson') {
+    var t3 = getTeacher(sess.id);
+    if (!d.title) ui.err.title = 'اكتب عنوان الحصة.';
+    if (!d.groupId) ui.err.groupId = 'اختار المجموعة.';
+    if (!d.startsAt) ui.err.startsAt = 'حدد الميعاد.';
+    if (!d.kind) ui.err.kind = 'اختار نوع الحصة.';
+    if (d.kind === 'live' && !d.streamUrl) ui.err.streamUrl = 'حصة أونلاين محتاجة لينك بث.';
+    if (d.kind === 'centre' && !d.location) ui.err.location = 'اكتب مكان المركز.';
+    if (Object.keys(ui.err).length) { render(); toast('كمّل الحقول'); return; }
+    var payload = {
+      teacherId: t3.id, title: d.title, groupId: d.groupId, kind: d.kind,
+      startsAt: fromDTLocal(d.startsAt), duration: Number(d.duration || 60), desc: d.desc || '',
+      streamUrl: d.streamUrl || '', videoUrl: d.videoUrl || '', location: d.location || '',
+      handoutId: d.handoutId || '', bookId: d.bookId || ''
+    };
+    if (ui.editId) {
+      var ex = getLesson(ui.editId);
+      if (ex) { Object.keys(payload).forEach(function (k) { ex[k] = payload[k]; }); }
+    } else {
+      payload.id = uid('l-'); payload.createdAt = nowISO(); db.lessons.push(payload);
+    }
+    saveDB(); ui.compose = null; ui.editId = null; toast('الحصة اتحفظت'); render();
+    return;
+  }
+
+  if (kind === 'work-new') {
+    var wk = form.getAttribute('data-kind');
+    var t4 = getTeacher(sess.id);
+    if (!d.title) ui.err.title = 'اكتب العنوان.';
+    if (!d.groupId) ui.err.groupId = 'اختار المجموعة.';
+    if (!d.opensAt) ui.err.opensAt = 'حدد وقت الفتح.';
+    if (!d.dueAt) ui.err.dueAt = 'حدد وقت القفل.';
+    if (d.opensAt && d.dueAt && new Date(d.dueAt) <= new Date(d.opensAt)) ui.err.dueAt = 'القفل لازم يكون بعد الفتح.';
+    if (d.type === 'paper' && !d.paperFileId) ui.err.paperFileId = 'ارفع ورقة الامتحان الممسوحة.';
+    if (Object.keys(ui.err).length) { render(); toast('كمّل الحقول'); return; }
+    var item = {
+      id: uid(wk === 'exam' ? 'e-' : 'h-'), teacherId: t4.id, groupId: d.groupId, title: d.title, type: d.type,
+      desc: d.desc || '', opensAt: fromDTLocal(d.opensAt), dueAt: fromDTLocal(d.dueAt),
+      published: false, paperFileId: d.paperFileId || '', questions: [], createdAt: nowISO()
+    };
+    if (wk === 'exam') db.exams.push(item); else db.homeworks.push(item);
+    saveDB(); ui.compose = null;
+    go('#/teacher/' + (wk === 'exam' ? 'exams' : 'homework') + '/' + item.id);
+    return;
+  }
+
+  if (kind === 'add-q') {
+    var kindQ = form.getAttribute('data-kind');
+    var wid = form.getAttribute('data-id');
+    var work = kindQ === 'exam' ? getExam(wid) : getHw(wid);
+    if (!work) return;
+    if (!d.qtext) ui.err.q = 'اكتب نص السؤال.';
+    var pts = Number(d.points || 1);
+    if (!pts || pts <= 0) ui.err.q = 'الدرجة لازم تكون رقم أكبر من صفر.';
+    var q = { id: uid('q-'), type: d.qtype, text: d.qtext, points: pts, answer: '' };
+    if (d.qtype === 'mcq') {
+      var ch = [d.c1, d.c2, d.c3, d.c4].filter(function (x) { return x && x.trim(); });
+      if (ch.length < 2) ui.err.q = 'محتاج اختيارين على الأقل.';
+      else { q.choices = ch; q.answer = Math.min(Number(d.answer || 1) - 1, ch.length - 1); }
+    }
+    if (d.qtype === 'tf') q.answer = d.tfanswer === 'true';
+    if (Object.keys(ui.err).length) { render(); toast('راجع السؤال'); return; }
+    work.questions.push(q); saveDB(); toast('السؤال اتضاف'); render();
+    return;
+  }
+
+  if (kind === 'student-add') {
+    var t5 = getTeacher(sess.id);
+    if (!d.name || d.name.length < 3) ui.err.name = 'اكتب اسم الطالب.';
+    if (!phoneOk(d.phone)) ui.err.phone = 'رقم مصري صحيح.';
+    if (!d.groupId) ui.err.groupId = 'اختار المجموعة.';
+    db.students.forEach(function (s) { if (s.phone === d.phone && s.teacherId === t5.id) ui.err.phone = 'الرقم مسجل قبل كده.'; });
+    if (Object.keys(ui.err).length) { render(); toast('راجع الحقول'); return; }
+    var pin = String(Math.floor(100000 + Math.random() * 900000));
+    hashPass(pin).then(function (hash) {
+      db.students.push({
+        id: uid('s-'), teacherId: t5.id, name: d.name, phone: d.phone, photo: d['ns-photo'] || '',
+        grade: d.grade || '', pass: hash, groupIds: [d.groupId], createdAt: nowISO()
+      });
+      saveDB(); ui.compose = null;
+      ui.flash = 'الطالب اتضاف. كلمة السر بتاعته: <b>' + pin + '</b> — قولهاله عشان يقدر يدخل.';
+      render();
+    });
+    return;
+  }
+
+  if (kind === 'group-add') {
+    if (!d.gname) { ui.err.gname = 'اكتب اسم المجموعة.'; paintErrors(form); return; }
+    db.groups.push({ id: uid('g-'), teacherId: sess.id, name: d.gname, note: d.gnote || '' });
+    saveDB(); ui.compose = null; toast('المجموعة اتعملت'); render();
+    return;
+  }
+
+  if (kind === 'pick-lesson') { go('#/teacher/attendance/' + d.lessonId); return; }
+  if (kind === 'pick-work') { ui.gradeId = d.workId; render(); return; }
+
+  if (kind === 'save-mark') {
+    var subId = form.getAttribute('data-sub');
+    var sub = null;
+    db.subs.forEach(function (x) { if (x.id === subId) sub = x; });
+    if (!sub) return;
+    var work2 = sub.kind === 'exam' ? getExam(sub.refId) : getHw(sub.refId);
+    var maxEssay = (work2.questions || []).filter(function (q) { return q.type === 'essay'; }).reduce(function (a, q) { return a + (q.points || 1); }, 0);
+    var val = Number(d.score);
+    if (isNaN(val) || val < 0 || val > maxEssay) { ui.err.score = 'الدرجة من 0 لـ ' + maxEssay; paintErrors(form); return; }
+    sub.teacherScore = val; sub.essayPending = false; sub.markedAt = nowISO();
+    saveDB(); ui.markId = null; toast('الدرجة اتحفظت'); render();
+    return;
+  }
+
+  if (kind === 'ann') {
+    var t6 = getTeacher(sess.id);
+    if (!d.title) ui.err.title = 'اكتب عنوان الإعلان.';
+    if (!d.body) ui.err.body = 'اكتب نص الإعلان.';
+    if (Object.keys(ui.err).length) { paintErrors(form); return; }
+    db.announcements.push({ id: uid('an-'), teacherId: t6.id, groupId: d.groupId || '', title: d.title, body: d.body, at: nowISO() });
+    saveDB(); ui.compose = null; toast('الإعلان اتنشر'); render();
+    return;
+  }
+
+  if (kind === 'teacher-edit') {
+    var t7 = getTeacher(sess.id);
+    if (!d.name) { ui.err.name = 'الاسم مطلوب.'; paintErrors(form); return; }
+    t7.name = d.name; t7.subject = d.subject || t7.subject; t7.stage = d.stage || t7.stage;
+    t7.phone = d.phone || t7.phone; t7.bio = d.bio || ''; t7.stream = d.stream || '';
+    if (d['te-photo']) t7.photo = d['te-photo'];
+    saveDB(); toast('اتحفظ'); render();
+    return;
+  }
+
+  if (kind === 'student-edit') {
+    var s2 = getStudent(sess.id);
+    if (!d.name) { ui.err.name = 'الاسم مطلوب.'; paintErrors(form); return; }
+    s2.name = d.name; if (d.phone) s2.phone = d.phone; if (d.grade) s2.grade = d.grade;
+    if (d['se-photo']) s2.photo = d['se-photo'];
+    saveDB(); toast('اتحفظ'); render();
+    return;
+  }
+
+  if (kind === 'submit-exam' || kind === 'submit-hw') {
+    var isExam = kind === 'submit-exam';
+    var st3 = getStudent(sess.id);
+    var wid2 = form.getAttribute('data-id');
+    var w3 = isExam ? getExam(wid2) : getHw(wid2);
+    if (!w3) return;
+    var answers = {};
+    (w3.questions || []).forEach(function (q) {
+      var input = form.querySelector('[name="q-' + q.id + '"]:checked') || form.querySelector('[name="q-' + q.id + '"]');
+      answers[q.id] = input ? input.value : '';
+    });
+    var sc = scoreSub(w3, answers);
+    if (isExam) {
+      var unanswered = (w3.questions || []).filter(function (q) { return q.type !== 'essay' && (answers[q.id] === '' || answers[q.id] === undefined); });
+      if (unanswered.length && !confirm('فيه ' + unanswered.length + ' سؤال موضوعي من غير إجابة. تسلّم كده؟')) return;
+    }
+    db.subs.push({
+      id: uid('sb-'), kind: isExam ? 'exam' : 'homework', refId: w3.id, studentId: st3.id,
+      answers: answers, autoScore: sc.autoScore, maxAuto: sc.maxAuto, essayPending: sc.essayPending,
+      teacherScore: sc.essayPending ? null : 0, submittedAt: nowISO(),
+      fileId: d.answerFile || ''
+    });
+    saveDB(); ui.flash = 'تم التسليم. ' + (sc.essayPending ? 'الأسئلة المقالية هتتصحح من المدرس.' : 'درجتك ظهرت.');
+    go('#/student/' + (isExam ? 'exam' : 'hw') + '/' + w3.id);
+    return;
+  }
+
+  if (kind === 'send-msg') {
+    var threadId = form.getAttribute('data-thread');
+    if (!d.msg) return;
+    var me = sess.role === 'teacher' ? getTeacher(sess.id) : getStudent(sess.id);
+    db.messages.push({ id: uid('m-'), threadId: threadId, fromRole: sess.role, fromId: me.id, body: d.msg, at: nowISO() });
+    saveDB(); render(); scrollThread();
+    var ta = $('#msg'); if (ta) ta.focus();
+    return;
+  }
+}
+
+/* ---------- export ---------- */
+
+function exportData() {
+  try {
+    var blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'sahlahaly-teachers-backup-' + dayKey() + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    toast('النسخة نزلت');
+  } catch (e) { toast('مش قادر أعمل النسخة.'); }
+}
+
+/* ---------- after render ---------- */
+
+function afterRender() {
+  var th = $('#chat-thread');
+  if (th) th.scrollTop = th.scrollHeight;
+}
+
+/* ---------- boot ---------- */
+
+loadDB();
+loadSession();
+window.addEventListener('hashchange', function () { ui.err = {}; ui.compose = null; ui.editId = null; ui.markId = null; render(); });
+document.addEventListener('click', onClick);
+document.addEventListener('change', onChange);
+document.addEventListener('submit', onSubmit);
+render();
+setTimeout(checkReminders, 1200);
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}

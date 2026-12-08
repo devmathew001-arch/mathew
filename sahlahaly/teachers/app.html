@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>نظام المدرسين — سهلهالي</title>
+<meta name="theme-color" content="#04050a" />
+<link rel="icon" type="image/png" href="img/icon-192.png" />
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png" />
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="نظام المدرسين" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="robots" content="noindex" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../styles.css?v=3" />
+<link rel="stylesheet" href="teachers.css?v=1" />
+</head>
+<body class="app-body">
+
+<header class="app-top" id="app-top" hidden>
+  <div class="app-top-in" id="app-top-in"></div>
+</header>
+<nav class="tabs" id="app-tabs" hidden></nav>
+
+<main class="app-main" id="app" aria-live="polite"></main>
+
+<footer class="t-footer">
+  <div class="in">
+    <span>سهلهالي · نظام المدرسين</span>
+    <span><a href="index.html">عن النظام</a> · <a href="https://wa.me/201289301046" target="_blank" rel="noopener noreferrer">واتساب</a></span>
+  </div>
+</footer>
+
+<div id="toast" role="status" aria-live="polite" style="position:fixed;inset-inline:0;bottom:18px;z-index:60;display:flex;justify-content:center;pointer-events:none;opacity:0;transition:opacity .25s ease">
+  <span id="toast-body" style="background:rgba(12,16,28,.95);border:1px solid rgba(255,255,255,.16);border-radius:99px;padding:10px 18px;font-size:.84rem;color:#eef1f8;box-shadow:0 20px 50px -20px rgba(0,0,0,.9)"></span>
+</div>
+
+<script src="app.js?v=1"></script>
+</body>
+</html>
