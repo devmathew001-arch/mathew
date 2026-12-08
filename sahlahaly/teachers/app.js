@@ -92,7 +92,7 @@ var ui = { tab: 'overview', compose: null, editId: null, err: {}, flash: '', ste
 function blankDB() {
   return { v: 1, seeded: false, teachers: [], groups: [], students: [], lessons: [], files: {},
            exams: [], homeworks: [], subs: [], attendance: [], announcements: [], messages: [], fired: {},
-           requests: [], watch: {}, payReqs: [], comments: [], handouts: [] };
+           requests: [], watch: {}, payReqs: [], planReqs: [], comments: [], handouts: [] };
 }
 function loadDB() {
   try { db = JSON.parse(localStorage.getItem(DBKEY) || 'null'); } catch (e) { db = null; }
@@ -131,6 +131,10 @@ function migrateDB() {
   if (!db.requests) { db.requests = []; changed = true; }
   if (!db.watch) { db.watch = {}; changed = true; }
   if (!db.payReqs) { db.payReqs = []; changed = true; }
+  if (!db.planReqs) { db.planReqs = []; changed = true; }
+  db.teachers.forEach(function (t) {
+    if (!t.plan) { t.plan = { key: 'p30', active: false, period: 'monthly', founding30: false, expiresAt: '' }; changed = true; }
+  });
   if (!db.handouts) { db.handouts = []; changed = true; }
   if (!db.comments) { db.comments = []; changed = true; }
   db.teachers.forEach(function (t) {
@@ -170,6 +174,7 @@ function seedDemo() {
     stage: 'الثانوية العامة', bio: 'مدرس فيزياء للثانوية العامة. حصص أونلاين وفي المركز، وملفات وامتحانات لكل حصة.',
     phone: '01000000000', photo: 'img/t-demo.jpg', pass: 'sha256:7d1f0c1e0e7b2b0c9f0a5e0a5d1c0e9b', package: 'pro', years: '12',
     stream: 'https://meet.google.com/new', notify: false, stages: ['تالتة ثانوي', 'تانية ثانوي'],
+    plan: { key: 'p30', active: true, period: 'monthly', founding30: true, expiresAt: new Date(now + 20 * 24 * H).toISOString() },
     createdAt: new Date(now - 30 * 24 * H).toISOString(), demo: true
   });
 
@@ -1172,6 +1177,31 @@ function tOverview(t) {
 
 /* ---------- lessons ---------- */
 
+var PLANS = [
+  { key: 'p30', cap: 30, monthly: 99, yearly: 990, founding: 49, sub: '' },
+  { key: 'p100', cap: 100, monthly: 199, yearly: 1990, founding: 99, sub: '' },
+  { key: 'p300', cap: 300, monthly: 399, yearly: 3990, founding: 199, sub: '' },
+  { key: 'p1000', cap: 1000, monthly: 599, yearly: 5990, founding: 299, sub: 'وحسابات مساعدين' }
+];
+function planOf(t) {
+  var cur = (t && t.plan) || {};
+  var base = PLANS[0];
+  PLANS.forEach(function (x) { if (x.key === cur.key) base = x; });
+  return { key: base.key, cap: base.cap, monthly: base.monthly, yearly: base.yearly, founding: base.founding, sub: base.sub,
+    active: !!cur.active, period: cur.period || 'monthly', expiresAt: cur.expiresAt || '', founding30: !!cur.founding30 };
+}
+function planDaysLeft(t) {
+  var p = planOf(t);
+  if (!p.expiresAt) return null;
+  return Math.ceil((new Date(p.expiresAt).getTime() - Date.now()) / 86400000);
+}
+function planPublishBlocked(t) {
+  var d = planDaysLeft(t);
+  return d !== null && d < -7;
+}
+function planUsed(t) { return myStudents(t.id).length; }
+function planAtCap(t) { return planUsed(t) >= planOf(t).cap; }
+
 function stageList(t) { return (t && t.stages && t.stages.length) ? t.stages : (t && t.stage ? [t.stage] : []); }
 function payModelLabel(m) {
   return m === 'monthly' ? 'بالشهر' : m === 'term' ? 'بالترم' : 'بالحصة';
@@ -1340,7 +1370,8 @@ function tRequests(t) {
 
   var html = '<section class="t-card">' +
     '<div class="card-head"><h3>طلبات التسجيل</h3><span class="pill ' + (pending.length ? 'warn' : 'ok') + '">' + pending.length + ' مستني</span></div>' +
-    '<p class="muted-line">الطالب بيبعت طلب، وإنت اللي بتقبله. مش بيتعمل حساب غير لما توافق.</p>';
+    '<p class="muted-line">الطالب بيبعت طلب، وإنت اللي بتقبله. مش بيتعمل حساب غير لما توافق.</p>' +
+    (planAtCap(t) ? '<p class="warn-line">وصلت لحد خطتك: ' + planOf(t).cap + ' طالب. الطلبات الجديدة بتستنى هنا، وتقدر تترقّى من <a href="#/teacher/settings">الإعدادات</a>.</p>' : '');
   if (!pending.length) {
     html += '<div style="margin-top:14px">' + emptyBox('مفيش طلبات جديدة', 'لما طالب يسجل من صفحتك، طلبه هيظهر هنا.') + '</div>';
   } else {
@@ -1386,6 +1417,11 @@ function acceptRequest(id, gid) {
   var r = null;
   (db.requests || []).forEach(function (x) { if (x.id === id) r = x; });
   if (!r || r.status !== 'pending') return;
+  var tcap = getTeacher(r.teacherId);
+  if (tcap && planAtCap(tcap)) {
+    toast('وصلت لحد خطتك: ' + planOf(tcap).cap + ' طالب. الطلب بيفضل مستني لحد ما تترقّى.');
+    return;
+  }
   gid = gid || r.groupId || '';
   if (!gid || !getGroup(gid)) { toast('اختار المرحلة اللي الطالب يدخلها الأول.'); return; }
   var pin = String(Math.floor(100000 + Math.random() * 900000));
@@ -2152,11 +2188,67 @@ function lastMsg(threadId) {
 
 /* ---------- settings ---------- */
 
+function tPlans(t) {
+  var p = planOf(t), used = planUsed(t), days = planDaysLeft(t);
+  var html = '<div class="card-head"><h3>خطتك</h3><span class="pill ' + (p.active ? 'ok' : 'warn') + '">' + (p.active ? 'مفعّلة' : 'لسه مش مفعّلة') + '</span></div>' +
+    '<p class="muted-line">لحد ' + p.cap + ' طالب · معاك ' + used + ' طالب' +
+      (days !== null ? ' · ' + (days >= 0 ? 'باقي ' + days + ' يوم' : 'خلصت من ' + Math.abs(days) + ' يوم') : '') + '</p>';
+  if (days !== null && days < 0 && days >= -7) {
+    html += '<p class="warn-line">خطتك خلصت. عندك ' + (7 + days) + ' يوم سماح تقدر تنشر فيهم، وبعدها النشر الجديد بيقف لوحده، والطلبة اللي معاك بيفضلوا شغالين زي ما هم.</p>';
+  }
+  if (planPublishBlocked(t)) {
+    html += '<p class="warn-line">النشر الجديد واقف لحد ما تجدد. حصصك وطلبتك ودرجاتك كلها موجودة.</p>';
+  }
+  html += '<div class="plan-rail">' + PLANS.map(function (x) {
+    var cur = x.key === p.key;
+    return '<div class="plan-card' + (cur ? ' on' : '') + '">' +
+      '<b>' + x.cap + ' طالب</b>' + (x.sub ? '<span class="plan-sub">' + x.sub + '</span>' : '') +
+      '<div class="plan-price"><b>' + x.monthly + '</b><span>ج.م / شهر</span></div>' +
+      '<div class="plan-year">أو ' + x.yearly + ' ج.م في السنة (عشر شهور)</div>' +
+      '<div class="plan-found">عرض التأسيس: ' + x.founding + ' ج.م في الشهر، مثبتة سنة، لأول ٣٠ مدرس</div>' +
+      (cur ? '<span class="pill ok">خطتك</span>'
+           : '<button type="button" class="btn btn-glass btn-sm" data-act="plan-pick" data-id="' + x.key + '">اختار الخطة دي</button>') +
+    '</div>';
+  }).join('') + '</div>' +
+  '<p class="fhint">كل المميزات مفتوحة في كل الخطط. الفرق الوحيد بينهم عدد الطلاب.</p>';
+
+  if (ui.planPick) {
+    var want = null; PLANS.forEach(function (x) { if (x.key === ui.planPick) want = x; });
+    if (want) {
+      html += '<form data-form="plan-req" novalidate style="margin-top:14px">' +
+        '<input type="hidden" name="planKey" value="' + esc(want.key) + '" />' +
+        '<div class="field-block"><label>الخطة</label><p class="muted-line" style="margin:6px 0 0">' + want.cap + ' طالب · ' + want.monthly + ' ج.م في الشهر أو ' + want.yearly + ' ج.م في السنة</p></div>' +
+        selectField({ name: 'period', label: 'الدفع', value: 'monthly', empty: '', options: [
+          { value: 'monthly', label: 'شهري — ' + want.monthly + ' ج.م' }, { value: 'yearly', label: 'سنوي — ' + want.yearly + ' ج.م (عشر شهور)' }
+        ] }) +
+        fileSlot('plan-shot', 'صورة التحويل', 'سكرين شوت التحويل', '') +
+        field({ name: 'planNote', label: 'ملاحظة (اختياري)', placeholder: 'اسم المحوّل أو رقم العملية' }) +
+        '<p class="fhint">حوّل على وسيلة الدفع اللي صاحب النظام بعتهالك على واتساب، وارفع صورة التحويل هنا. الترقية بتتفعّل يدوي بعد ما التحويل يتشاف، وبتوصلك رسالة لما تتفعّل.</p>' +
+        '<div class="form-actions"><button class="btn btn-solid" type="submit">ابعت طلب الترقية</button>' +
+        '<button type="button" class="btn btn-glass" data-act="plan-cancel">إلغاء</button></div>' +
+      '</form>';
+    }
+  }
+
+  var mine = (db.planReqs || []).filter(function (r) { return r.teacherId === t.id; }).sort(function (a, b) { return byDate(b.at, a.at); });
+  if (mine.length) {
+    html += '<div style="margin-top:14px">' + mine.slice(0, 5).map(function (r) {
+      var pl = null; PLANS.forEach(function (x) { if (x.key === r.planKey) pl = x; });
+      return '<div class="att-row"><div class="grow"><b>' + (pl ? pl.cap + ' طالب' : r.planKey) + ' · ' + (r.period === 'yearly' ? 'سنوي' : 'شهري') + '</b>' +
+        '<p>' + esc(when(r.at)) + ' · ' + esc(String(r.amount || 0)) + ' ج.م</p></div>' +
+        '<span class="pill ' + (r.status === 'active' ? 'ok' : r.status === 'declined' ? 'bad' : 'warn') + '">' +
+        (r.status === 'active' ? 'اتفعّلت' : r.status === 'declined' ? 'مرفوضة' : 'مستنية التفعيل') + '</span></div>';
+    }).join('') + '</div>';
+  }
+  return html;
+}
+
 function tSettings(t) {
   var groups = myGroups(t.id);
   var used = dbSize();
   var pct = Math.min(100, Math.round((used / 5e6) * 100));
   return '' +
+  '<section class="t-card">' + tPlans(t) + '</section>' +
   '<section class="t-card"><h3>بياناتك</h3>' +
     '<form data-form="teacher-edit" novalidate>' +
       photoPicker('te-photo', t.photo || '', 'صورتك') +
@@ -3016,6 +3108,8 @@ function newActs(el, act, id) {
   if (act === 'open-student') { go('#/teacher/student/' + id); return true; }
   if (act === 'toggle-roster') { ui.roster = !ui.roster; render(); return true; }
   if (act === 'roster-stage') { ui.rosterStage = id; render(); return true; }
+  if (act === 'plan-pick') { ui.planPick = id; go('#/teacher/settings'); render(); return true; }
+  if (act === 'plan-cancel') { ui.planPick = null; render(); return true; }
   if (act === 'pay-confirm' || act === 'pay-reject') {
     var pr = null;
     (db.payReqs || []).forEach(function (r) { if (r.id === id) pr = r; });
@@ -3266,6 +3360,7 @@ function onSubmit(e) {
   }
 
   if (kind === 'lesson') {
+    if (planPublishBlocked(getTeacher(sess.id))) { toast('النشر الجديد واقف لحد ما تجدد خطتك. الطلبة اللي معاك شغالين زي ما هم.'); return; }
     var t3 = getTeacher(sess.id);
     if (!d.title) ui.err.title = 'اكتب عنوان الحصة.';
     if (!d.grade && !d.stage) ui.err.groupId = 'اختار المرحلة.';
@@ -3293,6 +3388,7 @@ function onSubmit(e) {
   }
 
   if (kind === 'work-new') {
+    if (planPublishBlocked(getTeacher(sess.id))) { toast('النشر الجديد واقف لحد ما تجدد خطتك. الطلبة اللي معاك شغالين زي ما هم.'); return; }
     var wk = form.getAttribute('data-kind');
     var t4 = getTeacher(sess.id);
     var tmode = d.targetMode || 'stage';
@@ -3361,6 +3457,7 @@ function onSubmit(e) {
   }
 
   if (kind === 'handout-add') {
+    if (planPublishBlocked(getTeacher(sess.id))) { toast('النشر الجديد واقف لحد ما تجدد خطتك. الطلبة اللي معاك شغالين زي ما هم.'); return; }
     var t6 = getTeacher(sess.id);
     if (!d.htitle) ui.err.htitle = 'اكتب اسم الملزمة.';
     if (!d.hgroup) ui.err.hgroup = 'اختار المرحلة.';
@@ -3372,6 +3469,7 @@ function onSubmit(e) {
 
   if (kind === 'student-add') {
     var t5 = getTeacher(sess.id);
+    if (planAtCap(t5)) { toast('وصلت لحد خطتك: ' + planOf(t5).cap + ' طالب. تقدر تترقّى من الإعدادات.'); return; }
     if (!d.name || d.name.length < 3) ui.err.name = 'اكتب اسم الطالب.';
     if (!phoneOk(d.phone)) ui.err.phone = 'رقم مصري صحيح.';
     if (!d.guardian || d.guardian.length < 3) ui.err.guardian = 'اكتب اسم ولي الأمر.';
@@ -3408,6 +3506,17 @@ function onSubmit(e) {
       model: (t11.pay || {}).model || 'perLesson', amount: Number(d.amount || payAmount(t11)),
       fileId: d['pay-shot'], at: nowISO(), status: 'pending' });
     saveDB(); toast('الصورة وصلت للمدرس، ومستني تأكيده'); render(); return;
+  }
+
+  if (kind === 'plan-req') {
+    var tp0 = getTeacher(sess.id);
+    var want0 = null; PLANS.forEach(function (x) { if (x.key === d.planKey) want0 = x; });
+    if (!want0) { toast('اختار خطة الأول'); return; }
+    if (!d['plan-shot']) { ui.err['plan-shot'] = 'ارفع صورة التحويل.'; render(); return; }
+    db.planReqs.push({ id: uid('pl-'), teacherId: tp0.id, planKey: want0.key, period: d.period === 'yearly' ? 'yearly' : 'monthly',
+      amount: d.period === 'yearly' ? want0.yearly : want0.monthly, fileId: d['plan-shot'], note: d.planNote || '',
+      at: nowISO(), status: 'pending' });
+    saveDB(); ui.planPick = null; toast('طلب الترقية اتبعت، ومستني التفعيل اليدوي'); render(); return;
   }
 
   if (kind === 'stage-add') {
@@ -3491,6 +3600,7 @@ function onSubmit(e) {
   }
 
   if (kind === 'ann') {
+    if (planPublishBlocked(getTeacher(sess.id))) { toast('النشر الجديد واقف لحد ما تجدد خطتك. الطلبة اللي معاك شغالين زي ما هم.'); return; }
     var t6 = getTeacher(sess.id);
     if (!d.title) ui.err.title = 'اكتب عنوان الإعلان.';
     if (!d.body) ui.err.body = 'اكتب نص الإعلان.';

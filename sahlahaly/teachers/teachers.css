@@ -805,3 +805,17 @@ body:has(.sticky-bar) .t-footer { padding-bottom: 90px; }
 .t-card { background: transparent; border: 0; box-shadow: none; padding: 20px 2px; border-radius: 0; }
 .t-card + .t-card { border-top: 1px solid rgba(255,255,255,.07); }
 .t-card .att-row, .t-card .row-item { background: rgba(255,255,255,.035); border: 0; }
+
+/* --- plans --- */
+.plan-rail { display: flex; gap: 12px; overflow-x: auto; padding: 6px 2px 12px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.plan-rail::-webkit-scrollbar { display: none; }
+.plan-card { flex: 0 0 78%; scroll-snap-align: start; padding: 16px; border-radius: 18px; border: 1px solid rgba(255,255,255,.10); background: rgba(255,255,255,.03); display: flex; flex-direction: column; gap: 6px; }
+.plan-card.on { border-color: rgba(140,140,255,.55); background: rgba(120,120,255,.10); }
+.plan-card > b { font-size: 1.06rem; }
+.plan-sub { font-size: .76rem; color: var(--muted); }
+.plan-price { display: flex; align-items: baseline; gap: 6px; margin-top: 4px; }
+.plan-price b { font-size: 1.6rem; font-weight: 700; }
+.plan-price span { font-size: .8rem; color: var(--muted); }
+.plan-year { font-size: .8rem; color: var(--muted); }
+.plan-found { font-size: .76rem; color: #ffcf8a; line-height: 1.6; }
+.plan-card .btn { align-self: flex-start; margin-top: 6px; }
