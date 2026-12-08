@@ -790,3 +790,18 @@ body:has(.sticky-bar) .t-footer { padding-bottom: 90px; }
 .take-text[type=text] { min-height: 0; }
 .mq-ans { white-space: pre-wrap; }
 .row-inline input { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.15); border-radius: 13px; color: var(--text); font: inherit; font-size: .92rem; padding: 12px 14px; min-width: 0; }
+
+/* --- stages + notes --- */
+.stage-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 10px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.stage-tabs::-webkit-scrollbar { display: none; }
+.stage-tab { flex: 0 0 auto; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.12); background: transparent; color: var(--muted); font: inherit; font-size: .84rem; white-space: nowrap; }
+.stage-tab b { font-weight: 600; color: var(--text); margin-inline-start: 4px; }
+.stage-tab.on { background: rgba(120,120,255,.16); border-color: rgba(140,140,255,.5); color: var(--text); }
+.auth-note { padding: 0 4px 24px; }
+.auth-note p { font-size: .78rem; line-height: 1.7; color: var(--muted); margin: 0; }
+.warn-line { font-size: .82rem; color: #ffcf8a; }
+
+/* --- less box: one rhythm, fewer containers --- */
+.t-card { background: transparent; border: 0; box-shadow: none; padding: 20px 2px; border-radius: 0; }
+.t-card + .t-card { border-top: 1px solid rgba(255,255,255,.07); }
+.t-card .att-row, .t-card .row-item { background: rgba(255,255,255,.035); border: 0; }

@@ -101,6 +101,24 @@ function loadDB() {
 }
 function migrateDB() {
   var changed = false;
+  (function () {
+    db.students.forEach(function (st) {
+      if ((!st.grade || !st.grade) && st.groupIds && st.groupIds.length) {
+        var tt = getTeacher(st.teacherId);
+        st.grade = stageList(tt)[0] || '';
+        changed = true;
+      }
+    });
+    function fixStage(item) {
+      if (!item.groupId) return;
+      var tt = getTeacher(item.teacherId);
+      if (stageList(tt).indexOf(item.groupId) > -1) return;
+      item.groupId = stageList(tt)[0] || '';
+      changed = true;
+    }
+    db.lessons.forEach(fixStage); db.exams.forEach(fixStage); db.homeworks.forEach(fixStage);
+    db.handouts.forEach(fixStage); db.announcements.forEach(fixStage);
+  })();
   db.groups.forEach(function (g) {
     if (!g.days) { g.days = []; g.time = ''; g.duration = 90; g.place = ''; changed = true; }
   });
@@ -151,45 +169,44 @@ function seedDemo() {
     id: T, slug: 'mahmoud-physics', name: 'أ. محمود عبد الرحمن', subject: 'فيزياء',
     stage: 'الثانوية العامة', bio: 'مدرس فيزياء للثانوية العامة. حصص أونلاين وفي المركز، وملفات وامتحانات لكل حصة.',
     phone: '01000000000', photo: 'img/t-demo.jpg', pass: 'sha256:7d1f0c1e0e7b2b0c9f0a5e0a5d1c0e9b', package: 'pro', years: '12',
-    stream: 'https://meet.google.com/new', notify: false, createdAt: new Date(now - 30 * 24 * H).toISOString(), demo: true
+    stream: 'https://meet.google.com/new', notify: false, stages: ['تالتة ثانوي', 'تانية ثانوي'],
+    createdAt: new Date(now - 30 * 24 * H).toISOString(), demo: true
   });
-  db.groups.push({ id: 'g1', teacherId: T, name: 'مجموعة السبت', note: 'فيزياء 3 ثانوي', days: [6, 2], time: '20:00', duration: 90, place: 'أونلاين' });
-  db.groups.push({ id: 'g2', teacherId: T, name: 'مجموعة الثلاثاء', note: 'فيزياء 3 ثانوي', days: [2], time: '17:00', duration: 120, place: 'مركز النور' });
 
-  db.students.push({ id: 's1', teacherId: T, name: 'يوسف شريف', phone: '01000000001', photo: 'img/s-2.jpg', grade: '3 ثانوي', pass: '', groupIds: ['g1'], guardian: 'شريف محمود', guardianPhone: '01000000011', createdAt: new Date(now - 20 * 24 * H).toISOString() });
-  db.students.push({ id: 's2', teacherId: T, name: 'مريم عادل', phone: '01000000002', photo: 'img/s-1.jpg', grade: '3 ثانوي', pass: '', groupIds: ['g1'], guardian: 'عادل حسن', guardianPhone: '01000000012', createdAt: new Date(now - 18 * 24 * H).toISOString() });
-  db.students.push({ id: 's3', teacherId: T, name: 'أحمد سمير', phone: '01000000003', photo: 'img/s-3.jpg', grade: '3 ثانوي', pass: '', groupIds: ['g1', 'g2'], guardian: 'سمير فؤاد', guardianPhone: '01000000013', createdAt: new Date(now - 12 * 24 * H).toISOString() });
+  db.students.push({ id: 's1', teacherId: T, name: 'يوسف شريف', phone: '01000000001', photo: 'img/s-2.jpg', grade: 'تالتة ثانوي', pass: '', guardian: 'شريف محمود', guardianPhone: '01000000011', createdAt: new Date(now - 20 * 24 * H).toISOString() });
+  db.students.push({ id: 's2', teacherId: T, name: 'مريم عادل', phone: '01000000002', photo: 'img/s-1.jpg', grade: 'تالتة ثانوي', pass: '', guardian: 'عادل حسن', guardianPhone: '01000000012', createdAt: new Date(now - 18 * 24 * H).toISOString() });
+  db.students.push({ id: 's3', teacherId: T, name: 'أحمد سمير', phone: '01000000003', photo: 'img/s-3.jpg', grade: 'تانية ثانوي', pass: '', guardian: 'سمير فؤاد', guardianPhone: '01000000013', createdAt: new Date(now - 12 * 24 * H).toISOString() });
 
   db.files['f-handout'] = { id: 'f-handout', name: 'ورقة الحصة الرابعة.pdf', size: 46356, type: 'application/pdf', url: 'img/handout-circular.pdf', at: nowISO() };
   db.files['f-book'] = { id: 'f-book', name: 'مذكرة الفصل الأول.pdf', size: 44423, type: 'application/pdf', url: 'img/book-ch1.pdf', at: nowISO() };
 
   db.lessons.push({
-    id: 'l0', teacherId: T, groupId: 'g1', title: 'الحركة الدائرية — حصة 3', kind: 'live',
+    id: 'l0', teacherId: T, groupId: 'تالتة ثانوي', title: 'الحركة الدائرية — حصة 3', kind: 'live',
     desc: 'تكملة قوانين الحركة الدائرية وحل مسائل الحصة.',
     startsAt: new Date(now - 3 * 24 * H).toISOString(), duration: 90,
     streamUrl: 'https://meet.google.com/new', handoutId: '', bookId: '', createdAt: new Date(now - 6 * 24 * H).toISOString()
   });
   db.lessons.push({
-    id: 'l1', teacherId: T, groupId: 'g1', title: 'الحركة الدائرية — حصة 4', kind: 'live',
+    id: 'l1', teacherId: T, groupId: 'تالتة ثانوي', title: 'الحركة الدائرية — حصة 4', kind: 'live',
     desc: 'العجلة المركزية، والقوة اللازمة للحركة في مسار دائري، وحل مسائل ورقة الحصة.',
     startsAt: (function () { var d = new Date(); d.setDate(d.getDate() + 1); d.setHours(20, 0, 0, 0); return d.toISOString(); })(), duration: 90,
     streamUrl: 'https://meet.google.com/new', handoutId: 'f-handout', bookId: 'f-book', createdAt: new Date(now - 2 * 24 * H).toISOString()
   });
   db.lessons.push({
-    id: 'l2', teacherId: T, groupId: 'g1', title: 'مراجعة الفصل الأول', kind: 'recorded',
+    id: 'l2', teacherId: T, groupId: 'تالتة ثانوي', title: 'مراجعة الفصل الأول', kind: 'recorded',
     desc: 'مراجعة على الحركة الدائرية قبل الامتحان.',
     startsAt: new Date(now - 8 * 24 * H).toISOString(), duration: 45,
     videoUrl: 'img/lesson-sample.mp4', cover: 'img/cover-lesson.jpg', handoutId: 'f-handout', bookId: '', createdAt: new Date(now - 9 * 24 * H).toISOString()
   });
   db.lessons.push({
-    id: 'l3', teacherId: T, groupId: 'g2', title: 'حصة المركز — الحركة الدائرية', kind: 'centre',
+    id: 'l3', teacherId: T, groupId: 'تانية ثانوي', title: 'حصة المركز — الحركة الدائرية', kind: 'centre',
     desc: 'حصة حضورية في المركز، بنحل امتحان السنة اللي فاتت.',
     startsAt: new Date(now + 3 * 24 * H).toISOString(), duration: 120,
     location: 'مركز النور — شارع الجيش، الدور التاني', handoutId: '', bookId: 'f-book', createdAt: new Date(now - 1 * 24 * H).toISOString()
   });
 
   db.exams.push({
-    id: 'e1', teacherId: T, groupId: 'g1', title: 'امتحان الحركة الدائرية', type: 'electronic',
+    id: 'e1', teacherId: T, groupId: 'تالتة ثانوي', title: 'امتحان الحركة الدائرية', type: 'electronic',
     desc: 'امتحان على الحصص 3 و4. الأسئلة الموضوعية بتتصحح لوحدها، والمقالي بيتصحح من المدرس.',
     opensAt: new Date(now - 2 * 24 * H).toISOString(), dueAt: new Date(now + 3 * 24 * H).toISOString(),
     published: true, paperFileId: '',
@@ -204,7 +221,7 @@ function seedDemo() {
     createdAt: new Date(now - 2 * 24 * H).toISOString()
   });
   db.homeworks.push({
-    id: 'hw1', teacherId: T, groupId: 'g1', title: 'واجب مسائل الحركة الدائرية', type: 'electronic',
+    id: 'hw1', teacherId: T, groupId: 'تالتة ثانوي', title: 'واجب مسائل الحركة الدائرية', type: 'electronic',
     desc: 'حل المسائل وارفع صورة الحل لو حبيت. الواجب بيتقفل قبل حصة 4.',
     opensAt: new Date(now - 1 * 24 * H).toISOString(), dueAt: new Date(now + 2 * 24 * H).toISOString(),
     published: true, paperFileId: '',
@@ -244,7 +261,7 @@ function seedDemo() {
 
   db.requests.push({
     id: 'rq1', teacherId: T, name: 'منة الله سامي', phone: '01000000004', photo: 'img/s-2.jpg',
-    grade: '2 ثانوي', groupId: 'g1', guardian: 'سامي فتحي', guardianPhone: '01000000014',
+    grade: 'تانية ثانوي', guardian: 'سامي فتحي', guardianPhone: '01000000014',
     pass: '', at: new Date(now - 3 * H).toISOString(), status: 'pending'
   });
 
@@ -252,7 +269,7 @@ function seedDemo() {
 
   var td = db.teachers[0];
   if (td && td.id === T) {
-    td.stages = ['بكالوريا', 'ثالثة ثانوي'];
+    td.stages = ['تالتة ثانوي', 'تانية ثانوي'];
     td.pay = { model: 'monthly', perLesson: 60, monthly: 350, term: { from: '', to: '', price: 1200 } };
     td.collect = {
       instapay: { v: 'mahmoud@instapay', holder: 'محمود عبد الرحمن' },
@@ -260,18 +277,18 @@ function seedDemo() {
       fawry: { code: '778899', holder: 'محمود عبد الرحمن' }
     };
   }
-  var g1 = db.groups.filter(function (x) { return x.id === 'g1'; })[0];
-  if (g1) { g1.capacity = 12; g1.from = g1.from || '18:00'; g1.to = '20:00'; }
-  var g2 = db.groups.filter(function (x) { return x.id === 'g2'; })[0];
-  if (g2) { g2.capacity = 8; g2.place = 'مركز النور'; g2.mapUrl = 'https://maps.google.com/?q=30.0444,31.2357'; }
+  db.lessons.forEach(function (l) {
+    if (l.id === 'l1') { l.capacity = 12; l.from = '18:00'; l.to = '20:00'; }
+    if (l.id === 'l3') { l.capacity = 8; l.place = 'مركز النور'; }
+  });
   db.lessons.forEach(function (l) { if (l.id === 'l0') l.trial = true; if (l.id === 'l3') { l.mapUrl = 'https://maps.google.com/?q=30.0444,31.2357'; } });
 
   db.comments.push({ id: 'cm1', teacherId: T, studentId: 's1', body: 'شرح حضرتك خلّاني أفهم الحركة الدائرية أخيراً، والمسائل اللي في آخر الحصة هي اللي جابتلي الدرجة.', at: new Date(now - 26 * H).toISOString() });
   db.comments.push({ id: 'cm2', teacherId: T, studentId: 's2', body: 'أحب الحصص المسجلة عشان أرجع أسمع الجزء الصعب تاني قبل الامتحان.', at: new Date(now - 50 * H).toISOString() });
   db.comments.push({ id: 'cm3', teacherId: T, studentId: 's3', body: 'المدرس بيصحح الواجب بسرعة وبيكتب ملاحظات مفيدة.', at: new Date(now - 74 * H).toISOString() });
 
-  db.handouts.push({ id: 'hd1', teacherId: T, groupId: 'g1', title: 'مذكرة الفصل الأول — الحركة الدائرية', fileId: 'f-book', at: new Date(now - 6 * 24 * H).toISOString() });
-  db.handouts.push({ id: 'hd2', teacherId: T, groupId: 'g2', title: 'ورقة حصة المركز', fileId: 'f-handout', at: new Date(now - 2 * 24 * H).toISOString() });
+  db.handouts.push({ id: 'hd1', teacherId: T, groupId: 'تالتة ثانوي', title: 'مذكرة الفصل الأول — الحركة الدائرية', fileId: 'f-book', at: new Date(now - 6 * 24 * H).toISOString() });
+  db.handouts.push({ id: 'hd2', teacherId: T, groupId: 'تانية ثانوي', title: 'ورقة حصة المركز', fileId: 'f-handout', at: new Date(now - 2 * 24 * H).toISOString() });
   db.payReqs.push({ id: 'pr1', teacherId: T, studentId: 's3', model: 'monthly', amount: 350, fileId: '', at: new Date(now - 96 * H).toISOString(), status: 'confirmed', decidedAt: new Date(now - 90 * H).toISOString() });
 
   db.attendance.push({ id: 'a1', lessonId: 'l0', studentId: 's1', status: 'present', at: nowISO() });
@@ -279,13 +296,13 @@ function seedDemo() {
   db.attendance.push({ id: 'a3', lessonId: 'l0', studentId: 's3', status: 'absent', at: nowISO() });
 
   db.announcements.push({
-    id: 'an1', teacherId: T, groupId: 'g1', title: 'امتحان الحركة الدائرية',
+    id: 'an1', teacherId: T, groupId: 'تالتة ثانوي', title: 'امتحان الحركة الدائرية',
     body: 'الامتحان مفتوح على النظام لحد يوم الخميس. راجعوا ورقة الحصة الرابعة قبل ما تبدأوا.',
     at: new Date(now - 26 * H).toISOString()
   });
 
-  db.messages.push({ id: 'm1', threadId: 'grp:g1', fromRole: 'student', fromId: 's1', body: 'يا أستاذ، السؤال التاني في ورقة الحصة مش فاهمه.', at: new Date(now - 22 * H).toISOString() });
-  db.messages.push({ id: 'm2', threadId: 'grp:g1', fromRole: 'teacher', fromId: T, body: 'هنشرحه في أول الحصة بكرة، وجهزوا سؤال 3 كمان.', at: new Date(now - 21 * H).toISOString() });
+  db.messages.push({ id: 'm1', threadId: 'grp:تالتة ثانوي', fromRole: 'student', fromId: 's1', body: 'يا أستاذ، السؤال التاني في ورقة الحصة مش فاهمه.', at: new Date(now - 22 * H).toISOString() });
+  db.messages.push({ id: 'm2', threadId: 'grp:تالتة ثانوي', fromRole: 'teacher', fromId: T, body: 'هنشرحه في أول الحصة بكرة، وجهزوا سؤال 3 كمان.', at: new Date(now - 21 * H).toISOString() });
   db.messages.push({ id: 'm3', threadId: 'dm:t-demo:s2', fromRole: 'student', fromId: 's2', body: 'ممكن أعرف درجتي في الامتحان؟', at: new Date(now - 5 * H).toISOString() });
 }
 
@@ -311,7 +328,7 @@ function logout() {
 
 function getTeacher(id) { for (var i = 0; i < db.teachers.length; i++) if (db.teachers[i].id === id) return db.teachers[i]; return null; }
 function getStudent(id) { for (var i = 0; i < db.students.length; i++) if (db.students[i].id === id) return db.students[i]; return null; }
-function getGroup(id) { for (var i = 0; i < db.groups.length; i++) if (db.groups[i].id === id) return db.groups[i]; return null; }
+function getGroup(id) { return id ? { id: id, name: id } : null; }
 function getLesson(id) { for (var i = 0; i < db.lessons.length; i++) if (db.lessons[i].id === id) return db.lessons[i]; return null; }
 function getExam(id) { for (var i = 0; i < db.exams.length; i++) if (db.exams[i].id === id) return db.exams[i]; return null; }
 function getHw(id) { for (var i = 0; i < db.homeworks.length; i++) if (db.homeworks[i].id === id) return db.homeworks[i]; return null; }
@@ -319,13 +336,13 @@ function getFile(id) { return id ? db.files[id] || null : null; }
 function teacherBySlug(slug) { for (var i = 0; i < db.teachers.length; i++) if (db.teachers[i].slug === slug) return db.teachers[i]; return null; }
 
 function myStudents(tid) { return db.students.filter(function (s) { return s.teacherId === tid; }); }
-function myGroups(tid) { return db.groups.filter(function (g) { return g.teacherId === tid; }); }
+function myGroups(tid) { var t = getTeacher(tid); return stageList(t).map(function (x) { return { id: x, name: x }; }); }
 function myLessons(tid) { return db.lessons.filter(function (l) { return l.teacherId === tid; }).sort(function (a, b) { return byDate(b.startsAt, a.startsAt); }); }
 function myExams(tid) { return db.exams.filter(function (e) { return e.teacherId === tid; }); }
 function myHws(tid) { return db.homeworks.filter(function (h) { return h.teacherId === tid; }); }
 function myAnns(tid) { return db.announcements.filter(function (a) { return a.teacherId === tid; }).sort(function (a, b) { return byDate(b.at, a.at); }); }
-function groupStudents(gid) { return db.students.filter(function (s) { return s.groupIds.indexOf(gid) > -1; }); }
-function studentGroupIds(st) { return st.groupIds || []; }
+function groupStudents(gid) { return db.students.filter(function (s) { return s.grade === gid; }); }
+function studentGroupIds(st) { return st.grade ? [st.grade] : []; }
 function subFor(kind, refId, sid) {
   for (var i = 0; i < db.subs.length; i++) {
     var s = db.subs[i];
@@ -342,8 +359,14 @@ function attendanceFor(lessonId, sid) {
   return null;
 }
 function lessonVisibleTo(lesson, st) {
+  if (lesson.publishAt && new Date(lesson.publishAt) > new Date()) return false;
   if (!lesson.groupId) return true;
   return studentGroupIds(st).indexOf(lesson.groupId) > -1;
+}
+function videoSrc(l) {
+  if (!l) return '';
+  if (l.videoSource === 'upload') { var f = getFile(l.videoFileId); return f ? (f.url || f.dataUrl) : ''; }
+  return l.videoUrl || '';
 }
 function workVisibleTo(work, st) {
   var tg = work.target;
@@ -567,7 +590,7 @@ function render() {
 
   if (p[0] === 'teacher' && (p[1] === 'signup' || p[1] === 'login')) {
     setTop(''); setTabs(null);
-    app.innerHTML = p[1] === 'signup' ? viewTeacherSignup() : viewTeacherLogin();
+    app.innerHTML = (p[1] === 'signup' ? viewTeacherSignup() : viewTeacherLogin()) + authNote();
     afterRender(); return;
   }
   if (p[0] === 'student' && p[1] === 'requested') {
@@ -575,7 +598,7 @@ function render() {
   }
   if (p[0] === 'student' && (p[1] === 'signup' || p[1] === 'login')) {
     setTop(''); setTabs(null);
-    app.innerHTML = p[1] === 'signup' ? viewStudentSignup() : viewStudentLogin();
+    app.innerHTML = (p[1] === 'signup' ? viewStudentSignup() : viewStudentLogin()) + authNote();
     afterRender(); return;
   }
 
@@ -699,7 +722,7 @@ function downloadIcs(lessonId) {
 var PACKS = [
   { id: 'basic', name: 'أساسي', tag: 'للبداية', items: ['صفحة المدرس بلينك خاص', 'الحصص والملفات والكتب', 'الطلبة والحضور', 'شات مباشر مع الطالب'] },
   { id: 'pro', name: 'كامل', tag: 'حصص وامتحانات', items: ['كل اللي في الأساسي', 'الامتحانات والواجبات', 'تصحيح الأسئلة الموضوعية تلقائي', 'الدرجات والتقارير'] },
-  { id: 'premium', name: 'بريميوم', tag: 'لمجموعات كبيرة', items: ['كل اللي في الكامل', 'مجموعات وجروب شات لكل مجموعة', 'الإعلانات', 'إشعارات الحصص والامتحانات'] }
+  { id: 'premium', name: 'بريميوم', tag: 'لمراحل كبيرة', items: ['كل اللي في الكامل', 'شات لكل مرحلة', 'الإعلانات', 'إشعارات الحصص والامتحانات'] }
 ];
 function packName(id) { for (var i = 0; i < PACKS.length; i++) if (PACKS[i].id === id) return PACKS[i].name; return 'أساسي'; }
 
@@ -775,7 +798,7 @@ function viewGate() {
     '</div>' +
   '</section>' +
   '<section class="gate-grid">' +
-    '<a class="gate-card" href="#/demo"><b>الحساب التجريبي</b><p>مدرس فيزياء بمجموعتين وتلات طلبة وحصص وامتحان ودرجات وشات. اتفرج على النظام كله من غير ما تسجل.</p><span class="pill ok">افتح الحساب التجريبي</span></a>' +
+    '<a class="gate-card" href="#/demo"><b>الحساب التجريبي</b><p>مدرس فيزياء بمرحلتين وتلات طلبة وحصص وامتحان ودرجات وشات. اتفرج على النظام كله من غير ما تسجل.</p><span class="pill ok">افتح الحساب التجريبي</span></a>' +
     '<a class="gate-card" href="#/demo-student"><b>ادخل كطالب</b><p>نفس البيانات، من ناحية الطالب: يشوف الحصص والملفات، يدخل البث، يمتحن، ويسلّم الواجب.</p><span class="pill">ادخل كطالب تجريبي</span></a>' +
   '</section>' +
   (t ? '<div class="t-card"><h3>صفحة المدرس التجريبي</h3><p style="color:var(--muted);font-size:.86rem;margin:0 0 12px">دي الصفحة اللي الطالب بيشوفها لما المدرس يبعتله اللينك.</p><a class="btn btn-glass btn-sm" href="#/t/' + esc(t.slug) + '">افتح صفحة أ. محمود</a></div>' : '') +
@@ -822,7 +845,15 @@ function viewTeacherSignup() {
       '</div>' +
       errFor('package') +
       '<div class="note" style="margin-top:16px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16.4" r=".9" fill="currentColor"/></svg><span>النسخة دي بتحفظ كل حاجة على الجهاز ده، فمفيش حاجة بتتوصل لحد تاني لسه. جرّبها بأسماء وصور تجريبية.</span></div>' +
-      '<div class="form-actions"><button class="btn btn-solid" type="submit">افتح نظامي</button><a class="btn btn-glass" href="#/">رجوع</a></div>' +
+          '<div class="form-grid2" style="margin-top:14px">' +
+      selectField({ name: 'payModel', label: 'طريقة الدفع', value: 'monthly', empty: '', options: [{ value: 'perLesson', label: 'بالحصة' }, { value: 'monthly', label: 'شهري' }, { value: 'term', label: 'بالترم' }] }) +
+      field({ name: 'payAmount', label: 'السعر (ج.م)', type: 'number', placeholder: '350', hint: 'مش بيظهر في صفحتك العامة. الطالب بيشوفه في تاب الدفع.' }) +
+      field({ name: 'instapay', label: 'إنستا باي (اختياري)', placeholder: 'name@instapay' }) +
+      field({ name: 'wallet', label: 'محفظة موبايل (اختياري)', placeholder: '01xxxxxxxxx' }) +
+      field({ name: 'fawry', label: 'كود فوري (اختياري)', placeholder: '778899' }) +
+    '</div>' +
+    '<p class="fhint">طرق التحصيل اختيارية، وتقدر تعدلها في الإعدادات في أي وقت.</p>' +
+    '<div class="form-actions"><button class="btn btn-solid" type="submit">افتح نظامي</button><a class="btn btn-glass" href="#/">رجوع</a></div>' +
     '</form>' +
   '</section>' +
   noteBox('الحساب بيتحفظ على الجهاز ده. لو مسحت بيانات المتصفح، الحساب بيتمسح معاها.');
@@ -888,6 +919,10 @@ function viewStudentSignup() {
       '<div style="margin-top:14px">' + studentRegisterForm(teacher, ui.draft || {}) + '</div>' +
     '</section>';
 }
+function authNote() {
+  return '<section class="auth-note"><p>استعادة كلمة السر بالإيميل، والدخول بجوجل، محتاجين سيرفر حسابات، وده في المرحلة الجاية. دلوقتي الباسورد محفوظ على الجهاز ده، ولو اتنسي، صاحب الجهاز يقدر يرجّعه من الإعدادات.</p></section>';
+}
+
 function viewRequested() {
   return '<section class="t-card req-done">' +
     '<div class="req-tick">✓</div>' +
@@ -929,9 +964,7 @@ function studentRegisterForm(teacher, d) {
       field({ name: 'guardianPhone', label: 'رقم ولي الأمر', placeholder: '01xxxxxxxxx', value: d.guardianPhone || '', required: true, hint: 'المدرس بيكلم ولي الأمر عليه.' }) +
       selectField({ name: 'grade', label: 'الصف', required: true, value: d.grade || '', empty: 'اختار الصف',
         options: stageList(teacher).map(function (x) { return { value: x, label: x }; }) }) +
-      (groups.length
-        ? selectField({ name: 'groupId', label: 'المجموعة', required: true, value: d.groupId || '', empty: 'اختار المجموعة', options: groups.map(function (g) { return { value: g.id, label: g.name + (groupSchedule(g) ? ' · ' + scheduleText(g) : '') }; }) })
-        : '<div class="field-block"><label>المجموعة</label><p class="fhint">المدرس لسه ماعملش مجموعات. سجّل وهتلاقي المجموعة بتتضافلك لما يعملها.</p></div>') +
+      '<p class="fhint">اختار مرحلتك من اللي المدرس بيدرّسه. الطلب بيروحله وهو بيراجعه ويقبلك.</p>' +
     '</div>' +
     '<div class="form-grid2" style="margin-top:12px">' +
       field({ name: 'password', label: 'كلمة السر', type: 'password', required: true, min: 6 }) +
@@ -965,7 +998,7 @@ function viewPublicTeacher(slug) {
       (t.bio ? '<p class="pub-bio">' + esc(t.bio) + '</p>' : '') +
       '<div class="pub-stats">' +
         '<div><b>' + lessons.length + '</b><span>حصة على النظام</span></div>' +
-        '<div><b>' + groups.length + '</b><span>مجموعة</span></div>' +
+        '<div><b>' + groups.length + '</b><span>مرحلة</span></div>' +
       '</div>' +
       '<div class="hero-cta">' +
         '<button type="button" class="btn btn-solid" data-act="scroll-reg">سجّل معايا</button>' +
@@ -979,17 +1012,12 @@ function viewPublicTeacher(slug) {
   }
 
   if (groups.length) {
-    html += '<section class="pub-block"><h2>المجموعات والمواعيد</h2>' +
-      '<p class="pub-sub">كل مجموعة ليها ميعاد ثابت في الأسبوع.</p>' +
+    html += '<section class="pub-block"><h2>المراحل</h2>' +
+      '<p class="pub-sub">المدرس بيدرّس المراحل دي. سجّل واختار مرحلتك، وهو بيراجع الطلب.</p>' +
       groups.map(function (g) {
-        var nx = nextMeeting(g);
-        var sch = groupSchedule(g);
         return '<div class="pub-group">' +
           '<div class="pg-head"><b>' + esc(g.name) + '</b><span class="pill">' + groupStudents(g.id).length + ' طالب</span></div>' +
-          '<p class="pg-sch">' + esc(scheduleText(g)) + (sch ? ' · ' + esc(sch.duration) + ' دقيقة' : '') + '</p>' +
-          (nx ? '<p class="pg-next">الجاية: <b>' + esc(meetingText(g)) + '</b></p>' : '') +
-          (g.note ? '<p class="pg-note">' + esc(g.note) + '</p>' : '') +
-          '<div class="form-actions"><button type="button" class="btn btn-glass btn-sm" data-act="reg-group" data-id="' + esc(g.id) + '">سجّل في المجموعة دي</button></div>' +
+          '<div class="form-actions"><button type="button" class="btn btn-glass btn-sm" data-act="reg-group" data-id="' + esc(g.id) + '">سجّل في المرحلة دي</button></div>' +
         '</div>';
       }).join('') +
     '</section>';
@@ -1027,7 +1055,7 @@ function viewPublicTeacher(slug) {
 /* ---------- teacher shell ---------- */
 
 var T_TABS = [
-  ['overview', 'نظرة عامة'], ['requests', 'الطلبات'], ['groups', 'المجموعات'], ['lessons', 'الحصص'], ['handouts', 'الملازم'], ['exams', 'الامتحانات'], ['homework', 'الواجبات'],
+  ['overview', 'نظرة عامة'], ['requests', 'الطلبات'], ['lessons', 'الحصص'], ['handouts', 'الملازم'], ['exams', 'الامتحانات'], ['homework', 'الواجبات'],
   ['students', 'الآراء'], ['pay', 'المدفوعات'], ['attendance', 'الحضور'], ['grades', 'التصحيح'], ['announcements', 'الإعلانات'],
   ['chat', 'الشات'], ['settings', 'الإعدادات']
 ];
@@ -1060,7 +1088,6 @@ function viewTeacher(tab) {
   if (ui.flash) { html += '<div class="note"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>' + ui.flash + '</span></div>'; ui.flash = ''; }
   switch (tab) {
     case 'requests': html += tRequests(t); break;
-    case 'groups': html += tGroups(t); break;
     case 'lessons': html += tLessons(t); break;
     case 'handouts': html += tHandouts(t); break;
     case 'exams': html += tWork(t, 'exam'); break;
@@ -1099,7 +1126,7 @@ function tOverview(t) {
 
   html += '<section class="stat-grid">' +
     '<div class="stat"><b>' + studs.length + '</b><span>طالب مسجل</span></div>' +
-    '<div class="stat"><b>' + groups.length + '</b><span>مجموعة</span></div>' +
+    '<div class="stat"><b>' + groups.length + '</b><span>مرحلة</span></div>' +
     '<div class="stat"><b>' + myExams(t.id).length + '</b><span>امتحان</span></div>' +
     '<div class="stat"><b>' + myHws(t.id).length + '</b><span>واجب</span></div>' +
   '</section>';
@@ -1177,19 +1204,6 @@ function groupFree(g) {
   var used = groupStudents(g.id).length;
   return { cap: cap, used: used, left: Math.max(0, cap - used), missing: Math.max(0, cap - used) };
 }
-function groupMeta(g, forTeacher) {
-  var fr = groupFree(g);
-  var out = '<div class="meta">';
-  if (g.from) out += '<span class="pill">' + esc(g.from) + (g.to ? ' – ' + esc(g.to) : '') + '</span>';
-  if (fr) {
-    out += '<span class="pill ' + (fr.left ? 'ok' : 'bad') + '">' + (forTeacher
-      ? fr.used + ' من ' + fr.cap + ' · ناقص ' + fr.missing
-      : (fr.left ? 'فاضل ' + fr.left + ' مكان من ' + fr.cap : 'المجموعة كاملة')) + '</span>';
-  }
-  if (g.place && g.place !== 'أونلاين') out += '<span class="pill">مركز: ' + esc(g.place) + '</span>';
-  if (g.mapUrl) out += '<a class="pill" href="' + esc(g.mapUrl) + '" target="_blank" rel="noopener">موقع المركز</a>';
-  return out + '</div>';
-}
 function centreLessons(t) {
   return myLessons(t.id).filter(function (l) { return l.kind === 'centre'; });
 }
@@ -1240,15 +1254,21 @@ function tLessons(t) {
           '<div class="kind-grid">' + seg('live', 'بث مباشر', 'لينك زووم أو ميت') + seg('recorded', 'حصة مسجلة', 'فيديو وصورة غلاف') + seg('centre', 'في المركز', 'مكان وميعاد') + '</div>' +
         '</div>' +
         '<div class="form-grid2" style="margin-top:14px">' +
-          selectField({ name: 'groupId', label: 'المجموعة', required: true, value: L.groupId || (groups[0] ? groups[0].id : ''), empty: 'اختار المجموعة', options: groups.map(function (g) { return { value: g.id, label: g.name }; }) }) +
+          selectField({ name: 'groupId', label: 'المرحلة', required: true, value: L.groupId || (groups[0] ? groups[0].id : ''), empty: 'اختار المرحلة', options: groups.map(function (g) { return { value: g.id, label: g.name }; }) }) +
           field({ name: 'startsAt', label: 'ميعاد الحصة', type: 'datetime-local', value: L.startsAt ? dtLocal(L.startsAt) : '', required: true }) +
           field({ name: 'duration', label: 'المدة بالدقايق', type: 'number', value: L.duration || 60, required: true }) +
+          field({ name: 'publishAt', label: 'الحصة تظهر للطلبة امتى؟', type: 'datetime-local', value: L.publishAt ? dtLocal(L.publishAt) : '', hint: 'سيبها فاضية عشان تظهر على طول. لو حددت وقت، الطالب مش هيشوفها قبله.' }) +
+          field({ name: 'capacity', label: 'أقصى عدد (لو ليها عدد)', type: 'number', value: L.capacity || '', hint: 'بتظهر للطالب كعدد الأماكن.' }) +
         '</div>' +
         '<div data-when="live"' + (kind === 'live' ? '' : ' hidden') + '>' +
           field({ name: 'streamUrl', label: 'لينك البث', placeholder: 'https://meet.google.com/…', value: L.streamUrl || '', hint: 'زووم أو جوجل ميت. زرار البث عند الطالب بيفتح اللينك ده على طول.' }) +
         '</div>' +
         '<div data-when="recorded"' + (kind === 'recorded' ? '' : ' hidden') + '>' +
-          field({ name: 'videoUrl', label: 'لينك الفيديو', placeholder: 'https://youtube.com/…', value: L.videoUrl || '', hint: 'يوتيوب أو درايف. الفيديو نفسه بيشتغل من مكانه.' }) +
+          selectField({ name: 'videoSource', label: 'الفيديو منين؟', value: L.videoSource || 'youtube', empty: '', options: [
+            { value: 'youtube', label: 'لينك يوتيوب' }, { value: 'upload', label: 'أرفعه من الجهاز' }
+          ] }) +
+          '<div data-when="youtube"' + (L.videoSource === 'upload' ? ' hidden' : '') + '>' + field({ name: 'videoUrl', label: 'لينك الفيديو', placeholder: 'https://youtube.com/…', value: L.videoUrl || '', hint: 'يوتيوب أو درايف. الفيديو نفسه بيشتغل من مكانه.' }) + '</div>' +
+          '<div data-when="upload"' + (L.videoSource === 'upload' ? '' : ' hidden') + '>' + fileSlot('videoFileId', 'ملف الفيديو', 'MP4، ولحد 1.5 ميجا في النسخة دي', L.videoFileId) + '</div>' +
           photoPicker('l-cover', L.cover || '', 'صورة غلاف الحصة') +
         '</div>' +
         '<div data-when="centre"' + (kind === 'centre' ? '' : ' hidden') + '>' +
@@ -1338,11 +1358,11 @@ function tRequests(t) {
         '</div>' +
         (function () {
           var gs = myGroups(t.id);
-          if (!gs.length) return '<p class="fhint" style="margin:12px 0 0">مفيش مجموعات لسه. اعمل مجموعة من تاب المجموعات الأول، وبعدها اقبل الطالب فيها.</p>';
-          return '<div class="field-block" style="margin-top:12px"><label>هيدخل مجموعة إيه؟ *</label>' +
+          if (!gs.length) return '<p class="fhint" style="margin:12px 0 0">لسه مفيش مراحل. اكتب مراحلك من الإعدادات الأول، وبعدها اقبل الطالب فيها.</p>';
+          return '<div class="field-block" style="margin-top:12px"><label>هيدخل مرحلة إيه؟ *</label>' +
             '<select id="rg-' + esc(r.id) + '" name="rgroup" style="width:100%;padding:12px 14px;border-radius:13px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:var(--text);font:inherit;font-size:.92rem">' +
             gs.map(function (g) { return '<option value="' + esc(g.id) + '"' + (g.id === r.groupId ? ' selected' : '') + '>' + esc(g.name) + (g.from ? ' · ' + esc(g.from) + (g.to ? '–' + esc(g.to) : '') : '') + '</option>'; }).join('') +
-            '</select><p class="fhint">الطالب هيشوف حصص ومهام ومذكرات المجموعة دي بس.</p></div>';
+            '</select><p class="fhint">الطالب هيشوف حصص ومهام ومذكرات مرحلته بس.</p></div>';
         })() +
         '<div class="form-actions">' +
           '<button type="button" class="btn btn-solid btn-sm" data-act="req-accept" data-id="' + esc(r.id) + '">اقبل الطالب</button>' +
@@ -1367,18 +1387,18 @@ function acceptRequest(id, gid) {
   (db.requests || []).forEach(function (x) { if (x.id === id) r = x; });
   if (!r || r.status !== 'pending') return;
   gid = gid || r.groupId || '';
-  if (!gid || !getGroup(gid)) { toast('اختار المجموعة اللي الطالب يدخلها الأول.'); return; }
+  if (!gid || !getGroup(gid)) { toast('اختار المرحلة اللي الطالب يدخلها الأول.'); return; }
   var pin = String(Math.floor(100000 + Math.random() * 900000));
   hashPass(pin).then(function (pinHash) {
     var st = {
       id: uid('s-'), teacherId: r.teacherId, name: r.name, phone: r.phone, photo: r.photo || '',
-      grade: r.grade || '', pass: r.pass || '', pin: pinHash, groupIds: [gid],
+      grade: gid || r.grade || '', pass: r.pass || '', pin: pinHash,
       guardian: r.guardian || '', guardianPhone: r.guardianPhone || '', createdAt: nowISO()
     };
     db.students.push(st);
     r.status = 'approved'; r.decidedAt = nowISO();
     saveDB();
-    ui.flash = 'اتقبل ' + esc(st.name) + ' في ' + esc((getGroup(gid) || {}).name || 'المجموعة') + '. كلمة السر بتاعته: <b>' + pin + '</b> — قولهاله، أو هو يدخل بكلمة السر اللي اختارها.';
+    ui.flash = 'اتقبل ' + esc(st.name) + ' في ' + esc((getGroup(gid) || {}).name || 'المرحلة') + '. كلمة السر بتاعته: <b>' + pin + '</b> — قولهاله، أو هو يدخل بكلمة السر اللي اختارها.';
     render();
   });
 }
@@ -1392,72 +1412,6 @@ function declineRequest(id) {
 }
 
 /* ---------- groups ---------- */
-
-function tGroups(t) {
-  var groups = myGroups(t.id);
-
-  if (ui.compose === 'group') {
-    var editing = ui.editId ? getGroup(ui.editId) : null;
-    var G = editing || {};
-    var days = G.days || [];
-    return '<section class="t-card">' +
-      '<div class="card-head"><h3>' + (editing ? 'مواعيد المجموعة' : 'مجموعة جديدة') + '</h3>' +
-      '<button type="button" class="btn btn-glass btn-sm" data-act="cancel">إلغاء</button></div>' +
-      '<form data-form="group-save" novalidate>' +
-        field({ name: 'gname', label: 'اسم المجموعة', placeholder: 'مجموعة السبت', value: G.name || '', required: true }) +
-        field({ name: 'gnote', label: 'ملاحظة', placeholder: 'فيزياء 3 ثانوي', value: G.note || '' }) +
-        '<div class="field-block" style="margin-top:14px"><label>أيام الحصة *</label>' +
-          '<div class="day-pick">' + [0, 1, 2, 3, 4, 5, 6].map(function (d) {
-            return '<label class="day-chip"><input type="checkbox" name="day' + d + '" value="' + d + '"' + (days.indexOf(d) > -1 ? ' checked' : '') + ' /><span>' + DAY_NAMES[d] + '</span></label>';
-          }).join('') + '</div>' +
-          '<p class="fhint">اختار الأيام اللي المجموعة بتجتمع فيها. النظام بيحسب الحصة الجاية لوحده.</p>' + errFor('days') +
-        '</div>' +
-        '<div class="form-grid2" style="margin-top:14px">' +
-          field({ name: 'gfrom', label: 'من الساعة', type: 'time', value: G.from || G.time || '20:00', required: true }) +
-          field({ name: 'gto', label: 'لحد الساعة', type: 'time', value: G.to || '' }) +
-          field({ name: 'gcapacity', label: 'أقصى عدد طلاب', type: 'number', value: G.capacity || '', hint: 'بيظهر للطالب فاضل كام مكان.' }) +
-          field({ name: 'gplace', label: 'المركز (لو الحصص في مركز)', value: G.place || '' }) +
-          field({ name: 'gmap', label: 'لينك موقع المركز', value: G.mapUrl || '', hint: 'لينك خرائط جوجل أو أي لينك للمكان.' }) +
-        '</div>' +
-        '<div class="form-actions"><button class="btn btn-solid" type="submit">' + (editing ? 'احفظ المواعيد' : 'اعمل المجموعة') + '</button>' +
-        '<button type="button" class="btn btn-glass" data-act="cancel">إلغاء</button></div>' +
-      '</form>' +
-      noteBox('المواعيد دي بتتكرر كل أسبوع، وبتظهر للطالب في صفحته.') +
-    '</section>';
-  }
-
-  var html = '<section class="t-card">' +
-    '<div class="card-head"><h3>المجموعات (' + groups.length + ')</h3>' +
-    '<button type="button" class="btn btn-solid btn-sm" data-act="new-group">مجموعة جديدة</button></div>';
-  if (!groups.length) {
-    html += emptyBox('مفيش مجموعات', 'اعمل مجموعة بمواعيد أسبوعية، وضيف فيها طلبتك.');
-  } else {
-    groups.forEach(function (g) {
-      var n = groupStudents(g.id).length;
-      var sch = groupSchedule(g);
-      var nx = nextMeeting(g);
-      html += '<div class="group-card">' +
-        '<div class="gc-head"><h4>' + esc(g.name) + '</h4><span class="pill">' + n + ' طالب</span></div>' +
-        (g.note ? '<p class="gc-note">' + esc(g.note) + '</p>' : '') +
-        (sch
-          ? '<div class="gc-days">' + [0, 1, 2, 3, 4, 5, 6].map(function (d) {
-              var on = sch.days.indexOf(d) > -1;
-              return '<span class="gc-day' + (on ? ' on' : '') + '">' + DAY_NAMES[d].replace('ال', '') + '</span>';
-            }).join('') + '</div>' +
-            '<p class="gc-next">' + (nx ? 'الحصة الجاية: <b>' + esc(meetingText(g)) + '</b> · ' + esc(sch.duration) + ' دقيقة' + (sch.place ? ' · ' + esc(sch.place) : '') : 'المواعيد عدّت، حدّدها من جديد') + '</p>'
-          : '<p class="gc-next muted">مفيش مواعيد محددة لسه. حدّد أيام وميعاد المجموعة.</p>') +
-        groupMeta(g, true) +
-        '<div class="form-actions">' +
-          '<button type="button" class="btn btn-glass btn-sm" data-act="edit-group" data-id="' + esc(g.id) + '">المواعيد</button>' +
-          '<a class="btn btn-glass btn-sm" href="#/chat/grp:' + esc(g.id) + '">جروب الشات</a>' +
-          '<a class="btn btn-glass btn-sm" href="#/teacher/students">الطلبة</a>' +
-        '</div>' +
-      '</div>';
-    });
-  }
-  html += '</section>';
-  return html;
-}
 
 /* ---------- exams + homework ---------- */
 
@@ -1479,7 +1433,7 @@ function tHandouts(t) {
     '<p class="muted-line">ارفع الملزمة مرة، والطالب يشوفها على الموقع أو ينزّلها PDF.</p>' +
     '<form data-form="handout-add" novalidate style="margin-top:14px">' +
       field({ name: 'htitle', label: 'اسم الملزمة', placeholder: 'مذكرة الفصل الأول — الحركة الدائرية', required: true }) +
-      selectField({ name: 'hgroup', label: 'لمجموعة إيه؟', required: true, value: '', empty: 'اختار المجموعة', options: myGroups(t.id).map(function (g) { return { value: g.id, label: g.name }; }) }) +
+      selectField({ name: 'hgroup', label: 'لمرحلة إيه؟', required: true, value: '', empty: 'اختار المرحلة', options: myGroups(t.id).map(function (g) { return { value: g.id, label: g.name }; }) }) +
       fileSlot('hfile', 'الملف', 'PDF أو صورة، لحد 1.5 ميجا', '') +
       '<div class="form-actions"><button class="btn btn-solid" type="submit">ارفع الملزمة</button></div>' +
     '</form></section>';
@@ -1541,12 +1495,11 @@ function tWork(t, kind) {
           field({ name: 'paperMax', label: 'درجة الورقة (لو ورقي)', type: 'number', value: '', hint: 'الدرجة الكلية للورقة، عشان تحط درجة الطالب منها.' }) +
         '</div>' +
         '<div class="field-block" style="margin-top:12px"><label>بيروح لمين؟ *</label><div class="qtype-grid">' +
-          [['group', 'مجموعة', 'كل طلبة المجموعة'], ['stage', 'مرحلة', 'كل طلبة المرحلة'], ['students', 'طلبة معينين', 'تختار بالأسماء']].map(function (x) {
-            return '<label class="qtype-card' + (x[0] === 'group' ? ' on' : '') + '"><input type="radio" name="targetMode" value="' + x[0] + '"' + (x[0] === 'group' ? ' checked' : '') + ' /><b>' + x[1] + '</b><span>' + x[2] + '</span></label>';
+          [['stage', 'مرحلة', 'كل طلبة المرحلة'], ['students', 'طلبة معينين', 'تختار بالأسماء']].map(function (x) {
+            return '<label class="qtype-card' + (x[0] === 'stage' ? ' on' : '') + '"><input type="radio" name="targetMode" value="' + x[0] + '"' + (x[0] === 'stage' ? ' checked' : '') + ' /><b>' + x[1] + '</b><span>' + x[2] + '</span></label>';
           }).join('') +
         '</div></div>' +
-        '<div data-when="group">' + selectField({ name: 'groupId', label: 'المجموعة', value: groups[0] ? groups[0].id : '', empty: 'اختار المجموعة', options: groups.map(function (g) { return { value: g.id, label: g.name }; }) }) + '</div>' +
-        '<div data-when="stage" hidden>' + selectField({ name: 'stage', label: 'المرحلة', value: '', empty: 'اختار المرحلة', options: stageList(t).map(function (x) { return { value: x, label: x }; }) }) + '</div>' +
+        '<div data-when="stage">' + selectField({ name: 'stage', label: 'المرحلة', value: '', empty: 'اختار المرحلة', options: stageList(t).map(function (x) { return { value: x, label: x }; }) }) + '</div>' +
         '<div data-when="students" hidden><div class="check-list">' + myStudents(t.id).map(function (st) {
             return '<label class="check-row"><input type="checkbox" name="targetStudent" value="' + esc(st.id) + '" /><span>' + esc(st.name) + (st.grade ? ' · ' + esc(st.grade) : '') + '</span></label>';
           }).join('') + '</div>' + errFor('targets') + '</div>' +
@@ -1736,11 +1689,11 @@ function viewStudentFile(id) {
   '</section>';
 
   var allGroups = myGroups(t.id);
-  html += '<section class="t-card"><div class="card-head"><h3>المجموعة</h3><span class="pill">' + esc(groups.length ? groups.map(function (g) { return g.name; }).join(' و ') : 'مفيش مجموعة') + '</span></div>' +
+  html += '<section class="t-card"><div class="card-head"><h3>المرحلة</h3><span class="pill">' + esc(groups.length ? groups.map(function (g) { return g.name; }).join(' و ') : 'مفيش مرحلة') + '</span></div>' +
     '<form data-form="student-group" data-id="' + esc(st.id) + '" novalidate style="margin-top:12px">' +
-      selectField({ name: 'groupId', label: 'نقله لمجموعة', required: true, value: groups[0] ? groups[0].id : '', empty: 'اختار المجموعة', options: allGroups.map(function (g) { return { value: g.id, label: g.name + (g.from ? ' · ' + g.from + (g.to ? '–' + g.to : '') : '') }; }) }) +
+      selectField({ name: 'groupId', label: 'نقله لمرحلة', required: true, value: groups[0] ? groups[0].id : '', empty: 'اختار المرحلة', options: allGroups.map(function (g) { return { value: g.id, label: g.name }; }) }) +
       '<div class="form-actions"><button class="btn btn-solid btn-sm" type="submit">انقله</button></div>' +
-      '<p class="fhint">لما تنقله، هو يشوف حصص ومهام ومذكرات المجموعة الجديدة بس.</p>' +
+      '<p class="fhint">لما تنقله، هو يشوف حصص ومهام ومذكرات المرحلة الجديدة بس.</p>' +
     '</form></section>';
 
   html += '<section class="t-card"><h3>ولي الأمر</h3>' +
@@ -1854,8 +1807,7 @@ function tStudents(t) {
         field({ name: 'phone', label: 'رقم الطالب', placeholder: '01xxxxxxxxx', required: true }) +
         field({ name: 'guardian', label: 'اسم ولي الأمر', required: true }) +
         field({ name: 'guardianPhone', label: 'رقم ولي الأمر', placeholder: '01xxxxxxxxx', required: true }) +
-        selectField({ name: 'grade', label: 'المرحلة', value: '3 ثانوي', empty: 'اختار', options: stageList(t).map(function (x) { return { value: x, label: x }; }) }) +
-        selectField({ name: 'groupId', label: 'المجموعة', required: true, value: groups[0] ? groups[0].id : '', empty: 'اختار', options: groups.map(function (g) { return { value: g.id, label: g.name }; }) }) +
+        selectField({ name: 'grade', label: 'المرحلة', value: stageList(t)[0] || '', empty: 'اختار', options: stageList(t).map(function (x) { return { value: x, label: x }; }) }) +
       '</div>' +
       photoPicker('ns-photo', '', 'صورة الطالب (اختياري)') +
       '<div class="form-actions"><button class="btn btn-solid" type="submit">ضيف الطالب</button>' +
@@ -1887,15 +1839,22 @@ function tStudents(t) {
   }
 
   if (ui.roster) {
+    var stageNames = stageList(t);
+    var curStage = ui.rosterStage || (stageNames[0] || '');
+    var shown = studs.filter(function (x) { return !curStage || x.grade === curStage; });
     html += '<section class="t-card"><div class="card-head"><h3>الطلبة (' + studs.length + ')</h3>' +
       '<button type="button" class="btn btn-solid btn-sm" data-act="new-student">ضيف طالب</button></div>' +
-      studs.map(function (st) {
+      (stageNames.length ? '<div class="stage-tabs">' + stageNames.map(function (g) {
+        var n = studs.filter(function (x) { return x.grade === g; }).length;
+        return '<button type="button" class="stage-tab' + (g === curStage ? ' on' : '') + '" data-act="roster-stage" data-id="' + esc(g) + '">' + esc(g) + ' <b>' + n + '</b></button>';
+      }).join('') + '</div>' : '') +
+      (shown.length ? shown.map(function (st) {
         var pay = studentPayState(st);
         return '<div class="att-row" data-act="open-student" data-id="' + esc(st.id) + '">' +
           '<img class="avatar sm" src="' + esc(st.photo || '') + '" alt="" />' +
           '<div class="grow"><b>' + esc(st.name) + '</b><p>' + esc(st.grade || '') + (pay.pending ? ' · دفع مستني تأكيد' : pay.paid ? ' · دفع متأكد' : ' · لسه مدفعش') + '</p></div>' +
           '<span class="pill">افتح</span></div>';
-      }).join('') + '</section>';
+      }).join('') : emptyBox('مفيش طلبة في المرحلة دي', 'ضيف طالب واختار مرحلته، أو انقله من ملفه.')) + '</section>';
   }
   return html;
 }
@@ -2027,7 +1986,7 @@ function tAttendance(t) {
   '</section>';
 
   html += '<section class="t-card"><h3>الطلبة (' + studs.length + ')</h3>';
-  if (!studs.length) html += emptyBox('مفيش طلبة في المجموعة دي', 'ضيف طلبة أو انقلهم للمجموعة.');
+  if (!studs.length) html += emptyBox('مفيش طلبة في المرحلة دي', 'ضيف طلبة أو انقلهم للمرحلة.');
   studs.forEach(function (s) {
     var a = attendanceFor(lesson.id, s.id);
     var st = a ? a.status : '';
@@ -2141,7 +2100,7 @@ function tAnns(t) {
     html += '<form data-form="ann" novalidate style="margin-bottom:14px">' +
       field({ name: 'title', label: 'العنوان', required: true }) +
       field({ name: 'body', label: 'نص الإعلان', textarea: true, required: true }) +
-      selectField({ name: 'groupId', label: 'يوصل لمين', value: '', empty: 'كل الطلبة', options: groups.map(function (g) { return { value: g.id, label: g.name }; }) }) +
+      selectField({ name: 'groupId', label: 'يوصل لمرحلة إيه', value: '', empty: 'كل الطلبة', options: groups.map(function (g) { return { value: g.id, label: g.name }; }) }) +
       '<div class="form-actions"><button class="btn btn-solid" type="submit">انشر</button><button type="button" class="btn btn-glass" data-act="cancel">إلغاء</button></div>' +
     '</form>';
   }
@@ -2162,8 +2121,8 @@ function tAnns(t) {
 function tChat(t) {
   var groups = myGroups(t.id);
   var studs = myStudents(t.id);
-  var html = '<section class="t-card"><h3>جروبات المجموعات</h3>';
-  if (!groups.length) html += emptyBox('مفيش مجموعات', 'اعمل مجموعة عشان يبقى ليها شات.');
+  var html = '<section class="t-card"><h3>شات المراحل</h3>';
+  if (!groups.length) html += emptyBox('مفيش مراحل', 'المراحل بتتظبط من الإعدادات، ولكل مرحلة شات.');
   groups.forEach(function (g) {
     var tid = 'grp:' + g.id;
     var last = lastMsg(tid);
@@ -2310,13 +2269,6 @@ function tSettings(t) {
       '<button type="button" class="btn btn-glass btn-sm" data-act="wipe">امسح كل حاجة على الجهاز</button>' +
     '</div>' +
     '<p style="font-size:.78rem;color:var(--muted);margin:10px 0 0">مسح البيانات مش بيرجع. نزّل نسخة الأول لو محتاجها.</p>' +
-  '</section>' +
-
-  '<section class="t-card"><h3>المجموعات</h3>' +
-    (groups.length ? groups.map(function (g) {
-      return '<div class="row-item"><div class="grow"><h4>' + esc(g.name) + '</h4><p>' + groupStudents(g.id).length + ' طالب</p></div>' +
-        '<button type="button" class="btn btn-glass btn-sm" data-act="del-group" data-id="' + esc(g.id) + '">مسح</button></div>';
-    }).join('') : '<p style="font-size:.86rem;color:var(--muted);margin:0">مفيش مجموعات.</p>') +
   '</section>';
 }
 
@@ -2386,18 +2338,11 @@ function sHome(s) {
     '<a class="btn btn-glass btn-sm" href="#/chat/dm:' + esc(s.teacherId) + ':' + esc(s.id) + '">شات</a></section>';
 
   if (groups.length) {
-    html += '<section class="t-card"><h3>مجموعتي</h3>' + groups.map(function (g) {
-      var nx = nextMeeting(g);
-      var fr = groupFree(g);
-      return '<div class="group-mini"><b>' + esc(g.name) + '</b>' +
-        '<p>' + esc(scheduleText(g)) + (nx ? ' · الجاية ' + esc(meetingText(g)) : '') + '</p>' +
-        '<div class="meta">' +
-          (g.from ? '<span class="pill">' + esc(g.from) + (g.to ? ' – ' + esc(g.to) : '') + '</span>' : '') +
-          (g.place && g.place !== 'أونلاين' ? '<span class="pill">مركز: ' + esc(g.place) + '</span>' : '') +
-          (g.mapUrl ? '<a class="pill" href="' + esc(g.mapUrl) + '" target="_blank" rel="noopener">موقع المركز</a>' : '') +
-          (fr ? '<span class="pill">' + fr.used + ' طالب</span>' : '') +
-        '</div></div>';
-    }).join('') + '</section>';
+    html += '<section class="t-card"><div class="card-head"><h3>مرحلتي</h3><span class="pill">' + esc(s.grade || '—') + '</span></div>' +
+      (next ? '<p class="muted-line" style="margin:8px 0 0">الحصة الجاية: <b>' + esc(next.title) + '</b> · ' + esc(when(next.startsAt)) + '</p>'
+            : '<p class="muted-line" style="margin:8px 0 0">مفيش حصة جاية لمرحلتك لسه.</p>') +
+      (s.blocked ? '<p class="warn-line" style="margin:10px 0 0">حسابك مقفول لحد ما الدفع يتأكد. ارفع صورة التحويل من تاب «الدفع».</p>' : '') +
+    '</section>';
   }
 
   if (next) {
@@ -2470,25 +2415,12 @@ function lessonCard(l, s, big) {
     '</div>' +
   '</article>';
 }
-function sGroups(s) {
-  var gs = db.groups.filter(function (g) { return (s.groupIds || []).indexOf(g.id) > -1; });
-  if (!gs.length) return '';
-  return '<section class="t-card"><div class="card-head"><h3>مجموعاتي</h3><span class="pill">' + gs.length + '</span></div>' +
-    gs.map(function (g) {
-      var nx = nextMeeting(g);
-      return '<div class="group-card">' +
-        '<div class="gc-head"><h4>' + esc(g.name) + '</h4></div>' +
-        (g.note ? '<p class="gc-note">' + esc(g.note) + '</p>' : '') +
-        (nx ? '<p class="gc-next">الحصة الجاية: <b>' + esc(meetingText(g)) + '</b></p>' : '<p class="gc-next muted">المواعيد لسه متحددتش.</p>') +
-        groupMeta(g, false) + '</div>';
-    }).join('') + '</section>';
-}
 function sLessons(s) {
   var lessons = sLessonsVisible(s);
   var live = lessons.filter(function (l) { return l.kind !== 'recorded'; });
   var rec = lessons.filter(function (l) { return l.kind === 'recorded'; });
   var filter = ui.lessonFilter || 'all';
-  var html = sGroups(s) + '<section class="t-card"><div class="card-head"><h3>حصصي</h3><span class="pill">' + lessons.length + '</span></div>' +
+  var html = '<section class="t-card"><div class="card-head"><h3>حصصي</h3><span class="pill">' + lessons.length + '</span></div>' +
     '<div class="seg lesson-filter"><button type="button" class="' + (filter === 'all' ? 'on' : '') + '" data-act="lesson-filter" data-kind="all">الكل</button>' +
     '<button type="button" class="' + (filter === 'live' ? 'on' : '') + '" data-act="lesson-filter" data-kind="live">بث مباشر</button>' +
     '<button type="button" class="' + (filter === 'recorded' ? 'on' : '') + '" data-act="lesson-filter" data-kind="recorded">مسجلة</button></div></section>';
@@ -2564,12 +2496,12 @@ function sChat(s) {
     '<div class="row-item"><img class="avatar" src="' + esc(t ? t.photo : '') + '" alt="" />' +
     '<div class="grow"><h4>' + esc(t ? t.name : '') + '</h4><p>' + (lastMsg(dm) ? esc(lastMsg(dm).body).slice(0, 60) : 'ابعت أول رسالة') + '</p></div>' +
     '<a class="btn btn-glass btn-sm" href="#/chat/' + esc(dm) + '">افتح</a></div></section>' +
-    '<section class="t-card"><h3>جروبات مجموعاتي</h3>' +
+    '<section class="t-card"><h3>شات مرحلتي</h3>' +
     (groups.length ? groups.map(function (g) {
       var tid = 'grp:' + g.id;
       return '<div class="row-item"><div class="grow"><h4>' + esc(g.name) + '</h4><p>' + (lastMsg(tid) ? esc(lastMsg(tid).body).slice(0, 60) : 'مفيش رسايل') + '</p></div>' +
         '<a class="btn btn-glass btn-sm" href="#/chat/' + esc(tid) + '">افتح</a></div>';
-    }).join('') : emptyBox('مش في مجموعة لسه', 'المدرس بيضيفك لمجموعة، وبعدها يبقى ليك جروب شات.')) +
+    }).join('') : emptyBox('لسه مفيش مرحلة', 'المدرس بيحدد مرحلتك لما يقبل طلبك، وبعدها يبقى ليك شات للمرحلة.')) +
     '</section>' + noteBox('الشات هنا بيتحفظ على الجهاز. مفيش إرسال حقيقي لحد ما السيرفر يشتغل.', true);
   return html;
 }
@@ -2587,8 +2519,8 @@ function sProfile(s) {
       '</div>' +
       '<div class="form-actions"><button class="btn btn-solid" type="submit">احفظ</button></div>' +
     '</form></section>' +
-    '<section class="t-card"><h3>مجموعاتي</h3>' +
-      (studentGroupIds(s).length ? studentGroupIds(s).map(function (id) { var g = getGroup(id); return g ? '<span class="pill">' + esc(g.name) + '</span>' : ''; }).join(' ') : '<p style="font-size:.86rem;color:var(--muted);margin:0">مفيش مجموعة لسه.</p>') +
+    '<section class="t-card"><h3>مرحلتي</h3>' +
+      (studentGroupIds(s).length ? studentGroupIds(s).map(function (id) { var g = getGroup(id); return g ? '<span class="pill">' + esc(g.name) + '</span>' : ''; }).join(' ') : '<p style="font-size:.86rem;color:var(--muted);margin:0">مفيش مرحلة لسه.</p>') +
     '</section>' +
     '<section class="t-card"><h3>حضوري</h3>' +
       (function () {
@@ -3077,18 +3009,21 @@ function newActs(el, act, id) {
     if (sel) sel.value = id;
     var reg2 = document.getElementById('reg');
     if (reg2) reg2.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    toast('اختارت المجموعة، كمّل بياناتك');
+    toast('اختارت المرحلة، كمّل بياناتك');
     return true;
   }
   if (act === 'edit-group') { ui.compose = 'group'; ui.editId = id; render(); return true; }
   if (act === 'open-student') { go('#/teacher/student/' + id); return true; }
   if (act === 'toggle-roster') { ui.roster = !ui.roster; render(); return true; }
+  if (act === 'roster-stage') { ui.rosterStage = id; render(); return true; }
   if (act === 'pay-confirm' || act === 'pay-reject') {
     var pr = null;
     (db.payReqs || []).forEach(function (r) { if (r.id === id) pr = r; });
     if (!pr) return true;
     pr.status = act === 'pay-confirm' ? 'confirmed' : 'declined';
     pr.decidedAt = nowISO();
+    var pst = getStudent(pr.studentId);
+    if (pst) pst.blocked = (act === 'pay-reject');
     saveDB(); toast(act === 'pay-confirm' ? 'الدفع اتأكد' : 'الدفع اترفض'); render(); return true;
   }
   if (act === 'stage-del') {
@@ -3110,7 +3045,7 @@ function newActs(el, act, id) {
     var prev = db.lessons.filter(function (l) {
       return l.teacherId === lsn.teacherId && l.groupId === lsn.groupId && new Date(l.startsAt) < new Date(lsn.startsAt);
     }).sort(function (a, b) { return byDate(b.startsAt, a.startsAt); })[0];
-    if (!prev) { toast('مفيش حصة سابقة في المجموعة دي'); return true; }
+    if (!prev) { toast('مفيش حصة سابقة في المرحلة دي'); return true; }
     var n = 0;
     groupStudents(lsn.groupId).forEach(function (st) {
       var a = attendanceFor(prev.id, st.id);
@@ -3184,8 +3119,15 @@ function onChange(e) {
   if (el.name === 'workId' && el.form && el.form.getAttribute('data-form') === 'pick-work') {
     ui.gradeId = el.value; render(); return;
   }
+  if (el.name === 'videoSource' && el.form) {
+    $$('[data-when]', el.form).forEach(function (b) {
+      var w = b.getAttribute('data-when');
+      if (w === 'youtube' || w === 'upload') b.hidden = (w !== el.value);
+    });
+    return;
+  }
   if (el.name === 'kind' && el.form && el.form.getAttribute('data-form') === 'lesson') {
-    $$('[data-when]', el.form).forEach(function (b) { b.hidden = b.getAttribute('data-when').split(' ').indexOf(el.value) < 0; });
+    $$('[data-when]', el.form).forEach(function (b) { var w = b.getAttribute('data-when'); if (w === 'youtube' || w === 'upload') return; b.hidden = w.split(' ').indexOf(el.value) < 0; });
     $$('.kind-card', el.form).forEach(function (c) { c.classList.toggle('on', c.querySelector('input').value === el.value); });
     return;
   }
@@ -3251,13 +3193,14 @@ function onSubmit(e) {
     }
     hashPass(d.password).then(function (hash) {
       var t = {
-        id: uid('t-'), slug: code, name: d.name, subject: d.subject, stage: d.stage, bio: d.bio || '',
+        id: uid('t-'), slug: code, name: d.name, subject: d.subject, stage: d.stage, stages: (d.stages ? String(d.stages).split('|').filter(Boolean) : [d.stage]), bio: d.bio || '',
+        pay: { model: d.payModel || 'monthly', perLesson: Number(d.payAmount || 0), monthly: Number(d.payAmount || 0), term: { from: '', to: '', price: 0 } },
+        collect: { instapay: { v: d.instapay || '', holder: d.name }, wallet: { v: d.wallet || '', holder: d.name }, fawry: { code: d.fawry || '', holder: d.name } },
         phone: d.phone, photo: d['t-photo'], pass: hash, package: d.package, stream: '', notify: false, years: d.years || '',
         createdAt: nowISO()
       };
       db.teachers.push(t);
       migrateDB();
-      db.groups.push({ id: uid('g-'), teacherId: t.id, name: 'المجموعة الأولى', note: '' });
       saveDB(); login('teacher', t.id); ui.draft = null;
       ui.flash = 'نظامك اتفتح. ده لينك صفحتك: ' + esc(linkFor(t)) + ' — ابعته لطلبته.';
       go('#/teacher/overview');
@@ -3292,7 +3235,6 @@ function onSubmit(e) {
     if (!d.grade) ui.err.grade = 'اختار الصف.';
     if (!d.guardian || d.guardian.length < 3) ui.err.guardian = 'اكتب اسم ولي الأمر.';
     if (!phoneOk(d.guardianPhone)) ui.err.guardianPhone = 'رقم ولي الأمر لازم يكون رقم مصري صحيح.';
-    if (myGroups(t2.id).length && !d.groupId) ui.err.groupId = 'اختار المجموعة.';
     if (!d.password || d.password.length < 6) ui.err.password = 'كلمة السر 6 على الأقل.';
     if (d.password !== d.password2) ui.err.password2 = 'كلمتين السر مش زي بعض.';
     db.students.forEach(function (s) { if (s.phone === d.phone && s.teacherId === t2.id) ui.err.phone = 'الرقم ده مسجل قبل كده.'; });
@@ -3326,7 +3268,7 @@ function onSubmit(e) {
   if (kind === 'lesson') {
     var t3 = getTeacher(sess.id);
     if (!d.title) ui.err.title = 'اكتب عنوان الحصة.';
-    if (!d.groupId) ui.err.groupId = 'اختار المجموعة.';
+    if (!d.grade && !d.stage) ui.err.groupId = 'اختار المرحلة.';
     if (!d.startsAt) ui.err.startsAt = 'حدد الميعاد.';
     if (!d.kind) ui.err.kind = 'اختار نوع الحصة.';
     if (d.kind === 'live' && !d.streamUrl) ui.err.streamUrl = 'حصة أونلاين محتاجة لينك بث.';
@@ -3336,7 +3278,8 @@ function onSubmit(e) {
       teacherId: t3.id, title: d.title, groupId: d.groupId, kind: d.kind,
       startsAt: fromDTLocal(d.startsAt), duration: Number(d.duration || 60), desc: d.desc || '',
       streamUrl: d.streamUrl || '', videoUrl: d.videoUrl || '', location: d.location || '', cover: d['l-cover'] || '',
-      mapUrl: d.mapUrl || '', trial: !!d.trial,
+      mapUrl: d.mapUrl || '', trial: !!d.trial, capacity: Number(d.capacity || 0),
+      publishAt: d.publishAt ? fromDTLocal(d.publishAt) : '', videoSource: d.videoSource || 'youtube', videoFileId: d.videoFileId || '',
       handoutId: d.handoutId || '', bookId: d.bookId || ''
     };
     if (ui.editId) {
@@ -3352,10 +3295,9 @@ function onSubmit(e) {
   if (kind === 'work-new') {
     var wk = form.getAttribute('data-kind');
     var t4 = getTeacher(sess.id);
-    var tmode = d.targetMode || 'group';
+    var tmode = d.targetMode || 'stage';
     var tstudents = [].slice.call(form.querySelectorAll('[name="targetStudent"]:checked')).map(function (x) { return x.value; });
     if (!d.title) ui.err.title = 'اكتب العنوان.';
-    if (tmode === 'group' && !d.groupId) ui.err.groupId = 'اختار المجموعة.';
     if (tmode === 'stage' && !d.stage) ui.err.stage = 'اختار المرحلة.';
     if (tmode === 'students' && !tstudents.length) ui.err.targets = 'اختار طالب واحد على الأقل.';
     if (!d.opensAt) ui.err.opensAt = 'حدد وقت الفتح.';
@@ -3364,8 +3306,8 @@ function onSubmit(e) {
     if (d.type === 'paper' && !d.paperFileId) ui.err.paperFileId = 'ارفع ورقة الامتحان الممسوحة.';
     if (Object.keys(ui.err).length) { render(); toast('كمّل الحقول'); return; }
     var item = {
-      id: uid(wk === 'exam' ? 'e-' : 'h-'), teacherId: t4.id, groupId: tmode === 'group' ? d.groupId : '', title: d.title, type: d.type,
-      target: { mode: tmode, groupId: tmode === 'group' ? d.groupId : '', stage: tmode === 'stage' ? (d.stage || '') : '', studentIds: tmode === 'students' ? tstudents : [] },
+      id: uid(wk === 'exam' ? 'e-' : 'h-'), teacherId: t4.id, groupId: '', title: d.title, type: d.type,
+      target: { mode: tmode, groupId: '', stage: tmode === 'stage' ? (d.stage || '') : '', studentIds: tmode === 'students' ? tstudents : [] },
       release: d.release || 'review', paperMax: Number(d.paperMax || 0),
       desc: d.desc || '', opensAt: fromDTLocal(d.opensAt), dueAt: fromDTLocal(d.dueAt),
       published: false, paperFileId: d.paperFileId || '', questions: [], createdAt: nowISO()
@@ -3411,17 +3353,17 @@ function onSubmit(e) {
     var sg = getStudent(sgid);
     var sgT = getTeacher(sess.id);
     if (!sg || !sgT || sg.teacherId !== sgT.id) return;
-    if (!d.groupId || !getGroup(d.groupId)) { toast('اختار المجموعة.'); return; }
-    sg.groupIds = [d.groupId];
+    if (!d.groupId || !getGroup(d.groupId)) { toast('اختار المرحلة.'); return; }
+    sg.grade = d.groupId;
     saveDB();
-    toast('اتنقل لـ ' + ((getGroup(d.groupId) || {}).name || 'المجموعة'));
+    toast('اتنقل لـ ' + ((getGroup(d.groupId) || {}).name || 'المرحلة'));
     render(); return;
   }
 
   if (kind === 'handout-add') {
     var t6 = getTeacher(sess.id);
     if (!d.htitle) ui.err.htitle = 'اكتب اسم الملزمة.';
-    if (!d.hgroup) ui.err.hgroup = 'اختار المجموعة.';
+    if (!d.hgroup) ui.err.hgroup = 'اختار المرحلة.';
     if (!d.hfile) ui.err.hfile = 'ارفع الملف.';
     if (Object.keys(ui.err).length) { render(); toast('كمّل الحقول'); return; }
     db.handouts.push({ id: uid('hd-'), teacherId: t6.id, groupId: d.hgroup, title: d.htitle, fileId: d.hfile, at: nowISO() });
@@ -3434,14 +3376,14 @@ function onSubmit(e) {
     if (!phoneOk(d.phone)) ui.err.phone = 'رقم مصري صحيح.';
     if (!d.guardian || d.guardian.length < 3) ui.err.guardian = 'اكتب اسم ولي الأمر.';
     if (!phoneOk(d.guardianPhone)) ui.err.guardianPhone = 'رقم ولي الأمر لازم يكون رقم مصري صحيح.';
-    if (!d.groupId) ui.err.groupId = 'اختار المجموعة.';
+    if (!d.grade && !d.stage) ui.err.groupId = 'اختار المرحلة.';
     db.students.forEach(function (s) { if (s.phone === d.phone && s.teacherId === t5.id) ui.err.phone = 'الرقم مسجل قبل كده.'; });
     if (Object.keys(ui.err).length) { render(); toast('راجع الحقول'); return; }
     var pin = String(Math.floor(100000 + Math.random() * 900000));
     hashPass(pin).then(function (hash) {
       db.students.push({
         id: uid('s-'), teacherId: t5.id, name: d.name, phone: d.phone, photo: d['ns-photo'] || '',
-        grade: d.grade || '', pass: hash, groupIds: [d.groupId],
+        grade: d.grade || '', pass: hash,
         guardian: d.guardian || '', guardianPhone: d.guardianPhone || '', createdAt: nowISO()
       });
       saveDB(); ui.compose = null;
@@ -3491,32 +3433,6 @@ function onSubmit(e) {
       fawry: { code: d.fC || '', holder: d.fH || '' }
     };
     saveDB(); toast('طرق التحصيل اتحفظت'); render(); return;
-  }
-
-  if (kind === 'group-add') {
-    if (!d.gname) { ui.err.gname = 'اكتب اسم المجموعة.'; paintErrors(form); return; }
-    db.groups.push({ id: uid('g-'), teacherId: sess.id, name: d.gname, note: d.gnote || '' });
-    saveDB(); ui.compose = null; toast('المجموعة اتعملت'); render();
-    return;
-  }
-
-  if (kind === 'group-save') {
-    var days = [];
-    for (var di = 0; di < 7; di++) if (d['day' + di]) days.push(di);
-    if (!d.gname) { ui.err.gname = 'اكتب اسم المجموعة.'; paintErrors(form); return; }
-    if (!days.length) { ui.err.days = 'اختار يوم واحد على الأقل.'; paintErrors(form); return; }
-    if (!d.gfrom) { ui.err.gfrom = 'حدد ميعاد الحصة.'; paintErrors(form); return; }
-    var gpayload = { name: d.gname, note: d.gnote || '', days: days, time: d.gfrom, from: d.gfrom, to: d.gto || '',
-      duration: Number(d.gduration || 90), capacity: Number(d.gcapacity || 0),
-      place: d.gplace || '', mapUrl: d.gmap || '' };
-    if (ui.editId) {
-      var g0 = getGroup(ui.editId);
-      if (g0) { Object.keys(gpayload).forEach(function (k) { g0[k] = gpayload[k]; }); }
-    } else {
-      gpayload.id = uid('g-'); gpayload.teacherId = getTeacher(sess.id).id; db.groups.push(gpayload);
-    }
-    saveDB(); ui.compose = null; ui.editId = null; toast('المواعيد اتحفظت'); render();
-    return;
   }
 
   if (kind === 'pick-lesson') { go('#/teacher/attendance/' + d.lessonId); return; }
