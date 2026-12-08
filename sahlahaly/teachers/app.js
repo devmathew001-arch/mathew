@@ -270,8 +270,8 @@ function seedDemo() {
   db.comments.push({ id: 'cm2', teacherId: T, studentId: 's2', body: 'أحب الحصص المسجلة عشان أرجع أسمع الجزء الصعب تاني قبل الامتحان.', at: new Date(now - 50 * H).toISOString() });
   db.comments.push({ id: 'cm3', teacherId: T, studentId: 's3', body: 'المدرس بيصحح الواجب بسرعة وبيكتب ملاحظات مفيدة.', at: new Date(now - 74 * H).toISOString() });
 
-  db.handouts.push({ id: 'hd1', teacherId: T, title: 'مذكرة الفصل الأول — الحركة الدائرية', fileId: 'f-book', at: new Date(now - 6 * 24 * H).toISOString() });
-  db.handouts.push({ id: 'hd2', teacherId: T, title: 'ورقة الحصة الرابعة', fileId: 'f-handout', at: new Date(now - 2 * 24 * H).toISOString() });
+  db.handouts.push({ id: 'hd1', teacherId: T, groupId: 'g1', title: 'مذكرة الفصل الأول — الحركة الدائرية', fileId: 'f-book', at: new Date(now - 6 * 24 * H).toISOString() });
+  db.handouts.push({ id: 'hd2', teacherId: T, groupId: 'g2', title: 'ورقة حصة المركز', fileId: 'f-handout', at: new Date(now - 2 * 24 * H).toISOString() });
   db.payReqs.push({ id: 'pr1', teacherId: T, studentId: 's3', model: 'monthly', amount: 350, fileId: '', at: new Date(now - 96 * H).toISOString(), status: 'confirmed', decidedAt: new Date(now - 90 * H).toISOString() });
 
   db.attendance.push({ id: 'a1', lessonId: 'l0', studentId: 's1', status: 'present', at: nowISO() });
@@ -1336,6 +1336,14 @@ function tRequests(t) {
           '<div><span>ولي الأمر</span><b>' + esc(r.guardian || '—') + '</b></div>' +
           '<div><span>رقم ولي الأمر</span><b>' + esc(r.guardianPhone || '—') + '</b></div>' +
         '</div>' +
+        (function () {
+          var gs = myGroups(t.id);
+          if (!gs.length) return '<p class="fhint" style="margin:12px 0 0">مفيش مجموعات لسه. اعمل مجموعة من تاب المجموعات الأول، وبعدها اقبل الطالب فيها.</p>';
+          return '<div class="field-block" style="margin-top:12px"><label>هيدخل مجموعة إيه؟ *</label>' +
+            '<select id="rg-' + esc(r.id) + '" name="rgroup" style="width:100%;padding:12px 14px;border-radius:13px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:var(--text);font:inherit;font-size:.92rem">' +
+            gs.map(function (g) { return '<option value="' + esc(g.id) + '"' + (g.id === r.groupId ? ' selected' : '') + '>' + esc(g.name) + (g.from ? ' · ' + esc(g.from) + (g.to ? '–' + esc(g.to) : '') : '') + '</option>'; }).join('') +
+            '</select><p class="fhint">الطالب هيشوف حصص ومهام ومذكرات المجموعة دي بس.</p></div>';
+        })() +
         '<div class="form-actions">' +
           '<button type="button" class="btn btn-solid btn-sm" data-act="req-accept" data-id="' + esc(r.id) + '">اقبل الطالب</button>' +
           '<button type="button" class="btn btn-glass btn-sm" data-act="req-decline" data-id="' + esc(r.id) + '">ارفض</button>' +
@@ -1354,21 +1362,23 @@ function tRequests(t) {
   return html;
 }
 
-function acceptRequest(id) {
+function acceptRequest(id, gid) {
   var r = null;
   (db.requests || []).forEach(function (x) { if (x.id === id) r = x; });
   if (!r || r.status !== 'pending') return;
+  gid = gid || r.groupId || '';
+  if (!gid || !getGroup(gid)) { toast('اختار المجموعة اللي الطالب يدخلها الأول.'); return; }
   var pin = String(Math.floor(100000 + Math.random() * 900000));
   hashPass(pin).then(function (pinHash) {
     var st = {
       id: uid('s-'), teacherId: r.teacherId, name: r.name, phone: r.phone, photo: r.photo || '',
-      grade: r.grade || '', pass: r.pass || '', pin: pinHash, groupIds: r.groupId ? [r.groupId] : [],
+      grade: r.grade || '', pass: r.pass || '', pin: pinHash, groupIds: [gid],
       guardian: r.guardian || '', guardianPhone: r.guardianPhone || '', createdAt: nowISO()
     };
     db.students.push(st);
     r.status = 'approved'; r.decidedAt = nowISO();
     saveDB();
-    ui.flash = 'اتقبل ' + esc(st.name) + '. كلمة السر بتاعته: <b>' + pin + '</b> — قولهاله، أو هو يدخل بكلمة السر اللي اختارها.';
+    ui.flash = 'اتقبل ' + esc(st.name) + ' في ' + esc((getGroup(gid) || {}).name || 'المجموعة') + '. كلمة السر بتاعته: <b>' + pin + '</b> — قولهاله، أو هو يدخل بكلمة السر اللي اختارها.';
     render();
   });
 }
@@ -1469,6 +1479,7 @@ function tHandouts(t) {
     '<p class="muted-line">ارفع الملزمة مرة، والطالب يشوفها على الموقع أو ينزّلها PDF.</p>' +
     '<form data-form="handout-add" novalidate style="margin-top:14px">' +
       field({ name: 'htitle', label: 'اسم الملزمة', placeholder: 'مذكرة الفصل الأول — الحركة الدائرية', required: true }) +
+      selectField({ name: 'hgroup', label: 'لمجموعة إيه؟', required: true, value: '', empty: 'اختار المجموعة', options: myGroups(t.id).map(function (g) { return { value: g.id, label: g.name }; }) }) +
       fileSlot('hfile', 'الملف', 'PDF أو صورة، لحد 1.5 ميجا', '') +
       '<div class="form-actions"><button class="btn btn-solid" type="submit">ارفع الملزمة</button></div>' +
     '</form></section>';
@@ -1476,7 +1487,7 @@ function tHandouts(t) {
   return html + '<section class="t-card"><h3>اللي رفعته</h3>' + list.map(function (h) {
     var f = getFile(h.fileId);
     return '<div class="row-item"><div class="grow"><h4>' + esc(h.title) + '</h4>' +
-      '<p>' + (f ? esc(f.name) + ' · ' + fmtSize(f.size) : 'الملف مش موجود') + ' · ' + esc(when(h.at)) + '</p>' +
+      '<p>' + (h.groupId && getGroup(h.groupId) ? esc(getGroup(h.groupId).name) + ' · ' : '') + (f ? esc(f.name) + ' · ' + fmtSize(f.size) : 'الملف مش موجود') + ' · ' + esc(when(h.at)) + '</p>' +
       '<div class="form-actions" style="margin-top:8px">' +
         (f ? '<a class="btn btn-glass btn-sm" href="' + esc(f.url || f.dataUrl) + '" target="_blank" rel="noopener">افتح</a>' +
              '<a class="btn btn-glass btn-sm" href="' + esc(f.url || f.dataUrl) + '" download="' + esc(f.name) + '">نزّل</a>' : '') +
@@ -1484,7 +1495,7 @@ function tHandouts(t) {
   }).join('') + '</section>';
 }
 function sHandouts(s) {
-  var list = (db.handouts || []).filter(function (h) { return h.teacherId === s.teacherId; }).sort(function (a, b) { return byDate(b.at, a.at); });
+  var list = (db.handouts || []).filter(function (h) { return h.teacherId === s.teacherId && (!h.groupId || studentGroupIds(s).indexOf(h.groupId) > -1); }).sort(function (a, b) { return byDate(b.at, a.at); });
   if (!list.length) return '<section class="t-card">' + emptyBox('مفيش ملازم لسه', 'المدرس لسه مارفعش ملازم.') + '</section>';
   return '<section class="t-card"><div class="card-head"><h3>الملازم</h3><span class="pill">' + list.length + '</span></div>' +
     '<p class="muted-line">تشوفها هنا على طول، أو تنزّلها PDF وتحتفظ بيها.</p>' +
@@ -1723,6 +1734,14 @@ function viewStudentFile(id) {
         '<p class="sf-phone">' + esc(st.phone || '') + '</p></div>' +
     '</div>' +
   '</section>';
+
+  var allGroups = myGroups(t.id);
+  html += '<section class="t-card"><div class="card-head"><h3>المجموعة</h3><span class="pill">' + esc(groups.length ? groups.map(function (g) { return g.name; }).join(' و ') : 'مفيش مجموعة') + '</span></div>' +
+    '<form data-form="student-group" data-id="' + esc(st.id) + '" novalidate style="margin-top:12px">' +
+      selectField({ name: 'groupId', label: 'نقله لمجموعة', required: true, value: groups[0] ? groups[0].id : '', empty: 'اختار المجموعة', options: allGroups.map(function (g) { return { value: g.id, label: g.name + (g.from ? ' · ' + g.from + (g.to ? '–' + g.to : '') : '') }; }) }) +
+      '<div class="form-actions"><button class="btn btn-solid btn-sm" type="submit">انقله</button></div>' +
+      '<p class="fhint">لما تنقله، هو يشوف حصص ومهام ومذكرات المجموعة الجديدة بس.</p>' +
+    '</form></section>';
 
   html += '<section class="t-card"><h3>ولي الأمر</h3>' +
     (st.guardian || st.guardianPhone
@@ -2369,8 +2388,15 @@ function sHome(s) {
   if (groups.length) {
     html += '<section class="t-card"><h3>مجموعتي</h3>' + groups.map(function (g) {
       var nx = nextMeeting(g);
+      var fr = groupFree(g);
       return '<div class="group-mini"><b>' + esc(g.name) + '</b>' +
-        '<p>' + esc(scheduleText(g)) + (nx ? ' · الجاية ' + esc(meetingText(g)) : '') + '</p></div>';
+        '<p>' + esc(scheduleText(g)) + (nx ? ' · الجاية ' + esc(meetingText(g)) : '') + '</p>' +
+        '<div class="meta">' +
+          (g.from ? '<span class="pill">' + esc(g.from) + (g.to ? ' – ' + esc(g.to) : '') + '</span>' : '') +
+          (g.place && g.place !== 'أونلاين' ? '<span class="pill">مركز: ' + esc(g.place) + '</span>' : '') +
+          (g.mapUrl ? '<a class="pill" href="' + esc(g.mapUrl) + '" target="_blank" rel="noopener">موقع المركز</a>' : '') +
+          (fr ? '<span class="pill">' + fr.used + ' طالب</span>' : '') +
+        '</div></div>';
     }).join('') + '</section>';
   }
 
@@ -2556,16 +2582,27 @@ function sProfile(s) {
       '<div class="form-grid2" style="margin-top:12px">' +
         field({ name: 'name', label: 'اسمك', value: s.name, required: true }) +
         field({ name: 'phone', label: 'رقم الموبايل', value: s.phone }) +
-        selectField({ name: 'grade', label: 'الصف', value: s.grade || '', empty: 'اختار', options: [
-          { value: '1 ثانوي', label: '1 ثانوي' }, { value: '2 ثانوي', label: '2 ثانوي' },
-          { value: '3 ثانوي', label: '3 ثانوي' }, { value: 'الثانوية العامة', label: 'الثانوية العامة' }
-        ] }) +
+        selectField({ name: 'grade', label: 'الصف', value: s.grade || '', empty: 'اختار', options: stageList(t).map(function (x) { return { value: x, label: x }; }) }) +
         '<div class="field-block"><label>المدرس</label><p style="font-size:.9rem;margin:0">' + esc(t ? t.name : '—') + '</p></div>' +
       '</div>' +
       '<div class="form-actions"><button class="btn btn-solid" type="submit">احفظ</button></div>' +
     '</form></section>' +
     '<section class="t-card"><h3>مجموعاتي</h3>' +
       (studentGroupIds(s).length ? studentGroupIds(s).map(function (id) { var g = getGroup(id); return g ? '<span class="pill">' + esc(g.name) + '</span>' : ''; }).join(' ') : '<p style="font-size:.86rem;color:var(--muted);margin:0">مفيش مجموعة لسه.</p>') +
+    '</section>' +
+    '<section class="t-card"><h3>حضوري</h3>' +
+      (function () {
+        var rows = db.attendance.filter(function (a) { return a.studentId === s.id; })
+          .map(function (a) { return { rec: a, lesson: getLesson(a.lessonId) }; })
+          .filter(function (x) { return x.lesson; })
+          .sort(function (a, b) { return byDate(b.lesson.startsAt, a.lesson.startsAt); }).slice(0, 5);
+        if (!rows.length) return '<p class="muted-line">لسه مفيش حضور مسجل.</p>';
+        return rows.map(function (x) {
+          return '<div class="att-row"><div class="grow"><b>' + esc(x.lesson.title) + '</b><p>' + esc(when(x.lesson.startsAt)) + '</p></div>' +
+            '<span class="pill ' + (x.rec.status === 'absent' ? 'bad' : x.rec.status === 'late' ? 'warn' : 'ok') + '">' +
+            (x.rec.status === 'present' ? 'حاضر' : x.rec.status === 'late' ? 'متأخر' : 'غايب') + '</span></div>';
+        }).join('');
+      })() +
     '</section>';
 }
 
@@ -3060,7 +3097,11 @@ function newActs(el, act, id) {
     t9.stages = stageList(t9).filter(function (_, i) { return String(i) !== String(ix); });
     saveDB(); render(); return true;
   }
-  if (act === 'req-accept') { acceptRequest(id); return true; }
+  if (act === 'req-accept') {
+    var rgSel = document.getElementById('rg-' + id);
+    acceptRequest(id, rgSel ? rgSel.value : '');
+    return true;
+  }
   if (act === 'req-decline') { declineRequest(id); return true; }
   if (act === 'copy-att') {
     var lid2 = el.getAttribute('data-lesson');
@@ -3365,12 +3406,25 @@ function onSubmit(e) {
     return;
   }
 
+  if (kind === 'student-group') {
+    var sgid = form.getAttribute('data-id');
+    var sg = getStudent(sgid);
+    var sgT = getTeacher(sess.id);
+    if (!sg || !sgT || sg.teacherId !== sgT.id) return;
+    if (!d.groupId || !getGroup(d.groupId)) { toast('اختار المجموعة.'); return; }
+    sg.groupIds = [d.groupId];
+    saveDB();
+    toast('اتنقل لـ ' + ((getGroup(d.groupId) || {}).name || 'المجموعة'));
+    render(); return;
+  }
+
   if (kind === 'handout-add') {
     var t6 = getTeacher(sess.id);
     if (!d.htitle) ui.err.htitle = 'اكتب اسم الملزمة.';
+    if (!d.hgroup) ui.err.hgroup = 'اختار المجموعة.';
     if (!d.hfile) ui.err.hfile = 'ارفع الملف.';
     if (Object.keys(ui.err).length) { render(); toast('كمّل الحقول'); return; }
-    db.handouts.push({ id: uid('hd-'), teacherId: t6.id, title: d.htitle, fileId: d.hfile, at: nowISO() });
+    db.handouts.push({ id: uid('hd-'), teacherId: t6.id, groupId: d.hgroup, title: d.htitle, fileId: d.hfile, at: nowISO() });
     saveDB(); toast('الملزمة اترفعت'); render(); return;
   }
 
