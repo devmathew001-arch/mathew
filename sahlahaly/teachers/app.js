@@ -890,7 +890,8 @@ function viewTeacherSignup() {
   '<section class="t-card">' +
     '<a href="#/" style="font-size:.8rem;color:var(--muted)">→ رجوع</a>' +
     '<h2 style="font-size:1.35rem;margin:10px 0 4px">سجّل كمدرس</h2>' +
-    '<p style="color:var(--muted);font-size:.86rem;margin:0 0 14px">خمس خطوات، والحساب بيفتح في الآخر.</p>' +
+    '<p style="color:var(--muted);font-size:.86rem;margin:0 0 10px">خمس خطوات، والحساب بيفتح في الآخر.</p>' +
+    '<p class="warn-line" style="margin:0 0 12px">دي نسخة تجريبية بتشتغل على الجهاز ده بس: مفيش بيانات بتتبعت لأي سيرفر. استخدم بيانات وهمية مش بياناتك الحقيقية.</p>' +
     dots +
     '<form data-form="teacher-signup" novalidate>' +
       body +
@@ -1020,6 +1021,7 @@ function studentRegisterForm(teacher, d) {
     { id: 'term', label: 'بالترم', amount: Number((pay.term || {}).price || 0) }
   ].filter(function (m) { return m.amount > 0 || (pay.model || 'monthly') === m.id; });
   if (!models.length) models = [{ id: 'monthly', label: 'شهري', amount: 0 }];
+  var demo = !!teacher.demo;
   var col = teacher.collect || {};
   var methods = [
     { k: 'bank', label: 'تحويل بنكي', v: (col.bank || {}).v || '' },
@@ -1056,9 +1058,10 @@ function studentRegisterForm(teacher, d) {
   }
   if (step === 5) {
     body += '<div data-step="5">' +
-      (methods.length ? '<div class="pay-methods">' + methods.map(function (m) {
-        return '<div class="pay-method"><span>' + esc(m.label) + '</span><b>' + esc(m.v) + '</b></div>';
-      }).join('') + '</div>' : '<p class="warn-line">المدرس لسه ماحطش طرق دفع. كلّمه على واتساب وابعتله التحويل، وارفع صورة التحويل هنا.</p>') +
+      (demo ? '<p class="fhint">الدفع مقفول في النسخة التجريبية. صفحة المدرس الحقيقية هي اللي بتعرض طرق الدفع بتاعته.</p>'
+        : (methods.length ? '<div class="pay-methods">' + methods.map(function (m) {
+            return '<div class="pay-method"><span>' + esc(m.label) + '</span><b>' + esc(m.v) + '</b></div>';
+          }).join('') + '</div>' : '<p class="warn-line">المدرس لسه ماحطش طرق دفع. كلّمه على واتساب وابعتله التحويل، وارفع صورة التحويل هنا.</p>')) +
       '<div class="form-grid2" style="margin-top:12px">' +
         field({ name: 'payFrom', label: 'الاسم اللي بتحوّل منه', placeholder: 'اسم صاحب الحساب', value: d.payFrom || '', required: true }) +
         field({ name: 'payPhone', label: 'رقم الموبايل اللي حوّلت منه', placeholder: '01xxxxxxxxx', value: d.payPhone || '', required: true }) +
@@ -1071,6 +1074,7 @@ function studentRegisterForm(teacher, d) {
 
   return '<form data-form="student-signup" novalidate>' +
     '<input type="hidden" name="teacherId" value="' + esc(teacher.id) + '" />' +
+    (demo ? '<p class="warn-line" style="margin:0 0 12px">دي صفحة تجريبية. اللي بتكتبه بيتحوّل لبيانات عرض، ومفيش دفع ولا بيانات حقيقية بتتحفظ.</p>' : '') +
     dots + body +
     errFor('signup') +
     '<div class="form-actions wiz-actions">' +
@@ -2052,8 +2056,9 @@ function sPay(s) {
   '</section>';
 
   html += '<section class="t-card"><h3>طرق التحصيل</h3>' +
+    ((t && t.demo) ? '<p class="muted-line">دي بيانات تجريبية للعرض. المدرس الحقيقي هو اللي بيعرض طرق التحصيل بتاعته.</p>' :
     (line('إنستاباي', col.instapay) + line('فودافون كاش / محفظة', col.wallet) + line('فوري', col.fawry) ||
-      '<p class="muted-line">المدرس لسه مضافش طرق تحصيل. كلمه على واتساب.</p>') +
+      '<p class="muted-line">المدرس لسه مضافش طرق تحصيل. كلمه على واتساب.</p>')) +
   '</section>';
 
   html += '<section class="t-card"><h3>ابعت صورة التحويل</h3>' +
@@ -3487,6 +3492,11 @@ function onSubmit(e) {
 
   if (kind === 'student-signup') {
     d = Object.assign({}, ui.draft || {}, d);
+    var t2d = getTeacher(d.teacherId);
+    if (t2d && t2d.demo) {
+      d = Object.assign({}, d, { name: 'طالب تجريبي', phone: '01000000000', guardian: 'ولي أمر تجريبي',
+        guardianPhone: '01000000000', payFrom: 'محوّل تجريبي', payPhone: '01000000000', payShot: 'f-book', 's-photo': 'img/s-1.jpg' });
+    }
     var t2 = getTeacher(d.teacherId);
     if (!t2) { ui.err.signup = 'مفيش مدرس.'; paintErrors(form); return; }
     if (!d['s-photo']) ui.err['s-photo'] = 'ارفع صورتك.';
