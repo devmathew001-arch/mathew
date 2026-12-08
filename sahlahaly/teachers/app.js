@@ -546,6 +546,7 @@ function viewTeacherSignup() {
         }).join('') +
       '</div>' +
       errFor('package') +
+      '<div class="note" style="margin-top:16px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16.4" r=".9" fill="currentColor"/></svg><span>النسخة دي بتحفظ كل حاجة على الجهاز ده، فمفيش حاجة بتتوصل لحد تاني لسه. جرّبها بأسماء وصور تجريبية.</span></div>' +
       '<div class="form-actions"><button class="btn btn-solid" type="submit">افتح نظامي</button><a class="btn btn-glass" href="#/">رجوع</a></div>' +
     '</form>' +
   '</section>' +
@@ -593,7 +594,8 @@ function viewStudentSignup() {
   var head = '<section class="t-card">' +
     '<a href="#/" style="font-size:.8rem;color:var(--muted)">→ رجوع</a>' +
     '<h2 style="font-size:1.35rem;margin:10px 0 4px">سجّل كطالب</h2>' +
-    '<p style="color:var(--muted);font-size:.86rem;margin:0 0 16px">اكتب بياناتك وارفع صورتك، وهتلاقي حصص المدرس وملفاته وامتحاناته في صفحتك.</p>';
+    '<p style="color:var(--muted);font-size:.86rem;margin:0 0 16px">اكتب بياناتك وارفع صورتك، وهتلاقي حصص المدرس وملفاته وامتحاناته في صفحتك.</p>' +
+    '<div class="note" style="margin:0 0 14px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16.4" r=".9" fill="currentColor"/></svg><span>التسجيل هنا على الجهاز ده بس، ومفيش حاجة بتوصل للمدرس لسه. جرّب باسم وصورة تجريبية.</span></div>';
 
   if (!teacher) {
     return head +
@@ -743,6 +745,7 @@ function tOverview(t) {
   html += '<section class="t-card">' +
     '<div class="card-head"><h3>لينك صفحتك</h3><a class="btn btn-glass btn-sm" href="#/t/' + esc(t.slug) + '">شوفها</a></div>' +
     '<div class="link-chip" style="max-width:100%;cursor:default;white-space:normal;word-break:break-all;display:block;text-align:start">' + esc(linkFor(t)) + '</div>' +
+    '<div class="note" style="margin-top:12px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16.4" r=".9" fill="currentColor"/></svg><span>اللينك ده بيفتح على الجهاز ده بس: مفيش بيانات بتوصل لطالب على موبايله لسه. جرّب بأسماء وصور تجريبية.</span></div>' +
     '<p style="color:var(--muted);font-size:.8rem;margin:10px 0 0">ابعت اللينك ده لطلبته. منه بيسجلوا، وبيوصلوا لحصصك وملفاتك وامتحاناتك.</p>' +
     '<div class="form-actions"><button type="button" class="btn btn-glass btn-sm" data-act="copy-link">انسخ اللينك</button>' +
     '<a class="btn btn-glass btn-sm" href="#/teacher/students">ضيف طالب</a></div>' +
