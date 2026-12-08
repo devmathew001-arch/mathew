@@ -1181,7 +1181,7 @@ var PLANS = [
   { key: 'p30', cap: 30, monthly: 99, yearly: 990, founding: 49, sub: '' },
   { key: 'p100', cap: 100, monthly: 199, yearly: 1990, founding: 99, sub: '' },
   { key: 'p300', cap: 300, monthly: 399, yearly: 3990, founding: 199, sub: '' },
-  { key: 'p1000', cap: 1000, monthly: 599, yearly: 5990, founding: 299, sub: 'وحسابات مساعدين' }
+  { key: 'p1000', cap: 1000, monthly: 599, yearly: 5990, founding: 299, sub: 'وحسابات مساعدين — لسه مش مبنية' }
 ];
 function planOf(t) {
   var cur = (t && t.plan) || {};
