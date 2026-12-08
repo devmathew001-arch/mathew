@@ -340,6 +340,88 @@ function linkFor(teacher) {
   return base + '#/t/' + teacher.slug;
 }
 
+/* ---------- link code: generated from the name, editable ---------- */
+
+var AR_WORDS = {
+  'محمود':'mahmoud','محمد':'mohamed','احمد':'ahmed','أحمد':'ahmed','مصطفى':'mostafa','ابراهيم':'ibrahim','إبراهيم':'ibrahim',
+  'عبد':'abd','الرحمن':'elrahman','الرحيم':'elrahim','الله':'allah','حسن':'hassan','حسين':'hussein','علي':'ali','عمر':'omar',
+  'خالد':'khaled','كريم':'karim','سارة':'sara','ساره':'sara','فاطمة':'fatma','فاطمه':'fatma','نور':'nour','هبة':'heba','منى':'mona',
+  'ياسمين':'yasmin','داليا':'dalia','مي':'mai','مريم':'mariam','سلمى':'salma','يوسف':'yousef','طارق':'tarek','هشام':'hisham',
+  'شريف':'sherif','عمرو':'amr','هاني':'hany','رمضان':'ramadan','سعيد':'saeed','عاطف':'atef','سامي':'samy','تامر':'tamer',
+  'وائل':'wael','نادر':'nader','مجدي':'magdy','صلاح':'salah','فتحي':'fathy','عادل':'adel','اشرف':'ashraf','أشرف':'ashraf',
+  'عصام':'essam','حسام':'hossam','ضياء':'diaa','بلال':'belal','ايمن':'ayman','أيمن':'ayman','ياسر':'yasser','شعبان':'shaban',
+  'مينا':'mina','بيشوي':'bishoy','كيرلس':'kerolos','ماري':'mary','مارينا':'marina','جورج':'george','جرجس':'girgis',
+  'فيزياء':'physics','كيمياء':'chemistry','احياء':'biology','أحياء':'biology','رياضيات':'math','علوم':'science',
+  'عربي':'arabic','عربية':'arabic','انجليزي':'english','إنجليزي':'english','انجليزى':'english','فرنساوي':'french',
+  'فرنسية':'french','تاريخ':'history','جغرافيا':'geography','فلسفة':'philosophy','دراسات':'social','جيولوجيا':'geology',
+  'نفس':'psychology','احصاء':'statistics','اقتصاد':'economics','الماني':'german','ألماني':'german','اسباني':'spanish',
+  'ايطالي':'italian','حاسب':'it','ماث':'math'
+};
+var AR_MAP = { 'ا':'a','أ':'a','إ':'e','آ':'a','ب':'b','ت':'t','ث':'th','ج':'g','ح':'h','خ':'kh','د':'d','ذ':'z','ر':'r',
+  'ز':'z','س':'s','ش':'sh','ص':'s','ض':'d','ط':'t','ظ':'z','ع':'a','غ':'gh','ف':'f','ق':'q','ك':'k','ل':'l','م':'m','ن':'n',
+  'ه':'h','و':'w','ي':'y','ى':'a','ة':'a','ء':'','ئ':'e','ؤ':'o' };
+var AR_SKIP = { 'أ.':1,'ا.':1,'د.':1,'م.':1,'أ':1,'ا':1,'د':1,'م':1,'و':1 };
+
+function arWord(w) {
+  var clean = w.replace(/[\u064B-\u0652\u0640]/g, '');
+  if (AR_WORDS[clean]) return AR_WORDS[clean];
+  var bare = clean.replace(/^ال/, '');
+  if (AR_WORDS[bare]) return AR_WORDS[bare];
+  var out = '';
+  for (var i = 0; i < bare.length; i++) out += (AR_MAP[bare.charAt(i)] !== undefined ? AR_MAP[bare.charAt(i)] : '');
+  return out.replace(/(.)\1+/g, '$1');
+}
+
+function slugify(name) {
+  if (!name) return '';
+  var parts = String(name).trim().split(/[\s,،\/\\|_\.]+/);
+  var words = [];
+  for (var i = 0; i < parts.length; i++) {
+    var w = parts[i].trim();
+    if (!w || AR_SKIP[w] === 1) continue;
+    var latin = /^[A-Za-z0-9-]+$/.test(w) ? w.toLowerCase() : arWord(w);
+    if (latin) words.push(latin);
+    if (words.length >= 4) break;
+  }
+  var slug = words.join('-').replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '');
+  return slug.slice(0, 30).replace(/-$/, '');
+}
+
+function codeBase() {
+  return location.href.split('#')[0].split('?')[0].replace(/app\.html$/, '');
+}
+
+function previewHTML(code, auto) {
+  code = String(code || '').trim().toLowerCase();
+  if (!code) return '<span style="color:var(--muted)">لينك صفحتك هيظهر هنا أول ما تكتب الكود.</span>';
+  if (!/^[a-z0-9-]{3,30}$/.test(code)) return '<span style="color:#f0a6d0">الكود بحروف إنجليزي صغيرة أو أرقام أو شرطة، من 3 لـ 30.</span>';
+  return 'لينك صفحتك:<br>' +
+    '<b dir="ltr" style="display:block;text-align:left;color:var(--text);font-weight:600;margin:2px 0 0;word-break:break-all">' + esc(codeBase() + '#/t/' + code) + '</b>' +
+    (auto ? '<span style="color:var(--muted)">الكود اتولد من اسمك، وتقدر تغيره.</span>' : '');
+}
+
+function onInput(e) {
+  var el = e.target;
+  if (!el || !el.id) return;
+  var form = el.form;
+  if (!form || form.getAttribute('data-form') !== 'teacher-signup') return;
+  var codeEl = form.querySelector('#code');
+  var nameEl = form.querySelector('#name');
+  if (!codeEl) return;
+  if (el.id === 'name' && (codeEl.getAttribute('data-auto') === '1' || !codeEl.value.trim())) {
+    codeEl.value = slugify(nameEl ? nameEl.value : '');
+    ui.codeAuto = true;
+    codeEl.setAttribute('data-auto', '1');
+  } else if (el.id === 'code') {
+    ui.codeAuto = codeEl.value.trim().toLowerCase() === slugify(nameEl ? nameEl.value : '');
+    codeEl.setAttribute('data-auto', ui.codeAuto ? '1' : '0');
+  } else {
+    return;
+  }
+  var pv = document.getElementById('code-preview');
+  if (pv) pv.innerHTML = previewHTML(codeEl.value, ui.codeAuto !== false);
+}
+
 /* ---------- router ---------- */
 
 function routeParts() {
@@ -441,6 +523,7 @@ function field(opts) {
   if (opts.value !== undefined && opts.value !== null) attrs += ' value="' + esc(opts.value) + '"';
   if (opts.required) attrs += ' required';
   if (opts.min) attrs += ' minlength="' + opts.min + '"';
+  if (opts.attrs) attrs += ' ' + opts.attrs;
   if (opts.type === 'datetime-local' || opts.type === 'date' || opts.type === 'number') attrs += '';
   var input = opts.textarea
     ? '<textarea' + attrs + '>' + esc(opts.value || '') + '</textarea>'
@@ -530,7 +613,8 @@ function viewTeacherSignup() {
         ] }) +
         field({ name: 'phone', label: 'رقم الموبايل', placeholder: '01xxxxxxxxx', value: d.phone || '', required: true, hint: 'الطالب بيستخدمه للتواصل، وهو رقم حسابك.' }) +
       '</div>' +
-      field({ name: 'code', label: 'كود صفحتك', placeholder: 'mahmoud-physics', value: d.code || '', required: true, hint: 'حروف إنجليزي صغيرة وأرقام وشرطة. اللينك هيبقى …/teachers/#/t/الكود.' }) +
+      field({ name: 'code', label: 'كود صفحتك', placeholder: 'mahmoud-physics', value: d.code || '', required: true, hint: 'حروف إنجليزي صغيرة أو أرقام أو شرطة، من 3 لـ 30.', attrs: 'data-auto="' + (ui.codeAuto === false ? '0' : '1') + '"' }) +
+      '<p id="code-preview" class="fhint" style="font-size:.76rem;margin:6px 0 0;line-height:1.7;word-break:break-all">' + previewHTML(d.code, ui.codeAuto !== false) + '</p>' +
       field({ name: 'bio', label: 'نبذة قصيرة', placeholder: 'مدرس فيزياء للثانوية العامة، حصص أونلاين وفي المركز.', value: d.bio || '', textarea: true }) +
       '<div class="form-grid2">' +
         field({ name: 'password', label: 'كلمة السر', type: 'password', required: true, min: 6, hint: '6 حروف أو أرقام على الأقل.' }) +
@@ -2333,10 +2417,11 @@ function afterRender() {
 
 loadDB();
 loadSession();
-window.addEventListener('hashchange', function () { ui.err = {}; ui.compose = null; ui.editId = null; ui.markId = null; render(); });
+window.addEventListener('hashchange', function () { ui.err = {}; ui.compose = null; ui.editId = null; ui.markId = null; ui.codeAuto = null; render(); });
 document.addEventListener('click', onClick);
 document.addEventListener('change', onChange);
 document.addEventListener('submit', onSubmit);
+document.addEventListener('input', onInput);
 render();
 setTimeout(checkReminders, 1200);
 
