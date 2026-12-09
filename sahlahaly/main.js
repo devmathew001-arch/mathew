@@ -7,7 +7,7 @@
    - boots the WebGL background; the page works fine without it
    ========================================================================== */
 
-import { modules, icons, packages, launchOffer } from './content.js?v=2';
+import { modules, icons, packages, launchOffer } from './content.js?v=3';
 import { initLiquid } from './liquid.js';
 
 const root = document.documentElement;
