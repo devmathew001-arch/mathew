@@ -1008,7 +1008,7 @@ function viewGate() {
     '<a class="gate-card" href="#/demo-student"><b>ادخل كطالب</b><p>نفس البيانات، من ناحية الطالب: يشوف الحصص والملفات، يدخل البث، يمتحن، ويسلّم الواجب.</p><span class="pill">ادخل كطالب تجريبي</span></a>' +
   '</section>' +
   (t ? '<div class="t-card"><h3>صفحة المدرس التجريبي</h3><p style="color:var(--muted);font-size:.86rem;margin:0 0 12px">دي الصفحة اللي الطالب بيشوفها لما المدرس يبعتله اللينك.</p><a class="btn btn-glass btn-sm" href="#/t/' + esc(t.slug) + '">افتح صفحة أ. محمود</a></div>' : '') +
-  noteBox('النسخة دي شغالة على الجهاز ده: كل البيانات محفوظة في المتصفح. مفيش سيرفر لسه، فالبيانات مش هتظهر على جهاز تاني.');
+  noteBox('البيانات بتتحفظ على السيرفر: صفحة المدرس وحصصه وطلبه بيتفتحوا من أي جهاز.');
 }
 
 /* ---------- teacher signup / login ---------- */
@@ -1086,7 +1086,7 @@ function viewTeacherSignup() {
         '</label>';
       }).join('') + '</div>' +
       '<p class="fhint">الدفع بيتحول لصاحب النظام، والتفعيل يدوي بعد ما التحويل يتشاف.</p>' +
-      '<div class="note" style="margin-top:14px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16.4" r=".9" fill="currentColor"/></svg><span>النسخة دي بتحفظ كل حاجة على الجهاز ده، فمفيش حاجة بتتوصل لحد تاني لسه. جرّبها بأسماء وصور تجريبية.</span></div>' +
+      '<div class="note" style="margin-top:14px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16.4" r=".9" fill="currentColor"/></svg><span>حسابك هيتفتح على السيرفر، وتقدر تدخل من أي جهاز. صفحتك للطلبة بتتقري من نفس المكان.</span></div>' +
     '</div>';
   }
 
@@ -1095,7 +1095,7 @@ function viewTeacherSignup() {
     '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.86rem"><a href="#/teacher/login" style="color:var(--text)">عندي حساب، ادخل</a><a href="#/demo" style="color:var(--muted)">جرّب الحساب التجريبي</a></div>' +
     '<h2 style="font-size:1.35rem;margin:10px 0 4px">سجّل كمدرس</h2>' +
     '<p style="color:var(--muted);font-size:.86rem;margin:0 0 10px">خمس خطوات، والحساب بيفتح في الآخر.</p>' +
-    '<p class="warn-line" style="margin:0 0 12px">دي نسخة تجريبية بتشتغل على الجهاز ده بس: مفيش بيانات بتتبعت لأي سيرفر. استخدم بيانات وهمية مش بياناتك الحقيقية.</p>' +
+    '<p class="warn-line" style="margin:0 0 12px">حسابك وبياناتك بيتحفظوا على السيرفر، فتقدر تدخل من أي جهاز. جرّب ببيانات تجريبية لحد ما تبدأ بطلبتك الحقيقيين.</p>' +
     dots +
     '<form data-form="teacher-signup" novalidate>' +
       body +
@@ -1107,7 +1107,7 @@ function viewTeacherSignup() {
       '</div>' +
     '</form>' +
   '</section>' +
-  noteBox('الحساب بيتحفظ على الجهاز ده. لو مسحت بيانات المتصفح، الحساب بيتمسح معاها.');
+  noteBox('حسابك محفوظ على السيرفر. ادخل من أي جهاز برقم موبايلك وكلمة السر.');
 }
 
 function autoSlug(name) {
@@ -1459,7 +1459,7 @@ function tOverview(t) {
   html += '<section class="t-card">' +
     '<div class="card-head"><h3>لينك صفحتك</h3><a class="btn btn-glass btn-sm" href="#/t/' + esc(t.slug) + '">شوفها</a></div>' +
     '<div class="link-chip" style="max-width:100%;cursor:default;white-space:normal;word-break:break-all;display:block;text-align:start">' + esc(linkFor(t)) + '</div>' +
-    '<div class="note" style="margin-top:12px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16.4" r=".9" fill="currentColor"/></svg><span>اللينك ده بيفتح على الجهاز ده بس: مفيش بيانات بتوصل لطالب على موبايله لسه. جرّب بأسماء وصور تجريبية.</span></div>' +
+    '<div class="note" style="margin-top:12px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16.4" r=".9" fill="currentColor"/></svg><span>اللينك ده بيفتح لأي حد معاه، وصفحتك بتتقري من السيرفر: الطالب بيشوف مراحلك وحصصك ويسجّل طلب.</span></div>' +
     '<p style="color:var(--muted);font-size:.8rem;margin:10px 0 0">ابعت اللينك ده لطلبته. منه بيسجلوا، وبيوصلوا لحصصك وملفاتك وامتحاناتك.</p>' +
     '<div class="form-actions"><button type="button" class="btn btn-glass btn-sm" data-act="copy-link">انسخ اللينك</button>' +
     '<a class="btn btn-glass btn-sm" href="#/teacher/students">ضيف طالب</a></div>' +
