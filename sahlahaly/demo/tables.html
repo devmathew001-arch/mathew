@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>كروت الترابيزات · مطعم النخلة</title>
+<style>
+  :root{--cream:#fbf6ec;--cream2:#f3ecdd;--ink:#171310;--muted:#6f6558;--green:#0e3b2c;--gold:#e6b34a;--line:rgba(23,19,16,.10)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--cream);color:var(--ink);font-family:"Noto Kufi Arabic","Noto Sans Arabic",system-ui,sans-serif}
+  header{background:var(--green);color:var(--cream);padding:14px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  header h1{margin:0;font-size:16px}
+  header p{margin:2px 0 0;font-size:10.5px;color:#bcd2c6}
+  .chip{display:inline-block;background:var(--gold);color:#2b1d05;font-weight:700;font-size:10px;padding:2px 8px;border-radius:99px}
+  .bar{display:flex;gap:8px;align-items:end;padding:12px 16px;background:var(--cream2);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  label{font-size:11px;color:var(--muted);display:block;margin-bottom:4px}
+  input{width:90px;border:1px solid var(--line);border-radius:10px;padding:9px;font-family:inherit;font-size:14px;background:#fff}
+  button{font-family:inherit;font-size:12.5px;font-weight:700;border:0;border-radius:11px;padding:10px 14px;cursor:pointer;background:var(--green);color:#fdf8ee}
+  button.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;padding:14px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;text-align:center;page-break-inside:avoid}
+  .card h3{margin:0 0 2px;font-size:15px}
+  .card .t{font-size:12px;color:var(--muted);margin:0 0 8px}
+  .card canvas{display:block;margin:0 auto;border-radius:8px}
+  .card .u{font-size:8px;color:#9a9082;word-break:break-all;margin-top:8px;direction:ltr}
+  .card .c{font-size:11px;font-weight:700;color:var(--green);margin-top:6px}
+  .note{padding:0 16px 20px;font-size:10px;color:var(--muted);line-height:1.8}
+  @media print{
+    body>*:not(.grid){display:none!important}
+    .grid{display:block;padding:0}
+    .card{width:88mm;height:58mm;border:1px dashed #999;margin:0 0 4mm;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>كروت الترابيزات</h1>
+    <p><span id="vname">مطعم النخلة</span> · <span class="chip">نموذج تجريبي</span></p>
+  </div>
+  <div><a href="dashboard.html" style="color:#cfe0d6;font-size:12px;text-decoration:none">اللوحة</a></div>
+</header>
+<div class="bar">
+  <div><label>عدد الترابيزات</label><input id="count" type="number" min="1" max="60" value="12"></div>
+  <button id="go">اعرض الأكواد</button>
+  <button class="alt" id="print">اطبع الكروت</button>
+</div>
+<div class="grid" id="grid"></div>
+<p class="note">كل كود بيفتح منيو المطعم ومحدد عليه رقم الترابيزة، فالطلب بيوصل المطبخ على ترابيزة غلط؟ لأ. اطبع الكروت والصقها على الترابيزات. النموذج ده تجريبي.</p>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script>
+const BASE = 'https://devmathew001-arch.github.io/mathew/sahlahaly/demo/menu.html';
+const U = 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co';
+const KEY = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let vname = 'مطعم النخلة';
+async function loadVenue() {
+  try {
+    const r = await fetch(`${U}/rest/v1/venues?slug=eq.elnakhla&select=name_ar`, { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY } });
+    const d = await r.json();
+    if (d && d[0] && d[0].name_ar) { vname = d[0].name_ar; document.getElementById('vname').textContent = vname; }
+  } catch (e) {}
+}
+
+async function draw() {
+  const n = Math.max(1, Math.min(60, parseInt(document.getElementById('count').value || '12', 10) || 12));
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  for (let i = 1; i <= n; i++) {
+    const url = `${BASE}?table=${i}`;
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `<h3>${esc(vname)}</h3><p class="t">ترابيزة ${i}</p><canvas></canvas><div class="c">امسح الكود واطلب من موبايلك</div><div class="u">${esc(url)}</div>`;
+    grid.appendChild(card);
+    await QRCode.toCanvas(card.querySelector('canvas'), url, { width: 150, margin: 1, color: { dark: '#0e3b2c', light: '#ffffff' } });
+  }
+}
+
+document.getElementById('go').onclick = draw;
+document.getElementById('print').onclick = () => window.print();
+loadVenue().then(draw);
+</script>
+</body>
+</html>
