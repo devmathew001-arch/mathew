@@ -323,9 +323,10 @@ function login(role, id) {
   localStorage.setItem(SKEY, JSON.stringify(sess));
 }
 function logout() {
+  var wasStudent = !!(sess && sess.role === 'student');
   sess = null; localStorage.removeItem(SKEY);
   ui = { tab: 'overview', compose: null, editId: null, err: {}, flash: '', step: 1, draft: null };
-  location.hash = '#/';
+  location.hash = wasStudent ? backHref() : '#/teacher/login';
   render();
 }
 
@@ -576,7 +577,11 @@ function render() {
   ui.sticky = null;
 
   // no session yet
-  if (!p.length) { setTop(''); setTabs(null); app.innerHTML = viewGate(); afterRender(); return; }
+  if (!p.length) {
+    if (sess && sess.role === 'teacher') { location.replace('#/teacher/overview'); return; }
+    if (sess && sess.role === 'student') { location.replace('#/student/home'); return; }
+    location.replace('#/teacher/signup'); return;
+  }
 
   // public teacher page
   if (p[0] === 't') { setTop(''); setTabs(null); app.innerHTML = viewPublicTeacher(p[1] || ''); afterRender(); return; }
@@ -640,9 +645,7 @@ function render() {
     afterRender(); scrollThread(); return;
   }
 
-  setTop(''); setTabs(null);
-  app.innerHTML = viewGate();
-  afterRender();
+  location.replace('#/');
 }
 
 /* ---------- schedule + calendar ---------- */
@@ -812,14 +815,17 @@ function viewGate() {
 
 /* ---------- teacher signup / login ---------- */
 
+var WIZ_ORDER = [5, 1, 2, 3, 4];
+
 function viewTeacherSignup() {
   var d = ui.draft || {};
-  var step = ui.wizStep || 1;
+  var dstep = ui.wizStep || 1;
+  var step = WIZ_ORDER[dstep - 1] || 1;
   var stages = ui.wizStages || (d.stages ? String(d.stages).split('|').filter(Boolean) : []);
-  var steps = ['بياناتك', 'المراحل', 'صورتك والكفر', 'بيانات الدفع', 'الباقة'];
+  var steps = ['الباقة', 'بياناتك', 'المراحل', 'صورتك والكفر', 'بيانات الدفع'];
   var dots = '<div class="wiz-dots">' + steps.map(function (x, n) {
     var k = n + 1;
-    return '<span class="wiz-dot' + (k === step ? ' on' : k < step ? ' done' : '') + '"><i>' + k + '</i><b>' + esc(x) + '</b></span>';
+    return '<span class="wiz-dot' + (k === dstep ? ' on' : k < dstep ? ' done' : '') + '"><i>' + k + '</i><b>' + esc(x) + '</b></span>';
   }).join('') + '</div>';
   var code = d.code || autoSlug(d.name || '');
 
@@ -888,7 +894,7 @@ function viewTeacherSignup() {
 
   return '' +
   '<section class="t-card">' +
-    '<a href="#/" style="font-size:.8rem;color:var(--muted)">→ رجوع</a>' +
+    '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.86rem"><a href="#/teacher/login" style="color:var(--text)">عندي حساب، ادخل</a><a href="#/demo" style="color:var(--muted)">جرّب الحساب التجريبي</a></div>' +
     '<h2 style="font-size:1.35rem;margin:10px 0 4px">سجّل كمدرس</h2>' +
     '<p style="color:var(--muted);font-size:.86rem;margin:0 0 10px">خمس خطوات، والحساب بيفتح في الآخر.</p>' +
     '<p class="warn-line" style="margin:0 0 12px">دي نسخة تجريبية بتشتغل على الجهاز ده بس: مفيش بيانات بتتبعت لأي سيرفر. استخدم بيانات وهمية مش بياناتك الحقيقية.</p>' +
@@ -897,8 +903,8 @@ function viewTeacherSignup() {
       body +
       errFor('signup') +
       '<div class="form-actions wiz-actions">' +
-        (step > 1 ? '<button type="button" class="btn btn-glass" data-act="wiz-back">السابق</button>' : '') +
-        (step < 5 ? '<button type="button" class="btn btn-solid" data-act="wiz-next">التالي</button>'
+        (dstep > 1 ? '<button type="button" class="btn btn-glass" data-act="wiz-back">السابق</button>' : '') +
+        (dstep < 5 ? '<button type="button" class="btn btn-solid" data-act="wiz-next">التالي</button>'
                   : '<button class="btn btn-solid" type="submit">افتح نظامي</button>') +
       '</div>' +
     '</form>' +
@@ -952,7 +958,7 @@ function viewStudentSignup() {
 
   if (!teacher) {
     return '<section class="t-card">' +
-      '<a href="#/" class="back-link">→ رجوع</a>' +
+      '<a href="' + backHref() + '" class="back-link">→ رجوع</a>' +
       '<h2 class="view-title">سجّل كطالب</h2>' +
       '<p class="muted-line">المدرس بيبعتلك لينك صفحته، والكود هو الجزء اللي بعد #/t/ في اللينك.</p>' +
       '<form data-form="find-teacher" novalidate style="margin-top:12px">' +
@@ -984,21 +990,21 @@ function viewRequested() {
     '<h2 class="view-title" style="text-align:center">طلبك اتبعت للمدرس</h2>' +
     '<p class="muted-line" style="text-align:center">المدرس هيراجع طلبك، ولما يقبله هتقدر تدخل برقمك وكلمة السر اللي اخترتهم.</p>' +
     noteBox('الطلب محفوظ على الجهاز ده زي باقي النظام، فالمدرس لازم يفتح النظام على نفس الجهاز عشان يشوفه.') +
-    '<div class="form-actions" style="justify-content:center"><a class="btn btn-glass btn-sm" href="#/">رجوع للصفحة الأولى</a></div>' +
+    '<div class="form-actions" style="justify-content:center"><a class="btn btn-glass btn-sm" href="' + backHref() + '">رجوع لصفحة المدرس</a></div>' +
   '</section>';
 }
 
 function viewStudentLogin() {
   return '' +
   '<section class="t-card">' +
-    '<a href="#/" style="font-size:.8rem;color:var(--muted)">→ رجوع</a>' +
+    '<a href="' + backHref() + '" style="font-size:.8rem;color:var(--muted)">→ رجوع</a>' +
     '<h2 style="font-size:1.35rem;margin:10px 0 4px">دخول الطالب</h2>' +
     '<p style="color:var(--muted);font-size:.86rem;margin:0 0 16px">برقم الموبايل، وبكلمة السر اللي المدرس بعتهالك بعد ما قبل طلبك.</p>' +
     '<form data-form="student-login" novalidate>' +
       field({ name: 'phone', label: 'رقم الموبايل', placeholder: '01xxxxxxxxx', required: true }) +
       field({ name: 'password', label: 'كلمة السر', type: 'password', required: true }) +
       errFor('login') +
-      '<div class="form-actions"><button class="btn btn-solid" type="submit">دخول</button><a class="btn btn-glass" href="#/student/signup">حساب جديد</a></div>' +
+      '<div class="form-actions"><button class="btn btn-solid" type="submit">دخول</button><a class="btn btn-glass" href="' + (backHref() === '#/' ? '#/student/signup' : backHref() + '" data-go-reg="1') + '">حساب جديد</a></div>' +
     '</form>' +
   '</section>' +
   '<section class="t-card"><p style="margin:0 0 10px;font-size:.86rem;color:var(--muted)">بتجرب النظام؟ ادخل بحساب الطالب التجريبي.</p><a class="btn btn-glass btn-sm" href="#/demo-student">ادخل كطالب تجريبي</a></section>';
@@ -1086,8 +1092,15 @@ function studentRegisterForm(teacher, d) {
   '</form>';
 }
 
+function backHref() {
+  var sl = '';
+  try { sl = sessionStorage.getItem('sahlahaly.lastT') || ''; } catch (e) {}
+  return sl && teacherBySlug(sl) ? '#/t/' + sl : '#/';
+}
+
 function viewPublicTeacher(slug) {
   var t = teacherBySlug(slug);
+  if (t) { try { sessionStorage.setItem('sahlahaly.lastT', t.slug); } catch (e) {} }
   if (!t) {
     return '<section class="t-card">' + emptyBox('الصفحة مش موجودة', 'اتأكد من اللينك، أو اسأل المدرس يبعتهولك تاني.') +
       '<div class="form-actions"><a class="btn btn-glass btn-sm" href="#/">رجوع</a></div></section>';
@@ -1112,6 +1125,7 @@ function viewPublicTeacher(slug) {
       '</div>' +
       '<div class="hero-cta">' +
         '<button type="button" class="btn btn-solid" data-act="scroll-reg">سجّل معايا</button>' +
+        '<a class="btn btn-glass" href="#/student/login">عندي حساب، ادخل</a>' +
         (t.phone ? '<a class="btn btn-glass" href="' + esc(wa) + '" target="_blank" rel="noopener noreferrer">كلّم المدرس</a>' : '') +
       '</div>' +
     '</div>' +
@@ -3218,10 +3232,11 @@ function newActs(el, act, id) {
   if (act === 'roster-stage') { ui.rosterStage = id; render(); return true; }
   if (act === 'wiz-next') {
     var wf = document.querySelector('form[data-form=teacher-signup]');
-    var cur = ui.wizStep || 1;
+    var dcur = ui.wizStep || 1;
+    var cur = WIZ_ORDER[dcur - 1] || 1;
     var pane = wf ? wf.querySelector('[data-step="' + cur + '"]') : null;
     var snap = {};
-    if (wf) $$('input,select,textarea', wf).forEach(function (el) { if (el.name && el.type !== 'file') snap[el.name] = el.value; });
+    if (wf) $$('input,select,textarea', wf).forEach(function (el) { if (el.name && el.type !== 'file' && !((el.type === 'radio' || el.type === 'checkbox') && !el.checked)) snap[el.name] = el.value; });
     var ok = true;
     if (pane) $$('[required]', pane).forEach(function (el) { if (!String(el.value || '').trim()) { ui.err[el.name] = 'مطلوب.'; ok = false; } });
     if (cur === 1) {
@@ -3234,14 +3249,14 @@ function newActs(el, act, id) {
     if (cur === 3 && !snap['t-photo']) { ui.err['t-photo'] = 'ارفع صورتك.'; ok = false; }
     ui.draft = Object.assign({}, ui.draft || {}, snap);
     if (!ok) { render(); toast('كمّل الحقول المطلوبة'); return true; }
-    ui.wizStep = cur + 1; render(); return true;
+    ui.wizStep = dcur + 1; render(); return true;
   }
   if (act === 'sw-next') {
     var sf = document.querySelector('form[data-form=student-signup]');
     var scur = ui.swStep || 1;
     var spane = sf ? sf.querySelector('[data-step="' + scur + '"]') : null;
     var ssnap = {};
-    if (sf) $$('input,select,textarea', sf).forEach(function (el) { if (el.name && el.type !== 'file') ssnap[el.name] = el.value; });
+    if (sf) $$('input,select,textarea', sf).forEach(function (el) { if (el.name && el.type !== 'file' && !((el.type === 'radio' || el.type === 'checkbox') && !el.checked)) ssnap[el.name] = el.value; });
     var sok = true;
     if (spane) $$('[required]', spane).forEach(function (el) { if (!String(el.value || '').trim()) { ui.err[el.name] = 'مطلوب.'; sok = false; } });
     if (scur === 1) {
