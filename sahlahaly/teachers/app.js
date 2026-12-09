@@ -384,7 +384,7 @@ function sbHydrateTeacher() {
       var names = st.map(function (x) { return x.name; });
       var byId = {}; st.forEach(function (x) { byId[x.id] = x.name; });
       var t = Object.assign({}, row.data || {}, {
-        id: row.id, name: row.name, phone: row.phone, showPhone: !!row.contact_phone, subject: row.subject,
+        id: row.id, name: row.name, phone: row.phone, showPhone: !!row.contact_phone, hidePowered: !!row.powered_by_hidden, subject: row.subject,
         slug: row.slug || autoSlug(row.name || ''), bio: row.bio || '', years: row.years || '',
         stage: names[0] || row.stage_label || '', stages: names.length ? names : (row.stage_label ? [row.stage_label] : []),
         email: row.email || '', demo: false
@@ -457,6 +457,7 @@ function sbPush() {
   sbRest('teachers?on_conflict=id', 'POST', [{ id: t.id, user_id: SB.uid, name: t.name, phone: t.phone, subject: t.subject,
       slug: t.slug, bio: t.bio || '', years: t.years || '', stage_label: t.stage || '', email: t.email || '',
       contact_phone: (t.showPhone && phoneOk(t.phone)) ? t.phone : null,
+      powered_by_hidden: (planOf(t).key === 'p1000' && !!(t.plan && t.plan.active)),
       plan: sbPlan(t.plan && t.plan.key), data: t }], { Prefer: 'resolution=merge-duplicates' })
     .then(function () { return sbEnsureStages(t); })
     .then(function (ids) {
@@ -740,6 +741,16 @@ function routeParts() {
 function go(hash) {
   if (location.hash === hash) { render(); return; }
   location.hash = hash;
+}
+
+function applyPoweredBy() {
+  if (!(window.szHidePowered)) return;
+  var hide = false;
+  if (sess && sess.role === 'teacher') {
+    var t = getTeacher(sess.id);
+    hide = !!(t && t.hidePowered);
+  }
+  if (hide) window.szHidePowered();
 }
 
 function render() {
@@ -4206,6 +4217,7 @@ function exportData() {
 /* ---------- after render ---------- */
 
 function afterRender() {
+  applyPoweredBy();
   var th = $('#chat-thread');
   if (th) th.scrollTop = th.scrollHeight;
   var old = document.getElementById('sticky-bar');

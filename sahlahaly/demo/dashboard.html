@@ -581,7 +581,8 @@ function printReport() {
     rows.map(r => '<tr><td>' + esc(r.code) + '</td><td>' + esc(new Date(r.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })) +
       '</td><td>' + esc(TYPE_TXT[r.order_type] || '') + '</td><td>' + esc(PAY_TXT[r.payment_method] || '') +
       '</td><td>' + esc(ST_TXT[r.status] || r.status) + '</td><td>' + money(r.total) + '</td></tr>').join('') + '</table>');
-  L.push('<p class="muted" style="margin-top:16px">نموذج تجريبي · اتعمل في ' + esc(dt(new Date())) + '</p></body></html>');
+  L.push('<p class="muted" style="margin-top:16px">نموذج تجريبي · اتعمل في ' + esc(dt(new Date())) + '</p><script src="../footer.js" defer></script>
+</body></html>');
   const w = window.open('', '_blank');
   if (!w) { alert('المتصفح منع فتح نافذة التقرير.'); return; }
   w.document.open(); w.document.write(L.join('')); w.document.close();
