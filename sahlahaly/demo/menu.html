@@ -432,6 +432,30 @@ async function submit() {
   }
 }
 
+async function uploadReceipt(token, file) {
+  const msg = $('rcptmsg');
+  if (!file) return;
+  if (!token) { msg.textContent = t('مش قادر أرفع الصورة — ابعت التحويل على واتساب المطعم', 'Cannot upload — send the transfer to the restaurant on WhatsApp'); return; }
+  if (file.size > 500000) { msg.textContent = t('الصورة كبيرة — خليها أقل من ٥٠٠ كيلوبايت', 'Photo too large — keep it under 500 KB'); return; }
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+  const path = `${token}/receipt.${ext}`;
+  msg.textContent = t('بيرفع…', 'Uploading…');
+  try {
+    const up = await fetch(`${U}/storage/v1/object/receipts/${path}`, {
+      method: 'POST',
+      headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': file.type || 'image/jpeg', 'x-upsert': 'true' },
+      body: file
+    });
+    if (!up.ok) { const e = await up.json().catch(() => ({})); throw new Error(e.message || ('HTTP ' + up.status)); }
+    const r = await fetch(U + '/rest/v1/rpc/attach_receipt', { method: 'POST', headers: H, body: JSON.stringify({ p_token: token, p_path: path }) });
+    const d2 = await r.json();
+    if (!r.ok) throw new Error(d2.message || ('HTTP ' + r.status));
+    msg.textContent = t('وصلت ✓ المطعم هيراجع التحويل', 'Received ✓ the restaurant will check the transfer');
+  } catch (e) {
+    msg.textContent = t('مش قادر أرفع الصورة: ', 'Upload failed: ') + e.message;
+  }
+}
+
 function showDone(d) {
   const typeTxt = { delivery: t('توصيل', 'Delivery'), pickup: t('استلام من المطعم', 'Pickup'), dine_in: t('على الترابيزة', 'Dine-in') }[d.order_type] || '';
   const wa = encodeURIComponent(`${t('طلب', 'Order')} ${d.code}\n` + cart.map(l => `${nm(l)} × ${l.qty} = ${l.unit * l.qty}`).join('\n') + `\n${t('الإجمالي', 'Total')}: ${d.total} ${sym()}`);
@@ -446,6 +470,12 @@ function showDone(d) {
         <p class="oksub">${fmt(d.items_count)} ${t('أصناف', 'items')} · ${typeTxt}<br>
           ${t('المجموع', 'Subtotal')} ${money(d.subtotal)} ${esc(sym())}${d.delivery_fee ? ' + ' + t('توصيل', 'delivery') + ' ' + money(d.delivery_fee) + ' ' + esc(sym()) : ''}<br>
           <b style="font-size:15px;color:#171310">${t('الإجمالي', 'Total')} ${money(d.total)} ${esc(sym())}</b></p>
+        ${d.payment_method === 'instapay' ? `
+        <div class="fld" style="text-align:start;margin-top:14px">
+          <label>${t('ارفع صورة تحويل انستاباي / المحفظة', 'Upload your InstaPay / wallet transfer photo')}</label>
+          <input id="rcpt" type="file" accept="image/*" style="font-size:11px">
+          <p class="hint" id="rcptmsg">${t('صورة واحدة، أقل من ٥٠٠ كيلوبايت. المطعم بيراجعها قبل ما يبدأ الطلب.', 'One photo, under 500 KB. The restaurant checks it before starting the order.')}</p>
+        </div>` : ''}
         <button class="again" id="again">${t('اطلب تاني', 'Order again')}</button>
         <a class="again" id="track" style="display:block;text-align:center;text-decoration:none;background:var(--green);color:#fdf8ee;margin-top:8px" href="${d.token ? 'status.html?t=' + encodeURIComponent(d.token) : 'status.html?code=' + encodeURIComponent(d.code) + '&phone=' + encodeURIComponent(cphone.trim())}">${t('تابع حالة الطلب', 'Track this order')}</a>
       </div>
@@ -453,6 +483,8 @@ function showDone(d) {
       <p class="note">${t('نموذج تجريبي — الطلب اتسجل في قاعدة البيانات', 'Demo — the order was saved in the database')}</p>
     </div>`;
   cart = [];
+  const rc = $('rcpt');
+  if (rc) rc.onchange = () => uploadReceipt(d.token, rc.files && rc.files[0]);
   $('again').onclick = () => location.reload();
 }
 
