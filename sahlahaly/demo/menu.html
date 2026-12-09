@@ -6,6 +6,9 @@
 <meta property="og:title" content="مطعم النخلة — منيو أونلاين" />
 <meta property="og:description" content="اختار من المنيو وابعت طلبك للمطبخ على طول — نموذج تجريبي" />
 <title>مطعم النخلة — منيو أونلاين</title>
+<meta name="theme-color" content="#0e3b2c" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icon-192.png" />
 <style>
   :root{--cream:#fbf6ec;--cream2:#f3ecdd;--ink:#171310;--muted:#6f6558;--green:#0e3b2c;--green2:#14513c;--gold:#e6b34a;--line:rgba(23,19,16,.10)}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -89,12 +92,13 @@
 </head>
 <body>
 <header>
-  <span class="demo-chip">نموذج تجريبي</span>
+  <span class="demo-chip" id="demochip">نموذج تجريبي</span>
+  <button id="langbtn" style="position:absolute;top:12px;inset-inline-end:16px;z-index:2;background:rgba(255,255,255,.14);color:#fdf8ee;border:1px solid rgba(255,255,255,.3);border-radius:999px;font-family:inherit;font-size:11px;font-weight:700;padding:5px 11px;cursor:pointer">EN</button>
   <div class="brand">
     <div class="mark" id="mark">ن</div>
     <div>
       <h1 id="vname">مطعم النخلة</h1>
-      <p>منيو أونلاين · طلبات من الموبايل</p>
+      <p id="vtag">منيو أونلاين · طلبات من الموبايل</p>
     </div>
   </div>
   <div class="meta" id="vmeta"></div>
@@ -103,7 +107,7 @@
 <nav class="tabs" id="tabs"></nav>
 <div id="menu"><div class="sec-title">بيحمّل المنيو…<i></i></div></div>
 
-<p style="text-align:center;font-size:9px;color:#8a7f70;padding:6px 16px 22px;margin:0;line-height:1.7">صور الأطباق في النموذج من Wikimedia Commons (CC BY-SA) — المطعم بيستبدلها بصوره من اللوحة</p>
+<p id="credit" style="text-align:center;font-size:9px;color:#8a7f70;padding:6px 16px 22px;margin:0;line-height:1.7">صور الأطباق في النموذج من Wikimedia Commons (CC BY-SA) — المطعم بيستبدلها بصوره من اللوحة</p>
 <div id="cartbar"></div>
 <div id="sheet"></div>
 
@@ -113,7 +117,14 @@ const KEY = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
 const SLUG = 'elnakhla';
 const H = { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY };
 
-const fmt = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+let lang = localStorage.getItem('sahlang') === 'en' ? 'en' : 'ar';
+const isEn = () => lang === 'en';
+const t = (ar, en) => (isEn() ? en : ar);
+const CUR = { EGP: 'ج.م', SAR: 'ر.س', QAR: 'ر.ق', BHD: 'د.ب', AED: 'د.إ', KWD: 'د.ك', OMR: 'ر.ع', USD: '$', EUR: '€' };
+const sym = () => (isEn() ? (venue && venue.currency) || 'EGP' : CUR[(venue && venue.currency) || 'EGP'] || 'ج.م');
+const nm = o => (isEn() ? (o.name_en || o.name_ar) : o.name_ar);
+const dsc = o => (isEn() ? (o.desc_en || o.desc_ar || '') : (o.desc_ar || ''));
+const fmt = n => (isEn() ? String(n) : String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]));
 const money = n => fmt(Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }));
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -132,13 +143,13 @@ async function boot() {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     };
-    const v = await q(`venues?slug=eq.${SLUG}&select=id,slug,name_ar,currency,is_open,hours_note,eta_note,address_note,min_order`);
+    const v = await q(`venues?slug=eq.${SLUG}&select=id,slug,name_ar,name_en,currency,is_open,hours_note,hours_note_en,eta_note,eta_note_en,address_note,address_note_en,min_order`);
     venue = v[0];
     if (!venue) throw new Error('المطعم مش موجود');
     const [c, it, z] = await Promise.all([
-      q(`menu_categories?venue_id=eq.${venue.id}&select=id,slug,name_ar,sort&order=sort`),
-      q(`menu_items?venue_id=eq.${venue.id}&select=code,name_ar,desc_ar,price,category_id,image_path,sort_order,available,menu_option_groups(id,name_ar,is_required,min_select,max_select,sort_order,menu_option_choices(id,name_ar,price_delta,sort_order,is_available))&order=sort_order`),
-      q(`delivery_zones?venue_id=eq.${venue.id}&select=slug,name_ar,fee,min_order,free_over,sort&order=sort`)
+      q(`menu_categories?venue_id=eq.${venue.id}&select=id,slug,name_ar,name_en,sort&order=sort`),
+      q(`menu_items?venue_id=eq.${venue.id}&select=code,name_ar,name_en,desc_ar,desc_en,price,category_id,image_path,sort_order,available,menu_option_groups(id,name_ar,name_en,is_required,min_select,max_select,sort_order,menu_option_choices(id,name_ar,name_en,price_delta,sort_order,is_available))&order=sort_order`),
+      q(`delivery_zones?venue_id=eq.${venue.id}&select=slug,name_ar,name_en,fee,min_order,free_over,sort&order=sort`)
     ]);
     cats = c; items = it; zones = z;
     items.forEach(i => (i.menu_option_groups || []).sort((a, b) => a.sort_order - b.sort_order)
@@ -150,15 +161,24 @@ async function boot() {
 }
 
 function render() {
-  $('vname').textContent = venue.name_ar;
+  const L = isEn();
+  document.documentElement.lang = L ? 'en' : 'ar';
+  document.documentElement.dir = L ? 'ltr' : 'rtl';
+  document.title = nm(venue) + ' — ' + t('منيو أونلاين', 'Online menu');
+  $('langbtn').textContent = L ? 'ع' : 'EN';
+  $('demochip').textContent = t('نموذج تجريبي', 'Demo');
+  $('vtag').textContent = t('منيو أونلاين · طلبات من الموبايل', 'Online menu · order from your phone');
+  $('vname').textContent = nm(venue);
   $('mark').textContent = venue.name_ar.trim()[0];
   $('vmeta').innerHTML = [
-    venue.is_open ? (venue.hours_note || 'مفتوح') : 'مقفول دلوقتي',
-    venue.eta_note, venue.address_note, venue.is_open ? '' : ''
+    venue.is_open ? (t(venue.hours_note, venue.hours_note_en) || t('مفتوح', 'Open')) : t('مقفول دلوقتي', 'Closed now'),
+    t(venue.eta_note, venue.eta_note_en), t(venue.address_note, venue.address_note_en)
   ].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('');
+  $('credit').textContent = t('صور الأطباق في النموذج من Wikimedia Commons (CC BY-SA) — المطعم بيستبدلها بصوره من اللوحة',
+    'Demo dish photos from Wikimedia Commons (CC BY-SA) — the restaurant replaces them from the dashboard');
 
-  $('tabs').innerHTML = `<div class="tab ${curTab === 'all' ? 'on' : ''}" data-cat="all">الكل</div>` +
-    cats.map(c => `<div class="tab ${curTab === c.slug ? 'on' : ''}" data-cat="${esc(c.slug)}">${esc(c.name_ar)}</div>`).join('');
+  $('tabs').innerHTML = `<div class="tab ${curTab === 'all' ? 'on' : ''}" data-cat="all">${t('الكل', 'All')}</div>` +
+    cats.map(c => `<div class="tab ${curTab === c.slug ? 'on' : ''}" data-cat="${esc(c.slug)}">${esc(nm(c))}</div>`).join('');
 
   const byCat = {};
   cats.forEach(c => byCat[c.id] = []);
@@ -167,9 +187,9 @@ function render() {
   $('menu').innerHTML = shown.map(c => {
     const list = byCat[c.id] || [];
     if (!list.length) return '';
-    return `<div class="sec-title">${esc(c.name_ar)}<i></i></div><ul>` +
+    return `<div class="sec-title">${esc(nm(c))}<i></i></div><ul>` +
       list.map(row).join('') + '</ul>';
-  }).join('') || '<div class="sec-title">مفيش أصناف في القسم ده<i></i></div>';
+  }).join('') || `<div class="sec-title">${t('مفيش أصناف في القسم ده', 'No items in this section')}<i></i></div>`;
   renderBar();
 }
 
@@ -189,13 +209,13 @@ function priceRange(i) {
 function row(i) {
   const { lo, hi } = priceRange(i);
   const hasOpts = (i.menu_option_groups || []).length > 0;
-  const p = lo === hi ? `${money(lo)} <em>ج.م</em>` : `${money(lo)}–${money(hi)} <em>ج.م</em>`;
+  const p = lo === hi ? `${money(lo)} <em>${esc(sym())}</em>` : `${money(lo)}–${money(hi)} <em>${esc(sym())}</em>`;
   return `<li data-item="${esc(i.code)}" class="${i.available ? '' : 'out'}">
-    ${i.image_path ? `<img class="thumb" src="${photo(i.image_path)}" alt="${esc(i.name_ar)}" loading="lazy">` : ''}
+    ${i.image_path ? `<img class="thumb" src="${photo(i.image_path)}" alt="${esc(nm(i))}" loading="lazy">` : ''}
     <div class="txt">
-      <b>${esc(i.name_ar)}</b>
-      <small>${esc(i.desc_ar || '')}</small>
-      ${hasOpts ? '<span class="opts">فيه اختيارات وإضافات</span>' : ''}
+      <b>${esc(nm(i))}</b>
+      <small>${esc(dsc(i))}</small>
+      ${hasOpts ? `<span class="opts">${t('فيه اختيارات وإضافات', 'Options & extras')}</span>` : ''}
     </div>
     <div class="price">${p}</div>
     <button class="add" data-add="${esc(i.code)}">+</button>
@@ -207,12 +227,12 @@ function cartCount() { return cart.reduce((s, l) => s + l.qty, 0); }
 
 function renderBar() {
   const bar = $('cartbar');
-  if (!cartCount()) { bar.innerHTML = `<div class="cart cart-empty">السلة فاضية — اختار أي طبق</div>`; return; }
+  if (!cartCount()) { bar.innerHTML = `<div class="cart cart-empty">${t('السلة فاضية — اختار أي طبق', 'Cart is empty — pick a dish')}</div>`; return; }
   bar.innerHTML = `<div class="cart">
-      <div><div class="c1">${fmt(cartCount())} أصناف · الإجمالي</div>
-      <div class="c2">${money(cartTotal())} ج.م</div></div>
+      <div><div class="c1">${fmt(cartCount())} ${t('أصناف · الإجمالي', 'items · total')}</div>
+      <div class="c2">${money(cartTotal())} ${esc(sym())}</div></div>
       <div class="grow"></div>
-      <button class="cta" id="open-sheet">أكد الطلب</button>
+      <button class="cta" id="open-sheet">${t('أكد الطلب', 'Review order')}</button>
     </div>`;
 }
 
@@ -232,23 +252,23 @@ function openItem(code) {
       <div class="scrim" id="scrim"></div>
       <div class="sheet">
         <div class="grab"></div>
-        <h2>${esc(i.name_ar)}</h2>
-        <p class="sub">${esc(i.desc_ar || '')}</p>
+        <h2>${esc(nm(i))}</h2>
+        <p class="sub">${esc(dsc(i))}</p>
         ${gs.map(g => `
           <div class="grp">
-            <div class="gh">${esc(g.name_ar)} ${g.is_required ? '<span class="req">مطلوب</span>' : `<span style="font-size:9.5px;color:#8a7f70">حتى ${fmt(g.max_select)}</span>`}</div>
+            <div class="gh">${esc(nm(g))} ${g.is_required ? `<span class="req">${t('مطلوب', 'Required')}</span>` : `<span style="font-size:9.5px;color:#8a7f70">${t('حتى', 'up to')} ${fmt(g.max_select)}</span>`}</div>
             ${(g.menu_option_choices || []).filter(c => c.is_available).map(c => `
               <div class="chip ${sel[g.id].has(c.id) ? 'on' : ''}" data-g="${g.id}" data-c="${c.id}">
-                <span>${esc(c.name_ar)}</span>
-                <span class="pd">${Number(c.price_delta) ? '+ ' + money(c.price_delta) : 'مجانًا'}</span>
+                <span>${esc(nm(c))}</span>
+                <span class="pd">${Number(c.price_delta) ? '+ ' + money(c.price_delta) : t('مجانًا', 'Free')}</span>
               </div>`).join('')}
           </div>`).join('')}
-        <div class="fld"><label>ملاحظات على الصنف (اختياري)</label>
-          <input id="inote" placeholder="مثال: بدون بصل" value="${esc(note)}"></div>
+        <div class="fld"><label>${t('ملاحظات على الصنف (اختياري)', 'Note on this dish (optional)')}</label>
+          <input id="inote" placeholder="${t('مثال: بدون بصل', 'e.g. no onion')}" value="${esc(note)}"></div>
         <div class="qtybar">
           <button id="minus">−</button><b>${fmt(qty)}</b><button id="plus">+</button>
           <div class="grow"></div>
-          <button class="send" style="width:auto;padding:11px 16px" id="addline">ضيف · ${money(unit * qty)} ج.م</button>
+          <button class="send" style="width:auto;padding:11px 16px" id="addline">${t('ضيف', 'Add')} · ${money(unit * qty)} ${esc(sym())}</button>
         </div>
       </div>`;
     $('scrim').onclick = close;
@@ -257,7 +277,7 @@ function openItem(code) {
     $('inote').oninput = e => { note = e.target.value; };
     $('addline').onclick = () => {
       const opts = [];
-      gs.forEach(g => (g.menu_option_choices || []).forEach(c => { if (sel[g.id].has(c.id)) opts.push({ id: c.id, name: c.name_ar, delta: Number(c.price_delta) }); }));
+      gs.forEach(g => (g.menu_option_choices || []).forEach(c => { if (sel[g.id].has(c.id)) opts.push({ id: c.id, name_ar: c.name_ar, name_en: c.name_en, delta: Number(c.price_delta) }); }));
       addLine(i, opts, note, qty);
     };
     $('sheet').querySelectorAll('.chip').forEach(ch => ch.onclick = () => {
@@ -277,7 +297,7 @@ function addLine(i, opts, note, qty = 1) {
   const ex = cart.find(l => l.key === key);
   const unit = i.price + opts.reduce((s, o) => s + o.delta, 0);
   if (ex) ex.qty += qty;
-  else cart.push({ key, code: i.code, name: i.name_ar, unit, qty, opts, note: (note || '').trim() });
+  else cart.push({ key, code: i.code, name_ar: i.name_ar, name_en: i.name_en, unit, qty, opts, note: (note || '').trim() });
   close(); renderBar();
 }
 
@@ -296,8 +316,8 @@ function openCheckout() {
     let fee = z ? Number(z.fee || 0) : 0;
     let freeHint = '';
     if (z && z.free_over != null) {
-      if (subtotal >= Number(z.free_over)) freeHint = '<p class="hint good">التوصيل مجاني ✓</p>';
-      else freeHint = `<p class="hint">فاضل ${money(Number(z.free_over) - subtotal)} ج.م وتوصيلك يبقى مجاني</p>`;
+      if (subtotal >= Number(z.free_over)) freeHint = `<p class="hint good">${t('التوصيل مجاني ✓', 'Free delivery ✓')}</p>`;
+      else freeHint = `<p class="hint">${t('فاضل', 'Add')} ${money(Number(z.free_over) - subtotal)} ${esc(sym())} ${t('وتوصيلك يبقى مجاني', 'for free delivery')}</p>`;
     }
     const belowMin = z && subtotal < min;
     const total = subtotal + fee;
@@ -305,46 +325,46 @@ function openCheckout() {
       <div class="scrim" id="scrim"></div>
       <div class="sheet">
         <div class="grab"></div>
-        <h2>ملخص الطلب</h2>
-        <p class="sub">راجع طلبك قبل ما يتبعت للمطبخ</p>
-        ${cart.map(l => `<div class="line"><span>${esc(l.name)} × ${fmt(l.qty)}
-            ${l.opts.length ? `<span class="o">${l.opts.map(o => esc(o.name)).join(' · ')}</span>` : ''}
+        <h2>${t('ملخص الطلب', 'Order summary')}</h2>
+        <p class="sub">${t('راجع طلبك قبل ما يتبعت للمطبخ', 'Check it before it goes to the kitchen')}</p>
+        ${cart.map(l => `<div class="line"><span>${esc(nm(l))} × ${fmt(l.qty)}
+            ${l.opts.length ? `<span class="o">${l.opts.map(o => esc(nm(o))).join(' · ')}</span>` : ''}
             ${l.note ? `<span class="o">📝 ${esc(l.note)}</span>` : ''}</span>
             <b>${money(l.unit * l.qty)}</b></div>`).join('')}
 
         <div class="seg">
-          <button data-type="delivery" class="${orderType === 'delivery' ? 'on' : ''}">توصيل</button>
-          <button data-type="pickup" class="${orderType === 'pickup' ? 'on' : ''}">استلام من المطعم</button>
-          <button data-type="dine_in" class="${orderType === 'dine_in' ? 'on' : ''}">على الترابيزة</button>
+          <button data-type="delivery" class="${orderType === 'delivery' ? 'on' : ''}">${t('توصيل', 'Delivery')}</button>
+          <button data-type="pickup" class="${orderType === 'pickup' ? 'on' : ''}">${t('استلام من المطعم', 'Pickup')}</button>
+          <button data-type="dine_in" class="${orderType === 'dine_in' ? 'on' : ''}">${t('على الترابيزة', 'Dine-in')}</button>
         </div>
 
         ${orderType === 'delivery' ? `
-          <div class="fld"><label>منطقة التوصيل</label>
-            <select id="zone">${zones.map(x => `<option value="${esc(x.slug)}" ${x.slug === zoneSel ? 'selected' : ''}>${esc(x.name_ar)} · ${money(x.fee)} ج.م${x.min_order ? ' · أقل طلب ' + money(x.min_order) : ''}</option>`).join('')}</select>
+          <div class="fld"><label>${t('منطقة التوصيل', 'Delivery area')}</label>
+            <select id="zone">${zones.map(x => `<option value="${esc(x.slug)}" ${x.slug === zoneSel ? 'selected' : ''}>${esc(nm(x))} · ${money(x.fee)} ${esc(sym())}${x.min_order ? ' · ' + t('أقل طلب', 'min') + ' ' + money(x.min_order) : ''}</option>`).join('')}</select>
           </div>
-          <div class="fld"><label>العنوان</label><textarea id="addr" placeholder="الشارع، رقم العمارة، الدور، علامة مميزة">${esc(addr)}</textarea></div>` : ''}
-        ${orderType === 'dine_in' ? `<div class="fld"><label>رقم الترابيزة</label><input id="table" inputmode="numeric" placeholder="مثال: ٧" value="${esc(table)}"></div>` : ''}
+          <div class="fld"><label>${t('العنوان', 'Address')}</label><textarea id="addr" placeholder="${t('الشارع، رقم العمارة، الدور، علامة مميزة', 'Street, building, floor, a landmark')}">${esc(addr)}</textarea></div>` : ''}
+        ${orderType === 'dine_in' ? `<div class="fld"><label>${t('رقم الترابيزة', 'Table number')}</label><input id="table" inputmode="numeric" placeholder="${t('مثال: ٧', 'e.g. 7')}" value="${esc(table)}"></div>` : ''}
 
-        <div class="fld"><label>الاسم</label><input id="cname" placeholder="اسمك" value="${esc(cname)}"></div>
-        <div class="fld"><label>رقم الموبايل</label><input id="cphone" inputmode="tel" placeholder="01xxxxxxxxx" value="${esc(cphone)}"></div>
-        <div class="fld"><label>ملاحظات على الطلب (اختياري)</label><input id="onote" placeholder="مثال: الجرس مش شغال، كلمني" value="${esc(onote)}"></div>
+        <div class="fld"><label>${t('الاسم', 'Name')}</label><input id="cname" placeholder="${t('اسمك', 'Your name')}" value="${esc(cname)}"></div>
+        <div class="fld"><label>${t('رقم الموبايل', 'Mobile number')}</label><input id="cphone" inputmode="tel" placeholder="01xxxxxxxxx" value="${esc(cphone)}"></div>
+        <div class="fld"><label>${t('ملاحظات على الطلب (اختياري)', 'Order note (optional)')}</label><input id="onote" placeholder="${t('مثال: الجرس مش شغال، كلمني', 'e.g. the bell is broken, call me')}" value="${esc(onote)}"></div>
 
-        <div class="fld"><label>الدفع</label>
+        <div class="fld"><label>${t('الدفع', 'Payment')}</label>
           <select id="pay">
-            <option value="cash" ${pay === 'cash' ? 'selected' : ''}>كاش عند الاستلام</option>
-            <option value="instapay" ${pay === 'instapay' ? 'selected' : ''}>تحويل انستاباي / محفظة</option>
+            <option value="cash" ${pay === 'cash' ? 'selected' : ''}>${t('كاش عند الاستلام', 'Cash on delivery')}</option>
+            <option value="instapay" ${pay === 'instapay' ? 'selected' : ''}>${t('تحويل انستاباي / محفظة', 'InstaPay / wallet transfer')}</option>
           </select>
-          ${pay === 'instapay' ? '<p class="hint">هيتأكد التحويل من المطعم قبل ما الطلب يبدأ. التحويل على رقم المطعم، وهنطلب منك صورة التحويل على واتساب.</p>' : ''}
+          ${pay === 'instapay' ? `<p class="hint">${t('هيتأكد التحويل من المطعم قبل ما الطلب يبدأ. التحويل على رقم المطعم، وهنطلب منك صورة التحويل على واتساب.', 'The restaurant confirms the transfer before the order starts. Transfer to the restaurant number, and we ask you for a photo of the transfer on WhatsApp.')}</p>` : ''}
         </div>
 
-        <div class="sum"><span>المجموع</span><span>${money(subtotal)} ج.م</span></div>
-        ${orderType === 'delivery' ? `<div class="sum"><span>التوصيل${z ? ' · ' + esc(z.name_ar) : ''}</span><span>${fee ? money(fee) + ' ج.م' : 'مجاني'}</span></div>` : ''}
+        <div class="sum"><span>${t('المجموع', 'Subtotal')}</span><span>${money(subtotal)} ${esc(sym())}</span></div>
+        ${orderType === 'delivery' ? `<div class="sum"><span>${t('التوصيل', 'Delivery')}${z ? ' · ' + esc(nm(z)) : ''}</span><span>${fee ? money(fee) + ' ' + esc(sym()) : t('مجاني', 'Free')}</span></div>` : ''}
         ${freeHint}
-        <div class="total"><span>الإجمالي</span><b>${money(total)} ج.م</b></div>
-        ${belowMin ? `<p class="hint">الحد الأدنى للطلب في ${esc(z.name_ar)} ${money(min)} ج.م</p>` : ''}
-        <button class="send" id="send" ${belowMin ? 'disabled' : ''}>ابعت الطلب للمطبخ</button>
+        <div class="total"><span>${t('الإجمالي', 'Total')}</span><b>${money(total)} ${esc(sym())}</b></div>
+        ${belowMin ? `<p class="hint">${t('الحد الأدنى للطلب في', 'Minimum order in')} ${esc(nm(z))} ${money(min)} ${esc(sym())}</p>` : ''}
+        <button class="send" id="send" ${belowMin ? 'disabled' : ''}>${t('ابعت الطلب للمطبخ', 'Send order to kitchen')}</button>
         <p class="err" id="err"></p>
-        <p class="note">نموذج تجريبي: الطلب بيتسجل في قاعدة بيانات حقيقية وبيظهر على شاشة المطبخ في نفس اللحظة</p>
+        <p class="note">${t('نموذج تجريبي: الطلب بيتسجل في قاعدة بيانات حقيقية وبيظهر على شاشة المطبخ في نفس اللحظة', 'Demo: the order is saved in a real database and appears on the kitchen screen instantly')}</p>
       </div>`;
     $('scrim').onclick = close;
     $('sheet').querySelectorAll('[data-type]').forEach(b => b.onclick = () => { orderType = b.dataset.type; draw(); });
@@ -365,7 +385,7 @@ if (QP.get('table')) { orderType = 'dine_in'; table = QP.get('table'); }
 async function submit() {
   const btn = $('send'), err = $('err');
   err.textContent = '';
-  btn.disabled = true; btn.textContent = 'بيبعت…';
+  btn.disabled = true; btn.textContent = t('بيبعت…', 'Sending…');
   const body = {
     p_venue_slug: SLUG,
     p_items: cart.map(l => ({ code: l.code, qty: l.qty, options: l.opts.map(o => o.id), note: l.note || null })),
@@ -384,30 +404,30 @@ async function submit() {
     if (!r.ok) throw new Error(d.message || ('HTTP ' + r.status));
     showDone(d);
   } catch (e) {
-    btn.disabled = false; btn.textContent = 'حاول تاني';
+    btn.disabled = false; btn.textContent = t('حاول تاني', 'Try again');
     err.textContent = e.message;
   }
 }
 
 function showDone(d) {
-  const typeTxt = { delivery: 'توصيل', pickup: 'استلام من المطعم', dine_in: 'على الترابيزة' }[d.order_type] || '';
-  const wa = encodeURIComponent(`طلب ${d.code}\n` + cart.map(l => `${l.name} × ${l.qty} = ${l.unit * l.qty}`).join('\n') + `\nالإجمالي: ${d.total} ج.م`);
+  const typeTxt = { delivery: t('توصيل', 'Delivery'), pickup: t('استلام من المطعم', 'Pickup'), dine_in: t('على الترابيزة', 'Dine-in') }[d.order_type] || '';
+  const wa = encodeURIComponent(`${t('طلب', 'Order')} ${d.code}\n` + cart.map(l => `${nm(l)} × ${l.qty} = ${l.unit * l.qty}`).join('\n') + `\n${t('الإجمالي', 'Total')}: ${d.total} ${sym()}`);
   $('sheet').innerHTML = `
     <div class="scrim"></div>
     <div class="sheet">
       <div class="grab"></div>
       <div class="okwrap">
         <div class="okmark">✓</div>
-        <h2>وصل الطلب للمطبخ</h2>
+        <h2>${t('وصل الطلب للمطبخ', 'Order sent to the kitchen')}</h2>
         <div class="okcode">${esc(d.code)}</div>
-        <p class="oksub">${fmt(d.items_count)} أصناف · ${typeTxt}<br>
-          المجموع ${money(d.subtotal)} ج.م${d.delivery_fee ? ' + توصيل ' + money(d.delivery_fee) + ' ج.م' : ''}<br>
-          <b style="font-size:15px;color:#171310">الإجمالي ${money(d.total)} ج.م</b></p>
-        <button class="again" id="again">اطلب تاني</button>
-        <a class="again" id="track" style="display:block;text-align:center;text-decoration:none;background:var(--green);color:#fdf8ee;margin-top:8px" href="${d.token ? 'status.html?t=' + encodeURIComponent(d.token) : 'status.html?code=' + encodeURIComponent(d.code) + '&phone=' + encodeURIComponent(cphone.trim())}">تابع حالة الطلب</a>
+        <p class="oksub">${fmt(d.items_count)} ${t('أصناف', 'items')} · ${typeTxt}<br>
+          ${t('المجموع', 'Subtotal')} ${money(d.subtotal)} ${esc(sym())}${d.delivery_fee ? ' + ' + t('توصيل', 'delivery') + ' ' + money(d.delivery_fee) + ' ' + esc(sym()) : ''}<br>
+          <b style="font-size:15px;color:#171310">${t('الإجمالي', 'Total')} ${money(d.total)} ${esc(sym())}</b></p>
+        <button class="again" id="again">${t('اطلب تاني', 'Order again')}</button>
+        <a class="again" id="track" style="display:block;text-align:center;text-decoration:none;background:var(--green);color:#fdf8ee;margin-top:8px" href="${d.token ? 'status.html?t=' + encodeURIComponent(d.token) : 'status.html?code=' + encodeURIComponent(d.code) + '&phone=' + encodeURIComponent(cphone.trim())}">${t('تابع حالة الطلب', 'Track this order')}</a>
       </div>
-      <a class="alt" href="https://wa.me/201289301046?text=${wa}" target="_blank" rel="noopener">أو ابعت نفس الطلب على واتساب المطعم</a>
-      <p class="note">نموذج تجريبي — الطلب اتسجل في قاعدة البيانات</p>
+      <a class="alt" href="https://wa.me/201289301046?text=${wa}" target="_blank" rel="noopener">${t('أو ابعت نفس الطلب على واتساب المطعم', 'Or send the same order to the restaurant on WhatsApp')}</a>
+      <p class="note">${t('نموذج تجريبي — الطلب اتسجل في قاعدة البيانات', 'Demo — the order was saved in the database')}</p>
     </div>`;
   cart = [];
   $('again').onclick = () => location.reload();
@@ -421,8 +441,14 @@ document.addEventListener('click', e => {
   const li = e.target.closest('li[data-item]');
   if (li) { openItem(li.dataset.item); return; }
   if (e.target.id === 'open-sheet') openCheckout();
+  if (e.target.id === 'langbtn') {
+    lang = isEn() ? 'ar' : 'en';
+    try { localStorage.setItem('sahlang', lang); } catch (_) {}
+    close(); render();
+  }
 });
 
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 boot();
 </script>
 </body>
