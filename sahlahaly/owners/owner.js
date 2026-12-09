@@ -21,17 +21,39 @@
       .then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { return { ok: r.ok, body: j }; }); });
   }
 
-  function loginView(msg) {
+  function loginView(msg, sent) {
     app.innerHTML = '<div class="wrap"><div class="deny">' +
-      '<h1>لوحة المالك</h1><p class="muted">دخول المالك بس. مفيش أي حساب تاني بيوصل لحاجة هنا.</p>' +
+      '<h1>لوحة المالك</h1><p class="muted">دخول المالك بس. بنبعت لينك على إيميلك، ومفيش كلمة سر بتتكتب هنا.</p>' +
       '<div class="card" style="text-align:right;margin-top:18px">' +
-        '<label for="em">الإيميل</label><input id="em" type="email" autocomplete="username" />' +
-        '<label for="pw">كلمة السر</label><input id="pw" type="password" autocomplete="current-password" />' +
-        '<div class="row" style="margin-top:14px"><button id="go">دخول</button></div>' +
+        '<label for="em">إيميل المالك</label><input id="em" type="email" autocomplete="email" placeholder="dev.mathew001@gmail.com" />' +
+        '<div class="row" style="margin-top:14px"><button id="go">ابعتلي لينك الدخول</button></div>' +
+        (sent ? '<p class="muted" style="margin-top:10px">بعتنالك لينك على الإيميل. افتحه من نفس الجهاز وهتدخل على طول.</p>' : '') +
         (msg ? '<p class="err">' + esc(msg) + '</p>' : '') +
       '</div></div></div>';
     document.getElementById('go').addEventListener('click', signIn);
-    document.getElementById('pw').addEventListener('keydown', function (e) { if (e.key === 'Enter') signIn(); });
+    document.getElementById('em').addEventListener('keydown', function (e) { if (e.key === 'Enter') signIn(); });
+  }
+
+  function signIn() {
+    var em = (document.getElementById('em').value || '').trim();
+    if (!em || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { loginView('اكتب إيميل صح.'); return; }
+    fetch(U + '/auth/v1/otp', { method: 'POST', headers: { apikey: K, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: em, create_user: false }) })
+      .then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { return { ok: r.ok, body: j }; }); })
+      .then(function (r) {
+        if (!r.ok) { loginView('مش عارف أبعت اللينك دلوقتي. جرب تاني بعد شوية.'); return; }
+        loginView('', true);
+      });
+  }
+
+  function takeTokensFromUrl() {
+    var h = String(location.hash || '').replace(/^#/, '');
+    if (!h) return false;
+    var q = {};
+    h.split('&').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) q[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); });
+    if (!q.access_token) return false;
+    S.tok = q.access_token; S.uid = ''; S.email = '';
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    return true;
   }
 
   function denyView(why) {
@@ -43,16 +65,15 @@
 
   function signOut() { S = { tok: '', uid: '', email: '' }; try { sessionStorage.removeItem('sah.owner'); } catch (e) {} loginView(); }
 
-  function signIn() {
-    var em = (document.getElementById('em').value || '').trim();
-    var pw = document.getElementById('pw').value || '';
-    if (!em || !pw) { loginView('اكتب الإيميل وكلمة السر.'); return; }
-    auth('token?grant_type=password', { email: em, password: pw }).then(function (r) {
-      if (!r.ok || !r.body || !r.body.access_token) { loginView('الإيميل أو كلمة السر غلط.'); return; }
-      S.tok = r.body.access_token; S.uid = r.body.user.id; S.email = em;
-      try { sessionStorage.setItem('sah.owner', JSON.stringify(S)); } catch (e) {}
-      checkOwner();
-    });
+  function resolveUser() {
+    return fetch(U + '/auth/v1/user', { headers: { apikey: K, Authorization: 'Bearer ' + S.tok } })
+      .then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { return { ok: r.ok, body: j }; }); })
+      .then(function (r) {
+        if (!r.ok || !r.body || !r.body.id) { signOut(); return; }
+        S.uid = r.body.id; S.email = r.body.email || '';
+        try { sessionStorage.setItem('sah.owner', JSON.stringify(S)); } catch (e) {}
+        checkOwner();
+      });
   }
 
   function checkOwner() {
@@ -192,7 +213,8 @@
   }
 
   try {
+    if (takeTokensFromUrl()) { resolveUser(); return; }
     var saved = JSON.parse(sessionStorage.getItem('sah.owner') || 'null');
-    if (saved && saved.tok) { S = saved; checkOwner(); } else loginView();
+    if (saved && saved.tok) { checkOwner(); } else loginView();
   } catch (e) { loginView(); }
 })();
