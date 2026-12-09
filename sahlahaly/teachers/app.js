@@ -411,6 +411,7 @@ function sbEnsureStages(t) {
   if (!missing.length) return Promise.resolve(db.stageIds);
   return sbRest('stages', 'POST', missing.map(function (n, i) { return { teacher_id: t.id, name: n, sort_order: names.indexOf(n) }; }), { Prefer: 'return=representation' })
     .then(function (r) {
+      (window.__sbLog = window.__sbLog || []).push(['stages', r.status, JSON.stringify(r.body).slice(0, 200)]);
       (r.body || []).forEach(function (row) { db.stageIds[row.name] = row.id; });
       saveLocalOnly();
       return db.stageIds;
@@ -437,9 +438,11 @@ function sbPush() {
       var jobs = [];
       if (st.length) jobs.push(sbRest('students?on_conflict=id', 'POST', st, { Prefer: 'resolution=merge-duplicates' }));
       if (ls.length) jobs.push(sbRest('lessons?on_conflict=id', 'POST', ls, { Prefer: 'resolution=merge-duplicates' }));
-      return Promise.all(jobs);
+      return Promise.all(jobs).then(function (rs) {
+        rs.forEach(function (r, i) { (window.__sbLog = window.__sbLog || []).push([i ? 'lessons' : 'students', r.status, JSON.stringify(r.body).slice(0, 200)]); });
+      });
     })
-    .catch(function () {});
+    .catch(function (e) { (window.__sbLog = window.__sbLog || []).push(['catch', String(e).slice(0, 200)]); });
 }
 
 /* ---------- session ---------- */
@@ -3641,9 +3644,12 @@ function onSubmit(e) {
           render(); return;
         }
         SB.tok = r.body.access_token; SB.uid = r.body.user.id;
-        sbRest('teachers?on_conflict=id', 'POST', [{ id: t.id, user_id: SB.uid, name: t.name, phone: t.phone,
-          subject: t.subject, slug: t.slug, bio: t.bio || '', years: t.years || '', stage_label: t.stage || '',
-          email: t.email || '', plan: sbPlan(t.plan && t.plan.key), data: t }], { Prefer: 'resolution=merge-duplicates' })
+        sbRest('teachers?select=id&slug=eq.' + encodeURIComponent(t.slug)).then(function (sr) {
+          if (sr.ok && sr.body && sr.body.length) { t.slug = t.slug + '-' + String(t.phone).slice(-4); }
+          return sbRest('teachers?on_conflict=id', 'POST', [{ id: t.id, user_id: SB.uid, name: t.name, phone: t.phone,
+            subject: t.subject, slug: t.slug, bio: t.bio || '', years: t.years || '', stage_label: t.stage || '',
+            email: t.email || '', plan: sbPlan(t.plan && t.plan.key), data: t }], { Prefer: 'resolution=merge-duplicates' });
+        })
           .then(function () { return sbEnsureStages(t); })
           .then(function () {
             login('teacher', t.id, SB.tok, SB.uid);
