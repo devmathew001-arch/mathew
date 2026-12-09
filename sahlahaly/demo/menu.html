@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>مطعم النخلة — منيو أونلاين</title>
+<style>
+  :root{
+    --cream:#fbf6ec;
+    --cream2:#f3ecdd;
+    --ink:#171310;
+    --muted:#6f6558;
+    --green:#0e3b2c;
+    --green2:#14513c;
+    --gold:#e6b34a;
+    --line:rgba(23,19,16,.10);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    width:360px;
+    min-height:640px;
+    background:var(--cream);
+    color:var(--ink);
+    font-family:"Noto Sans Arabic","Noto Kufi Arabic",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:96px;
+  }
+  /* ---------- header ---------- */
+  header{
+    background:linear-gradient(160deg,#0e3b2c 0%,#124a37 60%,#0d3327 100%);
+    color:var(--cream);
+    padding:12px 16px 15px;
+    position:relative;
+    overflow:hidden;
+  }
+  header:after{
+    content:"";
+    position:absolute; inset:auto -40px -60px auto;
+    width:170px;height:170px;border-radius:50%;
+    background:radial-gradient(circle at 30% 30%,rgba(230,179,74,.35),transparent 70%);
+  }
+  .demo-chip{
+    display:inline-block;
+    background:var(--gold);
+    color:#2b1d05;
+    font-weight:700;
+    font-size:11px;
+    padding:3px 9px;
+    border-radius:999px;
+    letter-spacing:.2px;
+  }
+  .brand{display:flex;align-items:center;gap:10px;margin-top:10px}
+  .mark{
+    width:44px;height:44px;border-radius:14px;
+    background:linear-gradient(150deg,#e6b34a,#c98a1f);
+    color:#20200e;
+    display:flex;align-items:center;justify-content:center;
+    font-family:"Noto Kufi Arabic",sans-serif;font-weight:700;font-size:20px;
+    box-shadow:0 6px 16px rgba(0,0,0,.25);
+  }
+  .brand h1{
+    margin:0;font-family:"Noto Kufi Arabic",sans-serif;
+    font-size:18px;font-weight:700;letter-spacing:.2px;
+  }
+  .brand p{margin:2px 0 0;font-size:11.5px;color:#cfe0d6}
+  .meta{
+    display:flex;gap:8px;margin-top:12px;font-size:11px;color:#d9e6dd;
+  }
+  .meta span{
+    background:rgba(255,255,255,.10);
+    border:1px solid rgba(255,255,255,.14);
+    border-radius:999px;padding:4px 9px;
+  }
+  /* ---------- tabs ---------- */
+  .tabs{
+    position:sticky;top:0;z-index:5;
+    display:flex;gap:5px;overflow:hidden;
+    padding:10px 9px;
+    background:var(--cream);
+    border-bottom:1px solid var(--line);
+  }
+  .tab{
+    flex:0 0 auto;
+    font-size:11.5px;font-weight:600;
+    padding:6px 9.5px;border-radius:999px;
+    background:var(--cream2);color:#4b4238;
+    border:1px solid var(--line);
+  }
+  .tab.on{background:var(--green);color:#fdf8ee;border-color:var(--green)}
+  /* ---------- list ---------- */
+  .sec-title{
+    display:flex;align-items:center;gap:8px;
+    margin:16px 16px 8px;font-family:"Noto Kufi Arabic",sans-serif;
+    font-size:13px;font-weight:700;color:#2c251d;
+  }
+  .sec-title i{flex:1;height:1px;background:var(--line);display:block}
+  ul{list-style:none;margin:0;padding:0 12px}
+  li{
+    display:flex;align-items:center;gap:10px;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:11px 12px;
+    margin-bottom:9px;
+    box-shadow:0 2px 8px rgba(23,19,16,.04);
+  }
+  .txt{flex:1;min-width:0}
+  .txt b{display:block;font-size:14px;font-weight:700;line-height:1.35}
+  .txt small{display:block;font-size:10.5px;color:var(--muted);margin-top:2px;line-height:1.5}
+  .price{
+    font-family:"Noto Kufi Arabic",sans-serif;
+    font-size:13px;font-weight:700;color:var(--green);
+    white-space:nowrap;
+  }
+  .price em{font-style:normal;font-size:9.5px;color:var(--muted);font-weight:400}
+  .add{
+    width:30px;height:30px;flex:0 0 30px;border-radius:50%;
+    border:0;background:var(--green);color:#fff;
+    font-size:18px;line-height:1;font-weight:700;
+    display:flex;align-items:center;justify-content:center;
+    position:relative;
+  }
+  .add.added{background:var(--gold);color:#2b1d05}
+  .qty{
+    position:absolute;top:-5px;left:-5px;
+    background:#e2483d;color:#fff;font-size:9.5px;font-weight:700;
+    min-width:16px;height:16px;border-radius:999px;
+    display:flex;align-items:center;justify-content:center;
+    padding:0 4px;
+    box-shadow:0 0 0 2px var(--cream);
+  }
+  /* ---------- cart bar ---------- */
+  .cart{
+    position:fixed;right:0;left:0;bottom:0;z-index:20;
+    margin:0;
+    background:var(--green);
+    color:var(--cream);
+    border-radius:18px 18px 0 0;
+    padding:13px 16px 15px;
+    display:flex;align-items:center;gap:10px;
+    box-shadow:0 14px 30px rgba(14,59,44,.35);
+  }
+  .cart .c1{font-size:10.5px;color:#bcd2c6}
+  .cart .c2{font-family:"Noto Kufi Arabic",sans-serif;font-size:17px;font-weight:700;line-height:1.2}
+  .cart .grow{flex:1}
+  .cta{
+    background:var(--gold);color:#2b1d05;
+    border:0;border-radius:12px;
+    font-family:"Noto Kufi Arabic",sans-serif;
+    font-size:13px;font-weight:700;
+    padding:11px 15px;
+  }
+  .cart-empty{
+    background:var(--cream2);color:var(--muted);
+    border-radius:0;
+    box-shadow:none;border:1px dashed rgba(23,19,16,.18);
+    font-size:11.5px;justify-content:center;
+  }
+  /* ---------- order sheet ---------- */
+  .scrim{
+    position:fixed;inset:0;background:rgba(10,8,6,.45);
+    z-index:30;
+  }
+  .sheet{
+    position:fixed;right:0;left:0;bottom:0;z-index:31;
+    background:#fff;border-radius:22px 22px 0 0;
+    padding:14px 16px 18px;
+    box-shadow:0 -12px 40px rgba(0,0,0,.25);
+  }
+  .grab{width:38px;height:4px;border-radius:99px;background:#e2dbcd;margin:0 auto 12px}
+  .sheet h2{
+    margin:0 0 2px;font-family:"Noto Kufi Arabic",sans-serif;
+    font-size:15px;font-weight:700;
+  }
+  .sheet .sub{margin:0 0 12px;font-size:10.5px;color:var(--muted)}
+  .line{
+    display:flex;justify-content:space-between;gap:10px;
+    font-size:12px;padding:7px 0;border-bottom:1px solid var(--line);
+  }
+  .line span:first-child{color:#3a332b}
+  .line b{font-family:"Noto Kufi Arabic",sans-serif;font-weight:700;color:var(--green)}
+  .total{
+    display:flex;justify-content:space-between;align-items:baseline;
+    padding:11px 0 12px;
+  }
+  .total span{font-size:12px;color:var(--muted)}
+  .total b{font-family:"Noto Kufi Arabic",sans-serif;font-size:19px;color:var(--ink)}
+  .wa{
+    text-decoration:none;
+    width:100%;border:0;border-radius:14px;
+    background:#25d366;color:#06301b;
+    font-family:"Noto Kufi Arabic",sans-serif;
+    font-size:14px;font-weight:700;
+    padding:13px 0;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .wa svg{width:19px;height:19px;fill:#06301b}
+  .note{margin:9px 0 0;text-align:center;font-size:9.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <span class="demo-chip">نموذج تجريبي</span>
+  <div class="brand">
+    <div class="mark">ن</div>
+    <div>
+      <h1>مطعم النخلة</h1>
+      <p>منيو أونلاين · طلبات من الموبايل</p>
+    </div>
+  </div>
+  <div class="meta">
+    <span>يفتح ١٢ الظهر</span>
+    <span>توصيل ٤٥ دقيقة</span>
+    <span>المعادي</span>
+  </div>
+</header>
+
+<nav class="tabs">
+  <div class="tab on">الكل</div>
+  <div class="tab">مشويات</div>
+  <div class="tab">أطباق</div>
+  <div class="tab">مشروبات</div>
+  <div class="tab">حلويات</div>
+</nav>
+
+<div class="sec-title">مشويات <i></i></div>
+<ul id="list-grill"></ul>
+<div class="sec-title">أطباق <i></i></div>
+<ul id="list-main"></ul>
+<div class="sec-title">مشروبات وحلويات <i></i></div>
+<ul id="list-extra"></ul>
+
+<div id="cartbar"></div>
+<div id="sheet"></div>
+
+<script>
+const MENU = [
+  {id:'kfta', sec:'grill', name:'كفتة مشوية', desc:'لحم بلدي مفروم على الفحم، مع طحينة وخبز بلدي', price:140},
+  {id:'shish', sec:'grill', name:'شيش طاووق', desc:'صدور فراخ متبلة بالزبادي، مشوية على الفحم', price:130},
+  {id:'farakh', sec:'grill', name:'نص فرخة مشوية', desc:'مع رز أو بطاطس، وتوابل المطعم', price:120},
+  {id:'ree', sec:'grill', name:'ريش ضاني', desc:'ريش بلدي مشوية، تُقدَّم مع سلطة', price:220},
+  {id:'roz', sec:'main', name:'رز بالخلطة', desc:'رز بالبهارات والمكسرات', price:45},
+  {id:'mac', sec:'main', name:'مكرونة بشاميل', desc:'باللحمة المفرومة والجبنة', price:70},
+  {id:'salad', sec:'main', name:'سلطة بلدي', desc:'طماطم وخيار وبصل وتوابل', price:35},
+  {id:'tagen', sec:'main', name:'طاجن بطاطس', desc:'بطاطس باللحمة في الفرن', price:55},
+  {id:'mango', sec:'extra', name:'عصير مانجو', desc:'مانجو طبيعي، كوباية كبيرة', price:35},
+  {id:'omali', sec:'extra', name:'أم علي', desc:'بالمكسرات والقشطة', price:60}
+];
+
+const Q = new URLSearchParams(location.search);
+const state = Q.get('state') || '1';
+const scrollTo = parseInt(Q.get('scroll')||'0',10);
+const cart = {};
+if (state !== '1') { cart.kfta = 1; cart.roz = 1; }
+
+const fmt = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+const total = () => Object.entries(cart).reduce((s,[id,q]) => s + MENU.find(m=>m.id===id).price*q, 0);
+const count = () => Object.values(cart).reduce((s,q) => s+q, 0);
+
+function row(m){
+  const q = cart[m.id] || 0;
+  return `<li>
+    <div class="txt"><b>${m.name}</b><small>${m.desc}</small></div>
+    <div class="price">${fmt(m.price)} <em>ج.م</em></div>
+    <button class="add ${q?'added':''}">${q?'✓':'+'}${q?`<span class="qty">${fmt(q)}</span>`:''}</button>
+  </li>`;
+}
+
+document.getElementById('list-grill').innerHTML = MENU.filter(m=>m.sec==='grill').map(row).join('');
+document.getElementById('list-main').innerHTML  = MENU.filter(m=>m.sec==='main').map(row).join('');
+document.getElementById('list-extra').innerHTML = MENU.filter(m=>m.sec==='extra').map(row).join('');
+
+const bar = document.getElementById('cartbar');
+if (count() === 0){
+  bar.innerHTML = `<div class="cart cart-empty">السلة فاضية — اختار أي طبق</div>`;
+} else {
+  bar.innerHTML = `<div class="cart">
+      <div>
+        <div class="c1">${fmt(count())} أصناف · الإجمالي</div>
+        <div class="c2">${fmt(total())} ج.م</div>
+      </div>
+      <div class="grow"></div>
+      <button class="cta">أكد الطلب</button>
+    </div>`;
+}
+
+window.scrollTo(0, scrollTo);
+if (state === '3'){
+  const lines = Object.entries(cart).map(([id,q])=>{
+    const m = MENU.find(x=>x.id===id);
+    return `<div class="line"><span>${m.name} × ${fmt(q)}</span><b>${fmt(m.price*q)} ج.م</b></div>`;
+  }).join('');
+  const msg = encodeURIComponent('طلب من منيو مطعم النخلة:\n' + Object.entries(cart).map(([id,q])=>{const m=MENU.find(x=>x.id===id);return `${m.name} × ${q} = ${m.price*q} ج.م`;}).join('\n') + `\nالإجمالي: ${total()} ج.م`);
+  document.getElementById('sheet').innerHTML = `
+    <div class="scrim"></div>
+    <div class="sheet">
+      <div class="grab"></div>
+      <h2>ملخص الطلب</h2>
+      <p class="sub">راجع طلبك قبل ما يتبعت للمطعم</p>
+      ${lines}
+      <div class="total"><span>الإجمالي</span><b>${fmt(total())} ج.م</b></div>
+      <a href="https://wa.me/201289301046?text=${msg}" style="text-decoration:none"><button class="wa">
+        <svg viewBox="0 0 24 24"><path d="M17.5 14.4c-.3-.2-1.8-.9-2.1-1-.3-.1-.5-.2-.7.1-.2.3-.7.9-.9 1.1-.2.2-.3.2-.6.1-.3-.2-1.2-.5-2.3-1.5-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5 0-.2-.7-1.7-.9-2.3-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.2 3c.2.2 1.7 2.7 4.2 3.7 2.1.8 2.5.7 3 .6.5-.1 1.6-.6 1.8-1.3.2-.6.2-1.2.2-1.3-.1-.2-.3-.2-.6-.4Z"/><path d="M12 2.2a9.6 9.6 0 0 0-8.2 14.6L2.4 22l5.3-1.4A9.6 9.6 0 1 0 12 2.2Zm0 17.4a7.8 7.8 0 0 1-4-1.1l-.3-.2-3 .8.8-2.9-.2-.3A7.8 7.8 0 1 1 12 19.6Z"/></svg>
+        ابعت الطلب على واتساب</button></a>
+      <p class="note">الطلب بيتبعت على واتساب المطعم بالأصناف والإجمالي</p>
+    </div>`;
+}
+</script>
+</body>
+</html>
