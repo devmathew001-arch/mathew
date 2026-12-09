@@ -18,7 +18,10 @@ function esc(v) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
   });
 }
-function uid(p) { return p + Math.random().toString(36).slice(2, 9); }
+function uid(p) {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return p + Math.random().toString(36).slice(2, 9);
+}
 function nowISO() { return new Date().toISOString(); }
 function pad(n) { return n < 10 ? '0' + n : '' + n; }
 
@@ -155,6 +158,7 @@ function migrateDB() {
 function saveDB() {
   try {
     localStorage.setItem(DBKEY, JSON.stringify(db));
+    if (typeof sbPush === 'function' && sess && sess.role === 'teacher' && sess.tok) sbPush();
     return true;
   } catch (e) {
     toast('مساحة التخزين على الجهاز امتلت. امسح ملف كبير من الإعدادات وجرب تاني.');
@@ -311,19 +315,149 @@ function seedDemo() {
   db.messages.push({ id: 'm3', threadId: 'dm:t-demo:s2', fromRole: 'student', fromId: 's2', body: 'ممكن أعرف درجتي في الامتحان؟', at: new Date(now - 5 * H).toISOString() });
 }
 
+/* ---------- cloud (Supabase) ---------- */
+var SB = { url: 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co', key: 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB', tok: null, uid: null };
+function sbEmail(role, phone) { return (role === 't' ? 't.' : 's.') + String(phone || '').replace(/\D/g, '') + '@example.com'; }
+function sbHdr(extra) {
+  var h = { apikey: SB.key, 'Content-Type': 'application/json' };
+  if (SB.tok) h.Authorization = 'Bearer ' + SB.tok;
+  if (extra) for (var k in extra) h[k] = extra[k];
+  return h;
+}
+function sbAuth(path, body) {
+  return fetch(SB.url + '/auth/v1/' + path, { method: 'POST', headers: sbHdr(), body: JSON.stringify(body) })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, body: j }; }); })
+    .catch(function () { return { ok: false, status: 0, body: {} }; });
+}
+function sbRest(path, method, body, extra) {
+  var o = { method: method || 'GET', headers: sbHdr(extra) };
+  if (body) o.body = JSON.stringify(body);
+  return fetch(SB.url + '/rest/v1/' + path, o)
+    .then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { return { ok: r.ok, status: r.status, body: j }; }); })
+    .catch(function () { return { ok: false, status: 0, body: null }; });
+}
+function sbPlan(v) { var n = String(v || '').replace(/[^0-9]/g, ''); return ['99', '199', '399', '599'].indexOf(n) > -1 ? n : '99'; }
+function saveLocalOnly() { try { localStorage.setItem(DBKEY, JSON.stringify(db)); } catch (e) {} }
+
+function sbHydrateTeacher() {
+  return sbRest('teachers?select=*&user_id=eq.' + SB.uid).then(function (r) {
+    var row = (r.body && r.body[0]) || null;
+    if (!row) return null;
+    return Promise.all([
+      sbRest('stages?select=*&teacher_id=eq.' + row.id + '&order=sort_order'),
+      sbRest('students?select=*&teacher_id=eq.' + row.id),
+      sbRest('lessons?select=*&teacher_id=eq.' + row.id + '&order=publish_at')
+    ]).then(function (a) {
+      var st = a[0].body || [], stu = a[1].body || [], ls = a[2].body || [];
+      var names = st.map(function (x) { return x.name; });
+      var byId = {}; st.forEach(function (x) { byId[x.id] = x.name; });
+      var t = Object.assign({}, row.data || {}, {
+        id: row.id, name: row.name, phone: row.phone, subject: row.subject,
+        slug: row.slug || autoSlug(row.name || ''), bio: row.bio || '', years: row.years || '',
+        stage: names[0] || row.stage_label || '', stages: names.length ? names : (row.stage_label ? [row.stage_label] : []),
+        email: row.email || '', demo: false
+      });
+      if (!t.plan) t.plan = { key: 'p' + sbPlan(row.plan), active: true, period: 'monthly', founding30: false, expiresAt: '' };
+      db = blankDB(); db.seeded = true; db.teachers = [t];
+      db.students = stu.map(function (s) {
+        return Object.assign({}, s.data || {}, { id: s.id, teacherId: row.id, name: s.name, phone: s.phone,
+          guardianPhone: s.guardian_phone || '', grade: byId[s.stage_id] || '', pass: '', state: s.subscription_state, plan: s.plan || '' });
+      });
+      db.lessons = ls.map(function (l) {
+        return Object.assign({}, l.data || {}, { id: l.id, teacherId: row.id, groupId: byId[l.stage_id] || '',
+          title: l.title, kind: l.kind, startsAt: (l.data && l.data.startsAt) || l.publish_at, duration: l.duration_s || 60 });
+      });
+      db.stageIds = {}; st.forEach(function (x) { db.stageIds[x.name] = x.id; });
+      saveLocalOnly();
+      return t;
+    });
+  });
+}
+
+function sbHydrateStudent() {
+  return sbRest('students?select=*&user_id=eq.' + SB.uid).then(function (r) {
+    var srow = (r.body && r.body[0]) || null;
+    if (!srow) return null;
+    return Promise.all([
+      sbRest('teachers?select=*&id=eq.' + srow.teacher_id),
+      sbRest('stages?select=*&teacher_id=eq.' + srow.teacher_id + '&order=sort_order'),
+      sbRest('lessons?select=*&teacher_id=eq.' + srow.teacher_id + '&order=publish_at')
+    ]).then(function (a) {
+      var trow = (a[0].body && a[0].body[0]) || null; if (!trow) return null;
+      var st = a[1].body || [], ls = a[2].body || [];
+      var names = st.map(function (x) { return x.name; });
+      var byId = {}; st.forEach(function (x) { byId[x.id] = x.name; });
+      var t = Object.assign({}, trow.data || {}, { id: trow.id, name: trow.name, phone: trow.phone, subject: trow.subject,
+        slug: trow.slug || '', bio: trow.bio || '', years: trow.years || '', stage: names[0] || trow.stage_label || '',
+        stages: names.length ? names : [], email: trow.email || '', demo: false });
+      db = blankDB(); db.seeded = true; db.teachers = [t];
+      db.students = [Object.assign({}, srow.data || {}, { id: srow.id, teacherId: trow.id, name: srow.name, phone: srow.phone,
+        guardianPhone: srow.guardian_phone || '', grade: byId[srow.stage_id] || '', pass: '', state: srow.subscription_state })];
+      db.lessons = ls.map(function (l) {
+        return Object.assign({}, l.data || {}, { id: l.id, teacherId: trow.id, groupId: byId[l.stage_id] || '',
+          title: l.title, kind: l.kind, startsAt: (l.data && l.data.startsAt) || l.publish_at, duration: l.duration_s || 60 });
+      });
+      saveLocalOnly();
+      return db.students[0];
+    });
+  });
+}
+
+function sbEnsureStages(t) {
+  var names = (t.stages || []).filter(Boolean);
+  if (!names.length) return Promise.resolve({});
+  db.stageIds = db.stageIds || {};
+  var missing = names.filter(function (n) { return !db.stageIds[n]; });
+  if (!missing.length) return Promise.resolve(db.stageIds);
+  return sbRest('stages', 'POST', missing.map(function (n, i) { return { teacher_id: t.id, name: n, sort_order: names.indexOf(n) }; }), { Prefer: 'return=representation' })
+    .then(function (r) {
+      (r.body || []).forEach(function (row) { db.stageIds[row.name] = row.id; });
+      saveLocalOnly();
+      return db.stageIds;
+    });
+}
+
+function sbPush() {
+  if (!(sess && sess.role === 'teacher' && SB.tok)) return;
+  var t = getTeacher(sess.id); if (!t) return;
+  sbRest('teachers?on_conflict=id', 'POST', [{ id: t.id, user_id: SB.uid, name: t.name, phone: t.phone, subject: t.subject,
+      slug: t.slug, bio: t.bio || '', years: t.years || '', stage_label: t.stage || '', email: t.email || '',
+      plan: sbPlan(t.plan && t.plan.key), data: t }], { Prefer: 'resolution=merge-duplicates' })
+    .then(function () { return sbEnsureStages(t); })
+    .then(function (ids) {
+      var st = db.students.filter(function (s) { return s.teacherId === t.id && /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(String(s.id)); }).map(function (s) {
+        return { id: s.id, teacher_id: t.id, name: s.name, phone: s.phone, guardian_phone: s.guardianPhone || '',
+          stage_id: ids[s.grade] || null, plan: s.plan || '', subscription_state: s.state || 'active', data: s };
+      });
+      var ls = db.lessons.filter(function (l) { return l.teacherId === t.id && /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(String(l.id)); }).map(function (l) {
+        return { id: l.id, teacher_id: t.id, stage_id: ids[l.groupId] || null, title: l.title, kind: l.kind || 'live',
+          is_trial: !!l.trial, publish_at: l.createdAt || l.startsAt || nowISO(), duration_s: Number(l.duration || 60),
+          video_url: l.streamUrl || '', data: l };
+      });
+      var jobs = [];
+      if (st.length) jobs.push(sbRest('students?on_conflict=id', 'POST', st, { Prefer: 'resolution=merge-duplicates' }));
+      if (ls.length) jobs.push(sbRest('lessons?on_conflict=id', 'POST', ls, { Prefer: 'resolution=merge-duplicates' }));
+      return Promise.all(jobs);
+    })
+    .catch(function () {});
+}
+
 /* ---------- session ---------- */
 
 function loadSession() {
   try { sess = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { sess = null; }
+  if (sess && sess.tok) { SB.tok = sess.tok; SB.uid = sess.uid || null; }
   if (sess && sess.role === 'teacher' && !getTeacher(sess.id)) sess = null;
   if (sess && sess.role === 'student' && !getStudent(sess.id)) sess = null;
 }
-function login(role, id) {
+function login(role, id, tok, uid) {
   sess = { role: role, id: id };
+  if (tok) { SB.tok = tok; SB.uid = uid || null; sess.tok = tok; sess.uid = uid || null; }
   localStorage.setItem(SKEY, JSON.stringify(sess));
 }
 function logout() {
   var wasStudent = !!(sess && sess.role === 'student');
+  SB.tok = null; SB.uid = null;
   sess = null; localStorage.removeItem(SKEY);
   ui = { tab: 'overview', compose: null, editId: null, err: {}, flash: '', step: 1, draft: null };
   location.hash = wasStudent ? backHref() : '#/teacher/login';
@@ -988,7 +1122,8 @@ function viewRequested() {
   return '<section class="t-card req-done">' +
     '<div class="req-tick">✓</div>' +
     '<h2 class="view-title" style="text-align:center">طلبك اتبعت للمدرس</h2>' +
-    '<p class="muted-line" style="text-align:center">المدرس هيراجع طلبك، ولما يقبله هتقدر تدخل برقمك وكلمة السر اللي اخترتهم.</p>' +
+    '<p class="muted-line" style="text-align:center">المدرس هيراجع طلبك، ولما يقبله هتقدر تدخل برقمك والكود اللي تحت.</p>' +
+    (ui.pin ? '<div class="t-card" style="text-align:center;margin:12px 0"><p style="margin:0 0 6px;font-size:.85rem;color:var(--muted)">الكود بتاعك — احفظه</p><p style="margin:0;font-size:1.6rem;font-weight:700;letter-spacing:.2em">' + esc(ui.pin) + '</p><p style="margin:8px 0 0;font-size:.8rem;color:var(--muted)">هتدخل بيه مع رقمك بعد ما المدرس يقبل الطلب.</p></div>' : '') +
     noteBox('الطلب محفوظ على الجهاز ده زي باقي النظام، فالمدرس لازم يفتح النظام على نفس الجهاز عشان يشوفه.') +
     '<div class="form-actions" style="justify-content:center"><a class="btn btn-glass btn-sm" href="' + backHref() + '">رجوع لصفحة المدرس</a></div>' +
   '</section>';
@@ -1484,6 +1619,13 @@ function pendingRequests(tid) { return myRequests(tid).filter(function (r) { ret
 
 function tRequests(t) {
   var reqs = myRequests(t.id).slice().sort(function (a, b) { return byDate(b.at, a.at); });
+  db.students.forEach(function (st) {
+    if (st.teacherId === t.id && st.state === 'pending' && !reqs.some(function (r) { return r.id === st.id; })) {
+      reqs.push({ id: st.id, teacherId: st.teacherId, name: st.name, phone: st.phone, grade: st.grade || '',
+        guardian: st.guardian || '', guardianPhone: st.guardianPhone || '', photo: st.photo || '',
+        at: st.createdAt || nowISO(), status: 'pending', cloud: true });
+    }
+  });
   var pending = reqs.filter(function (r) { return r.status === 'pending'; });
   var done = reqs.filter(function (r) { return r.status !== 'pending'; });
 
@@ -1535,6 +1677,17 @@ function tRequests(t) {
 }
 
 function acceptRequest(id, gid) {
+  var cloudSt = null;
+  db.students.forEach(function (x) { if (x.id === id && x.state === 'pending') cloudSt = x; });
+  if (cloudSt) {
+    cloudSt.state = 'active';
+    if (gid) cloudSt.grade = gid;
+    saveDB();
+    sbRest('students?id=eq.' + cloudSt.id, 'PATCH', { subscription_state: 'active', data: cloudSt }, { Prefer: 'return=minimal' });
+    toast('الطالب اتقبل. يقدر يدخل برقمه والكود اللي شافه وقت التسجيل.');
+    render();
+    return;
+  }
   var r = null;
   (db.requests || []).forEach(function (x) { if (x.id === id) r = x; });
   if (!r || r.status !== 'pending') return;
@@ -3480,9 +3633,24 @@ function onSubmit(e) {
       };
       db.teachers.push(t);
       migrateDB();
-      saveDB(); login('teacher', t.id); ui.draft = null; ui.wizStep = 1; ui.wizStages = [];
-      ui.flash = 'نظامك اتفتح. ده لينك صفحتك: ' + esc(linkFor(t)) + ' — ابعته لطلبته.';
-      go('#/teacher/overview');
+      saveDB();
+      ui.draft = null; ui.wizStep = 1; ui.wizStages = [];
+      sbAuth('signup', { email: sbEmail('t', d.phone), password: d.password }).then(function (r) {
+        if (!r.ok || !r.body.access_token) {
+          ui.err.login = (r.body && r.body.msg) ? ('مشكلة في إنشاء الحساب: ' + r.body.msg) : 'مشكلة في إنشاء الحساب. جرب تاني.';
+          render(); return;
+        }
+        SB.tok = r.body.access_token; SB.uid = r.body.user.id;
+        sbRest('teachers?on_conflict=id', 'POST', [{ id: t.id, user_id: SB.uid, name: t.name, phone: t.phone,
+          subject: t.subject, slug: t.slug, bio: t.bio || '', years: t.years || '', stage_label: t.stage || '',
+          email: t.email || '', plan: sbPlan(t.plan && t.plan.key), data: t }], { Prefer: 'resolution=merge-duplicates' })
+          .then(function () { return sbEnsureStages(t); })
+          .then(function () {
+            login('teacher', t.id, SB.tok, SB.uid);
+            ui.flash = 'نظامك اتفتح على السيرفر. ده لينك صفحتك: ' + esc(linkFor(t)) + ' — ابعته لطلبته.';
+            go('#/teacher/overview');
+          });
+      });
     });
     return;
   }
@@ -3490,10 +3658,20 @@ function onSubmit(e) {
   if (kind === 'teacher-login') {
     var found = null;
     db.teachers.forEach(function (t) { if (t.phone === d.phone) found = t; });
-    if (!found) { ui.err.login = 'مفيش حساب بالرقم ده على الجهاز.'; paintErrors(form); return; }
-    hashPass(d.password).then(function (hash) {
-      if (hash !== found.pass) { ui.err.login = 'كلمة السر غلط.'; paintErrors(form); return; }
-      login('teacher', found.id); go('#/teacher/overview');
+    if (found && found.demo) {
+      hashPass(d.password).then(function (hash) {
+        if (hash !== found.pass) { ui.err.login = 'كلمة السر غلط.'; paintErrors(form); return; }
+        login('teacher', found.id); go('#/teacher/overview');
+      });
+      return;
+    }
+    sbAuth('token?grant_type=password', { email: sbEmail('t', d.phone), password: d.password }).then(function (r) {
+      if (!r.ok) { ui.err.login = 'الرقم أو كلمة السر غلط.'; paintErrors(form); return; }
+      SB.tok = r.body.access_token; SB.uid = r.body.user.id;
+      sbHydrateTeacher().then(function (t) {
+        if (!t) { ui.err.login = 'الحساب موجود بس بياناته مش مظبوطة. كلم الدعم.'; paintErrors(form); return; }
+        login('teacher', t.id, SB.tok, SB.uid); go('#/teacher/overview');
+      });
     });
     return;
   }
@@ -3534,7 +3712,29 @@ function onSubmit(e) {
         pkg: d.pkg || '', payFrom: d.payFrom || '', payPhone: d.payPhone || '', payTime: d.payTime || '', payShot: d.payShot || ''
       });
       saveDB(); ui.draft = null; ui.swStep = 1;
-      go('#/student/requested');
+      var pin = String(Math.floor(100000 + Math.random() * 900000));
+      sbAuth('signup', { email: sbEmail('s', d.phone), password: pin }).then(function (r) {
+        if (!r.ok || !r.body.access_token) {
+          ui.err.signup = 'مشكلة في إنشاء الحساب: ' + ((r.body && r.body.msg) || 'جرب تاني.');
+          render(); return;
+        }
+        SB.tok = r.body.access_token; SB.uid = r.body.user.id;
+        var st = null;
+        db.students.forEach(function (x) { if (x.teacherId === t2.id && x.phone === d.phone) st = x; });
+        sbRest('stages?select=id,name&teacher_id=eq.' + t2.id).then(function (sr) {
+          var stageId = null;
+          (sr.body || []).forEach(function (row) { if (row.name === d.grade) stageId = row.id; });
+          var row = { teacher_id: t2.id, user_id: SB.uid, name: d.name, phone: d.phone,
+            guardian_phone: d.guardianPhone || '', stage_id: stageId, subscription_state: 'pending',
+            data: { grade: d.grade, guardian: d.guardian || '', photo: d['s-photo'] || '', payShot: d.payShot || '' } };
+          if (st) row.id = st.id;
+          sbRest('students?on_conflict=id', 'POST', [row], { Prefer: 'resolution=merge-duplicates' }).then(function (rr) {
+            if (!rr.ok) { ui.err.signup = 'مشكلة في حفظ الطلب: ' + ((rr.body && rr.body.message) || ''); render(); return; }
+            ui.pin = pin;
+            go('#/student/requested');
+          });
+        });
+      });
     });
     return;
   }
@@ -3542,15 +3742,24 @@ function onSubmit(e) {
   if (kind === 'student-login') {
     var st2 = null;
     db.students.forEach(function (s) { if (s.phone === d.phone) st2 = s; });
-    if (!st2) { ui.err.login = 'مفيش حساب طالب بالرقم ده.'; paintErrors(form); return; }
-    if (!st2.pass) { ui.err.login = 'الحساب ده تجريبي. ادخل من زرار الحساب التجريبي.'; paintErrors(form); return; }
-    hashPass(d.password).then(function (hash) {
-      if (hash !== st2.pass && hash !== st2.pin) { ui.err.login = 'كلمة السر غلط.'; paintErrors(form); return; }
-      login('student', st2.id); go('#/student/home');
+    if (st2 && st2.pass) {
+      hashPass(d.password).then(function (hash) {
+        if (hash !== st2.pass && hash !== st2.pin) { ui.err.login = 'كلمة السر غلط.'; paintErrors(form); return; }
+        login('student', st2.id); go('#/student/home');
+      });
+      return;
+    }
+    sbAuth('token?grant_type=password', { email: sbEmail('s', d.phone), password: d.password }).then(function (r) {
+      if (!r.ok) { ui.err.login = 'الرقم أو الكود غلط، أو لسه المدرس ما قبلش طلبك.'; paintErrors(form); return; }
+      SB.tok = r.body.access_token; SB.uid = r.body.user.id;
+      sbHydrateStudent().then(function (st) {
+        if (!st) { ui.err.login = 'الحساب موجود بس لسه مستني موافقة المدرس.'; paintErrors(form); return; }
+        if (st.state && st.state !== 'active') { ui.err.login = 'طلبك لسه عند المدرس. هتقدر تدخل لما يقبله.'; paintErrors(form); return; }
+        login('student', st.id, SB.tok, SB.uid); go('#/student/home');
+      });
     });
     return;
   }
-
   if (kind === 'lesson') {
     if (planPublishBlocked(getTeacher(sess.id))) { toast('النشر الجديد واقف لحد ما تجدد خطتك. الطلبة اللي معاك شغالين زي ما هم.'); return; }
     var t3 = getTeacher(sess.id);
