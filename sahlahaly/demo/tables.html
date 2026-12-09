@@ -21,7 +21,8 @@
   .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;text-align:center;page-break-inside:avoid}
   .card h3{margin:0 0 2px;font-size:15px}
   .card .t{font-size:12px;color:var(--muted);margin:0 0 8px}
-  .card canvas{display:block;margin:0 auto;border-radius:8px}
+  .card .qr{display:flex;justify-content:center;margin:4px auto}
+  .card .qr img,.card .qr canvas{display:block;border-radius:8px}
   .card .u{font-size:8px;color:#9a9082;word-break:break-all;margin-top:8px;direction:ltr}
   .card .c{font-size:11px;font-weight:700;color:var(--green);margin-top:6px}
   .note{padding:0 16px 20px;font-size:10px;color:var(--muted);line-height:1.8}
@@ -48,7 +49,7 @@
 <div class="grid" id="grid"></div>
 <p class="note">كل كود بيفتح منيو المطعم ومحدد عليه رقم الترابيزة، فالطلب بيوصل المطبخ على ترابيزة غلط؟ لأ. اطبع الكروت والصقها على الترابيزات. النموذج ده تجريبي.</p>
 
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script>
 const BASE = 'https://devmathew001-arch.github.io/mathew/sahlahaly/demo/menu.html';
 const U = 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co';
@@ -72,9 +73,9 @@ async function draw() {
     const url = `${BASE}?table=${i}`;
     const card = document.createElement('div');
     card.className = 'card';
-    card.innerHTML = `<h3>${esc(vname)}</h3><p class="t">ترابيزة ${i}</p><canvas></canvas><div class="c">امسح الكود واطلب من موبايلك</div><div class="u">${esc(url)}</div>`;
+    card.innerHTML = `<h3>${esc(vname)}</h3><p class="t">ترابيزة ${i}</p><div class="qr"></div><div class="c">امسح الكود واطلب من موبايلك</div><div class="u">${esc(url)}</div>`;
     grid.appendChild(card);
-    await QRCode.toCanvas(card.querySelector('canvas'), url, { width: 150, margin: 1, color: { dark: '#0e3b2c', light: '#ffffff' } });
+    new QRCode(card.querySelector('.qr'), { text: url, width: 150, height: 150, colorDark: '#0e3b2c', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
   }
 }
 
