@@ -371,7 +371,7 @@ async function overview(el) {
       kpi(num(activeSubs.length), 'اشتراكات مفعّلة', subsRows.length ? 'من ' + num(subsRows.length) + ' اشتراك مسجّل' : 'مفيش اشتراكات مسجّلة') +
       kpi(num(trials.length), 'تجارب جارية', trialEnded.length ? trialEnded.length + ' تجربة خلصت ومستنية قرار' : 'مفيش تجارب خلصت') +
       kpi(num(views), 'زيارات الموقع', uniq ? num(uniq) + ' زائر مختلف' : 'مفيش زيارات متسجلة') +
-      kpi(num(newSubs.length), 'مشتركين جداد', 'اتسجلوا في الفترة')
+      kpi(num(newSubs.length), 'مشتركين جداد', 'اتسجلوا في الفترة') +
     '</div>' +
 
     '<div class="grid2">' +

@@ -248,6 +248,7 @@ textarea { resize: vertical; min-height: 90px; }
   padding: 30px 34px 64px;
   max-width: 1180px;
   width: 100%;
+  margin: 0 auto;
 }
 
 .topbar {
@@ -293,6 +294,7 @@ textarea { resize: vertical; min-height: 90px; }
   border-radius: var(--radius);
   padding: 14px 18px;
 }
+.custom-range[hidden] { display: none; }
 .custom-range label { font-size: .8rem; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
 
 /* ----------------------------------------------------------------- cards -- */
@@ -320,7 +322,7 @@ textarea { resize: vertical; min-height: 90px; }
 
 .kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
   gap: 16px;
 }
 .kpis.tight { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
