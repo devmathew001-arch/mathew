@@ -1645,6 +1645,8 @@ html, body { overflow-x: clip; }
 .sp-price em { font-style: normal; font-size: 0.7rem; color: var(--muted); margin-inline-start: 3px; }
 .sp-launch { margin: 8px 0 2px; font-size: 0.8rem; color: var(--mint); }
 .sp-buy { margin-top: 8px; justify-self: start; }
+.sp-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.sp-actions .sp-buy { margin-top: 0; }
 .sp-quote { margin: 4px 0 0; font-size: 0.86rem; color: var(--muted); line-height: 1.7; }
 @media (max-width: 720px) {
   .system-price { padding: 12px; }

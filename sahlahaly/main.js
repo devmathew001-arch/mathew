@@ -241,15 +241,24 @@ function initSystems() {
         <a class="btn btn-solid sp-buy" href="teachers/app.html#/teacher/signup"><span class="i18n-ar">افتح نظام المدرسين</span><span class="i18n-en">Open the teachers system</span></a>
       </div>`;
     }
-    if (system !== 'invites') {
-      /* no price exists anywhere for these two yet, so the page says so
-         instead of making a number up */
-      const what = system === 'bookings' ? 'نظام الحجوزات' : 'المنيو أونلاين';
-      const whatEn = system === 'bookings' ? 'the bookings system' : 'the online menu';
-      return `<div class="system-price system-price-quote">
+    /* bookings and the menu carry one monthly price each, set by him, with a
+       WhatsApp button beside it for anyone who wants to ask first */
+    const monthly = {
+      bookings: { price: 149, ar: 'نظام الحجوزات', en: 'Bookings' },
+      menu: { price: 199, ar: 'المنيو أونلاين', en: 'Online menu' }
+    }[system];
+    if (monthly) {
+      return `<div class="system-price">
         <span class="sp-kicker"><span class="i18n-ar">السعر</span><span class="i18n-en">Price</span></span>
-        <p class="sp-quote"><span class="i18n-ar">تواصل معنا وبنبعتلك السعر على حسب شغلك.</span><span class="i18n-en">Talk to us and we will send you a price that fits your work.</span></p>
-        <a class="btn btn-solid sp-buy" target="_blank" rel="noopener" href="https://wa.me/201289301046?text=${encodeURIComponent('عايز أعرف سعر ' + what)}"><span class="i18n-ar">تواصل معنا</span><span class="i18n-en">Talk to us about ${whatEn}</span></a>
+        <div class="sp-row sp-row-static">
+          <span class="sp-name"><span class="i18n-ar">${monthly.ar}</span><span class="i18n-en">${monthly.en}</span></span>
+          <span class="sp-live"><span class="i18n-ar">اشتراك شهري</span><span class="i18n-en">monthly</span></span>
+          <span class="sp-price">${monthly.price}<em>ج.م</em></span>
+        </div>
+        <p class="sp-launch"><span class="i18n-ar">سعر واحد شهري، من غير عقود ولا باقات.</span><span class="i18n-en">One monthly price, no contracts and no tiers.</span></p>
+        <div class="sp-actions">
+          <a class="btn btn-solid sp-buy" target="_blank" rel="noopener" href="https://wa.me/201289301046?text=${encodeURIComponent('عايز أعرف تفاصيل ' + monthly.ar)}"><span class="i18n-ar">اطلبه على واتساب</span><span class="i18n-en">Ask about ${monthly.en} on WhatsApp</span></a>
+        </div>
       </div>`;
     }
     const rows = packages.map(p => `
