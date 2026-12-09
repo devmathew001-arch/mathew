@@ -138,6 +138,10 @@
         <div class="fld"><label>ساعات العمل بالإنجليزي</label><input id="s-hoursen" placeholder="Opens 12 noon"></div>
         <div class="fld"><label>وقت التوصيل بالإنجليزي</label><input id="s-etaen" placeholder="Delivery 45 min"></div>
         <div class="fld"><label>العنوان بالإنجليزي</label><input id="s-addren" placeholder="Maadi"></div>
+        <div class="fld"><label>مواعيد العمل (سيب اليوم فاضي لو المطعم مقفول فيه)</label>
+          <div id="s-hours"></div>
+          <p class="hint">مثال: 12:00-23:30 — لو المواعيد تعدّي نص الليل اكتبها زي 12:00-01:00</p>
+        </div>
         <button class="primary" id="s-save" style="width:100%;padding:12px">احفظ الإعدادات</button>
         <p class="warn" id="s-err"></p>
       </div>
@@ -164,7 +168,7 @@ let V = null, VID = null, ROLE = null, cats = [], items = [], zones = [];
 
 async function enter(session) {
   const { data, error } = await sb.from('venue_staff')
-    .select('venue_id,role,venues(id,slug,name_ar,name_en,country,currency,is_open,photo_limit,hours_note,hours_note_en,eta_note,eta_note_en,address_note,address_note_en)')
+    .select('venue_id,role,venues(id,slug,name_ar,name_en,country,currency,is_open,photo_limit,hours_note,hours_note_en,eta_note,eta_note_en,address_note,address_note_en,hours,timezone)')
     .eq('user_id', session.user.id);
   if (error || !data || !data.length) {
     await sb.auth.signOut();
@@ -193,6 +197,32 @@ async function loadAll() {
   renderItems(); renderCats(); renderZones();
 }
 
+const DAYS = [[0, 'الأحد'], [1, 'الاثنين'], [2, 'الثلاثاء'], [3, 'الأربعاء'], [4, 'الخميس'], [5, 'الجمعة'], [6, 'السبت']];
+
+function renderHours() {
+  const h = (V && V.hours && typeof V.hours === 'object') ? V.hours : {};
+  document.getElementById('s-hours').innerHTML = DAYS.map(([i, name]) => {
+    const w = (h[String(i)] || [])[0] || [];
+    const val = w.length ? `${w[0]}-${w[1]}` : '';
+    return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+      <span style="font-size:11px;color:#6f6558;width:52px">${name}</span>
+      <input class="hrow" data-day="${i}" placeholder="مقفول" value="${esc(val)}" style="flex:1;border:1px solid rgba(23,19,16,.1);border-radius:11px;padding:9px;font-family:inherit;font-size:12px;background:#fdfbf6">
+    </div>`;
+  }).join('');
+}
+
+function readHours() {
+  const out = {};
+  document.querySelectorAll('.hrow').forEach(el => {
+    const v = el.value.trim().replace(/\s/g, '').replace(/[–—]/g, '-');
+    if (!v) return;
+    const m = v.match(/^(\d{1,2}:\d{2})-(\d{1,2}:\d{2})$/);
+    if (!m) { throw new Error('مواعيد اليوم مش مفهومة: ' + el.value); }
+    out[el.dataset.day] = [[m[1].padStart(5, '0'), m[2].padStart(5, '0')]];
+  });
+  return out;
+}
+
 function renderSettings() {
   $('s-country').value = V.country || 'EG';
   $('s-currency').value = V.currency || 'EGP';
@@ -200,6 +230,7 @@ function renderSettings() {
   $('s-hoursen').value = V.hours_note_en || '';
   $('s-etaen').value = V.eta_note_en || '';
   $('s-addren').value = V.address_note_en || '';
+  renderHours();
 }
 
 function catName(id) { const c = cats.find(x => x.id === id); return c ? c.name_ar : 'بدون قسم'; }
@@ -500,7 +531,10 @@ document.addEventListener('change', async e => {
 
 $('s-save').onclick = async () => {
   const btn = $('s-save'); btn.disabled = true; $('s-err').textContent = '';
+  let hours;
+  try { hours = readHours(); } catch (e) { $('s-err').textContent = e.message; btn.disabled = false; return; }
   const patchObj = {
+    hours,
     country: $('s-country').value,
     currency: $('s-currency').value,
     name_en: $('s-nameen').value.trim() || null,
