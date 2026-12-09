@@ -186,7 +186,7 @@ async function enter(session) {
 async function loadAll() {
   const [c, i, z] = await Promise.all([
     sb.from('menu_categories').select('id,slug,name_ar,name_en,sort,is_active').eq('venue_id', VID).order('sort'),
-    sb.from('menu_items').select('id,code,name_ar,name_en,desc_ar,desc_en,price,category_id,image_path,available,sort_order,menu_option_groups(id,name_ar)').eq('venue_id', VID).order('sort_order'),
+    sb.from('menu_items').select('id,code,name_ar,name_en,desc_ar,desc_en,price,category_id,image_path,available,station,sort_order,menu_option_groups(id,name_ar)').eq('venue_id', VID).order('sort_order'),
     sb.from('delivery_zones').select('id,slug,name_ar,fee,min_order,free_over,sort,is_active').eq('venue_id', VID).order('sort')
   ]);
   cats = c.data || []; items = i.data || []; zones = z.data || [];
@@ -270,6 +270,7 @@ function itemForm(it) {
     <div class="grid2">
       <div class="fld"><label>السعر (${esc(V.currency)})</label><input id="f-price" inputmode="decimal" value="${cur.price}"></div>
       <div class="fld"><label>القسم</label><select id="f-cat">${cats.map(c => `<option value="${c.id}" ${c.id === cur.category_id ? 'selected' : ''}>${esc(c.name_ar)}</option>`).join('')}</select></div>
+      <div class="fld"><label>شاشة المطبخ</label><select id="f-station">${[['grill', 'المشويات'], ['kitchen', 'المطبخ'], ['drinks', 'المشروبات'], ['sweets', 'الحلويات']].map(([v, l]) => `<option value="${v}" ${(cur.station || 'kitchen') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     </div>
     <div class="fld"><label class="sw"><input type="checkbox" id="f-avail" ${cur.available ? 'checked' : ''}> متاح للطلب</label></div>
     <button class="primary" id="f-save" style="width:100%;padding:12px">${isNew ? 'أضف الصنف' : 'احفظ'}</button>
@@ -287,6 +288,7 @@ function itemForm(it) {
     const payload = {
       name_ar: name, desc_ar: $('f-desc').value.trim() || null,
       name_en: $('f-nameen').value.trim() || null, desc_en: $('f-descen').value.trim() || null, price,
+      station: $('f-station').value,
       category_id: catId || null, available: $('f-avail').checked
     };
     let res;
