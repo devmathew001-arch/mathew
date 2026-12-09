@@ -94,8 +94,8 @@
       api('students?select=id,teacher_id,subscription_state,created_at'),
       api('lessons?select=id,teacher_id'),
       api('subscription_events?select=id,teacher_id,payload,created_at&order=created_at.desc&limit=30'),
-      api('venues?select=id,name'),
-      api('orders?select=id,status,created_at'),
+      api('venues?select=id,name_ar,kind,currency'),
+      api('orders?select=id,status,total,created_at'),
       api('payment_requests?select=*&order=created_at.desc&limit=30')
     ]).then(function (a) { draw(a); });
   }
@@ -152,6 +152,7 @@
 
       '<div class="card"><h2>المطاعم</h2><div class="grid">' +
         stat(venues.length, 'مطعم') + stat(orders.length, 'طلب') +
+        stat(money(orders.reduce(function (s2, o) { return s2 + Number(o.total || 0); }, 0)) + ' ج.م', 'مجموع قيمة الطلبات (مش مدفوعات مسجّلة)') +
       '</div>' + (refused.length ? '<p class="muted" style="margin-top:10px">مش مقروء من اللوحة دلوقتي: ' + esc(refused.join(' · ')) + ' — محتاج صلاحية قراءة للمالك على الجداول دي.</p>' : '') + '</div>' +
 
       '<div class="card"><h2>طلبات الترقية</h2>' +
