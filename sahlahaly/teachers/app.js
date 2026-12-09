@@ -343,7 +343,7 @@ window.waShare = function (text, url) {
   window.open('https://wa.me/?text=' + encodeURIComponent(full), 'wa', 'width=640,height=680,noopener');
   return false;
 };
-function sbPlan(v) { var n = String(v || '').replace(/[^0-9]/g, ''); return ['99', '199', '399', '599'].indexOf(n) > -1 ? n : '99'; }
+function sbPlan(v) { var n = String(v || '').replace(/[^0-9]/g, ''); return ['149', '249', '449', '699'].indexOf(n) > -1 ? n : '149'; }
 function saveLocalOnly() { try { localStorage.setItem(DBKEY, JSON.stringify(db)); } catch (e) {} }
 
 function sbPublicTeacher(slug) {
@@ -1514,10 +1514,10 @@ function tOverview(t) {
 /* ---------- lessons ---------- */
 
 var PLANS = [
-  { key: 'p30', cap: 30, monthly: 99, yearly: 990, founding: 49, sub: '' },
-  { key: 'p100', cap: 100, monthly: 199, yearly: 1990, founding: 99, sub: '' },
-  { key: 'p300', cap: 300, monthly: 399, yearly: 3990, founding: 199, sub: '' },
-  { key: 'p1000', cap: 1000, monthly: 599, yearly: 5990, founding: 299, sub: 'وحسابات مساعدين — لسه مش مبنية' }
+  { key: 'p30', cap: 30, monthly: 149, yearly: 1490, founding: 49, sub: '' },
+  { key: 'p100', cap: 100, monthly: 249, yearly: 2490, founding: 99, sub: '' },
+  { key: 'p300', cap: 300, monthly: 449, yearly: 4490, founding: 199, sub: '' },
+  { key: 'p1000', cap: 1000, monthly: 699, yearly: 6990, founding: 299, sub: 'وحسابات مساعدين — لسه مش مبنية' }
 ];
 function planOf(t) {
   var cur = (t && t.plan) || {};

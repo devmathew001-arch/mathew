@@ -225,9 +225,10 @@ function initSystems() {
        and not invented here */
     if (system === 'teachers') {
       const rows = [
-        { ar: '٣٠ طالب', en: '30 students', price: 99 },
-        { ar: '١٠٠ طالب', en: '100 students', price: 199 },
-        { ar: '٣٠٠ طالب', en: '300 students', price: 399 }
+        { ar: '٣٠ طالب', en: '30 students', price: 149 },
+        { ar: '١٠٠ طالب', en: '100 students', price: 249 },
+        { ar: '٣٠٠ طالب', en: '300 students', price: 449 },
+        { ar: '١٠٠٠ طالب', en: '1000 students', price: 699 }
       ].map(p => `
           <div class="sp-row sp-row-static">
             <span class="sp-name"><span class="i18n-ar">${p.ar}</span><span class="i18n-en">${p.en}</span></span>
@@ -241,23 +242,40 @@ function initSystems() {
         <a class="btn btn-solid sp-buy" href="teachers/app.html#/teacher/signup"><span class="i18n-ar">افتح نظام المدرسين</span><span class="i18n-en">Open the teachers system</span></a>
       </div>`;
     }
-    /* bookings and the menu carry one monthly price each, set by him, with a
-       WhatsApp button beside it for anyone who wants to ask first */
-    const monthly = {
-      bookings: { price: 149, ar: 'نظام الحجوزات', en: 'Bookings' },
-      menu: { price: 199, ar: 'المنيو أونلاين', en: 'Online menu' }
-    }[system];
-    if (monthly) {
+    /* only features that are already built are listed here: anything still in
+       the queue stays off the card until it exists */
+    if (system === 'menu') {
+      const tiers = [
+        { ar: 'أساسي', en: 'Basic', price: 299, items: ['منيو بالصور والأسعار', 'طلبات من الصفحة', 'شاشة مطبخ للطلبات'] },
+        { ar: 'برو', en: 'Pro', price: 499, items: ['كل حاجة في أساسي', 'إثبات التحويل (صورة مع الطلب)', 'تقرير آخر اليوم', 'نسخة إنجليزي من المنيو'] }
+      ].map(t => `
+          <div class="sp-tier">
+            <div class="sp-row sp-row-static">
+              <span class="sp-name"><span class="i18n-ar">${t.ar}</span><span class="i18n-en">${t.en}</span></span>
+              <span class="sp-live"><span class="i18n-ar">اشتراك شهري</span><span class="i18n-en">monthly</span></span>
+              <span class="sp-price">${t.price}<em>ج.م</em></span>
+            </div>
+            <ul class="sp-feats">${t.items.map(x => `<li>${x}</li>`).join('')}</ul>
+          </div>`).join('');
+      return `<div class="system-price">
+        <span class="sp-kicker"><span class="i18n-ar">الأسعار</span><span class="i18n-en">Prices</span></span>
+        ${tiers}
+        <div class="sp-actions">
+          <a class="btn btn-solid sp-buy" target="_blank" rel="noopener" href="https://wa.me/201289301046?text=${encodeURIComponent('عايز أعرف تفاصيل المنيو أونلاين')}"><span class="i18n-ar">اطلبه على واتساب</span><span class="i18n-en">Ask about the online menu</span></a>
+        </div>
+      </div>`;
+    }
+    if (system === 'bookings') {
       return `<div class="system-price">
         <span class="sp-kicker"><span class="i18n-ar">السعر</span><span class="i18n-en">Price</span></span>
         <div class="sp-row sp-row-static">
-          <span class="sp-name"><span class="i18n-ar">${monthly.ar}</span><span class="i18n-en">${monthly.en}</span></span>
+          <span class="sp-name"><span class="i18n-ar">نظام الحجوزات</span><span class="i18n-en">Bookings</span></span>
           <span class="sp-live"><span class="i18n-ar">اشتراك شهري</span><span class="i18n-en">monthly</span></span>
-          <span class="sp-price">${monthly.price}<em>ج.م</em></span>
+          <span class="sp-price">249<em>ج.م</em></span>
         </div>
-        <p class="sp-launch"><span class="i18n-ar">سعر واحد شهري، من غير عقود ولا باقات.</span><span class="i18n-en">One monthly price, no contracts and no tiers.</span></p>
+        <p class="sp-launch"><span class="i18n-ar">سعر واحد شهري، من غير عقود.</span><span class="i18n-en">One monthly price, no contracts.</span></p>
         <div class="sp-actions">
-          <a class="btn btn-solid sp-buy" target="_blank" rel="noopener" href="https://wa.me/201289301046?text=${encodeURIComponent('عايز أعرف تفاصيل ' + monthly.ar)}"><span class="i18n-ar">اطلبه على واتساب</span><span class="i18n-en">Ask about ${monthly.en} on WhatsApp</span></a>
+          <a class="btn btn-solid sp-buy" target="_blank" rel="noopener" href="https://wa.me/201289301046?text=${encodeURIComponent('عايز أعرف تفاصيل نظام الحجوزات')}"><span class="i18n-ar">اطلبه على واتساب</span><span class="i18n-en">Ask about bookings on WhatsApp</span></a>
         </div>
       </div>`;
     }

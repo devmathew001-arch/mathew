@@ -3,7 +3,7 @@
   var K = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
   var S = { tok: '', uid: '', email: '' };
   var app = document.getElementById('app');
-  var PLANS = { '99': 99, '199': 199, '399': 399, '599': 599 };
+  var PLANS = { '149': 149, '249': 249, '449': 449, '699': 699 };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
   function money(n) { return Number(n || 0).toLocaleString('en-US'); }
@@ -100,7 +100,7 @@
     ]).then(function (a) { draw(a); });
   }
 
-  function tPlan(t) { var p = (t.data && t.data.plan) || {}; return { key: String(t.plan || p.key || '99').replace(/[^0-9]/g, '') || '99', active: !!p.active, expiresAt: p.expiresAt || '' }; }
+  function tPlan(t) { var p = (t.data && t.data.plan) || {}; return { key: String(t.plan || p.key || '149').replace(/[^0-9]/g, '') || '149', active: !!p.active, expiresAt: p.expiresAt || '' }; }
 
   function draw(a) {
     var teachers = a[0].ok ? (a[0].body || []) : [];
@@ -199,7 +199,7 @@
     if (kind === 'downgrade') { action = 'downgrade'; patch = { data_plan: { key: 'p' + planKey, active: true, expiresAt: new Date(base + 30 * 86400000).toISOString() } }; }
     if (!patch) return;
     if (kind === 'downgrade') {
-      var note = window.prompt('الباقة الجديدة (99 / 199 / 399 / 599):', planKey);
+      var note = window.prompt('الباقة الجديدة (149 / 249 / 449 / 699):', planKey);
       if (note === null) return;
       to = String(note).replace(/[^0-9]/g, '');
       if (!PLANS[to]) { alert('باقة غير معروفة.'); return; }
