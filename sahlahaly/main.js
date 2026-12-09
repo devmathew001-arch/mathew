@@ -220,10 +220,36 @@ function initSystems() {
   /* the prices live in here, inside the offer the visitor opened, not on the
      section itself: pick a system, see what it costs, start buying */
   function priceBlock(system) {
+    /* teacher sites are the one system with a published price list: it is the
+       subscription the teachers app already charges, so it is read from there
+       and not invented here */
+    if (system === 'teachers') {
+      const rows = [
+        { ar: '٣٠ طالب', en: '30 students', price: 99 },
+        { ar: '١٠٠ طالب', en: '100 students', price: 199 },
+        { ar: '٣٠٠ طالب', en: '300 students', price: 399 }
+      ].map(p => `
+          <div class="sp-row sp-row-static">
+            <span class="sp-name"><span class="i18n-ar">${p.ar}</span><span class="i18n-en">${p.en}</span></span>
+            <span class="sp-live"><span class="i18n-ar">اشتراك شهري</span><span class="i18n-en">monthly</span></span>
+            <span class="sp-price">${p.price}<em>ج.م</em></span>
+          </div>`).join('');
+      return `<div class="system-price">
+        <span class="sp-kicker"><span class="i18n-ar">الأسعار</span><span class="i18n-en">Prices</span></span>
+        ${rows}
+        <p class="sp-launch"><span class="i18n-ar">كل المميزات مفتوحة في كل الباقات، والفرق بس عدد الطلاب. التفعيل بعد ما التحويل يتشاف.</span><span class="i18n-en">Every feature is open on every plan, and only the number of students changes. Activation follows the transfer.</span></p>
+        <a class="btn btn-solid sp-buy" href="teachers/app.html#/teacher/signup"><span class="i18n-ar">افتح نظام المدرسين</span><span class="i18n-en">Open the teachers system</span></a>
+      </div>`;
+    }
     if (system !== 'invites') {
+      /* no price exists anywhere for these two yet, so the page says so
+         instead of making a number up */
+      const what = system === 'bookings' ? 'نظام الحجوزات' : 'المنيو أونلاين';
+      const whatEn = system === 'bookings' ? 'the bookings system' : 'the online menu';
       return `<div class="system-price system-price-quote">
         <span class="sp-kicker"><span class="i18n-ar">السعر</span><span class="i18n-en">Price</span></span>
-        <p class="sp-quote"><span class="i18n-ar">السعر حسب النظام اللي تختاره، وبنبعتلك الرقم كامل قبل ما تدفع أي حاجة.</span><span class="i18n-en">The price depends on the system you pick, and we send you the full figure before anything is paid.</span></p>
+        <p class="sp-quote"><span class="i18n-ar">تواصل معنا وبنبعتلك السعر على حسب شغلك.</span><span class="i18n-en">Talk to us and we will send you a price that fits your work.</span></p>
+        <a class="btn btn-solid sp-buy" target="_blank" rel="noopener" href="https://wa.me/201289301046?text=${encodeURIComponent('عايز أعرف سعر ' + what)}"><span class="i18n-ar">تواصل معنا</span><span class="i18n-en">Talk to us about ${whatEn}</span></a>
       </div>`;
     }
     const rows = packages.map(p => `

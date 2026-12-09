@@ -109,7 +109,7 @@
 <nav class="tabs" id="tabs"></nav>
 <div id="menu"><div class="sec-title">بيحمّل المنيو…<i></i></div></div>
 
-<p id="credit" style="text-align:center;font-size:9px;color:#8a7f70;padding:6px 16px 22px;margin:0;line-height:1.7">صور الأطباق في النموذج من Wikimedia Commons (CC BY-SA) — المطعم بيستبدلها بصوره من اللوحة</p>
+<p id="credit" style="text-align:center;font-size:10px;color:#8a7f70;padding:6px 16px 22px;margin:0;line-height:1.7">منيو نموذج لمطعم افتراضي — الأسعار تقديرية على السوق المصري، ومش تابعة لأي مطعم حقيقي. صور الأطباق من Wikimedia Commons (CC BY-SA).</p>
 <div id="cartbar"></div>
 <script src="../share.js"></script>
 <script>
@@ -201,8 +201,8 @@ function render() {
     OPEN ? (t(venue.hours_note, venue.hours_note_en) || t('مفتوح', 'Open')) : t('مقفول دلوقتي', 'Closed now'),
     t(venue.eta_note, venue.eta_note_en), t(venue.address_note, venue.address_note_en)
   ].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('');
-  $('credit').textContent = t('صور الأطباق في النموذج من Wikimedia Commons (CC BY-SA) — المطعم بيستبدلها بصوره من اللوحة',
-    'Demo dish photos from Wikimedia Commons (CC BY-SA) — the restaurant replaces them from the dashboard');
+  $('credit').textContent = t('منيو نموذج لمطعم افتراضي — الأسعار تقديرية على السوق المصري، ومش تابعة لأي مطعم حقيقي. صور الأطباق من Wikimedia Commons (CC BY-SA).',
+    'Sample menu for an imaginary restaurant - prices are estimates for the Egyptian market and belong to no real business. Dish photos from Wikimedia Commons (CC BY-SA).');
 
   $('tabs').innerHTML = `<div class="tab ${curTab === 'all' ? 'on' : ''}" data-cat="all">${t('الكل', 'All')}</div>` +
     cats.map(c => `<div class="tab ${curTab === c.slug ? 'on' : ''}" data-cat="${esc(c.slug)}">${esc(nm(c))}</div>`).join('');
