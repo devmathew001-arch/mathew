@@ -32,6 +32,8 @@
   ul{list-style:none;margin:0;padding:0 12px}
   li{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 11px;margin-bottom:9px;box-shadow:0 2px 8px rgba(23,19,16,.04);cursor:pointer}
   li.out{opacity:.55}
+  li .sold{display:inline-block;margin-top:4px;font-size:10.5px;color:#e8bd63;background:rgba(224,165,43,.14);border:1px solid rgba(224,165,43,.3);border-radius:99px;padding:1px 8px}
+  .add[disabled]{opacity:.3;cursor:not-allowed}
   .thumb{width:54px;height:54px;flex:0 0 54px;border-radius:12px;object-fit:cover;background:var(--cream2)}
   .txt{flex:1;min-width:0}
   .txt b{display:block;font-size:14px;font-weight:700;line-height:1.35}
@@ -236,10 +238,11 @@ function row(i) {
     <div class="txt">
       <b>${esc(nm(i))}</b>
       <small>${esc(dsc(i))}</small>
+      ${i.available ? '' : `<span class="sold">${t('خلص النهاردة', 'Sold out today')}</span>`}
       ${hasOpts ? `<span class="opts">${t('فيه اختيارات وإضافات', 'Options & extras')}</span>` : ''}
     </div>
     <div class="price">${p}</div>
-    <button class="add" data-add="${esc(i.code)}">+</button>
+    <button class="add" data-add="${esc(i.code)}"${i.available ? '' : ' disabled'}>+</button>
   </li>`;
 }
 
