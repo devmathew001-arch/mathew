@@ -339,6 +339,26 @@ function sbRest(path, method, body, extra) {
 function sbPlan(v) { var n = String(v || '').replace(/[^0-9]/g, ''); return ['99', '199', '399', '599'].indexOf(n) > -1 ? n : '99'; }
 function saveLocalOnly() { try { localStorage.setItem(DBKEY, JSON.stringify(db)); } catch (e) {} }
 
+function sbPublicTeacher(slug) {
+  return sbRest('public_teachers?select=*&slug=eq.' + encodeURIComponent(slug)).then(function (r) {
+    var row = (r.body && r.body[0]) || null;
+    if (!row) return null;
+    return sbRest('public_stages?select=*&teacher_id=eq.' + row.id + '&order=sort_order').then(function (sr) {
+      var st = sr.body || [];
+      var names = st.map(function (x) { return x.name; });
+      var t = { id: row.id, slug: row.slug, name: row.name, subject: row.subject || '', bio: row.bio || '',
+        years: row.years || '', stage: names[0] || row.stage_label || '',
+        stages: names.length ? names : (row.stage_label ? [row.stage_label] : []),
+        photo: row.photo_url || '', cover: row.cover_url || '', demo: false, email: '', phone: '',
+        pay: { model: 'monthly', perLesson: 0, monthly: 0, term: { from: '', to: '', price: 0 } },
+        collect: { bank: {}, instapay: {}, wallet: {}, fawry: {} } };
+      var have = teacherBySlug(slug);
+      if (have) { Object.assign(have, t); } else { db.teachers.push(t); saveLocalOnly(); }
+      return t;
+    });
+  }).catch(function () { return null; });
+}
+
 function sbHydrateTeacher() {
   return sbRest('teachers?select=*&user_id=eq.' + SB.uid).then(function (r) {
     var row = (r.body && r.body[0]) || null;
@@ -379,17 +399,18 @@ function sbHydrateStudent() {
     var srow = (r.body && r.body[0]) || null;
     if (!srow) return null;
     return Promise.all([
-      sbRest('teachers?select=*&id=eq.' + srow.teacher_id),
-      sbRest('stages?select=*&teacher_id=eq.' + srow.teacher_id + '&order=sort_order'),
+      sbRest('public_teachers?select=*&id=eq.' + srow.teacher_id),
+      sbRest('public_stages?select=*&teacher_id=eq.' + srow.teacher_id + '&order=sort_order'),
       sbRest('lessons?select=*&teacher_id=eq.' + srow.teacher_id + '&order=publish_at')
     ]).then(function (a) {
       var trow = (a[0].body && a[0].body[0]) || null; if (!trow) return null;
       var st = a[1].body || [], ls = a[2].body || [];
       var names = st.map(function (x) { return x.name; });
       var byId = {}; st.forEach(function (x) { byId[x.id] = x.name; });
-      var t = Object.assign({}, trow.data || {}, { id: trow.id, name: trow.name, phone: trow.phone, subject: trow.subject,
+      var t = Object.assign({}, trow.data || {}, { id: trow.id, name: trow.name, phone: trow.phone || '', subject: trow.subject,
         slug: trow.slug || '', bio: trow.bio || '', years: trow.years || '', stage: names[0] || trow.stage_label || '',
-        stages: names.length ? names : [], email: trow.email || '', demo: false });
+        stages: names.length ? names : [], email: trow.email || '', demo: false,
+        photo: trow.photo_url || (trow.data && trow.data.photo) || '', cover: trow.cover_url || '' });
       db = blankDB(); db.seeded = true; db.teachers = [t];
       db.students = [Object.assign({}, srow.data || {}, { id: srow.id, teacherId: trow.id, name: srow.name, phone: srow.phone,
         guardianPhone: srow.guardian_phone || '', grade: byId[srow.stage_id] || '', pass: '', state: srow.subscription_state })];
@@ -721,7 +742,17 @@ function render() {
   }
 
   // public teacher page
-  if (p[0] === 't') { setTop(''); setTabs(null); app.innerHTML = viewPublicTeacher(p[1] || ''); afterRender(); return; }
+  if (p[0] === 't') {
+    setTop(''); setTabs(null);
+    var pubSlug = p[1] || '';
+    if (!teacherBySlug(pubSlug) && ui.pubTry !== pubSlug) {
+      ui.pubTry = pubSlug;
+      app.innerHTML = '<section class="t-card" style="margin:16px"><p class="muted-line" style="margin:0">بنجيب صفحة المدرس…</p></section>';
+      sbPublicTeacher(pubSlug).then(function () { render(); });
+      return;
+    }
+    app.innerHTML = viewPublicTeacher(pubSlug); afterRender(); return;
+  }
 
   // demo login shortcuts
   if (p[0] === 'demo') {
@@ -754,6 +785,23 @@ function render() {
     if (!sess || sess.role !== 'teacher') { location.replace('#/teacher/login'); return; }
     var tab = p[1] || 'overview';
     ui.tab = tab;
+    if (tab === 'requests' && SB.tok && Date.now() - (ui.reqPullAt || 0) > 5000) {
+      ui.reqPullAt = Date.now();
+      sbRest('students?select=*&teacher_id=eq.' + sess.id + '&subscription_state=eq.pending').then(function (r) {
+        var rows = r.body || [], changed = false;
+        rows.forEach(function (s) {
+          var gname = ''; Object.keys(db.stageIds || {}).forEach(function (k) { if (db.stageIds[k] === s.stage_id) gname = k; });
+          var hit = null; db.students.forEach(function (x) { if (x.id === s.id) hit = x; });
+          if (hit) { if (hit.state !== s.subscription_state) { hit.state = s.subscription_state; changed = true; } }
+          else {
+            db.students.push(Object.assign({}, s.data || {}, { id: s.id, teacherId: s.teacher_id, name: s.name, phone: s.phone,
+              guardianPhone: s.guardian_phone || '', grade: gname, pass: '', state: s.subscription_state }));
+            changed = true;
+          }
+        });
+        if (changed) { saveLocalOnly(); render(); }
+      });
+    }
     if (tab === 'student' && p[2]) { drawTeacherShell('students'); app.innerHTML = viewStudentFile(p[2]); afterRender(); return; }
     drawTeacherShell(tab);
     app.innerHTML = viewTeacher(tab);
@@ -1125,9 +1173,8 @@ function viewRequested() {
   return '<section class="t-card req-done">' +
     '<div class="req-tick">✓</div>' +
     '<h2 class="view-title" style="text-align:center">طلبك اتبعت للمدرس</h2>' +
-    '<p class="muted-line" style="text-align:center">المدرس هيراجع طلبك، ولما يقبله هتقدر تدخل برقمك والكود اللي تحت.</p>' +
-    (ui.pin ? '<div class="t-card" style="text-align:center;margin:12px 0"><p style="margin:0 0 6px;font-size:.85rem;color:var(--muted)">الكود بتاعك — احفظه</p><p style="margin:0;font-size:1.6rem;font-weight:700;letter-spacing:.2em">' + esc(ui.pin) + '</p><p style="margin:8px 0 0;font-size:.8rem;color:var(--muted)">هتدخل بيه مع رقمك بعد ما المدرس يقبل الطلب.</p></div>' : '') +
-    noteBox('الطلب محفوظ على الجهاز ده زي باقي النظام، فالمدرس لازم يفتح النظام على نفس الجهاز عشان يشوفه.') +
+    '<p class="muted-line" style="text-align:center">المدرس هيراجع طلبك، ولما يقبله هتقدر تدخل برقمك وكلمة السر اللي كتبتها.</p>' +
+    noteBox('الطلب اترفع على السيرفر، فالمدرس هيشوفه من أي جهاز.') +
     '<div class="form-actions" style="justify-content:center"><a class="btn btn-glass btn-sm" href="' + backHref() + '">رجوع لصفحة المدرس</a></div>' +
   '</section>';
 }
@@ -1137,7 +1184,7 @@ function viewStudentLogin() {
   '<section class="t-card">' +
     '<a href="' + backHref() + '" style="font-size:.8rem;color:var(--muted)">→ رجوع</a>' +
     '<h2 style="font-size:1.35rem;margin:10px 0 4px">دخول الطالب</h2>' +
-    '<p style="color:var(--muted);font-size:.86rem;margin:0 0 16px">برقم الموبايل، وبكلمة السر اللي المدرس بعتهالك بعد ما قبل طلبك.</p>' +
+    '<p style="color:var(--muted);font-size:.86rem;margin:0 0 16px">برقم الموبايل، وكلمة السر اللي كتبتها وقت التسجيل.</p>' +
     '<form data-form="student-login" novalidate>' +
       field({ name: 'phone', label: 'رقم الموبايل', placeholder: '01xxxxxxxxx', required: true }) +
       field({ name: 'password', label: 'كلمة السر', type: 'password', required: true }) +
@@ -1181,6 +1228,8 @@ function studentRegisterForm(teacher, d) {
       field({ name: 'phone', label: 'رقم موبايلك', placeholder: '01xxxxxxxxx', value: d.phone || '', required: true }) +
       field({ name: 'guardian', label: 'اسم ولي الأمر', placeholder: 'شريف محمود', value: d.guardian || '', required: true }) +
       field({ name: 'guardianPhone', label: 'رقم ولي الأمر', placeholder: '01xxxxxxxxx', value: d.guardianPhone || '', required: true, hint: 'المدرس بيكلم ولي الأمر عليه.' }) +
+      field({ name: 'password', type: 'password', label: 'كلمة السر بتاعتك', required: true, min: 6, hint: '6 حروف أو أرقام على الأقل. هتستخدمها مع رقمك للدخول.' }) +
+      field({ name: 'password2', type: 'password', label: 'تأكيد كلمة السر', required: true, min: 6 }) +
     '</div></div>';
   }
   if (step === 2) {
@@ -2477,6 +2526,9 @@ function tPlans(t) {
   if (planPublishBlocked(t)) {
     html += '<p class="warn-line">النشر الجديد واقف لحد ما تجدد. حصصك وطلبتك ودرجاتك كلها موجودة.</p>';
   }
+  if (!p.active) {
+    html += '<p class="warn-line"><b>حسابك مستني التفعيل من الإدارة.</b> كل اللي بتجهّزه بيتحفظ، وأول ما الباقة تتفعّل صفحتك وطلبتك يشتغلوا للطلبة. لو محتاج تفعيل بسرعة كلمنا على واتساب.</p>';
+  }
   html += '<div class="plan-rail">' + PLANS.map(function (x) {
     var cur = x.key === p.key;
     return '<div class="plan-card' + (cur ? ' on' : '') + '">' +
@@ -3695,6 +3747,7 @@ function onSubmit(e) {
     if (t2d && t2d.demo) {
       d = Object.assign({}, d, { name: 'طالب تجريبي', phone: '01000000000', guardian: 'ولي أمر تجريبي',
         guardianPhone: '01000000000', payFrom: 'محوّل تجريبي', payPhone: '01000000000', payShot: 'f-book', 's-photo': 'img/s-1.jpg' });
+      if (!d.password) { d.password = 'demo1234'; d.password2 = 'demo1234'; }
     }
     var t2 = getTeacher(d.teacherId);
     if (!t2) { ui.err.signup = 'مفيش مدرس.'; paintErrors(form); return; }
@@ -3707,6 +3760,8 @@ function onSubmit(e) {
     if (!d.payShot) ui.err.payShot = 'ارفع صورة التحويل.';
     if (!d.payFrom) ui.err.payFrom = 'اكتب الاسم اللي بتحوّل منه.';
     db.students.forEach(function (s) { if (s.phone === d.phone && s.teacherId === t2.id) ui.err.phone = 'الرقم ده مسجل قبل كده.'; });
+    if (!d.password || String(d.password).length < 6) ui.err.password = 'كلمة السر 6 حروف أو أرقام على الأقل.';
+    if (d.password !== d.password2) ui.err.password2 = 'كلمتين السر مش زي بعض.';
     if (Object.keys(ui.err).length) { ui.draft = d; render(); toast('راجع الحقول'); return; }
     var dup = (db.requests || []).some(function (r) { return r.teacherId === t2.id && r.phone === d.phone && r.status === 'pending'; });
     if (dup) { ui.err.signup = 'فيه طلب مبعوت بالرقم ده ومستني رد المدرس.'; ui.draft = d; render(); return; }
@@ -3718,8 +3773,7 @@ function onSubmit(e) {
         pkg: d.pkg || '', payFrom: d.payFrom || '', payPhone: d.payPhone || '', payTime: d.payTime || '', payShot: d.payShot || ''
       });
       saveDB(); ui.draft = null; ui.swStep = 1;
-      var pin = String(Math.floor(100000 + Math.random() * 900000));
-      sbAuth('signup', { email: sbEmail('s', d.phone), password: pin }).then(function (r) {
+      sbAuth('signup', { email: sbEmail('s', d.phone), password: d.password }).then(function (r) {
         if (!r.ok || !r.body.access_token) {
           ui.err.signup = 'مشكلة في إنشاء الحساب: ' + ((r.body && r.body.msg) || 'جرب تاني.');
           render(); return;
@@ -3736,7 +3790,6 @@ function onSubmit(e) {
           if (st) row.id = st.id;
           sbRest('students?on_conflict=id', 'POST', [row], { Prefer: 'resolution=merge-duplicates' }).then(function (rr) {
             if (!rr.ok) { ui.err.signup = 'مشكلة في حفظ الطلب: ' + ((rr.body && rr.body.message) || ''); render(); return; }
-            ui.pin = pin;
             go('#/student/requested');
           });
         });
@@ -3756,7 +3809,7 @@ function onSubmit(e) {
       return;
     }
     sbAuth('token?grant_type=password', { email: sbEmail('s', d.phone), password: d.password }).then(function (r) {
-      if (!r.ok) { ui.err.login = 'الرقم أو الكود غلط، أو لسه المدرس ما قبلش طلبك.'; paintErrors(form); return; }
+      if (!r.ok) { ui.err.login = 'الرقم أو كلمة السر غلط، أو لسه المدرس ما قبلش طلبك.'; paintErrors(form); return; }
       SB.tok = r.body.access_token; SB.uid = r.body.user.id;
       sbHydrateStudent().then(function (st) {
         if (!st) { ui.err.login = 'الحساب موجود بس لسه مستني موافقة المدرس.'; paintErrors(form); return; }
