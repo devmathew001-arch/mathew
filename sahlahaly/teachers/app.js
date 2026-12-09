@@ -1529,6 +1529,27 @@ var PLANS = [
   { key: 'p300', cap: 300, monthly: 449, yearly: 4490, sub: '' },
   { key: 'p1000', cap: 1000, monthly: 699, yearly: 6990, sub: 'وحسابات مساعدين — لسه مش مبنية' }
 ];
+/* the console owns the price list; this app reads the same rows, so a change
+   there reaches the teacher plans here without touching code */
+function applyDbPlans() {
+  if (!window.SAH || !window.SAH.ready) return;
+  window.SAH.ready.then(function () {
+    var live = (window.SAH.byProduct && window.SAH.byProduct('teachers')) || [];
+    if (!live.length) return;
+    var changed = false;
+    live.forEach(function (p) {
+      var cap = Number(String(p.id).replace(/[^0-9]/g, ''));
+      PLANS.forEach(function (x) {
+        if (x.cap !== cap) return;
+        var monthly = Number(p.price_egp);
+        if (!isFinite(monthly) || monthly <= 0) return;
+        if (x.monthly !== monthly) { x.monthly = monthly; x.yearly = monthly * 10; changed = true; }
+      });
+    });
+    if (changed && typeof render === 'function') { try { render(); } catch (e) {} }
+  });
+}
+
 function planOf(t) {
   var cur = (t && t.plan) || {};
   var base = PLANS[0];
@@ -4233,6 +4254,7 @@ function afterRender() {
 
 loadDB();
 loadSession();
+applyDbPlans();
 window.addEventListener('hashchange', function () { ui.err = {}; ui.compose = null; ui.editId = null; ui.markId = null; ui.codeAuto = null; render(); });
 document.addEventListener('click', onClick);
 document.addEventListener('change', onChange);

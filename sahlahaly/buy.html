@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="styles.css?v=3" />
+<link rel="stylesheet" href="styles.css?v=9" />
 <script type="importmap">
 {
   "imports": {
@@ -20,6 +20,7 @@
   }
 }
 </script>
+<script src="site.js?v=1"></script>
 </head>
 <body>
 
@@ -146,6 +147,38 @@
           </div>
 
           <p class="pack-chip" id="pack-chip" hidden></p>
+
+          <div class="pay-block">
+            <h3 class="pay-head"><span class="i18n-ar">طريقة الدفع</span><span class="i18n-en">Payment</span></h3>
+            <label class="pay-opt">
+              <input type="radio" name="pay" value="wa" checked />
+              <span><span class="i18n-ar">أبعت الطلب على واتساب وأدفع بعد ما نتفق</span><span class="i18n-en">Send it on WhatsApp and pay once we agree</span></span>
+            </label>
+            <label class="pay-opt">
+              <input type="radio" name="pay" value="transfer" />
+              <span><span class="i18n-ar">تحويل بنكي أو إنستاباي مع إثبات التحويل</span><span class="i18n-en">Bank transfer or InstaPay, with proof of transfer</span></span>
+            </label>
+            <div class="transfer-box" id="transfer-box" hidden>
+              <div class="bank-info" id="bank-info"></div>
+              <div class="field-block">
+                <label for="proof"><span class="i18n-ar">صورة التحويل</span><span class="i18n-en">Screenshot of the transfer</span></label>
+                <input id="proof" type="file" accept="image/*,application/pdf" />
+              </div>
+              <div class="field-block">
+                <label for="amount"><span class="i18n-ar">المبلغ اللي حوّلته (ج.م)</span><span class="i18n-en">Amount you transferred (EGP)</span></label>
+                <input id="amount" type="number" inputmode="decimal" min="1" step="1" />
+              </div>
+              <div class="field-block">
+                <label for="ref"><span class="i18n-ar">رقم التحويل أو المرجع (اختياري)</span><span class="i18n-en">Transfer reference (optional)</span></label>
+                <input id="ref" type="text" dir="ltr" />
+              </div>
+              <p class="field-err" id="pay-err" hidden></p>
+              <p class="buy-hint">
+                <span class="i18n-ar">الطلب بيدخل «مستني موافقة» لحد ما المالك يراجع صورة التحويل ويقبلها.</span>
+                <span class="i18n-en">The order stays pending until the owner reviews the transfer and approves it.</span>
+              </p>
+            </div>
+          </div>
 
           <div class="buy-actions">
             <button class="btn btn-solid" type="submit">

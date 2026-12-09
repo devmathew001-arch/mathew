@@ -219,17 +219,29 @@ function initSystems() {
 
   /* the prices live in here, inside the offer the visitor opened, not on the
      section itself: pick a system, see what it costs, start buying */
+  /* one price source: the plans table the console writes to. Falls back to
+     the number this page shipped with when the table has not answered yet. */
+  function planPrice(id, fallback) {
+    const v = window.SAH && window.SAH.price ? window.SAH.price(id) : null;
+    return v == null ? fallback : v;
+  }
+
   function priceBlock(system) {
     /* teacher sites are the one system with a published price list: it is the
        subscription the teachers app already charges, so it is read from there
        and not invented here */
     if (system === 'teachers') {
-      const rows = [
-        { ar: '٣٠ طالب', en: '30 students', price: 149 },
-        { ar: '١٠٠ طالب', en: '100 students', price: 249 },
-        { ar: '٣٠٠ طالب', en: '300 students', price: 449 },
-        { ar: '١٠٠٠ طالب', en: '1000 students', price: 699 }
-      ].map(p => `
+      /* the price list comes from the plans table when the console has one,
+         so the owner changes a number there and this list follows */
+      const live = (window.SAH && window.SAH.byProduct('teachers')) || [];
+      const rows = (live.length
+        ? live.map(p => ({ ar: p.name_ar, en: p.name_en || '', price: Number(p.price_egp) }))
+        : [
+            { ar: '٣٠ طالب', en: '30 students', price: 149 },
+            { ar: '١٠٠ طالب', en: '100 students', price: 249 },
+            { ar: '٣٠٠ طالب', en: '300 students', price: 449 },
+            { ar: '١٠٠٠ طالب', en: '1000 students', price: 699 }
+          ]).map(p => `
           <div class="sp-row sp-row-static">
             <span class="sp-name"><span class="i18n-ar">${p.ar}</span><span class="i18n-en">${p.en}</span></span>
             <span class="sp-live"><span class="i18n-ar">اشتراك شهري</span><span class="i18n-en">monthly</span></span>
@@ -246,9 +258,9 @@ function initSystems() {
        the queue stays off the card until it exists */
     if (system === 'menu') {
       const tiers = [
-        { ar: 'أساسي', en: 'Basic', price: 299, items: ['منيو بالصور والأسعار', 'طلبات من الصفحة', 'شاشة مطبخ للطلبات'] },
-        { ar: 'برو', en: 'Pro', price: 499, items: ['كل حاجة في أساسي', 'إثبات التحويل (صورة مع الطلب)', 'تقرير آخر اليوم', 'نسخة إنجليزي من المنيو'] }
-      ].map(t => `
+        { id: 'menu_basic', ar: 'أساسي', en: 'Basic', price: 299, items: ['منيو بالصور والأسعار', 'طلبات من الصفحة', 'شاشة مطبخ للطلبات'] },
+        { id: 'menu_pro', ar: 'برو', en: 'Pro', price: 499, items: ['كل حاجة في أساسي', 'إثبات التحويل (صورة مع الطلب)', 'تقرير آخر اليوم', 'نسخة إنجليزي من المنيو'] }
+      ].map(t => Object.assign({}, t, { price: planPrice(t.id, t.price) })).map(t => `
           <div class="sp-tier">
             <div class="sp-row sp-row-static">
               <span class="sp-name"><span class="i18n-ar">${t.ar}</span><span class="i18n-en">${t.en}</span></span>
@@ -268,7 +280,7 @@ function initSystems() {
         <div class="sp-row sp-row-static">
           <span class="sp-name"><span class="i18n-ar">نظام الحجوزات</span><span class="i18n-en">Bookings</span></span>
           <span class="sp-live"><span class="i18n-ar">اشتراك شهري</span><span class="i18n-en">monthly</span></span>
-          <span class="sp-price">249<em>ج.م</em></span>
+          <span class="sp-price">${planPrice('bookings_monthly', 249)}<em>ج.م</em></span>
         </div>
         <p class="sp-launch"><span class="i18n-ar">سعر واحد شهري، من غير عقود.</span><span class="i18n-en">One monthly price, no contracts.</span></p>
       </div>`;
@@ -277,7 +289,7 @@ function initSystems() {
           <a class="sp-row" href="buy.html?system=invites&pack=${p.id}">
             <span class="sp-name">${p.ar}</span>
             <span class="sp-live">${p.live.ar}</span>
-            <span class="sp-price">${p.price}<em>ج.م</em></span>
+            <span class="sp-price">${planPrice('invite_' + p.id, p.price)}<em>ج.م</em></span>
           </a>`).join('');
     return `<div class="system-price">
         <span class="sp-kicker"><span class="i18n-ar">الأسعار</span><span class="i18n-en">Prices</span></span>
