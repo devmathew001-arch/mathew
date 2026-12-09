@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حالة الطلب · مطعم النخلة</title>
+<style>
+  :root{--cream:#fbf6ec;--cream2:#f3ecdd;--ink:#171310;--muted:#6f6558;--green:#0e3b2c;--gold:#e6b34a;--line:rgba(23,19,16,.10)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--cream);color:var(--ink);font-family:"Noto Kufi Arabic","Noto Sans Arabic",system-ui,sans-serif;min-height:100vh;padding:0 0 40px}
+  header{background:var(--green);color:var(--cream);padding:16px}
+  header h1{margin:0;font-size:17px}
+  header p{margin:3px 0 0;font-size:11px;color:#bcd2c6}
+  .chip{display:inline-block;background:var(--gold);color:#2b1d05;font-weight:700;font-size:10px;padding:2px 8px;border-radius:99px}
+  main{max-width:420px;margin:0 auto;padding:14px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+  .fld{margin:8px 0}
+  .fld label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
+  .fld input{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px;font-family:inherit;font-size:14px;background:#fdfbf6}
+  button{width:100%;border:0;border-radius:13px;background:var(--green);color:#fdf8ee;font-family:inherit;font-size:14px;font-weight:700;padding:12px;cursor:pointer}
+  .steps{display:flex;gap:6px;margin:6px 0 2px}
+  .step{flex:1;text-align:center;font-size:10px;color:var(--muted);padding:7px 2px;border-radius:10px;background:var(--cream2);border:1px solid var(--line)}
+  .step.on{background:var(--green);color:#fdf8ee;border-color:transparent;font-weight:700}
+  .step.done{background:rgba(47,158,99,.14);color:#1c6b42;border-color:transparent;font-weight:700}
+  .row{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:6px 0;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:0}
+  .o{display:block;font-size:10px;color:var(--muted);margin-top:2px}
+  .tot{font-size:15px;font-weight:700}
+  .err{color:#b3261e;font-size:12px;margin-top:8px;min-height:14px;text-align:center}
+  .bad{background:rgba(179,38,30,.08);border-color:rgba(179,38,30,.25)}
+  .note{font-size:9.5px;color:var(--muted);text-align:center;line-height:1.8;margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>حالة الطلب</h1>
+  <p>مطعم النخلة · <span class="chip">نموذج تجريبي</span></p>
+</header>
+<main>
+  <div class="card" id="form">
+    <div class="fld"><label>رقم الطلب</label><input id="code" placeholder="SA-1013" autocomplete="off"></div>
+    <div class="fld"><label>رقم الموبايل اللي طلبت بيه</label><input id="phone" inputmode="tel" placeholder="01xxxxxxxxx"></div>
+    <button id="go">اعرض حالة الطلب</button>
+    <p class="err" id="err"></p>
+  </div>
+  <div id="out"></div>
+  <p class="note">نموذج تجريبي — الطلبات هنا تجريبية ومفيش بيانات عملاء حقيقية</p>
+</main>
+<script>
+const U = 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co';
+const KEY = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
+const H = { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY };
+const fmt = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+const money = n => fmt(Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const STEPS = [['new', 'وصل للمطبخ'], ['preparing', 'بيتحضر'], ['ready', 'جاهز'], ['done', 'تم التسليم']];
+const TYPE = { delivery: 'توصيل', pickup: 'استلام من المطعم', dine_in: 'على الترابيزة' };
+
+async function load(code, phone) {
+  const err = document.getElementById('err');
+  err.textContent = '';
+  if (!code || !phone) { err.textContent = 'اكتب رقم الطلب ورقم الموبايل'; return; }
+  try {
+    const r = await fetch(U + '/rest/v1/rpc/order_status', {
+      method: 'POST', headers: H,
+      body: JSON.stringify({ p_code: code, p_phone: phone })
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.message || ('HTTP ' + r.status));
+    render(d);
+  } catch (e) {
+    err.textContent = e.message;
+    document.getElementById('out').innerHTML = '';
+  }
+}
+
+function render(d) {
+  const rejected = d.status === 'rejected';
+  const idx = STEPS.findIndex(s => s[0] === d.status);
+  const steps = STEPS.map((s, i) => {
+    if (rejected) return `<div class="step">${s[1]}</div>`;
+    const cls = i < idx ? 'done' : (i === idx ? 'on' : '');
+    return `<div class="step ${cls}">${s[1]}</div>`;
+  }).join('');
+  const items = (d.items || []).map(it => `
+    <div class="row"><span>${esc(it.name_ar)} × ${fmt(it.qty)}
+      ${(it.options || []).length ? `<span class="o">${it.options.map(esc).join(' · ')}</span>` : ''}
+      ${it.note ? `<span class="o">📝 ${esc(it.note)}</span>` : ''}</span>
+      <b>${money(it.line_total)}</b></div>`).join('');
+  document.getElementById('out').innerHTML = `
+    <div class="card ${rejected ? 'bad' : ''}">
+      <div class="row" style="border:0"><b style="font-size:16px">${esc(d.code)}</b>
+        <span style="font-size:11px;color:#6f6558">${new Date(d.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}</span></div>
+      <div class="steps">${steps}</div>
+      ${rejected ? `<p style="font-size:12px;color:#b3261e;margin:10px 0 0">الطلب مرفوض${d.reject_reason ? ': ' + esc(d.reject_reason) : ''}</p>` : ''}
+      <div style="margin-top:12px">${items}</div>
+      <div class="row" style="border:0;margin-top:8px"><span>المجموع</span><span>${money(d.subtotal)} ج.م</span></div>
+      ${Number(d.delivery_fee) ? `<div class="row" style="border:0"><span>التوصيل</span><span>${money(d.delivery_fee)} ج.م</span></div>` : ''}
+      <div class="row" style="border:0"><span class="tot">الإجمالي</span><span class="tot">${money(d.total)} ج.م</span></div>
+      <p style="font-size:11px;color:#6f6558;margin:8px 0 0">${TYPE[d.order_type] || ''}${d.status === 'ready' ? ' · طلبك جاهز' : ''}</p>
+    </div>`;
+}
+
+const q = new URLSearchParams(location.search);
+if (q.get('code')) {
+  document.getElementById('code').value = q.get('code');
+  document.getElementById('phone').value = q.get('phone') || '';
+  load(q.get('code'), q.get('phone') || '');
+}
+document.getElementById('go').onclick = () => load(
+  document.getElementById('code').value.trim(),
+  document.getElementById('phone').value.trim()
+);
+</script>
+</body>
+</html>
