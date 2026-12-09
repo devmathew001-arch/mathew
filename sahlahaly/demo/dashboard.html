@@ -97,6 +97,7 @@
     <button data-tab="cats">الأقسام</button>
     <button data-tab="zones">التوصيل</button>
     <button data-tab="today">النهاردة</button>
+    <button data-tab="history">السجل والتقرير</button>
     <button data-tab="settings">إعدادات</button>
   </nav>
 
@@ -120,6 +121,21 @@
       <div class="stats" id="stats"></div>
       <div id="topItems"></div>
       <div id="todayOrders"></div>
+    </div>
+    <div id="tab-history" style="display:none">
+      <div class="sec-h"><h2>سجل الطلبات وتقرير آخر اليوم</h2><button class="ghost sm" id="printReport">تقرير آخر اليوم</button></div>
+      <div class="card">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button class="ghost sm" data-range="today">النهاردة</button>
+          <button class="ghost sm" data-range="yesterday">أمس</button>
+          <button class="ghost sm" data-range="week">آخر ٧ أيام</button>
+          <input type="date" id="hDate" style="max-width:170px;background:#191410;color:var(--ink);border:1px solid var(--line);border-radius:11px;padding:9px;font-family:inherit;font-size:12px">
+        </div>
+        <p class="hint" id="hRange" style="margin:10px 0 0"></p>
+      </div>
+      <div class="stats" id="hStats"></div>
+      <div id="hTop"></div>
+      <div id="hList"></div>
     </div>
     <div id="tab-settings" style="display:none">
       <div class="sec-h"><h2>إعدادات المطعم</h2></div>
@@ -473,11 +489,115 @@ async function loadStats() {
     </div>`).join('') || '<div class="card">مفيش طلبات النهاردة لسه.</div>';
 }
 
+
+/* ---------- history + end of day ---------- */
+const TYPE_TXT = { delivery: 'توصيل', pickup: 'استلام', dine_in: 'على الترابيزة' };
+const PAY_TXT = { cash: 'كاش', instapay: 'انستاباي / تحويل', card: 'فيزا' };
+const ST_TXT = { new: 'جديد', preparing: 'بيتحضر', ready: 'جاهز', done: 'تم', rejected: 'مرفوض' };
+let H_FROM = null, H_TO = null, H_LAST = null;
+
+function hRange(kind) {
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  if (kind === 'yesterday') { const y = new Date(d); y.setDate(y.getDate() - 1); H_FROM = y; H_TO = d; }
+  else if (kind === 'week') { const w = new Date(d); w.setDate(w.getDate() - 6); H_FROM = w; H_TO = new Date(); }
+  else if (kind === 'day') {
+    const v = $('hDate').value; if (!v) return;
+    H_FROM = new Date(v + 'T00:00:00');
+    H_TO = new Date(v + 'T00:00:00'); H_TO.setDate(H_TO.getDate() + 1);
+  } else { H_FROM = d; H_TO = new Date(); }
+  loadHistory();
+}
+
+async function loadHistory() {
+  if (!H_FROM) { hRange('today'); return; }
+  const dfmt = x => x.toLocaleDateString('ar-EG', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  $('hRange').textContent = 'من ' + dfmt(H_FROM) + ' لـ ' + dfmt(H_TO);
+  const { data, error } = await sb.from('orders')
+    .select('id,code,status,total,subtotal,delivery_fee,payment_method,payment_status,order_type,table_number,customer_name,created_at,order_items(name_ar,qty,line_total)')
+    .eq('venue_id', VID).gte('created_at', H_FROM.toISOString()).lt('created_at', H_TO.toISOString())
+    .order('created_at', { ascending: false }).limit(500);
+  if (error) { $('hStats').innerHTML = `<div class="stat" style="grid-column:1/-1"><span>${esc(error.message)}</span></div>`; return; }
+  const rows = data || [];
+  const live = rows.filter(r => r.status !== 'rejected');
+  const revenue = live.reduce((s, r) => s + Number(r.total || 0), 0);
+  const pay = { cash: 0, instapay: 0, card: 0, other: 0 };
+  live.forEach(r => { const k = (r.payment_method in pay) ? r.payment_method : 'other'; pay[k] += Number(r.total || 0); });
+  const byStatus = {}, byType = {};
+  rows.forEach(r => byStatus[r.status] = (byStatus[r.status] || 0) + 1);
+  live.forEach(r => byType[r.order_type || 'other'] = (byType[r.order_type || 'other'] || 0) + 1);
+  const tally = {};
+  live.forEach(r => (r.order_items || []).forEach(it => {
+    tally[it.name_ar] = tally[it.name_ar] || { qty: 0, total: 0 };
+    tally[it.name_ar].qty += it.qty; tally[it.name_ar].total += Number(it.line_total || 0);
+  }));
+  const top = Object.entries(tally).sort((a, b) => b[1].qty - a[1].qty);
+  H_LAST = { rows, live, revenue, pay, byStatus, byType, top, from: H_FROM, to: H_TO };
+  $('hStats').innerHTML = `
+    <div class="stat"><b>${fmt(live.length)}</b><span>طلب</span></div>
+    <div class="stat"><b>${money(revenue)}</b><span>إجمالي المبيعات (${esc(SYM())})</span></div>
+    <div class="stat"><b>${money(live.length ? Math.round(revenue / live.length) : 0)}</b><span>متوسط الطلب (${esc(SYM())})</span></div>
+    <div class="stat"><b>${money(pay.cash)}</b><span>كاش</span></div>
+    <div class="stat"><b>${money(pay.instapay)}</b><span>انستاباي / تحويل</span></div>
+    ${pay.card ? `<div class="stat"><b>${money(pay.card)}</b><span>فيزا</span></div>` : ''}`;
+  $('hTop').innerHTML = top.length ? `<div class="card"><b class="nm">الأكثر طلبًا في الفترة</b>${top.slice(0, 8).map(([n, v]) =>
+    `<div class="row" style="margin-top:6px"><div class="grow"><small class="mt">${esc(n)}</small></div><b class="pr">${fmt(v.qty)} × · ${money(v.total)}</b></div>`).join('')}</div>` : '';
+  $('hList').innerHTML = rows.length ? rows.map(r => `
+    <div class="card row">
+      <div class="grow"><b class="nm">${esc(r.code)}</b>
+        <small class="mt">${new Date(r.created_at).toLocaleString('ar-EG', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${esc(TYPE_TXT[r.order_type] || r.order_type || '')}${r.table_number ? ' ' + esc(r.table_number) : ''} · ${esc(r.customer_name || '')}</small>
+        <small class="mt">${esc(PAY_TXT[r.payment_method] || r.payment_method || '')}</small></div>
+      <span class="pill ${r.status}">${ST_TXT[r.status] || r.status}</span>
+      <b class="pr">${money(r.total)}</b>
+    </div>`).join('') : '<div class="card">مفيش طلبات في الفترة دي.</div>';
+}
+
+function printReport() {
+  if (!H_LAST) { alert('افتح السجل الأول.'); return; }
+  const { rows, live, revenue, pay, byStatus, byType, top, from, to } = H_LAST;
+  const dt = d => d.toLocaleString('ar-EG', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const L = [];
+  L.push('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير آخر اليوم · ' + esc((V && V.name_ar) || '') + '</title><style>' +
+    'body{font-family:"Noto Kufi Arabic",system-ui,-apple-system,sans-serif;padding:22px;color:#111;line-height:1.6}' +
+    'h1{font-size:19px;margin:0 0 4px}h2{font-size:13px;margin:16px 0 4px;color:#444}' +
+    '.muted{color:#666;font-size:11.5px}' +
+    'table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:4px}' +
+    'th,td{border-bottom:1px solid #ddd;padding:5px;text-align:right}th{background:#f4f2ee}' +
+    '.k{display:flex;justify-content:space-between;padding:4px 0;font-size:12.5px;border-bottom:1px dashed #eee}' +
+    '.big{font-size:15px;font-weight:700}@media print{@page{margin:12mm}}' +
+    '</style></head><body>');
+  L.push('<h1>تقرير آخر اليوم</h1><div class="muted">' + esc((V && V.name_ar) || '') + ' · نموذج تجريبي · من ' + esc(dt(from)) + ' لـ ' + esc(dt(to)) + '</div>');
+  L.push('<h2>الإجمالي</h2>' +
+    '<div class="k"><span>عدد الطلبات (بدون المرفوض)</span><b>' + fmt(live.length) + '</b></div>' +
+    '<div class="k"><span>عدد الطلبات المرفوضة</span><b>' + fmt(rows.length - live.length) + '</b></div>' +
+    '<div class="k big"><span>إجمالي المبيعات</span><b>' + money(revenue) + ' ' + esc(SYM()) + '</b></div>' +
+    '<div class="k"><span>كاش</span><b>' + money(pay.cash) + '</b></div>' +
+    '<div class="k"><span>انستاباي / تحويل</span><b>' + money(pay.instapay) + '</b></div>' +
+    (pay.card ? '<div class="k"><span>فيزا</span><b>' + money(pay.card) + '</b></div>' : ''));
+  L.push('<h2>حسب النوع</h2>' + (Object.entries(byType).map(([k, v]) => '<div class="k"><span>' + esc(TYPE_TXT[k] || k) + '</span><b>' + fmt(v) + '</b></div>').join('') || '<div class="muted">مفيش</div>'));
+  L.push('<h2>حسب الحالة</h2>' + (Object.entries(byStatus).map(([k, v]) => '<div class="k"><span>' + esc(ST_TXT[k] || k) + '</span><b>' + fmt(v) + '</b></div>').join('') || '<div class="muted">مفيش</div>'));
+  L.push('<h2>الأصناف</h2><table><tr><th>الصنف</th><th>الكمية</th><th>القيمة</th></tr>' +
+    top.map(([n, v]) => '<tr><td>' + esc(n) + '</td><td>' + fmt(v.qty) + '</td><td>' + money(v.total) + '</td></tr>').join('') + '</table>');
+  L.push('<h2>الطلبات</h2><table><tr><th>الطلب</th><th>الوقت</th><th>النوع</th><th>الدفع</th><th>الحالة</th><th>الإجمالي</th></tr>' +
+    rows.map(r => '<tr><td>' + esc(r.code) + '</td><td>' + esc(new Date(r.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })) +
+      '</td><td>' + esc(TYPE_TXT[r.order_type] || '') + '</td><td>' + esc(PAY_TXT[r.payment_method] || '') +
+      '</td><td>' + esc(ST_TXT[r.status] || r.status) + '</td><td>' + money(r.total) + '</td></tr>').join('') + '</table>');
+  L.push('<p class="muted" style="margin-top:16px">نموذج تجريبي · اتعمل في ' + esc(dt(new Date())) + '</p></body></html>');
+  const w = window.open('', '_blank');
+  if (!w) { alert('المتصفح منع فتح نافذة التقرير.'); return; }
+  w.document.open(); w.document.write(L.join('')); w.document.close();
+  w.focus(); setTimeout(() => { try { w.print(); } catch (_) {} }, 500);
+}
+
+document.querySelectorAll('[data-range]').forEach(b => b.onclick = () => hRange(b.dataset.range));
+$('hDate').onchange = () => hRange('day');
+$('printReport').onclick = printReport;
+
 /* ---------- events ---------- */
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
-  ['items', 'cats', 'zones', 'today', 'settings'].forEach(t => $('tab-' + t).style.display = (t === b.dataset.tab) ? '' : 'none');
+  ['items', 'cats', 'zones', 'today', 'history', 'settings'].forEach(t => $('tab-' + t).style.display = (t === b.dataset.tab) ? '' : 'none');
   if (b.dataset.tab === 'today') loadStats();
+  if (b.dataset.tab === 'history') loadHistory();
 });
 
 $('newItem').onclick = () => itemForm(null);
