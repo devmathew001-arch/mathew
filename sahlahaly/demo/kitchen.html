@@ -101,6 +101,14 @@
     <button id="sound">تشغيل الصوت</button>
     <button id="logout">خروج</button>
   </div>
+  <div class="right" style="width:100%;border-top:1px solid var(--line);padding-top:8px;margin-top:2px">
+    <span style="font-size:11px;color:var(--muted)">الشاشة دي بتعرض:</span>
+    <button data-station="all">كل الأقسام</button>
+    <button data-station="grill">المشويات</button>
+    <button data-station="kitchen">المطبخ</button>
+    <button data-station="drinks">المشروبات</button>
+    <button data-station="sweets">الحلويات</button>
+  </div>
 </header>
 
 <main>
@@ -126,8 +134,15 @@ const hhmm = ts => new Date(ts).toLocaleTimeString('ar-EG', { hour: '2-digit', m
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let VENUE_ID = null, ROLE = null, VNAME = 'مطعم النخلة', channel = null;
+const STATIONS = { all: 'كل الأقسام', grill: 'المشويات', kitchen: 'المطبخ', drinks: 'المشروبات', sweets: 'الحلويات' };
+let STATION = 'all';
+try { const s = localStorage.getItem('kstation'); if (s && STATIONS[s]) STATION = s; } catch (_) {}
+const linesFor = o => {
+  const all = o.order_items || [];
+  return STATION === 'all' ? all : all.filter(it => (it.station || 'kitchen') === STATION);
+};
 const orders = new Map();
-const FIELDS = 'id,code,status,total,subtotal,delivery_fee,items_count,created_at,customer_name,customer_phone,note,order_type,table_number,address,payment_method,order_items(name_ar,qty,unit_price,line_total,options,note)';
+const FIELDS = 'id,code,status,total,subtotal,delivery_fee,items_count,created_at,customer_name,customer_phone,note,order_type,table_number,address,payment_method,order_items(name_ar,qty,unit_price,line_total,options,note,station)';
 
 let actx = null, soundOn = false, mutedUntil = 0;
 async function unlockSound() {
@@ -167,7 +182,9 @@ const TYPE = { delivery: 'توصيل', pickup: 'استلام', dine_in: 'ترا�
 const PAY = { cash: 'كاش', instapay: 'انستاباي', wallet: 'محفظة' };
 
 function cardHtml(o) {
-  const items = (o.order_items || []).map(it => {
+  const mine = linesFor(o);
+  if (STATION !== 'all' && !mine.length) return '';
+  const items = mine.map(it => {
     const opts = Array.isArray(it.options) && it.options.length ? `<span class="op">${it.options.map(esc).join(' · ')}</span>` : '';
     const note = it.note ? `<span class="op">📝 ${esc(it.note)}</span>` : '';
     return `<li><span>${esc(it.name_ar)} <span class="q">×${fmt(it.qty)}</span>${opts}${note}</span><b>${fmt(it.line_total)}</b></li>`;
@@ -200,9 +217,10 @@ function render() {
     .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
     .forEach(o => cols[o.status].push(o));
   for (const st of ['new', 'preparing', 'ready']) {
-    document.getElementById('col-' + st).innerHTML =
-      cols[st].length ? cols[st].map(cardHtml).join('') : '<div class="empty">مفيش طلبات</div>';
-    document.getElementById('c-' + st).textContent = fmt(cols[st].length);
+    const html = cols[st].map(cardHtml).filter(Boolean).join('');
+    const shown = STATION === 'all' ? cols[st].length : cols[st].filter(o => linesFor(o).length).length;
+    document.getElementById('col-' + st).innerHTML = html || '<div class="empty">مفيش طلبات</div>';
+    document.getElementById('c-' + st).textContent = fmt(shown);
   }
 }
 
@@ -215,7 +233,7 @@ function toast(msg, bad) {
 }
 
 function fillTicket(o) {
-  const rows = (o.order_items || []).map(it => {
+  const rows = linesFor(o).map(it => {
     const opts = Array.isArray(it.options) && it.options.length ? `<div style="font-size:10px">+ ${it.options.map(esc).join(', ')}</div>` : '';
     const note = it.note ? `<div style="font-size:10px">ملاحظة: ${esc(it.note)}</div>` : '';
     return `<div class="r"><span>${esc(it.name_ar)} ×${it.qty}${opts}${note}</span><span>${it.line_total}</span></div>`;
@@ -306,7 +324,21 @@ document.addEventListener('click', async e => {
   if (p) { printOrder(orders.get(p.dataset.print)); return; }
 });
 
-document.getElementById('logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+document.querySelectorAll('[data-station]').forEach(b => b.onclick = () => {
+  STATION = b.dataset.station;
+  try { localStorage.setItem('kstation', STATION); } catch (_) {}
+  paintStations(); render();
+});
+
+function paintStations() {
+  document.querySelectorAll('[data-station]').forEach(b => {
+    const on = b.dataset.station === STATION;
+    b.classList.toggle('primary', on);
+    b.style.opacity = on ? '1' : '.75';
+  });
+}
+
+$('logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
 async function enter(session) {
   const { data, error } = await sb.from('venue_staff').select('venue_id,role,venues(name_ar,currency)').eq('user_id', session.user.id);
@@ -323,6 +355,7 @@ async function enter(session) {
   document.getElementById('login').style.display = 'none';
   document.getElementById('app').style.display = 'block';
   await loadAll();
+  paintStations();
   subscribe();
   setInterval(loadAll, 30000);
 }
