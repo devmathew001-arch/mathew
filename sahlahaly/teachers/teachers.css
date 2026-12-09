@@ -842,19 +842,35 @@ body:has(.sticky-bar) .t-footer { padding-bottom: 90px; }
 .pay-proof { margin-top: 12px; }
 .pay-proof img { width: 100%; border-radius: 14px; margin-top: 8px; }
 
-/* --- plans + wizard layout fixes (Dec 9) --- */
+/* --- plans + wizard layout fixes (Dec 9), roomy redesign --- */
+.t-card:has(.wiz-actions), .t-card:has(.wiz-actions) ~ .note, .t-card:has(.wiz-actions) ~ .auth-note { max-width: 800px; margin-inline: auto; }
+.t-card:has(.wiz-actions) { padding: 28px 22px 32px; border-radius: 26px; }
+.t-card:has(.wiz-actions) > * + * { margin-top: 0; }
+.t-card:has(.wiz-actions) > h2 { font-size: 1.7rem !important; line-height: 1.4; margin: 18px 0 8px !important; }
+.t-card:has(.wiz-actions) > p { line-height: 2; font-size: .94rem !important; margin-bottom: 18px !important; }
+.t-card:has(.wiz-actions) .warn-line { padding: 14px 16px; line-height: 2; font-size: .88rem !important; margin: 0 0 26px !important; }
+.wiz-dots { flex-wrap: wrap; overflow: visible; gap: 10px; padding: 0 0 30px; }
+.wiz-dot { padding: 8px 14px; font-size: .82rem; }
+.t-card:has(.wiz-actions) [data-step] > .muted-line { font-size: .96rem; line-height: 2; margin: 0 0 22px !important; }
+.plan-rail { display: grid; grid-template-columns: 1fr; gap: 20px; padding: 0; }
+.plan-card { min-width: 0; cursor: pointer; padding: 26px 24px; gap: 12px; border-radius: 22px; overflow-wrap: anywhere; }
+.plan-card > b { font-size: 1.2rem; }
+.plan-sub { font-size: .86rem; line-height: 1.8; }
+.plan-price { margin-top: 10px; gap: 10px; }
+.plan-price b { font-size: 2.3rem; line-height: 1.2; }
+.plan-price span { font-size: .92rem; }
+.plan-year { font-size: .92rem; line-height: 1.9; }
+.plan-found { font-size: .88rem; line-height: 2; margin-top: 6px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.08); overflow-wrap: break-word; }
+.t-card:has(.wiz-actions) .fhint { font-size: .86rem; line-height: 2; margin: 22px 0 0; }
+.t-card:has(.wiz-actions) .note { margin-top: 20px !important; padding: 16px 18px; line-height: 2; font-size: .88rem; }
+.wiz-actions { flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: 14px; margin-top: 34px; }
+.wiz-actions .btn { flex: 1 1 0; padding: 15px 20px; font-size: 1rem; }
+.t-card:has(.wiz-actions) ~ .note { margin-top: 22px; line-height: 2; font-size: .88rem; padding: 16px 18px; }
+.auth-note { padding: 14px 10px 48px; }
+.auth-note p { font-size: .9rem; line-height: 2.1; }
 @media (min-width: 640px) {
-  .plan-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-  .plan-card { padding: 20px; }
+  .t-card:has(.wiz-actions) { padding: 44px 44px 48px; }
+  .plan-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  .plan-card { padding: 30px 28px; }
+  .wiz-actions .btn { flex: 0 0 auto; min-width: 170px; }
 }
-.plan-card { overflow-wrap: anywhere; }
-.plan-found { overflow-wrap: break-word; }
-.wiz-dots { flex-wrap: wrap; overflow: visible; }
-.wiz-actions { flex-wrap: nowrap; justify-content: flex-start; align-items: center; }
-.wiz-actions .btn { flex: 0 1 auto; padding: 12px 26px; }
-.t-card:has(.wiz-actions), .t-card:has(.wiz-actions) ~ .note, .t-card:has(.wiz-actions) ~ .auth-note { max-width: 760px; margin-inline: auto; }
-@media (max-width: 480px) {
-  .wiz-actions .btn { flex: 1 1 0; padding: 12px 14px; }
-}
-.auth-note { padding: 4px 6px 28px; }
-.auth-note p { font-size: .86rem; line-height: 1.85; }
