@@ -338,7 +338,7 @@ function paintStations() {
   });
 }
 
-$('logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+document.getElementById('logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
 async function enter(session) {
   const { data, error } = await sb.from('venue_staff').select('venue_id,role,venues(name_ar,currency)').eq('user_id', session.user.id);
