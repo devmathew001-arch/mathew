@@ -331,7 +331,7 @@ select t.id, 'teachers', public.teacher_plan_id(t.plan),
        t.created_at, t.created_at,
        t.created_at,
        case when coalesce((t.data -> 'plan' ->> 'active')::boolean, false)
-            then coalesce(nullif(t.data -> 'plan' ->> 'expiresAt', '')::timestamptz, now() + interval '30 days')
+            then now() + interval '30 days'
             else null end
 from public.teachers t
 where not exists (select 1 from public.subscriptions s where s.teacher_id = t.id);
