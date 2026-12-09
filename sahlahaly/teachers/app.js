@@ -1093,7 +1093,6 @@ function viewTeacherSignup() {
           '<b>' + x.cap + ' طالب</b>' + (x.sub ? '<span class="plan-sub">' + x.sub + '</span>' : '') +
           '<div class="plan-price"><b>' + x.monthly + '</b><span>ج.م / شهر</span></div>' +
           '<div class="plan-year">أو ' + x.yearly + ' ج.م في السنة (عشر شهور)</div>' +
-          '<div class="plan-found">عرض التأسيس: ' + x.founding + ' ج.م في الشهر، مثبتة سنة، لأول ٣٠ مدرس</div>' +
         '</label>';
       }).join('') + '</div>' +
       '<p class="fhint">الدفع بيتحول لصاحب النظام، والتفعيل يدوي بعد ما التحويل يتشاف.</p>' +
@@ -1525,16 +1524,16 @@ function tOverview(t) {
 /* ---------- lessons ---------- */
 
 var PLANS = [
-  { key: 'p30', cap: 30, monthly: 149, yearly: 1490, founding: 99, sub: '' },
-  { key: 'p100', cap: 100, monthly: 249, yearly: 2490, founding: 179, sub: '' },
-  { key: 'p300', cap: 300, monthly: 449, yearly: 4490, founding: 329, sub: '' },
-  { key: 'p1000', cap: 1000, monthly: 699, yearly: 6990, founding: 499, sub: 'وحسابات مساعدين — لسه مش مبنية' }
+  { key: 'p30', cap: 30, monthly: 149, yearly: 1490, sub: '' },
+  { key: 'p100', cap: 100, monthly: 249, yearly: 2490, sub: '' },
+  { key: 'p300', cap: 300, monthly: 449, yearly: 4490, sub: '' },
+  { key: 'p1000', cap: 1000, monthly: 699, yearly: 6990, sub: 'وحسابات مساعدين — لسه مش مبنية' }
 ];
 function planOf(t) {
   var cur = (t && t.plan) || {};
   var base = PLANS[0];
   PLANS.forEach(function (x) { if (x.key === cur.key) base = x; });
-  return { key: base.key, cap: base.cap, monthly: base.monthly, yearly: base.yearly, founding: base.founding, sub: base.sub,
+  return { key: base.key, cap: base.cap, monthly: base.monthly, yearly: base.yearly, sub: base.sub,
     active: !!cur.active, period: cur.period || 'monthly', expiresAt: cur.expiresAt || '', founding30: !!cur.founding30 };
 }
 function planDaysLeft(t) {
@@ -2576,7 +2575,6 @@ function tPlans(t) {
       '<b>' + x.cap + ' طالب</b>' + (x.sub ? '<span class="plan-sub">' + x.sub + '</span>' : '') +
       '<div class="plan-price"><b>' + x.monthly + '</b><span>ج.م / شهر</span></div>' +
       '<div class="plan-year">أو ' + x.yearly + ' ج.م في السنة (عشر شهور)</div>' +
-      '<div class="plan-found">عرض التأسيس: ' + x.founding + ' ج.م في الشهر، مثبتة سنة، لأول ٣٠ مدرس</div>' +
       (cur ? '<span class="pill ok">خطتك</span>'
            : '<button type="button" class="btn btn-glass btn-sm" data-act="plan-pick" data-id="' + x.key + '">اختار الخطة دي</button>') +
     '</div>';
