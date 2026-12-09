@@ -807,10 +807,10 @@ body:has(.sticky-bar) .t-footer { padding-bottom: 90px; }
 .t-card .att-row, .t-card .row-item { background: rgba(255,255,255,.035); border: 0; }
 
 /* --- plans --- */
-.plan-rail { display: flex; gap: 12px; overflow-x: auto; padding: 6px 2px 12px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.plan-rail { display: grid; grid-template-columns: 1fr; gap: 12px; padding: 6px 0 4px; }
 .plan-rail::-webkit-scrollbar { display: none; }
-.plan-card { flex: 0 0 78%; scroll-snap-align: start; padding: 16px; border-radius: 18px; border: 1px solid rgba(255,255,255,.10); background: rgba(255,255,255,.03); display: flex; flex-direction: column; gap: 6px; }
-.plan-card.on { border-color: rgba(140,140,255,.55); background: rgba(120,120,255,.10); }
+.plan-card { min-width: 0; cursor: pointer; padding: 16px; border-radius: 18px; border: 1px solid rgba(255,255,255,.10); background: rgba(255,255,255,.03); display: flex; flex-direction: column; gap: 6px; }
+.plan-card.on, .plan-card:has(input:checked) { border-color: rgba(140,140,255,.55); background: rgba(120,120,255,.10); }
 .plan-card > b { font-size: 1.06rem; }
 .plan-sub { font-size: .76rem; color: var(--muted); }
 .plan-price { display: flex; align-items: baseline; gap: 6px; margin-top: 4px; }
@@ -841,3 +841,20 @@ body:has(.sticky-bar) .t-footer { padding-bottom: 90px; }
 .pay-method span { color: var(--muted); }
 .pay-proof { margin-top: 12px; }
 .pay-proof img { width: 100%; border-radius: 14px; margin-top: 8px; }
+
+/* --- plans + wizard layout fixes (Dec 9) --- */
+@media (min-width: 640px) {
+  .plan-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .plan-card { padding: 20px; }
+}
+.plan-card { overflow-wrap: anywhere; }
+.plan-found { overflow-wrap: break-word; }
+.wiz-dots { flex-wrap: wrap; overflow: visible; }
+.wiz-actions { flex-wrap: nowrap; justify-content: flex-start; align-items: center; }
+.wiz-actions .btn { flex: 0 1 auto; padding: 12px 26px; }
+.t-card:has(.wiz-actions), .t-card:has(.wiz-actions) ~ .note, .t-card:has(.wiz-actions) ~ .auth-note { max-width: 760px; margin-inline: auto; }
+@media (max-width: 480px) {
+  .wiz-actions .btn { flex: 1 1 0; padding: 12px 14px; }
+}
+.auth-note { padding: 4px 6px 28px; }
+.auth-note p { font-size: .86rem; line-height: 1.85; }
