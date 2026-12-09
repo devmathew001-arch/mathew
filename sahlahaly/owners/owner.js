@@ -37,7 +37,7 @@
   function signIn() {
     var em = (document.getElementById('em').value || '').trim();
     if (!em || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { loginView('اكتب إيميل صح.'); return; }
-    fetch(U + '/auth/v1/otp', { method: 'POST', headers: { apikey: K, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: em, create_user: false }) })
+    fetch(U + '/auth/v1/otp', { method: 'POST', headers: { apikey: K, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: em, create_user: false, emailRedirectTo: location.href.split('#')[0] }) })
       .then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { return { ok: r.ok, body: j }; }); })
       .then(function (r) {
         if (!r.ok) { loginView('مش عارف أبعت اللينك دلوقتي. جرب تاني بعد شوية.'); return; }
