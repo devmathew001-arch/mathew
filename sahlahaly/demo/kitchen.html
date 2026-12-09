@@ -5,185 +5,197 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>شاشة المطبخ · مطعم النخلة</title>
 <style>
-  :root{
-    --bg:#15110d; --card:#221b15; --line:rgba(255,255,255,.10);
-    --ink:#f4ede2; --muted:#a89b8a; --green:#2f9e63; --amber:#e0a52b; --blue:#3f86c9;
-  }
+  :root{--bg:#15110d;--card:#221b15;--line:rgba(255,255,255,.10);--ink:#f4ede2;--muted:#a89b8a;--green:#2f9e63;--amber:#e0a52b;--blue:#3f86c9;--red:#d9534f}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{
-    margin:0;background:var(--bg);color:var(--ink);
-    font-family:"Noto Kufi Arabic",system-ui,-apple-system,"Segoe UI",sans-serif;
-    min-height:100vh;
-  }
-  header{
-    display:flex;align-items:center;justify-content:space-between;gap:12px;
-    padding:14px 16px;border-bottom:1px solid var(--line);
-    position:sticky;top:0;background:rgba(21,17,13,.94);backdrop-filter:blur(8px);z-index:5;
-    flex-wrap:wrap;
-  }
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Kufi Arabic",system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(21,17,13,.94);backdrop-filter:blur(8px);z-index:5;flex-wrap:wrap}
   .brand{display:flex;align-items:center;gap:10px}
-  .mark{
-    width:40px;height:40px;border-radius:12px;display:grid;place-items:center;
-    background:linear-gradient(140deg,#2f9e63,#1c6b42);font-weight:700;font-size:19px;color:#fff;
-  }
+  .mark{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(140deg,#2f9e63,#1c6b42);font-weight:700;font-size:19px;color:#fff}
   h1{margin:0;font-size:15px;font-weight:700}
   header p{margin:2px 0 0;font-size:11px;color:var(--muted)}
-  .chip{
-    display:inline-block;padding:2px 7px;border-radius:99px;font-size:9.5px;
-    background:rgba(224,165,43,.16);color:#e8bd63;border:1px solid rgba(224,165,43,.3);
-  }
-  .right{display:flex;align-items:center;gap:8px}
+  .chip{display:inline-block;padding:2px 7px;border-radius:99px;font-size:9.5px;background:rgba(224,165,43,.16);color:#e8bd63;border:1px solid rgba(224,165,43,.3)}
+  .right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .conn{font-size:11px;padding:5px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
   .conn.on{color:#7fd7a5;border-color:rgba(47,158,99,.45);background:rgba(47,158,99,.12)}
   .conn.off{color:#e5a3a3;border-color:rgba(220,90,90,.35);background:rgba(220,90,90,.1)}
-  button{
-    font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;
-    border-radius:11px;border:1px solid var(--line);background:#2a2219;color:var(--ink);
-    padding:9px 12px;
-  }
+  button{font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;border-radius:11px;border:1px solid var(--line);background:#2a2219;color:var(--ink);padding:9px 12px}
   button:active{transform:translateY(1px)}
   button.primary{background:var(--green);border-color:transparent;color:#04170d}
   button.warn{background:var(--amber);border-color:transparent;color:#241a02}
   button.done{background:var(--blue);border-color:transparent;color:#031321}
-  main{
-    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;
-    padding:14px;align-items:start;
-  }
+  button.danger{background:transparent;border-color:rgba(217,83,79,.5);color:#e59a98}
+  label.auto{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+  main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:14px;align-items:start}
   section{min-width:0}
-  section h2{
-    margin:0 0 10px;font-size:12.5px;font-weight:700;color:var(--muted);
-    display:flex;align-items:center;gap:7px;
-  }
-  section h2 b{
-    background:#2a2219;border-radius:99px;padding:1px 8px;font-size:11px;color:var(--ink);
-  }
+  section h2{margin:0 0 10px;font-size:12.5px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:7px}
+  section h2 b{background:#2a2219;border-radius:99px;padding:1px 8px;font-size:11px;color:var(--ink)}
   .col{display:flex;flex-direction:column;gap:10px;min-height:60px}
-  .card{
-    background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;
-    box-shadow:0 10px 24px rgba(0,0,0,.25);
-  }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:0 10px 24px rgba(0,0,0,.25)}
   .card.new{animation:pop .45s ease-out;border-color:rgba(47,158,99,.55)}
   @keyframes pop{from{transform:scale(.96);opacity:.4}to{transform:none;opacity:1}}
-  .top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
   .code{font-size:14px;font-weight:700;letter-spacing:.4px}
   .time{font-size:11px;color:var(--muted)}
+  .type{font-size:10px;color:#e8bd63;background:rgba(224,165,43,.12);border-radius:6px;padding:1px 6px;display:inline-block;margin-bottom:6px}
   .items{margin:0;padding:0;list-style:none;font-size:12px}
   .items li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed rgba(255,255,255,.07)}
   .items li:last-child{border-bottom:0}
   .items .q{color:var(--amber);font-weight:700}
-  .foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+  .items .op{display:block;font-size:10px;color:var(--muted);margin-top:2px}
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;flex-wrap:wrap}
   .tot{font-size:13px;font-weight:700}
-  .who{font-size:10.5px;color:var(--muted);margin-top:6px;line-height:1.5}
+  .who{font-size:10.5px;color:var(--muted);margin-top:8px;line-height:1.7;border-top:1px solid var(--line);padding-top:8px}
+  .who b{color:var(--ink);font-size:11.5px}
+  .who a{color:#8ec5f0;text-decoration:none}
   .empty{font-size:11.5px;color:#6f6558;padding:10px 2px}
-  #toast{
-    position:fixed;inset-inline:0;bottom:18px;margin:auto;width:max-content;max-width:90vw;
-    background:#2f9e63;color:#04170d;font-weight:700;font-size:12.5px;
-    padding:10px 16px;border-radius:99px;opacity:0;pointer-events:none;transition:opacity .25s;
-    z-index:20;
-  }
+  #toast{position:fixed;inset-inline:0;bottom:18px;margin:auto;width:max-content;max-width:90vw;background:#2f9e63;color:#04170d;font-weight:700;font-size:12.5px;padding:10px 16px;border-radius:99px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
   #toast.show{opacity:1}
-  @media (max-width:820px){
-    main{grid-template-columns:1fr}
-    section h2{position:sticky;top:66px;background:var(--bg);padding:6px 0;z-index:4}
+  #toast.bad{background:#d9534f;color:#fff}
+  #login{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 30% 20%,#1d2a22,#12100d 70%);z-index:40;padding:20px}
+  .box{width:100%;max-width:340px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
+  .box h2{margin:0 0 4px;font-size:16px}
+  .box p{margin:0 0 14px;font-size:11px;color:var(--muted);line-height:1.7}
+  .box input{width:100%;margin-bottom:9px;border:1px solid var(--line);background:#191410;color:var(--ink);border-radius:11px;padding:11px;font-family:inherit;font-size:13px}
+  .box button{width:100%;margin-top:4px}
+  .box .msg{font-size:11px;color:#e59a98;min-height:14px;margin-top:8px;text-align:center}
+  #app{display:none}
+  #ticket{display:none}
+  @media print{
+    body>*:not(#ticket){display:none!important}
+    #ticket{display:block!important;width:80mm;color:#000;background:#fff;font-family:"Courier New",monospace;font-size:11px;line-height:1.45;padding:2mm}
+    #ticket h3{margin:0 0 2mm;font-size:14px;text-align:center}
+    #ticket .r{display:flex;justify-content:space-between;gap:4mm}
+    #ticket hr{border:0;border-top:1px dashed #000;margin:2mm 0}
+    #ticket .big{font-size:15px;font-weight:700;text-align:center}
+    #ticket .c{text-align:center;font-size:10px}
   }
+  @media (max-width:820px){main{grid-template-columns:1fr}section h2{position:sticky;top:66px;background:var(--bg);padding:6px 0;z-index:4}}
 </style>
 </head>
 <body>
+
+<div id="login">
+  <form class="box" id="loginform">
+    <h2>دخول الموظفين</h2>
+    <p>شاشة المطبخ بقت محتاجة حساب. دخّل الإيميل وكلمة السر اللي المطعم عملهوملك.</p>
+    <input id="email" type="email" placeholder="الإيميل" autocomplete="username" required>
+    <input id="pass" type="password" placeholder="كلمة السر" autocomplete="current-password" required>
+    <button class="primary" type="submit" id="loginbtn">دخول</button>
+    <div class="msg" id="loginmsg"></div>
+  </form>
+</div>
+
+<div id="app">
 <header>
   <div class="brand">
     <span class="mark">ن</span>
     <div>
       <h1>شاشة المطبخ</h1>
-      <p>مطعم النخلة · <span class="chip">نموذج تجريبي</span></p>
+      <p><span id="vname">مطعم النخلة</span> · <span class="chip">نموذج تجريبي</span></p>
     </div>
   </div>
   <div class="right">
     <span id="conn" class="conn off">غير متصل</span>
+    <label class="auto"><input type="checkbox" id="autoprint"> طباعة تلقائية</label>
+    <button id="mute">إسكات ٦٠ ثانية</button>
     <button id="sound">تشغيل الصوت</button>
+    <button id="logout">خروج</button>
   </div>
 </header>
 
 <main>
-  <section>
-    <h2>جديد <b id="c-new">٠</b></h2>
-    <div class="col" id="col-new"></div>
-  </section>
-  <section>
-    <h2>بيتحضر <b id="c-preparing">٠</b></h2>
-    <div class="col" id="col-preparing"></div>
-  </section>
-  <section>
-    <h2>جاهز <b id="c-ready">٠</b></h2>
-    <div class="col" id="col-ready"></div>
-  </section>
+  <section><h2>جديد <b id="c-new">٠</b></h2><div class="col" id="col-new"></div></section>
+  <section><h2>بيتحضر <b id="c-preparing">٠</b></h2><div class="col" id="col-preparing"></div></section>
+  <section><h2>جاهز <b id="c-ready">٠</b></h2><div class="col" id="col-ready"></div></section>
 </main>
+</div>
 
 <div id="toast"></div>
+<div id="ticket"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script>
-const SUPABASE_URL = 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
-const VENUE_SLUG  = 'elnakhla';
+const U = 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co';
+const KEY = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
+const sb = supabase.createClient(U, KEY);
 
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
-const orders = new Map();
 const fmt = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
-const money = n => fmt(Number(n||0).toLocaleString('en-US')) + ' ج.م';
+const money = n => fmt(Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })) + ' ج.م';
 const hhmm = ts => new Date(ts).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-/* ---------------- sound ---------------- */
-let actx = null, soundOn = false;
-function unlockSound(){
-  if (!actx) {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    actx = new AC();
-  }
+let VENUE_ID = null, ROLE = null, VNAME = 'مطعم النخلة', channel = null;
+const orders = new Map();
+const FIELDS = 'id,code,status,total,subtotal,delivery_fee,items_count,created_at,customer_name,customer_phone,note,order_type,table_number,address,payment_method,order_items(name_ar,qty,unit_price,line_total,options,note)';
+
+let actx = null, soundOn = false, mutedUntil = 0;
+function unlockSound() {
+  if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; actx = new AC(); }
   actx.resume();
   soundOn = actx.state === 'running';
   const b = document.getElementById('sound');
   b.textContent = soundOn ? 'الصوت شغال ✓' : 'تشغيل الصوت';
   b.classList.toggle('primary', soundOn);
 }
-function ding(){
+function ding() {
   if (!actx || !soundOn) return;
   const now = actx.currentTime;
-  [0, 0.22].forEach((off, i) => {
+  [0, 0.22, 0.44].forEach((off, i) => {
     const o = actx.createOscillator(), g = actx.createGain();
     o.type = 'sine';
-    o.frequency.value = i === 0 ? 880 : 1180;
+    o.frequency.value = i === 2 ? 1320 : (i === 0 ? 880 : 1180);
     g.gain.setValueAtTime(0.0001, now + off);
-    g.gain.exponentialRampToValueAtTime(0.35, now + off + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.4, now + off + 0.02);
     g.gain.exponentialRampToValueAtTime(0.0001, now + off + 0.35);
     o.connect(g).connect(actx.destination);
     o.start(now + off); o.stop(now + off + 0.4);
   });
   if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
 }
-document.getElementById('sound').addEventListener('click', unlockSound);
+document.getElementById('sound').onclick = unlockSound;
 document.addEventListener('click', () => { if (!soundOn) unlockSound(); }, { once: true });
+document.getElementById('mute').onclick = () => { mutedUntil = Date.now() + 60000; toast('الصوت مسكت ٦٠ ثانية', true); };
 
-/* ---------------- render ---------------- */
-function cardHtml(o){
-  const items = (o.order_items || []).map(it =>
-    `<li><span>${it.name_ar} <span class="q">×${fmt(it.qty)}</span></span><b>${fmt(it.line_total)}</b></li>`).join('');
-  const who = [o.customer_name, o.note].filter(Boolean).join(' · ');
+setInterval(() => {
+  const n = [...orders.values()].filter(o => o.status === 'new').length;
+  document.title = n ? `(${n}) طلب جديد · شاشة المطبخ` : 'شاشة المطبخ · مطعم النخلة';
+  if (n > 0 && Date.now() > mutedUntil) ding();
+}, 12000);
+
+const TYPE = { delivery: 'توصيل', pickup: 'استلام', dine_in: 'ترابيزة' };
+const PAY = { cash: 'كاش', instapay: 'انستاباي', wallet: 'محفظة' };
+
+function cardHtml(o) {
+  const items = (o.order_items || []).map(it => {
+    const opts = Array.isArray(it.options) && it.options.length ? `<span class="op">${it.options.map(esc).join(' · ')}</span>` : '';
+    const note = it.note ? `<span class="op">📝 ${esc(it.note)}</span>` : '';
+    return `<li><span>${esc(it.name_ar)} <span class="q">×${fmt(it.qty)}</span>${opts}${note}</span><b>${fmt(it.line_total)}</b></li>`;
+  }).join('');
   let btn = '';
-  if (o.status === 'new')       btn = `<button class="primary" data-id="${o.id}" data-next="preparing">ابدأ التحضير</button>`;
+  if (o.status === 'new') btn = `<button class="primary" data-id="${o.id}" data-next="preparing">اقبل وابدأ</button>`;
   if (o.status === 'preparing') btn = `<button class="warn" data-id="${o.id}" data-next="ready">جاهز</button>`;
-  if (o.status === 'ready')     btn = `<button class="done" data-id="${o.id}" data-next="done">تم التسليم</button>`;
+  if (o.status === 'ready') btn = `<button class="done" data-id="${o.id}" data-next="done">تم التسليم</button>`;
+  const reject = (o.status === 'new' || o.status === 'preparing') ? `<button class="danger" data-reject="${o.id}">رفض</button>` : '';
+  const typeLine = `${TYPE[o.order_type] || ''}${o.table_number ? ' · ترابيزة ' + esc(o.table_number) : ''} · ${PAY[o.payment_method] || 'كاش'}`;
   return `<article class="card ${o.status}">
-    <div class="top"><span class="code">${o.code}</span><span class="time">${hhmm(o.created_at)}</span></div>
+    <div class="top"><span class="code">${esc(o.code)}</span><span class="time">${hhmm(o.created_at)}</span></div>
+    <span class="type">${esc(typeLine)}</span>
     <ul class="items">${items}</ul>
-    <div class="foot"><span class="tot">${money(o.total)}</span>${btn}</div>
-    ${who ? `<div class="who">${who}</div>` : ''}
+    <div class="foot"><span class="tot">${money(o.total)}</span><div>${btn} ${reject}</div></div>
+    <div class="who">
+      ${o.customer_name ? `<b>${esc(o.customer_name)}</b>` : ''}
+      ${o.customer_phone ? ` · <a href="tel:${esc(o.customer_phone)}">${esc(o.customer_phone)}</a>` : ''}
+      ${o.address ? `<br>${esc(o.address)}` : ''}
+      ${o.delivery_fee ? `<br>توصيل ${money(o.delivery_fee)} · المجموع ${money(o.subtotal)}` : ''}
+      ${o.note ? `<br>📝 ${esc(o.note)}` : ''}
+    </div>
+    <div style="margin-top:8px"><button data-print="${o.id}">طباعة</button></div>
   </article>`;
 }
-function render(){
+
+function render() {
   const cols = { new: [], preparing: [], ready: [] };
-  [...orders.values()]
-    .filter(o => cols[o.status])
+  [...orders.values()].filter(o => cols[o.status])
     .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
     .forEach(o => cols[o.status].push(o));
   for (const st of ['new', 'preparing', 'ready']) {
@@ -193,65 +205,142 @@ function render(){
   }
 }
 
-/* ---------------- data ---------------- */
-const FIELDS = 'id,code,status,total,items_count,created_at,customer_name,customer_phone,note,order_items(name_ar,qty,line_total)';
-async function loadAll(){
+function toast(msg, bad) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.toggle('bad', !!bad);
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+function fillTicket(o) {
+  const rows = (o.order_items || []).map(it => {
+    const opts = Array.isArray(it.options) && it.options.length ? `<div style="font-size:10px">+ ${it.options.map(esc).join(', ')}</div>` : '';
+    const note = it.note ? `<div style="font-size:10px">ملاحظة: ${esc(it.note)}</div>` : '';
+    return `<div class="r"><span>${esc(it.name_ar)} ×${it.qty}${opts}${note}</span><span>${it.line_total}</span></div>`;
+  }).join('');
+  document.getElementById('ticket').innerHTML = `
+    <h3>${esc(VNAME)}</h3>
+    <div class="big">${esc(o.code)}</div>
+    <div class="c">${new Date(o.created_at).toLocaleString('ar-EG')}</div>
+    <hr>
+    <div class="r"><span>${TYPE[o.order_type] || ''}${o.table_number ? ' / ترابيزة ' + esc(o.table_number) : ''}</span><span>${PAY[o.payment_method] || ''}</span></div>
+    <div>${esc(o.customer_name || '')} ${o.customer_phone ? '· ' + esc(o.customer_phone) : ''}</div>
+    ${o.address ? `<div>${esc(o.address)}</div>` : ''}
+    <hr>
+    ${rows}
+    <hr>
+    <div class="r"><span>المجموع</span><span>${o.subtotal}</span></div>
+    ${o.delivery_fee ? `<div class="r"><span>التوصيل</span><span>${o.delivery_fee}</span></div>` : ''}
+    <div class="r"><b>الإجمالي</b><b>${o.total}</b></div>
+    ${o.note ? `<hr><div>ملاحظة: ${esc(o.note)}</div>` : ''}
+    <hr>
+    <div class="c">نموذج تجريبي — مفيش بيانات عملاء حقيقية</div>`;
+}
+function printOrder(o) { if (!o) return; fillTicket(o); window.print(); }
+
+async function loadAll() {
   const { data, error } = await sb.from('orders').select(FIELDS)
-    .neq('status', 'done').order('created_at', { ascending: true }).limit(80);
+    .eq('venue_id', VENUE_ID).neq('status', 'done').neq('status', 'rejected')
+    .order('created_at', { ascending: true }).limit(80);
   if (error) { console.warn(error); return; }
   orders.clear();
   (data || []).forEach(o => orders.set(o.id, o));
   render();
 }
-async function fetchOne(id){
+async function fetchOne(id) {
   const { data, error } = await sb.from('orders').select(FIELDS).eq('id', id).maybeSingle();
   if (error) { console.warn(error); return null; }
   return data;
 }
-
-/* ---------------- realtime ---------------- */
-function setConn(state){
+function setConn(state) {
   const el = document.getElementById('conn');
-  const up = state === 'SUBSCRIBED' || state === 'CHANNEL_ERROR' ? state === 'SUBSCRIBED' : false;
+  const up = state === 'SUBSCRIBED';
   el.textContent = up ? 'متصل · live' : 'غير متصل';
   el.className = 'conn ' + (up ? 'on' : 'off');
 }
-sb.channel('kitchen-orders')
-  .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, async payload => {
-    const o = await fetchOne(payload.new.id);
-    if (!o || o.status === 'done') return;
-    orders.set(o.id, o); render(); ding();
-    const t = document.getElementById('toast');
-    t.textContent = 'طلب جديد ' + o.code;
-    t.classList.add('show');
-    setTimeout(() => t.classList.remove('show'), 3200);
-  })
-  .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, async payload => {
-    if (payload.new.status === 'done') { orders.delete(payload.new.id); render(); return; }
-    const o = await fetchOne(payload.new.id);
-    if (o) { orders.set(o.id, o); render(); }
-  })
-  .subscribe(status => setConn(status));
+function subscribe() {
+  if (channel) sb.removeChannel(channel);
+  channel = sb.channel('kitchen-' + VENUE_ID)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders', filter: 'venue_id=eq.' + VENUE_ID }, async p => {
+      const o = await fetchOne(p.new.id);
+      if (!o || o.status === 'done' || o.status === 'rejected') return;
+      orders.set(o.id, o); render(); ding();
+      toast('طلب جديد ' + o.code);
+      if (document.getElementById('autoprint').checked) printOrder(o);
+    })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders', filter: 'venue_id=eq.' + VENUE_ID }, async p => {
+      if (p.new.status === 'done' || p.new.status === 'rejected') { orders.delete(p.new.id); render(); return; }
+      const o = await fetchOne(p.new.id);
+      if (o) { orders.set(o.id, o); render(); }
+    })
+    .subscribe(setConn);
+}
 
-/* ---------------- actions ---------------- */
 document.addEventListener('click', async e => {
   const b = e.target.closest('button[data-next]');
-  if (!b) return;
-  const id = b.dataset.id, next = b.dataset.next;
-  b.disabled = true;
-  const { data, error } = await sb.rpc('set_order_status', { p_order_id: id, p_status: next });
-  if (error) {
-    b.disabled = false;
-    alert('مش قادر أغير الحالة: ' + error.message);
+  if (b) {
+    b.disabled = true;
+    const { data, error } = await sb.rpc('set_order_status', { p_order_id: b.dataset.id, p_status: b.dataset.next });
+    if (error) { b.disabled = false; toast('مش قادر: ' + error.message, true); return; }
+    const o = orders.get(b.dataset.id);
+    if (data.status === 'done') orders.delete(b.dataset.id);
+    else if (o) o.status = data.status;
+    render();
     return;
   }
-  if (next === 'done') orders.delete(id);
-  else { const o = orders.get(id); if (o) { o.status = data.status; } }
-  render();
+  const r = e.target.closest('button[data-reject]');
+  if (r) {
+    const reason = prompt('سبب الرفض؟ (هيوصل للعميل)');
+    if (reason === null) return;
+    const { error } = await sb.rpc('reject_order', { p_order_id: r.dataset.reject, p_reason: reason });
+    if (error) { toast('مش قادر: ' + error.message, true); return; }
+    const o = orders.get(r.dataset.reject);
+    orders.delete(r.dataset.reject); render();
+    toast('طلب ' + (o ? o.code : '') + ' مرفوض', true);
+    return;
+  }
+  const p = e.target.closest('button[data-print]');
+  if (p) { printOrder(orders.get(p.dataset.print)); return; }
 });
 
-loadAll();
-setInterval(loadAll, 30000);   // safety net if the socket drops
+document.getElementById('logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+async function enter(session) {
+  const { data, error } = await sb.from('venue_staff').select('venue_id,role,venues(name_ar)').eq('user_id', session.user.id);
+  if (error || !data || !data.length) {
+    await sb.auth.signOut();
+    document.getElementById('loginmsg').textContent = 'الحساب ده مش تابع لأي مطعم.';
+    return;
+  }
+  VENUE_ID = data[0].venue_id;
+  ROLE = data[0].role;
+  VNAME = (data[0].venues && data[0].venues.name_ar) || VNAME;
+  document.getElementById('vname').textContent = VNAME;
+  document.getElementById('login').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  await loadAll();
+  subscribe();
+  setInterval(loadAll, 30000);
+}
+
+document.getElementById('loginform').onsubmit = async e => {
+  e.preventDefault();
+  const btn = document.getElementById('loginbtn'), msg = document.getElementById('loginmsg');
+  btn.disabled = true; btn.textContent = 'بيدخل…'; msg.textContent = '';
+  const { data, error } = await sb.auth.signInWithPassword({
+    email: document.getElementById('email').value.trim(),
+    password: document.getElementById('pass').value
+  });
+  btn.disabled = false; btn.textContent = 'دخول';
+  if (error) { msg.textContent = 'مش قادر أدخلك: ' + error.message; return; }
+  enter(data.session);
+};
+
+(async () => {
+  const { data } = await sb.auth.getSession();
+  if (data && data.session) enter(data.session);
+})();
 </script>
 </body>
 </html>
