@@ -80,6 +80,18 @@ async function enter() {
   }
   if (!owner.length) return denyView('الحساب ده مش مالك. اللوحة دي للمالك بس.');
   state.owners = true;
+
+  /* the plan names and the site settings are read once here, after the owner
+     check, so every panel can name a plan instead of showing its id */
+  try {
+    const [plans, settings] = await Promise.all([
+      soft('plans', 'select=*&order=product,sort'),
+      soft('site_settings', 'select=*')
+    ]);
+    state.plans = plans;
+    settings.forEach(row => { state.settings[row.key] = row.value; });
+  } catch (e) { /* the panels read what they need again */ }
+
   shell();
 }
 
@@ -684,14 +696,4 @@ async function people(el) {
 
 /* ------------------------------------------------------------------ go --- */
 
-(async function start() {
-  try {
-    const [plans, settings] = await Promise.all([
-      soft('plans', 'select=*&order=product,sort').catch(() => []),
-      soft('site_settings', 'select=*').catch(() => [])
-    ]);
-    state.plans = plans;
-    settings.forEach(s => { state.settings[s.key] = s.value; });
-  } catch (e) { /* the panels read what they need again */ }
-  boot();
-})();
+boot();
