@@ -260,9 +260,6 @@ function initSystems() {
       return `<div class="system-price">
         <span class="sp-kicker"><span class="i18n-ar">الأسعار</span><span class="i18n-en">Prices</span></span>
         ${tiers}
-        <div class="sp-actions">
-          <a class="btn btn-solid sp-buy" target="_blank" rel="noopener" href="https://wa.me/201289301046?text=${encodeURIComponent('عايز أعرف تفاصيل المنيو أونلاين')}"><span class="i18n-ar">اطلبه على واتساب</span><span class="i18n-en">Ask about the online menu</span></a>
-        </div>
       </div>`;
     }
     if (system === 'bookings') {
@@ -274,9 +271,6 @@ function initSystems() {
           <span class="sp-price">249<em>ج.م</em></span>
         </div>
         <p class="sp-launch"><span class="i18n-ar">سعر واحد شهري، من غير عقود.</span><span class="i18n-en">One monthly price, no contracts.</span></p>
-        <div class="sp-actions">
-          <a class="btn btn-solid sp-buy" target="_blank" rel="noopener" href="https://wa.me/201289301046?text=${encodeURIComponent('عايز أعرف تفاصيل نظام الحجوزات')}"><span class="i18n-ar">اطلبه على واتساب</span><span class="i18n-en">Ask about bookings on WhatsApp</span></a>
-        </div>
       </div>`;
     }
     const rows = packages.map(p => `
