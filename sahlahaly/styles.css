@@ -1320,11 +1320,11 @@ html[dir="rtl"] .card-tile:has(.vis) .card-tile-num { inset: 9px auto auto 11px;
   border-radius: 20px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.01));
-  overflow: hidden;
+  overflow-y: auto;
 }
 .system-hero {
   position: relative;
-  min-height: 0;
+  min-height: 170px;
   border-radius: 16px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.1);
