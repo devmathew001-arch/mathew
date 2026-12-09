@@ -120,7 +120,8 @@ const KEY = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
 const sb = supabase.createClient(U, KEY);
 
 const fmt = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
-const money = n => fmt(Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })) + ' ج.م';
+let CURSYM = 'ج.م';
+const money = n => fmt(Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })) + ' ' + CURSYM;
 const hhmm = ts => new Date(ts).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -308,7 +309,7 @@ document.addEventListener('click', async e => {
 document.getElementById('logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
 async function enter(session) {
-  const { data, error } = await sb.from('venue_staff').select('venue_id,role,venues(name_ar)').eq('user_id', session.user.id);
+  const { data, error } = await sb.from('venue_staff').select('venue_id,role,venues(name_ar,currency)').eq('user_id', session.user.id);
   if (error || !data || !data.length) {
     await sb.auth.signOut();
     document.getElementById('loginmsg').textContent = 'الحساب ده مش تابع لأي مطعم.';
@@ -317,6 +318,7 @@ async function enter(session) {
   VENUE_ID = data[0].venue_id;
   ROLE = data[0].role;
   VNAME = (data[0].venues && data[0].venues.name_ar) || VNAME;
+  CURSYM = ({ EGP: 'ج.م', SAR: 'ر.س', QAR: 'ر.ق', BHD: 'د.ب', AED: 'د.إ', KWD: 'د.ك', OMR: 'ر.ع', USD: '$', EUR: '€' })[data[0].venues && data[0].venues.currency] || 'ج.م';
   document.getElementById('vname').textContent = VNAME;
   document.getElementById('login').style.display = 'none';
   document.getElementById('app').style.display = 'block';
