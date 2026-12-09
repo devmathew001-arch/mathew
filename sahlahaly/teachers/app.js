@@ -350,13 +350,18 @@ function sbPublicTeacher(slug) {
   return sbRest('public_teachers?select=*&slug=eq.' + encodeURIComponent(slug)).then(function (r) {
     var row = (r.body && r.body[0]) || null;
     if (!row) return null;
-    return sbRest('public_stages?select=*&teacher_id=eq.' + row.id + '&order=sort_order').then(function (sr) {
+    return Promise.all([
+      sbRest('public_stages?select=*&teacher_id=eq.' + row.id + '&order=sort_order'),
+      sbRest('public_teacher_contact?select=contact_phone&id=eq.' + row.id)
+    ]).then(function (a) {
+      var sr = a[0], cr = a[1];
       var st = sr.body || [];
       var names = st.map(function (x) { return x.name; });
       var t = { id: row.id, slug: row.slug, name: row.name, subject: row.subject || '', bio: row.bio || '',
         years: row.years || '', stage: names[0] || row.stage_label || '',
         stages: names.length ? names : (row.stage_label ? [row.stage_label] : []),
         photo: row.photo_url || '', cover: row.cover_url || '', demo: false, email: '', phone: '',
+        pubPhone: (cr && cr.body && cr.body[0] && cr.body[0].contact_phone) || '',
         pay: { model: 'monthly', perLesson: 0, monthly: 0, term: { from: '', to: '', price: 0 } },
         collect: { bank: {}, instapay: {}, wallet: {}, fawry: {} } };
       var have = teacherBySlug(slug);
@@ -379,7 +384,7 @@ function sbHydrateTeacher() {
       var names = st.map(function (x) { return x.name; });
       var byId = {}; st.forEach(function (x) { byId[x.id] = x.name; });
       var t = Object.assign({}, row.data || {}, {
-        id: row.id, name: row.name, phone: row.phone, subject: row.subject,
+        id: row.id, name: row.name, phone: row.phone, showPhone: !!row.contact_phone, subject: row.subject,
         slug: row.slug || autoSlug(row.name || ''), bio: row.bio || '', years: row.years || '',
         stage: names[0] || row.stage_label || '', stages: names.length ? names : (row.stage_label ? [row.stage_label] : []),
         email: row.email || '', demo: false
@@ -451,6 +456,7 @@ function sbPush() {
   var t = getTeacher(sess.id); if (!t) return;
   sbRest('teachers?on_conflict=id', 'POST', [{ id: t.id, user_id: SB.uid, name: t.name, phone: t.phone, subject: t.subject,
       slug: t.slug, bio: t.bio || '', years: t.years || '', stage_label: t.stage || '', email: t.email || '',
+      contact_phone: (t.showPhone && phoneOk(t.phone)) ? t.phone : null,
       plan: sbPlan(t.plan && t.plan.key), data: t }], { Prefer: 'resolution=merge-duplicates' })
     .then(function () { return sbEnsureStages(t); })
     .then(function (ids) {
@@ -1304,9 +1310,25 @@ function viewPublicTeacher(slug) {
   var upcoming = lessons.filter(function (l) { return new Date(l.startsAt) > new Date(); }).slice(0, 6);
   var past = lessons.filter(function (l) { return new Date(l.startsAt) <= new Date(); }).slice(-3).reverse();
   var years = t.years ? String(t.years).trim() : '';
-  var wa = 'https://wa.me/20' + String(t.phone || '').replace(/^0+/, '');
+  var own = !!(sess && sess.role === 'teacher' && sess.id === t.id);
+  if (!own && t.pubPhone === undefined) {
+    sbRest('public_teacher_contact?select=contact_phone&id=eq.' + t.id).then(function (r) {
+      t.pubPhone = (r.body && r.body[0] && r.body[0].contact_phone) || ''; render();
+    });
+  }
+  var pubPhone = t.pubPhone || (own && t.showPhone ? t.phone : '');
+  var wa = 'https://wa.me/20' + String(pubPhone || '').replace(/^0+/, '');
+  var ownBanner = '';
+  if (own && !t.showPhone && !t.phonePromptSeen) {
+    ownBanner = '<section class="t-card pub-own">' +
+      '<div class="card-head"><h3>دي صفحتك زي ما الطلبة بيشوفوها</h3></div>' +
+      '<p class="muted-line">رقمك مش ظاهر للطلبة دلوقتي، فمحدش يقدر يكلّمك من هنا. تحب يكلّموك على واتساب؟</p>' +
+      '<div class="form-actions"><button type="button" class="btn btn-solid btn-sm" data-act="phone-on">أظهر رقمي (' + esc(t.phone || '') + ')</button>' +
+      '<button type="button" class="btn btn-glass btn-sm" data-act="phone-prompt-dismiss">مش دلوقتي</button></div>' +
+    '</section>';
+  }
 
-  var html = '<section class="pub-hero">' +
+  var html = ownBanner + '<section class="pub-hero">' +
     '<img class="pub-photo" src="' + esc(t.photo || 'img/t-demo.jpg') + '" alt="' + esc(t.name) + '" />' +
     '<div class="pub-id">' +
       '<p class="pub-kicker">' + esc(t.subject) + ' · ' + esc(t.stage) + '</p>' +
@@ -1321,7 +1343,7 @@ function viewPublicTeacher(slug) {
         '<button type="button" class="btn btn-solid" data-act="scroll-reg">سجّل معايا</button>' +
         '<button type="button" class="btn btn-glass" onclick=\'return waShare(' + JSON.stringify('صفحة ' + (t.name || '') + ' على سهلهالي — سجّل معايا').replace(/'/g, '&#39;') + ')\'>شارك الصفحة واتساب</button>' +
         '<a class="btn btn-glass" href="#/student/login">عندي حساب، ادخل</a>' +
-        (t.phone ? '<a class="btn btn-glass" href="' + esc(wa) + '" target="_blank" rel="noopener noreferrer">كلّم المدرس</a>' : '') +
+        (pubPhone ? '<a class="btn btn-solid" href="' + esc(wa) + '" target="_blank" rel="noopener noreferrer">كلّم المدرس</a>' : '') +
       '</div>' +
     '</div>' +
   '</section>';
@@ -2603,6 +2625,13 @@ function tSettings(t) {
     '</form>' +
   '</section>' +
 
+  '<section class="t-card"><h3>كلّم المدرس</h3>' +
+    '<p class="muted-line">لما تفعّل الخيار ده، صفحتك بتعرض زرار «كلّم المدرس» بيفتح واتساب على الرقم اللي تحت. ولما يكون مقفول، صفحتك بتعرض زرار المشاركة بس ومحدش يشوف رقمك.</p>' +
+    '<label class="check-row"><input type="checkbox" data-act="phone-toggle"' + (t.showPhone ? ' checked' : '') + ' /> أظهر رقمي على صفحتي عشان الطلاب يكلّموني</label>' +
+    '<p class="fhint">الرقم اللي هيظهر: <b>' + esc(t.phone || 'مفيش رقم محفوظ') + '</b>' +
+      (t.showPhone ? ' — ظاهر دلوقتي على صفحتك.' : ' — مقفول دلوقتي.') + '</p>' +
+  '</section>' +
+
   '<section class="t-card"><h3>المراحل اللي بتدرّسها</h3>' +
     '<p class="muted-line">اكتب المراحل بنفسك، وزوّد اللي تحبه. الطالب بيختار منها وقت التسجيل.</p>' +
     '<div class="chip-wrap" style="margin-top:12px">' +
@@ -3332,6 +3361,15 @@ function onClick(e) {
   switch (act) {
     case 'logout': logout(); break;
     case 'copy-link': copyText(linkFor(getTeacher(sess.id))); break;
+    case 'phone-toggle': break;
+    case 'phone-on':
+      var tp = getTeacher(sess && sess.id); if (!tp) break;
+      if (!phoneOk(tp.phone)) { toast('حط رقم موبايل صحيح الأول في «بياناتك»'); go('#/teacher/settings'); break; }
+      tp.showPhone = true; tp.phonePromptSeen = true; saveDB();
+      toast('الطلبة هيشوفوا زرار «كلّم المدرس» على صفحتك'); render(); break;
+    case 'phone-prompt-dismiss':
+      var tq = getTeacher(sess && sess.id); if (!tq) break;
+      tq.phonePromptSeen = true; saveDB(); render(); break;
     case 'cancel': ui.compose = null; ui.editId = null; ui.err = {}; render(); break;
     case 'new-lesson': ui.compose = 'lesson'; ui.editId = null; render(); break;
     case 'edit-lesson': ui.compose = 'lesson'; ui.editId = id; render(); break;
@@ -3555,6 +3593,16 @@ function newActs(el, act, id) {
 
 function onChange(e) {
   var el = e.target;
+
+  if (el.matches('[data-act="phone-toggle"]')) {
+    var pt = getTeacher(sess && sess.id);
+    if (pt) {
+      if (el.checked && !phoneOk(pt.phone)) { el.checked = false; toast('حط رقم موبايل صحيح الأول في «بياناتك»'); return; }
+      pt.showPhone = !!el.checked; pt.phonePromptSeen = true; saveDB();
+      toast(el.checked ? 'الرقم ظاهر على صفحتك دلوقتي' : 'الرقم اتشال من صفحتك'); render();
+    }
+    return;
+  }
 
   if (el.matches('[data-img]')) {
     var key = el.getAttribute('data-img');
