@@ -143,7 +143,7 @@ const linesFor = o => {
   return STATION === 'all' ? all : all.filter(it => (STATIONMAP[it.menu_item_id] || 'kitchen') === STATION);
 };
 const orders = new Map();
-const FIELDS = 'id,code,status,total,subtotal,delivery_fee,items_count,created_at,customer_name,customer_phone,note,order_type,table_number,address,payment_method,order_items(name_ar,qty,unit_price,line_total,options,note,menu_item_id)';
+const FIELDS = 'id,code,status,total,subtotal,delivery_fee,items_count,created_at,customer_name,customer_phone,note,order_type,table_number,address,payment_method,order_items(name_ar,qty,unit_price,line_total,options,note,menu_item_id),receipt_path,payment_status';
 
 let actx = null, soundOn = false, mutedUntil = 0;
 async function unlockSound() {
@@ -208,6 +208,7 @@ function cardHtml(o) {
       ${o.delivery_fee ? `<br>توصيل ${money(o.delivery_fee)} · المجموع ${money(o.subtotal)}` : ''}
       ${o.note ? `<br>📝 ${esc(o.note)}` : ''}
     </div>
+    ${o.receipt_path ? `<div style="margin-top:8px"><button data-rcpt="${esc(o.receipt_path)}">صورة التحويل</button></div>` : ''}
     <div style="margin-top:8px"><button data-print="${o.id}">طباعة</button></div>
   </article>`;
 }
@@ -319,6 +320,13 @@ document.addEventListener('click', async e => {
     const o = orders.get(r.dataset.reject);
     orders.delete(r.dataset.reject); render();
     toast('طلب ' + (o ? o.code : '') + ' مرفوض', true);
+    return;
+  }
+  const rc = e.target.closest('button[data-rcpt]');
+  if (rc) {
+    const { data, error } = await sb.storage.from('receipts').createSignedUrl(rc.dataset.rcpt, 300);
+    if (error) { toast('مش قادر أفتح الصورة', true); return; }
+    window.open(data.signedUrl, '_blank');
     return;
   }
   const p = e.target.closest('button[data-print]');
