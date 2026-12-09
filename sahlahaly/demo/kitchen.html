@@ -129,9 +129,9 @@ const orders = new Map();
 const FIELDS = 'id,code,status,total,subtotal,delivery_fee,items_count,created_at,customer_name,customer_phone,note,order_type,table_number,address,payment_method,order_items(name_ar,qty,unit_price,line_total,options,note)';
 
 let actx = null, soundOn = false, mutedUntil = 0;
-function unlockSound() {
+async function unlockSound() {
   if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; actx = new AC(); }
-  actx.resume();
+  try { await actx.resume(); } catch (e) {}
   soundOn = actx.state === 'running';
   const b = document.getElementById('sound');
   b.textContent = soundOn ? 'الصوت شغال ✓' : 'تشغيل الصوت';
@@ -238,6 +238,7 @@ function fillTicket(o) {
     <div class="c">نموذج تجريبي — مفيش بيانات عملاء حقيقية</div>`;
 }
 function printOrder(o) { if (!o) return; fillTicket(o); window.print(); }
+window.__fillTicket = fillTicket;   // lets a test render the 80mm ticket without opening the print dialog
 
 async function loadAll() {
   const { data, error } = await sb.from('orders').select(FIELDS)
