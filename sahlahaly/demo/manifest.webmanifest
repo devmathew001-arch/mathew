@@ -1,0 +1,18 @@
+{
+  "name": "مطعم النخلة — منيو أونلاين (نموذج تجريبي)",
+  "short_name": "النخلة",
+  "description": "منيو أونلاين وطلبات من الموبايل — نموذج تجريبي",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./menu.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fbf6ec",
+  "theme_color": "#0e3b2c",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
