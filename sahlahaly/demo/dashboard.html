@@ -97,6 +97,7 @@
     <button data-tab="cats">الأقسام</button>
     <button data-tab="zones">التوصيل</button>
     <button data-tab="today">النهاردة</button>
+    <button data-tab="settings">إعدادات</button>
   </nav>
 
   <main>
@@ -120,6 +121,27 @@
       <div id="topItems"></div>
       <div id="todayOrders"></div>
     </div>
+    <div id="tab-settings" style="display:none">
+      <div class="sec-h"><h2>إعدادات المطعم</h2></div>
+      <div class="card">
+        <p class="hint">البلد والعملة اللي العميل بيشوفها في المنيو وصفحة الطلب. الاسم والوصف بالإنجليزي بيظهروا لما العميل يدوس EN في المنيو.</p>
+        <div class="fld"><label>البلد</label><select id="s-country">
+          <option value="EG">مصر</option><option value="SA">السعودية</option><option value="QA">قطر</option>
+          <option value="BH">البحرين</option><option value="AE">الإمارات</option><option value="KW">الكويت</option>
+          <option value="OM">عمان</option></select></div>
+        <div class="fld"><label>العملة</label><select id="s-currency">
+          <option value="EGP">جنيه مصري (EGP)</option><option value="SAR">ريال سعودي (SAR)</option>
+          <option value="QAR">ريال قطري (QAR)</option><option value="BHD">دينار بحريني (BHD)</option>
+          <option value="AED">درهم إماراتي (AED)</option><option value="KWD">دينار كويتي (KWD)</option>
+          <option value="OMR">ريال عماني (OMR)</option></select></div>
+        <div class="fld"><label>اسم المطعم بالإنجليزي</label><input id="s-nameen" placeholder="El Nakhla Grill"></div>
+        <div class="fld"><label>ساعات العمل بالإنجليزي</label><input id="s-hoursen" placeholder="Opens 12 noon"></div>
+        <div class="fld"><label>وقت التوصيل بالإنجليزي</label><input id="s-etaen" placeholder="Delivery 45 min"></div>
+        <div class="fld"><label>العنوان بالإنجليزي</label><input id="s-addren" placeholder="Maadi"></div>
+        <button class="primary" id="s-save" style="width:100%;padding:12px">احفظ الإعدادات</button>
+        <p class="warn" id="s-err"></p>
+      </div>
+    </div>
   </main>
 </div>
 
@@ -134,13 +156,15 @@ const fmt = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 const money = n => fmt(Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }));
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
+const CURMAP = { EGP: 'ج.م', SAR: 'ر.س', QAR: 'ر.ق', BHD: 'د.ب', AED: 'د.إ', KWD: 'د.ك', OMR: 'ر.ع', USD: '$', EUR: '€' };
+const SYM = () => CURMAP[V && V.currency] || (V && V.currency) || 'ج.م';
 const photoUrl = p => p ? `${U}/storage/v1/object/public/menu-photos/${p}` : '';
 
 let V = null, VID = null, ROLE = null, cats = [], items = [], zones = [];
 
 async function enter(session) {
   const { data, error } = await sb.from('venue_staff')
-    .select('venue_id,role,venues(id,slug,name_ar,currency,is_open,photo_limit,hours_note,eta_note,address_note)')
+    .select('venue_id,role,venues(id,slug,name_ar,name_en,country,currency,is_open,photo_limit,hours_note,hours_note_en,eta_note,eta_note_en,address_note,address_note_en)')
     .eq('user_id', session.user.id);
   if (error || !data || !data.length) {
     await sb.auth.signOut();
@@ -152,6 +176,7 @@ async function enter(session) {
   $('app').style.display = 'block';
   $('vname').textContent = V.name_ar;
   $('openSw').checked = !!V.is_open;
+  renderSettings();
   if (ROLE === 'kitchen') {
     $('tab-items').innerHTML = '<div class="card"><b>حسابك حساب مطبخ.</b><p class="hint">تقدر تفتح شاشة المطبخ من فوق. تعديل المنيو لصاحب المطعم أو المدير.</p></div>';
   }
@@ -161,11 +186,20 @@ async function enter(session) {
 async function loadAll() {
   const [c, i, z] = await Promise.all([
     sb.from('menu_categories').select('id,slug,name_ar,name_en,sort,is_active').eq('venue_id', VID).order('sort'),
-    sb.from('menu_items').select('id,code,name_ar,desc_ar,price,category_id,image_path,available,sort_order,menu_option_groups(id,name_ar)').eq('venue_id', VID).order('sort_order'),
+    sb.from('menu_items').select('id,code,name_ar,name_en,desc_ar,desc_en,price,category_id,image_path,available,sort_order,menu_option_groups(id,name_ar)').eq('venue_id', VID).order('sort_order'),
     sb.from('delivery_zones').select('id,slug,name_ar,fee,min_order,free_over,sort,is_active').eq('venue_id', VID).order('sort')
   ]);
   cats = c.data || []; items = i.data || []; zones = z.data || [];
   renderItems(); renderCats(); renderZones();
+}
+
+function renderSettings() {
+  $('s-country').value = V.country || 'EG';
+  $('s-currency').value = V.currency || 'EGP';
+  $('s-nameen').value = V.name_en || '';
+  $('s-hoursen').value = V.hours_note_en || '';
+  $('s-etaen').value = V.eta_note_en || '';
+  $('s-addren').value = V.address_note_en || '';
 }
 
 function catName(id) { const c = cats.find(x => x.id === id); return c ? c.name_ar : 'بدون قسم'; }
@@ -188,7 +222,7 @@ function renderItems() {
             <small class="mt">${(it.menu_option_groups || []).length ? fmt(it.menu_option_groups.length) + ' مجموعة اختيارات' : 'من غير اختيارات'}</small>
           </div>
           <div style="text-align:left">
-            <div class="pr">${money(it.price)} ج.م</div>
+            <div class="pr">${money(it.price)} ${esc(SYM())}</div>
             <label class="sw" style="margin-top:6px"><input type="checkbox" data-avail="${it.id}" ${it.available ? 'checked' : ''}> متاح</label>
           </div>
         </div>
@@ -215,7 +249,7 @@ function renderZones() {
     <div class="card">
       <div class="row"><b class="nm">${esc(z.name_ar)}</b><div class="grow"></div>
         <button class="sm" data-zoneedit="${z.id}">تعديل</button></div>
-      <small class="mt">توصيل ${money(z.fee)} ج.م · أقل طلب ${money(z.min_order)} · مجاني بعد ${z.free_over != null ? money(z.free_over) : '—'} ج.م</small>
+      <small class="mt">توصيل ${money(z.fee)} ${esc(SYM())} · أقل طلب ${money(z.min_order)} · مجاني بعد ${z.free_over != null ? money(z.free_over) : '—'} ${esc(SYM())}</small>
     </div>`).join('') || '<div class="card">مفيش مناطق توصيل.</div>';
 }
 
@@ -231,6 +265,8 @@ function itemForm(it) {
     <h3 style="margin:0 0 10px">${isNew ? 'صنف جديد' : 'تعديل صنف'}</h3>
     <div class="fld"><label>الاسم</label><input id="f-name" value="${esc(cur.name_ar)}"></div>
     <div class="fld"><label>الوصف</label><input id="f-desc" value="${esc(cur.desc_ar || '')}"></div>
+    <div class="fld"><label>الاسم بالإنجليزي (اختياري)</label><input id="f-nameen" value="${esc(cur.name_en || '')}"></div>
+    <div class="fld"><label>الوصف بالإنجليزي (اختياري)</label><input id="f-descen" value="${esc(cur.desc_en || '')}"></div>
     <div class="grid2">
       <div class="fld"><label>السعر (${esc(V.currency)})</label><input id="f-price" inputmode="decimal" value="${cur.price}"></div>
       <div class="fld"><label>القسم</label><select id="f-cat">${cats.map(c => `<option value="${c.id}" ${c.id === cur.category_id ? 'selected' : ''}>${esc(c.name_ar)}</option>`).join('')}</select></div>
@@ -249,7 +285,8 @@ function itemForm(it) {
     if (!isFinite(price) || price < 0) { $('f-err').textContent = 'السعر غلط'; return; }
     $('f-save').disabled = true;
     const payload = {
-      name_ar: name, desc_ar: $('f-desc').value.trim() || null, price,
+      name_ar: name, desc_ar: $('f-desc').value.trim() || null,
+      name_en: $('f-nameen').value.trim() || null, desc_en: $('f-descen').value.trim() || null, price,
       category_id: catId || null, available: $('f-avail').checked
     };
     let res;
@@ -389,8 +426,8 @@ async function loadStats() {
   const top = Object.entries(tally).sort((a, b) => b[1].qty - a[1].qty).slice(0, 5);
   $('stats').innerHTML = `
     <div class="stat"><b>${fmt(live.length)}</b><span>طلب النهاردة</span></div>
-    <div class="stat"><b>${money(revenue)}</b><span>إجمالي المبيعات (ج.م)</span></div>
-    <div class="stat"><b>${money(Math.round(avg))}</b><span>متوسط الطلب (ج.م)</span></div>`;
+    <div class="stat"><b>${money(revenue)}</b><span>إجمالي المبيعات (${esc(SYM())})</span></div>
+    <div class="stat"><b>${money(Math.round(avg))}</b><span>متوسط الطلب (${esc(SYM())})</span></div>`;
   $('topItems').innerHTML = top.length ? `<div class="card"><b class="nm">الأكثر طلبًا</b>${top.map(([n, v]) =>
     `<div class="row" style="margin-top:6px"><div class="grow"><small class="mt">${esc(n)}</small></div><b class="pr">${fmt(v.qty)} ×</b></div>`).join('')}</div>` : '';
   const ST = { new: 'جديد', preparing: 'بيتحضر', ready: 'جاهز', done: 'تم', rejected: 'مرفوض' };
@@ -406,7 +443,7 @@ async function loadStats() {
 /* ---------- events ---------- */
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
-  ['items', 'cats', 'zones', 'today'].forEach(t => $('tab-' + t).style.display = (t === b.dataset.tab) ? '' : 'none');
+  ['items', 'cats', 'zones', 'today', 'settings'].forEach(t => $('tab-' + t).style.display = (t === b.dataset.tab) ? '' : 'none');
   if (b.dataset.tab === 'today') loadStats();
 });
 
@@ -447,12 +484,35 @@ document.addEventListener('change', async e => {
     if (error) { alert(error.message); av.checked = !av.checked; }
     return;
   }
+  if (e.target.id === 's-country') {
+    const m = { EG: 'EGP', SA: 'SAR', QA: 'QAR', BH: 'BHD', AE: 'AED', KW: 'KWD', OM: 'OMR' };
+    $('s-currency').value = m[e.target.value] || 'EGP';
+    return;
+  }
   if (e.target.id === 'openSw') {
     const { error } = await sb.from('venues').update({ is_open: e.target.checked }).eq('id', V.id);
     if (error) { alert(error.message); e.target.checked = !e.target.checked; return; }
     V.is_open = e.target.checked;
   }
 });
+
+$('s-save').onclick = async () => {
+  const btn = $('s-save'); btn.disabled = true; $('s-err').textContent = '';
+  const patchObj = {
+    country: $('s-country').value,
+    currency: $('s-currency').value,
+    name_en: $('s-nameen').value.trim() || null,
+    hours_note_en: $('s-hoursen').value.trim() || null,
+    eta_note_en: $('s-etaen').value.trim() || null,
+    address_note_en: $('s-addren').value.trim() || null
+  };
+  const { error } = await sb.from('venues').update(patchObj).eq('id', V.id);
+  btn.disabled = false;
+  if (error) { $('s-err').textContent = error.message; return; }
+  Object.assign(V, patchObj);
+  $('vname').textContent = V.name_ar;
+  alert('اتحفظ — المنيو هيقرا العملة الجديدة على طول');
+};
 
 $('logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
