@@ -147,6 +147,7 @@
       <span>سهلهالي</span>
     </a>
     <span class="inv-sample">نموذج تجريبي</span>
+    <button type="button" class="inv-sample" id="wa-share" style="background:none;font-family:inherit;cursor:pointer">شارك الدعوة واتساب</button>
   </div>
 
   <main class="inv-card">
@@ -319,6 +320,10 @@
     const mod = await import('./liquid.js');
     if (mod && mod.initLiquid) mod.initLiquid();
   } catch (e) { /* the gradient stays */ }
+</script>
+<script src="share.js"></script>
+<script>
+document.getElementById("wa-share").addEventListener("click",function(){waShare("دعوة فرح — افتح الدعوة من اللينك، وفرحنا بيك");});
 </script>
 </body>
 </html>

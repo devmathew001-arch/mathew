@@ -336,6 +336,13 @@ function sbRest(path, method, body, extra) {
     .then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { return { ok: r.ok, status: r.status, body: j }; }); })
     .catch(function () { return { ok: false, status: 0, body: null }; });
 }
+window.waShare = function (text, url) {
+  url = url || location.href;
+  var full = text ? (text + '\n' + url) : url;
+  try { if (navigator.share) { navigator.share({ title: document.title, text: text || '', url: url })['catch'](function () {}); return false; } } catch (e) {}
+  window.open('https://wa.me/?text=' + encodeURIComponent(full), 'wa', 'width=640,height=680,noopener');
+  return false;
+};
 function sbPlan(v) { var n = String(v || '').replace(/[^0-9]/g, ''); return ['99', '199', '399', '599'].indexOf(n) > -1 ? n : '99'; }
 function saveLocalOnly() { try { localStorage.setItem(DBKEY, JSON.stringify(db)); } catch (e) {} }
 
@@ -1312,6 +1319,7 @@ function viewPublicTeacher(slug) {
       '</div>' +
       '<div class="hero-cta">' +
         '<button type="button" class="btn btn-solid" data-act="scroll-reg">سجّل معايا</button>' +
+        '<button type="button" class="btn btn-glass" onclick=\'return waShare(' + JSON.stringify('صفحة ' + (t.name || '') + ' على سهلهالي — سجّل معايا').replace(/'/g, '&#39;') + ')\'>شارك الصفحة واتساب</button>' +
         '<a class="btn btn-glass" href="#/student/login">عندي حساب، ادخل</a>' +
         (t.phone ? '<a class="btn btn-glass" href="' + esc(wa) + '" target="_blank" rel="noopener noreferrer">كلّم المدرس</a>' : '') +
       '</div>' +
