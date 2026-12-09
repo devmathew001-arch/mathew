@@ -198,9 +198,13 @@
     if (kind === 'cancel') { patch = { data_plan: { key: 'p' + planKey, active: false, expiresAt: new Date().toISOString() } }; action = 'cancel'; }
     if (kind === 'downgrade') { action = 'downgrade'; patch = { data_plan: { key: 'p' + planKey, active: true, expiresAt: new Date(base + 30 * 86400000).toISOString() } }; }
     if (!patch) return;
-    var note = window.prompt(action === 'downgrade' ? 'الباقة الجديدة (99 / 199 / 399 / 599):' : 'ملاحظة (اختياري):', kind === 'downgrade' ? planKey : '');
-    if (note === null) return;
-    if (kind === 'downgrade') { to = String(note).replace(/[^0-9]/g, ''); if (!PLANS[to]) { alert('باقة غير معروفة.'); return; } patch.plan = to; patch.data_plan.key = 'p' + to; }
+    if (kind === 'downgrade') {
+      var note = window.prompt('الباقة الجديدة (99 / 199 / 399 / 599):', planKey);
+      if (note === null) return;
+      to = String(note).replace(/[^0-9]/g, '');
+      if (!PLANS[to]) { alert('باقة غير معروفة.'); return; }
+      patch.plan = to; patch.data_plan.key = 'p' + to;
+    }
     api('teachers?id=eq.' + encodeURIComponent(id) + '&select=data', 'GET').then(function (r) {
       var row = (r.body && r.body[0]) || {};
       var data = row.data || {};
