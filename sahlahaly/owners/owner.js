@@ -217,6 +217,6 @@
   try {
     if (takeTokensFromUrl()) { resolveUser(); return; }
     var saved = JSON.parse(sessionStorage.getItem('sah.owner') || 'null');
-    if (saved && saved.tok) { checkOwner(); } else loginView();
+    if (saved && saved.tok) { S = saved; checkOwner(); } else loginView();
   } catch (e) { loginView(); }
 })();
