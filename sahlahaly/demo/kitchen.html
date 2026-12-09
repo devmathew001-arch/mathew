@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>شاشة المطبخ · مطعم النخلة</title>
+<style>
+  :root{
+    --bg:#15110d; --card:#221b15; --line:rgba(255,255,255,.10);
+    --ink:#f4ede2; --muted:#a89b8a; --green:#2f9e63; --amber:#e0a52b; --blue:#3f86c9;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Noto Kufi Arabic",system-ui,-apple-system,"Segoe UI",sans-serif;
+    min-height:100vh;
+  }
+  header{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:14px 16px;border-bottom:1px solid var(--line);
+    position:sticky;top:0;background:rgba(21,17,13,.94);backdrop-filter:blur(8px);z-index:5;
+    flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:10px}
+  .mark{
+    width:40px;height:40px;border-radius:12px;display:grid;place-items:center;
+    background:linear-gradient(140deg,#2f9e63,#1c6b42);font-weight:700;font-size:19px;color:#fff;
+  }
+  h1{margin:0;font-size:15px;font-weight:700}
+  header p{margin:2px 0 0;font-size:11px;color:var(--muted)}
+  .chip{
+    display:inline-block;padding:2px 7px;border-radius:99px;font-size:9.5px;
+    background:rgba(224,165,43,.16);color:#e8bd63;border:1px solid rgba(224,165,43,.3);
+  }
+  .right{display:flex;align-items:center;gap:8px}
+  .conn{font-size:11px;padding:5px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+  .conn.on{color:#7fd7a5;border-color:rgba(47,158,99,.45);background:rgba(47,158,99,.12)}
+  .conn.off{color:#e5a3a3;border-color:rgba(220,90,90,.35);background:rgba(220,90,90,.1)}
+  button{
+    font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;
+    border-radius:11px;border:1px solid var(--line);background:#2a2219;color:var(--ink);
+    padding:9px 12px;
+  }
+  button:active{transform:translateY(1px)}
+  button.primary{background:var(--green);border-color:transparent;color:#04170d}
+  button.warn{background:var(--amber);border-color:transparent;color:#241a02}
+  button.done{background:var(--blue);border-color:transparent;color:#031321}
+  main{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;
+    padding:14px;align-items:start;
+  }
+  section{min-width:0}
+  section h2{
+    margin:0 0 10px;font-size:12.5px;font-weight:700;color:var(--muted);
+    display:flex;align-items:center;gap:7px;
+  }
+  section h2 b{
+    background:#2a2219;border-radius:99px;padding:1px 8px;font-size:11px;color:var(--ink);
+  }
+  .col{display:flex;flex-direction:column;gap:10px;min-height:60px}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;
+    box-shadow:0 10px 24px rgba(0,0,0,.25);
+  }
+  .card.new{animation:pop .45s ease-out;border-color:rgba(47,158,99,.55)}
+  @keyframes pop{from{transform:scale(.96);opacity:.4}to{transform:none;opacity:1}}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .code{font-size:14px;font-weight:700;letter-spacing:.4px}
+  .time{font-size:11px;color:var(--muted)}
+  .items{margin:0;padding:0;list-style:none;font-size:12px}
+  .items li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed rgba(255,255,255,.07)}
+  .items li:last-child{border-bottom:0}
+  .items .q{color:var(--amber);font-weight:700}
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+  .tot{font-size:13px;font-weight:700}
+  .who{font-size:10.5px;color:var(--muted);margin-top:6px;line-height:1.5}
+  .empty{font-size:11.5px;color:#6f6558;padding:10px 2px}
+  #toast{
+    position:fixed;inset-inline:0;bottom:18px;margin:auto;width:max-content;max-width:90vw;
+    background:#2f9e63;color:#04170d;font-weight:700;font-size:12.5px;
+    padding:10px 16px;border-radius:99px;opacity:0;pointer-events:none;transition:opacity .25s;
+    z-index:20;
+  }
+  #toast.show{opacity:1}
+  @media (max-width:820px){
+    main{grid-template-columns:1fr}
+    section h2{position:sticky;top:66px;background:var(--bg);padding:6px 0;z-index:4}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="mark">ن</span>
+    <div>
+      <h1>شاشة المطبخ</h1>
+      <p>مطعم النخلة · <span class="chip">نموذج تجريبي</span></p>
+    </div>
+  </div>
+  <div class="right">
+    <span id="conn" class="conn off">غير متصل</span>
+    <button id="sound">تشغيل الصوت</button>
+  </div>
+</header>
+
+<main>
+  <section>
+    <h2>جديد <b id="c-new">٠</b></h2>
+    <div class="col" id="col-new"></div>
+  </section>
+  <section>
+    <h2>بيتحضر <b id="c-preparing">٠</b></h2>
+    <div class="col" id="col-preparing"></div>
+  </section>
+  <section>
+    <h2>جاهز <b id="c-ready">٠</b></h2>
+    <div class="col" id="col-ready"></div>
+  </section>
+</main>
+
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script>
+const SUPABASE_URL = 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
+const VENUE_SLUG  = 'elnakhla';
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
+const orders = new Map();
+const fmt = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+const money = n => fmt(Number(n||0).toLocaleString('en-US')) + ' ج.م';
+const hhmm = ts => new Date(ts).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+
+/* ---------------- sound ---------------- */
+let actx = null, soundOn = false;
+function unlockSound(){
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    actx = new AC();
+  }
+  actx.resume();
+  soundOn = actx.state === 'running';
+  const b = document.getElementById('sound');
+  b.textContent = soundOn ? 'الصوت شغال ✓' : 'تشغيل الصوت';
+  b.classList.toggle('primary', soundOn);
+}
+function ding(){
+  if (!actx || !soundOn) return;
+  const now = actx.currentTime;
+  [0, 0.22].forEach((off, i) => {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine';
+    o.frequency.value = i === 0 ? 880 : 1180;
+    g.gain.setValueAtTime(0.0001, now + off);
+    g.gain.exponentialRampToValueAtTime(0.35, now + off + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + off + 0.35);
+    o.connect(g).connect(actx.destination);
+    o.start(now + off); o.stop(now + off + 0.4);
+  });
+  if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+}
+document.getElementById('sound').addEventListener('click', unlockSound);
+document.addEventListener('click', () => { if (!soundOn) unlockSound(); }, { once: true });
+
+/* ---------------- render ---------------- */
+function cardHtml(o){
+  const items = (o.order_items || []).map(it =>
+    `<li><span>${it.name_ar} <span class="q">×${fmt(it.qty)}</span></span><b>${fmt(it.line_total)}</b></li>`).join('');
+  const who = [o.customer_name, o.note].filter(Boolean).join(' · ');
+  let btn = '';
+  if (o.status === 'new')       btn = `<button class="primary" data-id="${o.id}" data-next="preparing">ابدأ التحضير</button>`;
+  if (o.status === 'preparing') btn = `<button class="warn" data-id="${o.id}" data-next="ready">جاهز</button>`;
+  if (o.status === 'ready')     btn = `<button class="done" data-id="${o.id}" data-next="done">تم التسليم</button>`;
+  return `<article class="card ${o.status}">
+    <div class="top"><span class="code">${o.code}</span><span class="time">${hhmm(o.created_at)}</span></div>
+    <ul class="items">${items}</ul>
+    <div class="foot"><span class="tot">${money(o.total)}</span>${btn}</div>
+    ${who ? `<div class="who">${who}</div>` : ''}
+  </article>`;
+}
+function render(){
+  const cols = { new: [], preparing: [], ready: [] };
+  [...orders.values()]
+    .filter(o => cols[o.status])
+    .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
+    .forEach(o => cols[o.status].push(o));
+  for (const st of ['new', 'preparing', 'ready']) {
+    document.getElementById('col-' + st).innerHTML =
+      cols[st].length ? cols[st].map(cardHtml).join('') : '<div class="empty">مفيش طلبات</div>';
+    document.getElementById('c-' + st).textContent = fmt(cols[st].length);
+  }
+}
+
+/* ---------------- data ---------------- */
+const FIELDS = 'id,code,status,total,items_count,created_at,customer_name,customer_phone,note,order_items(name_ar,qty,line_total)';
+async function loadAll(){
+  const { data, error } = await sb.from('orders').select(FIELDS)
+    .neq('status', 'done').order('created_at', { ascending: true }).limit(80);
+  if (error) { console.warn(error); return; }
+  orders.clear();
+  (data || []).forEach(o => orders.set(o.id, o));
+  render();
+}
+async function fetchOne(id){
+  const { data, error } = await sb.from('orders').select(FIELDS).eq('id', id).maybeSingle();
+  if (error) { console.warn(error); return null; }
+  return data;
+}
+
+/* ---------------- realtime ---------------- */
+function setConn(state){
+  const el = document.getElementById('conn');
+  const up = state === 'SUBSCRIBED' || state === 'CHANNEL_ERROR' ? state === 'SUBSCRIBED' : false;
+  el.textContent = up ? 'متصل · live' : 'غير متصل';
+  el.className = 'conn ' + (up ? 'on' : 'off');
+}
+sb.channel('kitchen-orders')
+  .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, async payload => {
+    const o = await fetchOne(payload.new.id);
+    if (!o || o.status === 'done') return;
+    orders.set(o.id, o); render(); ding();
+    const t = document.getElementById('toast');
+    t.textContent = 'طلب جديد ' + o.code;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3200);
+  })
+  .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, async payload => {
+    if (payload.new.status === 'done') { orders.delete(payload.new.id); render(); return; }
+    const o = await fetchOne(payload.new.id);
+    if (o) { orders.set(o.id, o); render(); }
+  })
+  .subscribe(status => setConn(status));
+
+/* ---------------- actions ---------------- */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button[data-next]');
+  if (!b) return;
+  const id = b.dataset.id, next = b.dataset.next;
+  b.disabled = true;
+  const { data, error } = await sb.rpc('set_order_status', { p_order_id: id, p_status: next });
+  if (error) {
+    b.disabled = false;
+    alert('مش قادر أغير الحالة: ' + error.message);
+    return;
+  }
+  if (next === 'done') orders.delete(id);
+  else { const o = orders.get(id); if (o) { o.status = data.status; } }
+  render();
+});
+
+loadAll();
+setInterval(loadAll, 30000);   // safety net if the socket drops
+</script>
+</body>
+</html>
