@@ -359,6 +359,8 @@ function openCheckout() {
 }
 
 let zoneSel = '', addr = '', table = '', cname = '', cphone = '', onote = '', pay = 'cash';
+const QP = new URLSearchParams(location.search);
+if (QP.get('table')) { orderType = 'dine_in'; table = QP.get('table'); }
 
 async function submit() {
   const btn = $('send'), err = $('err');
