@@ -402,7 +402,7 @@ function showDone(d) {
           المجموع ${money(d.subtotal)} ج.م${d.delivery_fee ? ' + توصيل ' + money(d.delivery_fee) + ' ج.م' : ''}<br>
           <b style="font-size:15px;color:#171310">الإجمالي ${money(d.total)} ج.م</b></p>
         <button class="again" id="again">اطلب تاني</button>
-        <a class="again" id="track" style="display:block;text-align:center;text-decoration:none;background:var(--green);color:#fdf8ee;margin-top:8px" href="status.html?code=${encodeURIComponent(d.code)}&phone=${encodeURIComponent(cphone.trim())}">تابع حالة الطلب</a>
+        <a class="again" id="track" style="display:block;text-align:center;text-decoration:none;background:var(--green);color:#fdf8ee;margin-top:8px" href="${d.token ? 'status.html?t=' + encodeURIComponent(d.token) : 'status.html?code=' + encodeURIComponent(d.code) + '&phone=' + encodeURIComponent(cphone.trim())}">تابع حالة الطلب</a>
       </div>
       <a class="alt" href="https://wa.me/201289301046?text=${wa}" target="_blank" rel="noopener">أو ابعت نفس الطلب على واتساب المطعم</a>
       <p class="note">نموذج تجريبي — الطلب اتسجل في قاعدة البيانات</p>
