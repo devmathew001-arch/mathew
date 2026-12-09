@@ -151,6 +151,7 @@ async function site(el) {
         '<div class="row"><button id="bc-send" class="btn">ابعت الإعلان</button>' +
           '<span class="muted" id="bc-count"></span></div>' +
       '</div>' +
+      '<div id="bc-manual"></div>' +
       '<div id="bc-hist"></div>' +
     '</div>';
 
@@ -254,6 +255,65 @@ async function site(el) {
       site(el);
     } catch (e) { toast('مش عارف أحفظ الإعلان: ' + failNote(e), 'bad'); }
   });
+
+  /* Nothing sends itself yet. What does work today: the message, ready to
+     copy, and a WhatsApp or mail link that opens with it already in place.
+     It is labelled as not sent automatically, every time. */
+  const renderManual = () => {
+    const box = document.getElementById('bc-manual');
+    if (!box) return;
+    const channel = document.getElementById('bc-ch').value;
+    const configured = channel === 'email' ? broadcastCfg.email_configured : broadcastCfg.whatsapp_configured;
+    const body = val('bc-body');
+    const subject = val('bc-subj') || 'سهلهالي';
+    if (configured) { box.innerHTML = ''; return; }
+    if (!body) {
+      box.innerHTML = '<p class="note">اكتب الرسالة فوق، وهنجهزلك نسخة جاهزة تبعتها بنفسك — مفيش إرسال تلقائي لسه.</p>';
+      return;
+    }
+    const link = channel === 'whatsapp'
+      ? 'https://wa.me/?text=' + encodeURIComponent(body)
+      : 'mailto:?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    box.innerHTML =
+      '<div class="notice">' +
+        '<b>مش بيتبعت تلقائي.</b> مفيش خدمة إرسال مربوطة، فالرسالة دي جاهزة تنسخها أو تفتحها في ' +
+        (channel === 'whatsapp' ? 'واتساب' : 'بريدك') + ' وتبعتها بنفسك للمستلمين.' +
+      '</div>' +
+      '<div class="manual-msg" dir="auto">' + esc(body) + '</div>' +
+      '<div class="row">' +
+        '<button class="btn sm" id="bc-copy">انسخ الرسالة</button>' +
+        '<a class="btn ghost sm" href="' + link + '" target="_blank" rel="noopener">' +
+          (channel === 'whatsapp' ? 'افتح واتساب بالرسالة' : 'افتح بريدك بالرسالة') + '</a>' +
+        '<button class="btn ghost sm" id="bc-copy-phones">انسخ أرقام المستلمين</button>' +
+      '</div>';
+    const copy = (text, label) => {
+      const done = () => toast(label + ' اتنسخ.', 'ok');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => toast('مش عارف أنسخ من المتصفح ده.'));
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { toast('مش عارف أنسخ من المتصفح ده.'); }
+        ta.remove();
+      }
+    };
+    document.getElementById('bc-copy').addEventListener('click', () => copy(body, 'الرسالة'));
+    document.getElementById('bc-copy-phones').addEventListener('click', async () => {
+      try {
+        const rows = await audiences[document.getElementById('bc-aud').value]();
+        const phones = rows.map(r => r.contact || r.customer_contact || r.customer_email || '').filter(Boolean);
+        if (!phones.length) { toast('مفيش أرقام في المجموعة دي.'); return; }
+        copy(phones.join('\n'), num(phones.length) + ' رقم');
+      } catch (e) { toast('مش عارف أجيب الأرقام دلوقتي.'); }
+    });
+  };
+
+  document.getElementById('bc-ch').addEventListener('change', renderManual);
+  ['bc-body', 'bc-subj'].forEach(id => {
+    const node = document.getElementById(id);
+    if (node) node.addEventListener('input', renderManual);
+  });
+  renderManual();
 
   document.getElementById('bc-hist').innerHTML = history.length
     ? '<h3 class="sub-h">آخر الإعلانات</h3><div class="table-wrap"><table class="data"><thead>' +

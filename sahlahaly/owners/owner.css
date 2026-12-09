@@ -558,3 +558,17 @@ table.mini tr:last-child td { border-bottom: 0; }
   .totals { margin-inline-start: 0; }
   .toast { bottom: 16px; }
 }
+
+/* the message he copies and sends himself while nothing is connected */
+.manual-msg {
+  white-space: pre-wrap;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 16px 18px;
+  font-size: .9rem;
+  line-height: 1.9;
+  margin: 14px 0;
+  max-height: 260px;
+  overflow: auto;
+}
