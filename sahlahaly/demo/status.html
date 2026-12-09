@@ -55,6 +55,11 @@ const money = n => fmt(Number(n || 0).toLocaleString('en-US', { maximumFractionD
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const STEPS = [['new', 'وصل للمطبخ'], ['preparing', 'بيتحضر'], ['ready', 'جاهز'], ['done', 'تم التسليم']];
 const TYPE = { delivery: 'توصيل', pickup: 'استلام من المطعم', dine_in: 'على الترابيزة' };
+const SLUG = 'elnakhla';
+const CUR = { EGP: 'ج.م', SAR: 'ر.س', QAR: 'ر.ق', BHD: 'د.ب', AED: 'د.إ', KWD: 'د.ك', OMR: 'ر.ع', USD: '$', EUR: '€' };
+let SYM = 'ج.م';
+fetch(U + '/rest/v1/venues?slug=eq.' + SLUG + '&select=currency', { headers: H })
+  .then(r => r.json()).then(v => { if (v && v[0]) SYM = CUR[v[0].currency] || v[0].currency; }).catch(() => {});
 
 async function load(code, phone) {
   const err = document.getElementById('err');
@@ -94,9 +99,9 @@ function render(d) {
       <div class="steps">${steps}</div>
       ${rejected ? `<p style="font-size:12px;color:#b3261e;margin:10px 0 0">الطلب مرفوض${d.reject_reason ? ': ' + esc(d.reject_reason) : ''}</p>` : ''}
       <div style="margin-top:12px">${items}</div>
-      <div class="row" style="border:0;margin-top:8px"><span>المجموع</span><span>${money(d.subtotal)} ج.م</span></div>
-      ${Number(d.delivery_fee) ? `<div class="row" style="border:0"><span>التوصيل</span><span>${money(d.delivery_fee)} ج.م</span></div>` : ''}
-      <div class="row" style="border:0"><span class="tot">الإجمالي</span><span class="tot">${money(d.total)} ج.م</span></div>
+      <div class="row" style="border:0;margin-top:8px"><span>المجموع</span><span>${money(d.subtotal)} ${esc(SYM)}</span></div>
+      ${Number(d.delivery_fee) ? `<div class="row" style="border:0"><span>التوصيل</span><span>${money(d.delivery_fee)} ${esc(SYM)}</span></div>` : ''}
+      <div class="row" style="border:0"><span class="tot">الإجمالي</span><span class="tot">${money(d.total)} ${esc(SYM)}</span></div>
       <p style="font-size:11px;color:#6f6558;margin:8px 0 0">${TYPE[d.order_type] || ''}${d.status === 'ready' ? ' · طلبك جاهز' : ''}</p>
     </div>`;
 }
