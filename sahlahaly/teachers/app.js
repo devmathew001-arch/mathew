@@ -907,7 +907,7 @@ function viewTeacherSignup() {
 }
 
 function autoSlug(name) {
-  var base = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 20);
+  var base = slugify(name) || String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 20);
   if (!base || base.length < 3) base = 'teacher';
   var code = base, n = 1;
   while (teacherBySlug(code)) { code = base + '-' + (++n); }
@@ -3540,7 +3540,7 @@ function onSubmit(e) {
     if (planPublishBlocked(getTeacher(sess.id))) { toast('النشر الجديد واقف لحد ما تجدد خطتك. الطلبة اللي معاك شغالين زي ما هم.'); return; }
     var t3 = getTeacher(sess.id);
     if (!d.title) ui.err.title = 'اكتب عنوان الحصة.';
-    if (!d.grade && !d.stage) ui.err.groupId = 'اختار المرحلة.';
+    if (!d.groupId || !getGroup(d.groupId)) ui.err.groupId = 'اختار المرحلة.';
     if (!d.startsAt) ui.err.startsAt = 'حدد الميعاد.';
     if (!d.kind) ui.err.kind = 'اختار نوع الحصة.';
     if (d.kind === 'live' && !d.streamUrl) ui.err.streamUrl = 'حصة أونلاين محتاجة لينك بث.';
@@ -3651,7 +3651,7 @@ function onSubmit(e) {
     if (!phoneOk(d.phone)) ui.err.phone = 'رقم مصري صحيح.';
     if (!d.guardian || d.guardian.length < 3) ui.err.guardian = 'اكتب اسم ولي الأمر.';
     if (!phoneOk(d.guardianPhone)) ui.err.guardianPhone = 'رقم ولي الأمر لازم يكون رقم مصري صحيح.';
-    if (!d.grade && !d.stage) ui.err.groupId = 'اختار المرحلة.';
+    if (!d.grade || !getGroup(d.grade)) ui.err.grade = 'اختار المرحلة.';
     db.students.forEach(function (s) { if (s.phone === d.phone && s.teacherId === t5.id) ui.err.phone = 'الرقم مسجل قبل كده.'; });
     if (Object.keys(ui.err).length) { render(); toast('راجع الحقول'); return; }
     var pin = String(Math.floor(100000 + Math.random() * 900000));
