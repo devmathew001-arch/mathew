@@ -136,13 +136,14 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 let VENUE_ID = null, ROLE = null, VNAME = 'مطعم النخلة', channel = null;
 const STATIONS = { all: 'كل الأقسام', grill: 'المشويات', kitchen: 'المطبخ', drinks: 'المشروبات', sweets: 'الحلويات' };
 let STATION = 'all';
+let STATIONMAP = {};   // menu_item_id -> station, filled once the venue loads
 try { const s = localStorage.getItem('kstation'); if (s && STATIONS[s]) STATION = s; } catch (_) {}
 const linesFor = o => {
   const all = o.order_items || [];
-  return STATION === 'all' ? all : all.filter(it => (it.station || 'kitchen') === STATION);
+  return STATION === 'all' ? all : all.filter(it => (STATIONMAP[it.menu_item_id] || 'kitchen') === STATION);
 };
 const orders = new Map();
-const FIELDS = 'id,code,status,total,subtotal,delivery_fee,items_count,created_at,customer_name,customer_phone,note,order_type,table_number,address,payment_method,order_items(name_ar,qty,unit_price,line_total,options,note,station)';
+const FIELDS = 'id,code,status,total,subtotal,delivery_fee,items_count,created_at,customer_name,customer_phone,note,order_type,table_number,address,payment_method,order_items(name_ar,qty,unit_price,line_total,options,note,menu_item_id)';
 
 let actx = null, soundOn = false, mutedUntil = 0;
 async function unlockSound() {
@@ -352,6 +353,8 @@ async function enter(session) {
   VNAME = (data[0].venues && data[0].venues.name_ar) || VNAME;
   CURSYM = ({ EGP: 'ج.م', SAR: 'ر.س', QAR: 'ر.ق', BHD: 'د.ب', AED: 'د.إ', KWD: 'د.ك', OMR: 'ر.ع', USD: '$', EUR: '€' })[data[0].venues && data[0].venues.currency] || 'ج.م';
   document.getElementById('vname').textContent = VNAME;
+  const { data: mi } = await sb.from('menu_items').select('id,station').eq('venue_id', VENUE_ID);
+  STATIONMAP = {}; (mi || []).forEach(x => { STATIONMAP[x.id] = x.station || 'kitchen'; });
   document.getElementById('login').style.display = 'none';
   document.getElementById('app').style.display = 'block';
   await loadAll();
