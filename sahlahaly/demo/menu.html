@@ -81,7 +81,7 @@
     border-bottom:1px solid var(--line);
   }
   .tab{
-    flex:0 0 auto;
+    flex:0 0 auto;cursor:pointer;
     font-size:11.5px;font-weight:600;
     padding:6px 9.5px;border-radius:999px;
     background:var(--cream2);color:#4b4238;
@@ -217,18 +217,18 @@
 </header>
 
 <nav class="tabs">
-  <div class="tab on">الكل</div>
-  <div class="tab">مشويات</div>
-  <div class="tab">أطباق</div>
-  <div class="tab">مشروبات</div>
-  <div class="tab">حلويات</div>
+  <div class="tab on" data-cat="all">الكل</div>
+  <div class="tab" data-cat="grill">مشويات</div>
+  <div class="tab" data-cat="main">أطباق</div>
+  <div class="tab" data-cat="drink">مشروبات</div>
+  <div class="tab" data-cat="sweet">حلويات</div>
 </nav>
 
-<div class="sec-title">مشويات <i></i></div>
+<div class="sec-title" data-sec="grill">مشويات <i></i></div>
 <ul id="list-grill"></ul>
-<div class="sec-title">أطباق <i></i></div>
+<div class="sec-title" data-sec="main">أطباق <i></i></div>
 <ul id="list-main"></ul>
-<div class="sec-title">مشروبات وحلويات <i></i></div>
+<div class="sec-title" data-sec="extra">مشروبات وحلويات <i></i></div>
 <ul id="list-extra"></ul>
 
 <div id="cartbar"></div>
@@ -244,8 +244,8 @@ const MENU = [
   {id:'mac', sec:'main', name:'مكرونة بشاميل', desc:'باللحمة المفرومة والجبنة', price:70},
   {id:'salad', sec:'main', name:'سلطة بلدي', desc:'طماطم وخيار وبصل وتوابل', price:35},
   {id:'tagen', sec:'main', name:'طاجن بطاطس', desc:'بطاطس باللحمة في الفرن', price:55},
-  {id:'mango', sec:'extra', name:'عصير مانجو', desc:'مانجو طبيعي، كوباية كبيرة', price:35},
-  {id:'omali', sec:'extra', name:'أم علي', desc:'بالمكسرات والقشطة', price:60}
+  {id:'mango', sec:'extra', cat:'drink', name:'عصير مانجو', desc:'مانجو طبيعي، كوباية كبيرة', price:35},
+  {id:'omali', sec:'extra', cat:'sweet', name:'أم علي', desc:'بالمكسرات والقشطة', price:60}
 ];
 
 const Q = new URLSearchParams(location.search);
@@ -260,7 +260,7 @@ const count = () => Object.values(cart).reduce((s,q) => s+q, 0);
 
 function row(m){
   const q = cart[m.id] || 0;
-  return `<li>
+  return `<li data-sec="${m.sec}" data-cat="${m.cat||m.sec}">
     <div class="txt"><b>${m.name}</b><small>${m.desc}</small></div>
     <div class="price">${fmt(m.price)} <em>ج.م</em></div>
     <button class="add ${q?'added':''}">${q?'✓':'+'}${q?`<span class="qty">${fmt(q)}</span>`:''}</button>
@@ -270,6 +270,25 @@ function row(m){
 document.getElementById('list-grill').innerHTML = MENU.filter(m=>m.sec==='grill').map(row).join('');
 document.getElementById('list-main').innerHTML  = MENU.filter(m=>m.sec==='main').map(row).join('');
 document.getElementById('list-extra').innerHTML = MENU.filter(m=>m.sec==='extra').map(row).join('');
+
+function applyTab(cat){
+  document.querySelectorAll('.tab').forEach(function(t){
+    t.classList.toggle('on', t.getAttribute('data-cat') === cat);
+  });
+  var vis = {};
+  document.querySelectorAll('ul li').forEach(function(li){
+    var show = (cat === 'all') || (li.getAttribute('data-cat') === cat);
+    li.style.display = show ? '' : 'none';
+    if (show) vis[li.getAttribute('data-sec')] = true;
+  });
+  document.querySelectorAll('.sec-title').forEach(function(h){
+    h.style.display = vis[h.getAttribute('data-sec')] ? '' : 'none';
+  });
+}
+document.querySelectorAll('.tab').forEach(function(t){
+  t.addEventListener('click', function(){ applyTab(t.getAttribute('data-cat')); });
+});
+if (Q.get('tab')) applyTab(Q.get('tab'));
 
 const bar = document.getElementById('cartbar');
 if (count() === 0){
