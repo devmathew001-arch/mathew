@@ -1314,8 +1314,8 @@ html[dir="rtl"] .card-tile:has(.vis) .card-tile-num { inset: 9px auto auto 11px;
 .system-mount {
   flex: 1 1 auto;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: clamp(14px, 2vw, 20px);
+  grid-template-rows: minmax(110px, 1fr) auto;
+  gap: clamp(10px, 1.4vw, 16px);
   padding: clamp(14px, 2vw, 20px);
   border-radius: 20px;
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -1324,7 +1324,7 @@ html[dir="rtl"] .card-tile:has(.vis) .card-tile-num { inset: 9px auto auto 11px;
 }
 .system-hero {
   position: relative;
-  min-height: 170px;
+  min-height: 120px;
   border-radius: 16px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -1648,7 +1648,7 @@ html, body { overflow-x: clip; }
 .sp-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
 .sp-tier { display: grid; gap: 2px; }
 .sp-feats { list-style: none; margin: 2px 0 8px; padding: 0; display: grid; gap: 3px; }
-.sp-feats li { position: relative; padding-inline-start: 14px; font-size: 0.78rem; color: var(--muted); line-height: 1.6; }
+.sp-feats li { position: relative; padding-inline-start: 14px; font-size: 0.74rem; color: var(--muted); line-height: 1.6; }
 .sp-feats li::before { content: '•'; position: absolute; inset-inline-start: 0; color: var(--mint); }
 .sp-actions .sp-buy { margin-top: 0; }
 .sp-quote { margin: 4px 0 0; font-size: 0.86rem; color: var(--muted); line-height: 1.7; }
