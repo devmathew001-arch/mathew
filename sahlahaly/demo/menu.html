@@ -135,6 +135,26 @@ let curTab = 'all';
 let orderType = 'delivery';
 
 const photo = p => p ? `${U}/storage/v1/object/public/menu-photos/${p}` : '';
+let OPEN = true;   // opening hours + the venue switch, both must say yes
+
+function venueOpenNow() {
+  if (!venue || venue.is_open === false) return false;
+  const h = venue.hours;
+  if (!h || typeof h !== 'object') return true;
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: venue.timezone || 'Africa/Cairo', weekday: 'short',
+      hour: '2-digit', minute: '2-digit', hour12: false
+    }).formatToParts(new Date());
+    const get = t => (parts.find(p => p.type === t) || {}).value;
+    const wd = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[get('weekday')];
+    const now = (Number(get('hour')) % 24) * 60 + Number(get('minute'));
+    const mins = s => { const a = String(s || '0:0').split(':').map(Number); return (a[0] || 0) * 60 + (a[1] || 0); };
+    for (const w of (h[String(wd)] || [])) if (now >= mins(w[0]) && now < mins(w[1])) return true;
+    for (const w of (h[String((wd + 6) % 7)] || [])) if (mins(w[1]) < mins(w[0]) && now < mins(w[1])) return true;
+    return false;
+  } catch (e) { return true; }
+}
 
 async function boot() {
   try {
@@ -143,7 +163,7 @@ async function boot() {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     };
-    const v = await q(`venues?slug=eq.${SLUG}&select=id,slug,name_ar,name_en,currency,is_open,hours_note,hours_note_en,eta_note,eta_note_en,address_note,address_note_en,min_order`);
+    const v = await q(`venues?slug=eq.${SLUG}&select=id,slug,name_ar,name_en,currency,is_open,hours_note,hours_note_en,eta_note,eta_note_en,address_note,address_note_en,min_order,hours,timezone`);
     venue = v[0];
     if (!venue) throw new Error('المطعم مش موجود');
     const [c, it, z] = await Promise.all([
@@ -170,8 +190,9 @@ function render() {
   $('vtag').textContent = t('منيو أونلاين · طلبات من الموبايل', 'Online menu · order from your phone');
   $('vname').textContent = nm(venue);
   $('mark').textContent = venue.name_ar.trim()[0];
+  OPEN = venueOpenNow();
   $('vmeta').innerHTML = [
-    venue.is_open ? (t(venue.hours_note, venue.hours_note_en) || t('مفتوح', 'Open')) : t('مقفول دلوقتي', 'Closed now'),
+    OPEN ? (t(venue.hours_note, venue.hours_note_en) || t('مفتوح', 'Open')) : t('مقفول دلوقتي', 'Closed now'),
     t(venue.eta_note, venue.eta_note_en), t(venue.address_note, venue.address_note_en)
   ].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('');
   $('credit').textContent = t('صور الأطباق في النموذج من Wikimedia Commons (CC BY-SA) — المطعم بيستبدلها بصوره من اللوحة',
@@ -362,7 +383,8 @@ function openCheckout() {
         ${freeHint}
         <div class="total"><span>${t('الإجمالي', 'Total')}</span><b>${money(total)} ${esc(sym())}</b></div>
         ${belowMin ? `<p class="hint">${t('الحد الأدنى للطلب في', 'Minimum order in')} ${esc(nm(z))} ${money(min)} ${esc(sym())}</p>` : ''}
-        <button class="send" id="send" ${belowMin ? 'disabled' : ''}>${t('ابعت الطلب للمطبخ', 'Send order to kitchen')}</button>
+        ${!OPEN ? `<p class="hint">${t('المطعم مقفول دلوقتي — الطلبات بتفتح في مواعيد العمل', 'The restaurant is closed right now — orders open during opening hours')}</p>` : ''}
+        <button class="send" id="send" ${belowMin || !OPEN ? 'disabled' : ''}>${t('ابعت الطلب للمطبخ', 'Send order to kitchen')}</button>
         <p class="err" id="err"></p>
         <p class="note">${t('نموذج تجريبي: الطلب بيتسجل في قاعدة بيانات حقيقية وبيظهر على شاشة المطبخ في نفس اللحظة', 'Demo: the order is saved in a real database and appears on the kitchen screen instantly')}</p>
       </div>`;
@@ -385,6 +407,7 @@ if (QP.get('table')) { orderType = 'dine_in'; table = QP.get('table'); }
 async function submit() {
   const btn = $('send'), err = $('err');
   err.textContent = '';
+  if (!OPEN) { err.textContent = t('المطعم مقفول دلوقتي', 'The restaurant is closed right now'); return; }
   btn.disabled = true; btn.textContent = t('بيبعت…', 'Sending…');
   const body = {
     p_venue_slug: SLUG,
