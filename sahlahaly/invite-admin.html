@@ -95,7 +95,17 @@ const whenAr = (iso) => {
   const user = sess && sess.session && sess.session.user;
   if (!user) { location.replace('invite-setup.html'); return; }
 
-  document.getElementById('who').textContent = user.email || '';
+  /* the account a couple signs in with is a phone, never the machine address
+     behind it: show the number, and the name when there is one */
+  function whoLabel(u) {
+    const email = String((u && u.email) || '');
+    const meta = (u && u.user_metadata) || {};
+    const name = String(meta.full_name || meta.name || '').trim();
+    const m = email.match(/^(\d+)@phone\.sahlahaly\.app$/i);
+    const id = m ? m[1] : email;
+    return name ? name + ' · ' + id : id;
+  }
+  document.getElementById('who').textContent = whoLabel(user);
   document.getElementById('out').hidden = false;
   document.getElementById('out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
