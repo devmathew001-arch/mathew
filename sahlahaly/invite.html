@@ -148,7 +148,6 @@
       <span>سهلهالي</span>
     </a>
     <span class="inv-sample">نموذج تجريبي</span>
-    <button type="button" class="inv-sample" id="wa-share" style="background:none;font-family:inherit;cursor:pointer">شارك الدعوة واتساب</button>
   </div>
 
   <main class="inv-card">
@@ -156,9 +155,9 @@
     <p class="inv-kicker">دعوة زفاف</p>
 
     <h1 class="inv-names">
-      <span class="inv-ph">اسم العريس</span>
+      <span class="inv-ph" id="name-1">اسم العريس</span>
       <span class="inv-amp">&#10070;</span>
-      <span class="inv-ph">اسم العروس</span>
+      <span class="inv-ph" id="name-2">اسم العروس</span>
     </h1>
 
     <p class="inv-line">يتشرفون بدعوتكم لحضور حفل زفافهم ومشاركتهم الفرح</p>
@@ -169,7 +168,7 @@
       <span class="inv-time">٨:٠٠ مساءً</span>
     </div>
 
-    <p class="inv-venue">قاعة الحفل — القاهرة</p>
+    <p class="inv-venue" id="venue-line">قاعة الحفل — القاهرة</p>
 
     <div class="countdown" id="countdown" aria-label="الوقت المتبقي للفرح">
       <div class="cd-cell"><span class="cd-num" id="cd-d">—</span><span class="cd-lab">يوم</span></div>
@@ -185,7 +184,7 @@
         <button class="rsvp-btn yes" type="submit" value="yes">هحضر إن شاء الله</button>
         <button class="rsvp-btn" type="submit" value="no">مش هقدر أحضر</button>
       </div>
-      <p class="rsvp-note">ردك بيتسجل على الجهاز ده، وده نموذج تجريبي للدعوة.</p>
+      <p class="rsvp-note" id="rsvp-note">ردك بيتسجل على الجهاز ده، وده نموذج تجريبي للدعوة.</p>
     </form>
 
     <div class="rsvp-done" id="rsvp-done" role="status">
@@ -206,11 +205,31 @@
   </p>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script type="module">
+  /* ---------- a real invitation when the link carries ?v=slug ---------- */
+  const SB_URL = 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co';
+  const SB_KEY = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
+  const slug = (new URLSearchParams(location.search).get('v') || '').trim();
+  const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
+
+  let INV = null;
+  if (slug && sb) {
+    try {
+      const { data } = await sb.from('invitations')
+        .select('id,host_names,bride_name,event_at,hijri_date,venue_name,map_url')
+        .eq('slug', slug).eq('status', 'active').limit(1);
+      INV = (data && data[0]) || null;
+    } catch (e) { INV = null; }
+  }
+
   /* ---------- the demo date: 45 days out, so the countdown is always live ---------- */
-  const target = new Date();
-  target.setDate(target.getDate() + 45);
-  target.setHours(20, 0, 0, 0);
+  const target = INV && INV.event_at ? new Date(INV.event_at) : (() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 45);
+    d.setHours(20, 0, 0, 0);
+    return d;
+  })();
 
   const AR = '٠١٢٣٤٥٦٧٨٩';
   const ar = (v) => String(v).replace(/\d/g, (d) => AR[+d]);
@@ -237,8 +256,24 @@
   const GREG_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 
   const h = jdToHijri(gregToJD(target.getFullYear(), target.getMonth() + 1, target.getDate()));
-  document.getElementById('hijri').textContent = `${ar(h.d)} ${HIJRI_MONTHS[h.m - 1]} ${ar(h.y)}هـ`;
+  document.getElementById('hijri').textContent = INV && INV.hijri_date
+    ? INV.hijri_date
+    : `${ar(h.d)} ${HIJRI_MONTHS[h.m - 1]} ${ar(h.y)}هـ`;
   document.getElementById('greg').textContent = `${ar(target.getDate())} ${GREG_MONTHS[target.getMonth()]} ${ar(target.getFullYear())}`;
+
+  if (INV) {
+    const chip = document.querySelector('.inv-sample');
+    if (chip) chip.remove();
+    const names = String(INV.host_names || '').split(/\s+و\s+/);
+    document.getElementById('name-1').textContent = names[0] || INV.host_names || '—';
+    const second = names[1] || INV.bride_name || '';
+    if (second) document.getElementById('name-2').textContent = second;
+    else document.querySelector('.inv-amp').style.display = 'none';
+    document.getElementById('venue-line').textContent = INV.venue_name || '';
+    document.title = 'دعوة ' + (INV.host_names || '');
+    const note = document.getElementById('rsvp-note');
+    if (note) note.textContent = 'ردك بيوصل لصاحب الدعوة على طول.';
+  }
 
   /* ---------- countdown ---------- */
   const pad = (n) => ar(String(Math.max(0, n)).padStart(2, '0'));
@@ -282,13 +317,24 @@
     try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; }
   }
 
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = (guest.value || '').trim();
     const answer = e.submitter && e.submitter.value === 'no' ? 'no' : 'yes';
     if (!name) { guest.focus(); return; }
     const reply = { name, answer, at: new Date().toISOString() };
-    try { localStorage.setItem(KEY, JSON.stringify(reply)); } catch (err) { /* private mode */ }
+    if (INV && sb) {
+      const note = document.getElementById('rsvp-note');
+      const btn = e.submitter;
+      if (btn) btn.disabled = true;
+      const { error } = await sb.from('rsvps').insert({
+        invitation_id: INV.id, guest_name: name, guests_count: 1, answer
+      });
+      if (btn) btn.disabled = false;
+      if (error) { if (note) note.textContent = 'مش عارف أسجل ردك دلوقتي. جرّب تاني.'; return; }
+    } else {
+      try { localStorage.setItem(KEY, JSON.stringify(reply)); } catch (err) { /* private mode */ }
+    }
     paint(reply);
   });
 
