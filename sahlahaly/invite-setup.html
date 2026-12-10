@@ -32,7 +32,9 @@
   .ipack b { font-family: var(--ar-head); font-size: 1.05rem; color: #eef3ff; }
   .ipack span { color: var(--muted); font-size: 0.82rem; }
   .ilink { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; margin: 6px 0 4px; }
-  .ilink input { flex: 1 1 260px; min-width: 0; direction: ltr; font-size: 0.85rem; }
+  .ilink textarea { flex: 1 1 100%; min-width: 0; direction: ltr; font-size: 0.82rem; line-height: 1.55;
+    resize: none; word-break: break-all; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+    border-radius: 12px; color: #eef3ff; padding: 10px 12px; font-family: inherit; }
   .istate { font-size: 0.85rem; line-height: 1.9; color: var(--muted); margin: 10px 0 0; }
   .istate b { color: #eef3ff; }
   .idone-lede { max-width: 62ch; }
@@ -230,7 +232,7 @@
           <div class="idone-card">
             <span class="idone-label"><span class="i18n-ar">لينك الدعوة</span><span class="i18n-en">The invitation link</span></span>
             <div class="ilink">
-              <input id="i-link" type="text" readonly dir="ltr" />
+              <textarea id="i-link" rows="2" readonly dir="ltr" spellcheck="false"></textarea>
               <button type="button" class="btn btn-glass" id="i-copy">
                 <span class="i18n-ar">انسخ اللينك</span><span class="i18n-en">Copy the link</span>
               </button>
