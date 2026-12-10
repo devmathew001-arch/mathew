@@ -20,6 +20,9 @@
   .setup-rail-note { color: var(--muted); font-size: 0.78rem; line-height: 1.8; margin: 16px 0 0; }
   .setup-progress { height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; margin-top: 14px; }
   .setup-progress b { display: block; height: 100%; border-radius: 999px; background: #8fb6ff; transition: width 0.3s var(--ease); }
+  .date-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .date-row select { width: auto; flex: 1 1 0; min-width: 84px; }
+  .field-hint { font-size: 0.75rem; color: var(--muted); margin: 8px 0 0; }
   .setup-summary { margin-top: 22px; border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 18px; }
   .setup-summary-title { font-size: 0.78rem; color: var(--muted); margin: 0 0 12px; }
   .setup-summary-grid { display: grid; grid-template-columns: 1fr; gap: 10px 24px; }
@@ -265,12 +268,15 @@
               <input id="svc-duration" name="svc-duration" type="number" min="5" step="5" value="60" />
             </div>
             <div class="field-block">
-              <label for="svc-from"><span class="i18n-ar">متاحة من يوم</span><span class="i18n-en">Available from</span></label>
-              <input id="svc-from" name="svc-from" type="date" />
+              <label><span class="i18n-ar">متاحة من يوم</span><span class="i18n-en">Available from</span></label>
+              <div class="date-row" data-date-for="svc-from"></div>
+              <input id="svc-from" name="svc-from" type="hidden" />
             </div>
             <div class="field-block">
-              <label for="svc-to"><span class="i18n-ar">متاحة لحد يوم</span><span class="i18n-en">Available until</span></label>
-              <input id="svc-to" name="svc-to" type="date" />
+              <label><span class="i18n-ar">متاحة لحد يوم</span><span class="i18n-en">Available until</span></label>
+              <div class="date-row" data-date-for="svc-to"></div>
+              <input id="svc-to" name="svc-to" type="hidden" />
+              <p class="field-hint"><span class="i18n-ar">من غير تاريخ، الخدمة متاحة على طول.</span><span class="i18n-en">Leave the dates empty and the service stays available.</span></p>
             </div>
           </div>
 
@@ -371,6 +377,6 @@
   </div>
 </main>
 
-<script src="setup.js?v=2"></script>
+<script src="setup.js?v=3"></script>
 </body>
 </html>

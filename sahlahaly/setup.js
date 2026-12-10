@@ -113,6 +113,53 @@
   }
 
   /* ---------- service windows ---------- */
+  var MONTHS = [
+    { ar: 'يناير', en: 'January' }, { ar: 'فبراير', en: 'February' }, { ar: 'مارس', en: 'March' },
+    { ar: 'أبريل', en: 'April' }, { ar: 'مايو', en: 'May' }, { ar: 'يونيو', en: 'June' },
+    { ar: 'يوليو', en: 'July' }, { ar: 'أغسطس', en: 'August' }, { ar: 'سبتمبر', en: 'September' },
+    { ar: 'أكتوبر', en: 'October' }, { ar: 'نوفمبر', en: 'November' }, { ar: 'ديسمبر', en: 'December' }
+  ];
+
+  function pad2(value) {
+    return String(value).padStart(2, '0');
+  }
+
+  // Arabic day / month / year selects, kept in a hidden ISO field for the API.
+  function buildDateFields() {
+    var thisYear = new Date().getFullYear();
+    var years = [thisYear, thisYear + 1, thisYear + 2];
+    document.querySelectorAll('[data-date-for]').forEach(function (host) {
+      var id = host.getAttribute('data-date-for');
+      var days = '';
+      for (var day = 1; day <= 31; day += 1) {
+        days += '<option value="' + pad2(day) + '">' + arNum(day) + '</option>';
+      }
+      host.innerHTML =
+        '<select class="d-day" aria-label="' + t('اليوم', 'Day') + '"><option value="">' + t('يوم', 'Day') + '</option>' + days + '</select>' +
+        '<select class="d-month" aria-label="' + t('الشهر', 'Month') + '"><option value="">' + t('شهر', 'Month') + '</option>' +
+          MONTHS.map(function (month, index) {
+            return '<option value="' + pad2(index + 1) + '">' + (lang() === 'en' ? month.en : month.ar) + '</option>';
+          }).join('') +
+        '</select>' +
+        '<select class="d-year" aria-label="' + t('السنة', 'Year') + '"><option value="">' + t('سنة', 'Year') + '</option>' +
+          years.map(function (year) {
+            return '<option value="' + year + '">' + arNum(year) + '</option>';
+          }).join('') +
+        '</select>';
+      host.addEventListener('change', function () { composeDate(host, id); });
+    });
+  }
+
+  function composeDate(host, id) {
+    var day = host.querySelector('.d-day').value;
+    var month = host.querySelector('.d-month').value;
+    var year = host.querySelector('.d-year').value;
+    var field = document.getElementById(id);
+    if (!field) return;
+    field.value = day && month && year ? year + '-' + month + '-' + day : '';
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
   function buildWindows() {
     var box = document.getElementById('setup-windows');
     box.innerHTML = [0, 1].map(function (index) {
@@ -458,6 +505,7 @@
   });
 
   buildHours();
+  buildDateFields();
   buildWindows();
   show(0);
 
