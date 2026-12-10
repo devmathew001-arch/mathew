@@ -1354,7 +1354,7 @@ html[dir="rtl"] .card-tile:has(.vis) .card-tile-num { inset: 9px auto auto 11px;
   overflow-y: auto;
   min-height: 0;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255,255,255,.18) transparent; display: grid; gap: 7px; justify-items: start; max-width: 100%; }
+  scrollbar-color: rgba(255,255,255,.18) transparent; display: grid; gap: 7px; justify-items: start; align-content: start; max-width: 100%; }
 .system-info > * { max-width: 100%; min-width: 0; }
 .system-line { font-family: var(--ar-head); font-size: clamp(1.1rem, 1.9vw, 1.4rem); color: #f1f5ff; margin: 0; }
 .system-sub { font-size: clamp(0.88rem, 1.1vw, 0.98rem); color: #c3cde0; margin: 0; max-width: 62ch; }
@@ -1712,8 +1712,8 @@ html, body { overflow-x: clip; }
 .field-block [aria-invalid="true"] { border-color: #ff9d9d; }
 a.sp-row { text-decoration: none; color: inherit; }
 
-/* the panel is two columns once there is room: the invitation on one side,
-   the prices on the other, neither of them squeezed or cut */
+/* the panel is two columns once there is room: the sample on one side, the
+   copy and the buttons on the other, neither of them squeezed or cut */
 @media (min-width: 900px) {
   .system-mount { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
   .system-hero { min-height: 0; }
