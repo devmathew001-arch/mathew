@@ -289,5 +289,13 @@
   }
 </script>
 <script src="../footer.js" defer></script>
+<script>
+/* an old teacher link that points at this folder with a hash belongs to the app */
+(function () {
+  if (location.hash && location.hash.indexOf('#/') === 0) {
+    location.replace('app.html' + location.hash);
+  }
+})();
+</script>
 </body>
 </html>

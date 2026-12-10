@@ -643,8 +643,11 @@ function copyText(text) {
 }
 
 function linkFor(teacher) {
+  /* the address a teacher sends to students has to open the app, not the
+     marketing page that sits at the same folder root */
   var base = location.href.split('#')[0].split('?')[0];
-  base = base.replace(/app\.html$/, '');
+  if (!/app\.html$/.test(base)) base = base.replace(/index\.html$/, 'app.html');
+  if (!/app\.html$/.test(base)) base = base.replace(/\/?$/, '/app.html');
   return base + '#/t/' + teacher.slug;
 }
 
@@ -807,6 +810,13 @@ function render() {
   // teacher area
   if (p[0] === 'teacher') {
     if (!sess || sess.role !== 'teacher') { location.replace('#/teacher/login'); return; }
+    var meT = getTeacher(sess.id);
+    if (meT && !meT.demo && !planOf(meT).active) {
+      setTop(''); setTabs(null);
+      app.innerHTML = viewTeacherPending(meT);
+      afterRender();
+      return;
+    }
     var tab = p[1] || 'overview';
     ui.tab = tab;
     if (tab === 'requests' && SB.tok && Date.now() - (ui.reqPullAt || 0) > 5000) {
@@ -1024,14 +1034,14 @@ function viewGate() {
 
 /* ---------- teacher signup / login ---------- */
 
-var WIZ_ORDER = [5, 1, 2, 3, 4];
+var WIZ_ORDER = [5, 1, 2, 3, 4, 6];
 
 function viewTeacherSignup() {
   var d = ui.draft || {};
   var dstep = ui.wizStep || 1;
   var step = WIZ_ORDER[dstep - 1] || 1;
   var stages = ui.wizStages || (d.stages ? String(d.stages).split('|').filter(Boolean) : []);
-  var steps = ['الباقة', 'بياناتك', 'المراحل', 'صورتك والكفر', 'بيانات الدفع'];
+  var steps = ['الباقة', 'بياناتك', 'المراحل', 'صورتك والكفر', 'بيانات الدفع', 'دفع الاشتراك'];
   var dots = '<div class="wiz-dots">' + steps.map(function (x, n) {
     var k = n + 1;
     return '<span class="wiz-dot' + (k === dstep ? ' on' : k < dstep ? ' done' : '') + '"><i>' + k + '</i><b>' + esc(x) + '</b></span>';
@@ -1039,6 +1049,19 @@ function viewTeacherSignup() {
   var code = d.code || autoSlug(d.name || '');
 
   var body = '';
+  if (step === 6) {
+    var chosen = PLANS.filter(function (x) { return x.key === (d.planKey || 'p30'); })[0] || PLANS[0];
+    var tr6 = (window.SAH && window.SAH.settings && window.SAH.settings.transfer) || {};
+    body += '<div data-step="6">' +
+      '<p class="muted-line" style="margin:0 0 12px">حوّل ' + chosen.monthly + ' ج.م لباقة ' + chosen.cap + ' طالب، وارفع صورة التحويل. أول ما نتأكد منه نظامك بيفتح.</p>' +
+      transferBox(tr6) +
+      '<div class="field-block" style="margin-top:12px"><label for="wiz-receipt">صورة التحويل</label>' +
+        '<input type="file" id="wiz-receipt" accept="image/*,application/pdf" data-receipt="1" />' +
+        '<p class="muted-line" id="wiz-receipt-name" style="margin:6px 0 0">' +
+          (ui.receiptFile ? 'الملف جاهز: ' + esc(ui.receiptFile.name) : 'صورة من التحويل أو إشعار إنستاباي.') + '</p>' +
+      '</div>' +
+    '</div>';
+  }
   if (step === 1) {
     body += '<div data-step="1">' +
       '<div class="form-grid2">' +
@@ -1549,6 +1572,96 @@ function applyDbPlans() {
     });
     if (changed && typeof render === 'function') { try { render(); } catch (e) {} }
   });
+}
+
+/* ---------- the subscription gate ----------
+   A teacher is sold the same way everything else on the site is sold: pick a
+   plan, transfer, upload the receipt, and the owner approves it in the
+   console. Until that approval the account exists and the plan is visible, but
+   the system itself stays closed. */
+function transferBox(tr) {
+  tr = tr || {};
+  if (!tr.bank_name && !tr.account_number && !tr.instapay) {
+    return '<div class="t-card" style="padding:14px"><p class="muted-line" style="margin:0">بيانات التحويل هتظهر هنا. لو مش ظاهرة كلّمنا على واتساب.</p></div>';
+  }
+  function row(label, value, ltr) {
+    return value ? '<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed rgba(255,255,255,.08)"><span style="color:var(--muted);font-size:.78rem">' + label + '</span><b style="font-size:.88rem;font-weight:500"' + (ltr ? ' dir="ltr"' : '') + '>' + esc(value) + '</b></div>' : '';
+  }
+  return '<div class="t-card" style="padding:14px 16px">' +
+    '<b style="display:block;margin-bottom:6px">بيانات التحويل</b>' +
+    row('البنك', tr.bank_name) + row('اسم الحساب', tr.account_name) +
+    row('رقم الحساب', tr.account_number, true) + row('إنستاباي', tr.instapay, true) +
+  '</div>';
+}
+
+function submitTeacherPayment(t, d) {
+  var planId = 'teachers_' + String(d.planKey || 'p30').replace(/[^0-9]/g, '');
+  var file = ui.receiptFile || null;
+  return sbRest('rpc/start_request', 'POST', {
+    p_system: 'teachers', p_plan_id: planId, p_name: t.name, p_contact: t.phone,
+    p_email: t.email || null, p_data: { slug: t.slug }
+  }).then(function (r) {
+    if (!r.ok || !r.body || !r.body.payment_id) return null;
+    var req = r.body;
+    var out = { requestId: req.request_id, paymentId: req.payment_id, proofPath: req.proof_path,
+      planId: planId, amount: req.amount, status: 'awaiting_payment' };
+    if (!file || !req.proof_path) return out;
+    return sbUpload('transfer-proofs/' + req.proof_path, file).then(function (ok) {
+      if (!ok) return out;
+      return sbRest('rpc/attach_request_proof', 'POST', { p_request_id: req.request_id }).then(function (r2) {
+        if (r2.ok) out.status = 'paid';
+        return out;
+      });
+    });
+  }).catch(function () { return null; });
+}
+
+function sbUpload(path, file) {
+  return fetch(SB.url + '/storage/v1/object/' + path, {
+    method: 'POST',
+    headers: {
+      apikey: SB.key,
+      Authorization: 'Bearer ' + (SB.tok || SB.key),
+      'Content-Type': file.type || 'application/octet-stream',
+      'x-upsert': 'false'
+    },
+    body: file
+  }).then(function (r) { return r.ok; }).catch(function () { return false; });
+}
+
+function viewTeacherPending(t) {
+  var p = planOf(t);
+  var plan = PLANS.filter(function (x) { return x.key === p.key; })[0] || PLANS[0];
+  var pay = t.pay && t.pay.sub ? t.pay.sub : null;
+  var tr = (window.SAH && window.SAH.settings && window.SAH.settings.transfer) || {};
+  var state = !pay
+    ? 'مفيش طلب دفع متسجل على الحساب ده لسه.'
+    : (pay.status === 'paid'
+      ? 'وصلنا إثبات التحويل ومستنيين مراجعته. أول ما يتأكد نظامك بيفتح على طول.'
+      : 'الطلب متسجل ومستني إثبات التحويل.');
+  function row(label, value) {
+    return '<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed rgba(255,255,255,.08)"><span style="color:var(--muted);font-size:.78rem">' + label + '</span><b style="font-size:.88rem;font-weight:500;text-align:end">' + value + '</b></div>';
+  }
+  return '<section class="t-card" style="padding:20px">' +
+    '<p class="kicker">سهلهالي · نظام المدرسين</p>' +
+    '<h2 style="margin:10px 0 6px;font-size:1.28rem;line-height:1.5">حسابك جاهز، ونظامك بيفتح بعد تأكيد التحويل</h2>' +
+    '<p class="muted-line" style="margin:0 0 14px">' + esc(state) + '</p>' +
+    '<div style="margin-bottom:14px">' +
+      row('الاسم', esc(t.name || '')) +
+      row('الرقم', esc(t.phone || '')) +
+      row('الباقة', plan.cap + ' طالب · ' + plan.monthly + ' ج.م في الشهر') +
+      row('حالة الدفع', pay && pay.status === 'paid' ? 'التحويل وصل' : 'مستني التحويل') +
+    '</div>' +
+    transferBox(tr) +
+    '<div class="field-block" style="margin-top:14px"><label for="pending-receipt">صورة التحويل</label>' +
+      '<input type="file" id="pending-receipt" accept="image/*,application/pdf" data-receipt="1" />' +
+      '<p class="muted-line" id="wiz-receipt-name" style="margin:6px 0 0">ارفع صورة التحويل، وأول ما نتأكد منه نظامك بيفتح.</p>' +
+    '</div>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">' +
+      '<button type="button" class="btn btn-solid" data-act="pending-proof">ارفع الإثبات وابعته</button>' +
+      '<a class="btn btn-glass" href="#/t/' + esc(t.slug) + '">شوف صفحتك</a>' +
+    '</div>' +
+  '</section>' + noteBox('نظامك مش مفتوح لحد ما التحويل يتأكد. بياناتك محفوظة ومش هتضيع.');
 }
 
 function planOf(t) {
@@ -3533,6 +3646,7 @@ function newActs(el, act, id) {
     }
     if (cur === 2 && !(ui.wizStages || []).length) { ui.err.stages = 'اكتب مرحلة واحدة على الأقل، واضغط +.'; ok = false; }
     if (cur === 3 && !snap['t-photo']) { ui.err['t-photo'] = 'ارفع صورتك.'; ok = false; }
+    if (cur === 6 && !ui.receiptFile) { ui.err.receipt = 'ارفع صورة التحويل.'; ok = false; }
     ui.draft = Object.assign({}, ui.draft || {}, snap);
     if (!ok) { render(); toast('كمّل الحقول المطلوبة'); return true; }
     ui.wizStep = dcur + 1; render(); return true;
@@ -3557,6 +3671,21 @@ function newActs(el, act, id) {
   }
   if (act === 'sw-back') { ui.swStep = Math.max(1, (ui.swStep || 1) - 1); render(); return true; }
   if (act === 'wiz-back') { ui.wizStep = Math.max(1, (ui.wizStep || 1) - 1); render(); return true; }
+  if (act === 'pending-proof') {
+    var pt = getTeacher(sess && sess.id);
+    if (!pt) return true;
+    var sub = pt.pay && pt.pay.sub ? pt.pay.sub : null;
+    if (!ui.receiptFile) { toast('ارفع صورة التحويل الأول'); return true; }
+    if (!sub || !sub.proofPath) { toast('مفيش طلب دفع متسجل على الحساب ده. كلّمنا على واتساب.'); return true; }
+    sbUpload('transfer-proofs/' + sub.proofPath, ui.receiptFile).then(function (ok) {
+      if (!ok) { toast('الرفع ماحصلش، جرّب تاني'); return; }
+      return sbRest('rpc/attach_request_proof', 'POST', { p_request_id: sub.requestId }).then(function (r) {
+        if (r.ok) { sub.status = 'paid'; saveDB(); toast('وصلنا الإثبات، ومستنيين المراجعة'); render(); }
+        else { toast('الرفع تم بس التسجيل ماحصلش، جرّب تاني'); }
+      });
+    });
+    return true;
+  }
   if (act === 'wiz-stage-add') {
     var si = document.getElementById('wiz-stage-input');
     var sv = si ? String(si.value || '').trim() : '';
@@ -3625,6 +3754,17 @@ function newActs(el, act, id) {
 
 function onChange(e) {
   var el = e.target;
+
+  if (el.matches('[data-receipt]')) {
+    var rc = el.files && el.files[0];
+    if (!rc) return;
+    if (rc.size > 8 * 1024 * 1024) { toast('الملف كبير، خليه أقل من 8 ميجا'); return; }
+    ui.receiptFile = rc;
+    var nm = document.getElementById('wiz-receipt-name');
+    if (nm) nm.textContent = 'الملف جاهز: ' + rc.name;
+    toast('الملف جاهز');
+    return;
+  }
 
   if (el.matches('[data-act="phone-toggle"]')) {
     var pt = getTeacher(sess && sess.id);
@@ -3792,13 +3932,15 @@ function onSubmit(e) {
         })
           .then(function (r2) { t.serverWarn = !(r2 && r2.ok); saveDB(); return sbEnsureStages(t); })
           .then(function () {
-            login('teacher', t.id, SB.tok, SB.uid);
-            if (t.serverWarn) {
-              ui.flash = 'الحساب اتعمل، لكن بياناتك ما اتحفظتش على السيرفر. جرّب «ارفع تاني» من نظرة عامة، ولو حصل تاني كلّمنا على واتساب.';
-            } else {
-              ui.flash = 'نظامك اتفتح على السيرفر. ده لينك صفحتك: ' + esc(linkFor(t)) + ' — ابعته لطلبته.';
-            }
-            go('#/teacher/overview');
+            return submitTeacherPayment(t, d).then(function (pay) {
+              if (pay) { t.pay = Object.assign({}, t.pay, pay); saveDB(); }
+              login('teacher', t.id, SB.tok, SB.uid);
+              ui.flash = t.serverWarn
+                ? 'الحساب اتعمل، لكن بياناتك ما اتحفظتش على السيرفر. جرّب «ارفع تاني» من نظرة عامة، ولو حصل تاني كلّمنا على واتساب.'
+                : 'حسابك اتعمل، والاشتراك مستني تأكيد التحويل. أول ما نتأكد منه نظامك بيفتح.';
+              go('#/teacher/overview');
+              return null;
+            });
           });
       });
     });
