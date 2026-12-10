@@ -199,9 +199,11 @@ function renderTransfer() {
   if (!t) {
     box.innerHTML = '<p class="start-warn">الدفع بالتحويل مش متظبط عندنا لسه، فمش بناخد طلبات دلوقتي. كلّمنا على واتساب وهنرتبها معاك.</p>';
     $('send').disabled = true;
+    $('send').hidden = true;   /* no button that cannot do anything */
     return;
   }
   $('send').disabled = false;
+  $('send').hidden = state.step !== 3 ? true : false;
   const rows = [
     t.bank_name ? ['البنك', t.bank_name] : null,
     t.account_name ? ['اسم الحساب', t.account_name] : null,
