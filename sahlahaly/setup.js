@@ -150,6 +150,22 @@
     });
   }
 
+  function dateRangeLabel(from, to) {
+    function one(value) {
+      if (!value) return '';
+      var parts = String(value).split('-');
+      var month = MONTHS[Number(parts[1]) - 1];
+      var day = arNum(Number(parts[2]));
+      var year = arNum(parts[0]);
+      return lang() === 'en'
+        ? month.en + ' ' + Number(parts[2]) + ', ' + parts[0]
+        : day + ' ' + month.ar + ' ' + year;
+    }
+    if (from && to) return one(from) + ' – ' + one(to);
+    if (from) return t('من ', 'from ') + one(from);
+    return t('لحد ', 'until ') + one(to);
+  }
+
   function composeDate(host, id) {
     var day = host.querySelector('.d-day').value;
     var month = host.querySelector('.d-month').value;
@@ -319,6 +335,9 @@
     if (current >= 4 && data.service.name) {
       rows.push([t('الخدمة', 'Service'), data.service.name]);
       rows.push([t('السعر', 'Price'), arNum(data.service.price) + ' ' + data.booking.currency]);
+      if (data.service.availableFrom || data.service.availableTo) {
+        rows.push([t('متاحة', 'Available'), dateRangeLabel(data.service.availableFrom, data.service.availableTo)]);
+      }
       if (data.service.windows.length) {
         rows.push([
           t('المواعيد', 'Windows'),
