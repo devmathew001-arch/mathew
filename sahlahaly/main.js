@@ -260,8 +260,8 @@ function initSystems() {
           : '<span class="i18n-ar">دي معاينة لشكل النظام. النسخة التجريبية الشغالة قيد التجهيز، وبنبعتلك العرض الكامل على واتساب.</span><span class="i18n-en">This is a preview of how the system looks. The working trial is in preparation, and we send you the full offer on WhatsApp.</span>'}</p>
         <div class="system-actions">
           ${demo ? `<a class="btn btn-solid" href="${demo}"><span class="i18n-ar">شوف دعوة حقيقية</span><span class="i18n-en">See a real invitation</span></a>` : ''}
-          <a class="btn ${demo ? 'btn-glass' : 'btn-solid'}" href="https://wa.me/201289301046" target="_blank" rel="noopener noreferrer">
-            <span class="i18n-ar">اطلبه على واتساب</span><span class="i18n-en">Order it on WhatsApp</span>
+          <a class="btn btn-solid" href="start.html?system=${encodeURIComponent(d.system || '')}">
+            <span class="i18n-ar">ابدأ</span><span class="i18n-en">Start</span>
           </a>
           <button class="btn btn-glass" type="button" id="system-back">
             <span class="i18n-ar">رجوع</span><span class="i18n-en">Back</span>

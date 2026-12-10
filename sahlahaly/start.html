@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ابدأ نظامك — سهلهالي</title>
+<meta name="description" content="ابدأ نظامك من سهلهالي: بياناتك، الباقة، والدفع. الطلب بيتسجل عند صاحب النظام مستني موافقة التحويل." />
+<meta name="theme-color" content="#04050a" />
+<link rel="icon" type="image/png" href="assets/favicon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css?v=13" />
+<script src="site.js?v=2"></script>
+</head>
+<body class="start-page">
+
+<canvas id="liquid" aria-hidden="true"></canvas>
+<div class="veil" aria-hidden="true"></div>
+
+<header class="nav" id="nav">
+  <a class="brand" href="index.html">
+    <img class="brand-mark" src="assets/logo-256.png" alt="سهلهالي" width="36" height="36" />
+    <span class="brand-word"><span class="i18n-ar">سهلهالي</span><span class="i18n-en">sahlahaly</span></span>
+  </a>
+  <nav class="nav-links" aria-label="Sections">
+    <a href="index.html"><span class="i18n-ar">رجوع للموقع</span><span class="i18n-en">Back to the site</span></a>
+  </nav>
+</header>
+
+<main class="buy-main">
+  <div class="wrap buy-grid">
+    <div class="panel start-panel">
+
+      <div class="start-head">
+        <p class="kicker"><span class="i18n-ar">سهلهالي · ابدأ</span><span class="i18n-en">sahlahaly · start</span></p>
+        <h1 class="start-title" id="start-title">
+          <span class="i18n-ar">ابدأ نظامك</span>
+          <span class="i18n-en">Start your system</span>
+        </h1>
+        <p class="start-sub" id="start-sub"></p>
+        <div class="start-dots" id="start-dots" aria-hidden="true">
+          <span data-step="1"><i>1</i><b><span class="i18n-ar">بياناتك</span><span class="i18n-en">Your details</span></b></span>
+          <span data-step="2"><i>2</i><b><span class="i18n-ar">الباقة</span><span class="i18n-en">Plan</span></b></span>
+          <span data-step="3"><i>3</i><b><span class="i18n-ar">الدفع</span><span class="i18n-en">Payment</span></b></span>
+        </div>
+      </div>
+
+      <p class="start-warn" id="start-warn" hidden></p>
+
+      <form id="start-form" novalidate>
+        <div class="start-step" data-step="1">
+          <h2><span class="i18n-ar">١ · بياناتك</span><span class="i18n-en">1 · Your details</span></h2>
+          <div class="form-grid" id="fields"></div>
+        </div>
+
+        <div class="start-step" data-step="2" hidden>
+          <h2><span class="i18n-ar">٢ · الباقة</span><span class="i18n-en">2 · The plan</span></h2>
+          <div class="pick start-plans" id="plans"></div>
+          <p class="start-hint" id="plan-hint"></p>
+        </div>
+
+        <div class="start-step" data-step="3" hidden>
+          <h2><span class="i18n-ar">٣ · الدفع</span><span class="i18n-en">3 · Payment</span></h2>
+          <div id="transfer-box"></div>
+          <div class="form-grid">
+            <div class="field-block">
+              <label for="ref"><span class="i18n-ar">رقم التحويل أو ملاحظة (اختياري)</span><span class="i18n-en">Transfer reference or note (optional)</span></label>
+              <input id="ref" name="ref" type="text" />
+            </div>
+            <div class="field-block">
+              <label for="proof"><span class="i18n-ar">صورة إثبات التحويل</span><span class="i18n-en">Proof of transfer</span></label>
+              <input id="proof" name="proof" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" required />
+              <small class="field-note"><span class="i18n-ar">PNG أو JPG أو WEBP أو PDF، أقل من 8 ميجا.</span><span class="i18n-en">PNG, JPG, WEBP or PDF, under 8 MB.</span></small>
+            </div>
+          </div>
+          <p class="start-hint" id="pay-hint"></p>
+        </div>
+
+        <p class="pay-err" id="pay-err" hidden></p>
+
+        <div class="start-actions">
+          <button type="button" class="btn btn-glass" id="back" hidden><span class="i18n-ar">السابق</span><span class="i18n-en">Back</span></button>
+          <button type="button" class="btn btn-solid" id="next"><span class="i18n-ar">التالي</span><span class="i18n-en">Next</span></button>
+          <button type="submit" class="btn btn-solid" id="send" hidden><span class="i18n-ar">ابعت الطلب مع إثبات التحويل</span><span class="i18n-en">Send the request with the transfer proof</span></button>
+        </div>
+      </form>
+
+      <div class="start-done" id="done" hidden>
+        <h2 id="done-head"></h2>
+        <p id="done-body"></p>
+        <div class="start-actions">
+          <a class="btn btn-glass" href="index.html"><span class="i18n-ar">رجوع للموقع</span><span class="i18n-en">Back to the site</span></a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<script src="start.js?v=1"></script>
+</body>
+</html>
