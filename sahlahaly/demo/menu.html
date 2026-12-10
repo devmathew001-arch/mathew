@@ -118,6 +118,13 @@ li{padding:14px;gap:14px;border-radius:20px;box-shadow:0 6px 20px rgba(23,19,16,
   .thumb{width:112px;height:112px;flex:0 0 112px}
   .cart{right:auto;left:50%;transform:translateX(-50%);width:min(1120px,100%)}
 }
+.sheet{inset-inline:0;margin-inline:auto;max-width:560px;border-radius:24px 24px 0 0}
+.closed-bar{max-width:1120px;margin:16px auto 0;padding:14px 16px;border-radius:16px;background:rgba(224,165,43,.14);
+  border:1px solid rgba(224,165,43,.35);color:#6a4a12;font-size:0.9rem;line-height:1.7}
+.empty-menu{max-width:560px;margin:40px auto;text-align:center;display:grid;gap:10px;padding:32px 20px;
+  background:#fff;border:1px solid var(--line);border-radius:24px;box-shadow:0 8px 26px rgba(23,19,16,.06)}
+.empty-menu b{font-family:"Noto Kufi Arabic",sans-serif;font-size:1.1rem;color:var(--green)}
+.empty-menu span{color:var(--muted);font-size:0.92rem;line-height:1.8}
 @media (max-width:520px){
   header{min-height:160px;padding-top:16px}
   .thumb{width:84px;height:84px;flex:0 0 84px}
@@ -247,14 +254,17 @@ function render() {
   $('demochip').textContent = t('نموذج تجريبي', 'Demo');
   $('vtag').textContent = t('منيو أونلاين · طلبات من الموبايل', 'Online menu · order from your phone');
   $('vname').textContent = nm(venue);
-  $('mark').textContent = venue.name_ar.trim()[0];
+  if (!($('mark').querySelector('img'))) $('mark').textContent = venue.name_ar.trim()[0];
   OPEN = venueOpenNow();
   $('vmeta').innerHTML = [
     OPEN ? (t(venue.hours_note, venue.hours_note_en) || t('مفتوح', 'Open')) : t('مقفول دلوقتي', 'Closed now'),
     t(venue.eta_note, venue.eta_note_en), t(venue.address_note, venue.address_note_en)
   ].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('');
-  $('credit').textContent = t('منيو نموذج لمطعم افتراضي — الأسعار تقديرية على السوق المصري، ومش تابعة لأي مطعم حقيقي. صور الأطباق من Wikimedia Commons (CC BY-SA).',
-    'Sample menu for an imaginary restaurant - prices are estimates for the Egyptian market and belong to no real business. Dish photos from Wikimedia Commons (CC BY-SA).');
+  $('credit').hidden = !venue.is_demo;
+  if (venue.is_demo) {
+    $('credit').textContent = t('منيو نموذج لمطعم افتراضي — الأسعار تقديرية على السوق المصري، ومش تابعة لأي مطعم حقيقي. صور الأطباق من Wikimedia Commons (CC BY-SA).',
+      'Sample menu for an imaginary restaurant - prices are estimates for the Egyptian market and belong to no real business. Dish photos from Wikimedia Commons (CC BY-SA).');
+  }
 
   $('tabs').innerHTML = `<div class="tab ${curTab === 'all' ? 'on' : ''}" data-cat="all">${t('الكل', 'All')}</div>` +
     cats.map(c => `<div class="tab ${curTab === c.slug ? 'on' : ''}" data-cat="${esc(c.slug)}">${esc(nm(c))}</div>`).join('');
@@ -263,7 +273,16 @@ function render() {
   cats.forEach(c => byCat[c.id] = []);
   items.forEach(i => { if (byCat[i.category_id]) byCat[i.category_id].push(i); });
   const shown = cats.filter(c => curTab === 'all' || c.slug === curTab);
-  $('menu').innerHTML = shown.map(c => {
+  const closedBanner = OPEN ? '' :
+    `<div class="closed-bar">${t('المطعم مقفول دلوقتي. تقدر تتفرج على المنيو، والطلبات بتفتح في مواعيد العمل.', 'Closed right now. You can look through the menu; orders open during opening hours.')}</div>`;
+  if (!items.length) {
+    $('menu').innerHTML = closedBanner +
+      `<div class="empty-menu"><b>${t('المنيو لسه بيتظبط', 'The menu is being set up')}</b>
+       <span>${t('صاحب المكان لسه بيضيف الأصناف والأسعار. ارجع للمنيو بعد شوية.', 'The owner is still adding the dishes and prices. Come back in a little while.')}</span></div>`;
+    renderBar();
+    return;
+  }
+  $('menu').innerHTML = closedBanner + shown.map(c => {
     const list = byCat[c.id] || [];
     if (!list.length) return '';
     return `<div class="sec-title">${esc(nm(c))}<i></i></div><ul>` +
