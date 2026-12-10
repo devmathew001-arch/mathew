@@ -81,7 +81,7 @@
   <header>
     <div>
       <h1 id="vname">مطعم النخلة</h1>
-      <p>لوحة المطعم · <span class="chip">نموذج تجريبي</span></p>
+      <p>لوحة المطعم · <span class="chip" id="trial-chip">…</span></p>
     </div>
     <div class="hbtns">
       <label class="sw" style="color:#cfe0d6"><input type="checkbox" id="openSw"> المطعم مفتوح</label>
@@ -172,6 +172,23 @@
 const U = 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co';
 const KEY = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
 const sb = supabase.createClient(U, KEY);
+let TRIAL_TEXT = 'اشتراك سهلهالي';
+async function loadTrialChip() {
+  const chip = document.getElementById('trial-chip');
+  if (!chip) return;
+  try {
+    const { data } = await sb.from('v_my_trial').select('status,trial_ends_at,on_trial').limit(1);
+    const t = data && data[0];
+    if (!t) { chip.textContent = 'اشتراك سهلهالي'; return; }
+    if (t.on_trial) {
+      const end = t.trial_ends_at ? new Date(t.trial_ends_at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }) : '';
+      TRIAL_TEXT = 'تجربة مجانية لحد ' + end;
+    } else {
+      TRIAL_TEXT = t.status === 'active' ? 'مشترك' : 'الاشتراك متوقف';
+    }
+    chip.textContent = TRIAL_TEXT;
+  } catch (e) { chip.textContent = 'اشتراك سهلهالي'; }
+}
 const fmt = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 const money = n => fmt(Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }));
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -195,6 +212,7 @@ async function enter(session) {
   $('login').style.display = 'none';
   $('app').style.display = 'block';
   $('vname').textContent = V.name_ar;
+  loadTrialChip();
   $('openSw').checked = !!V.is_open;
   renderSettings();
   if (ROLE === 'kitchen') {
@@ -567,7 +585,7 @@ function printReport() {
     '.k{display:flex;justify-content:space-between;padding:4px 0;font-size:12.5px;border-bottom:1px dashed #eee}' +
     '.big{font-size:15px;font-weight:700}@media print{@page{margin:12mm}}' +
     '</style></head><body>');
-  L.push('<h1>تقرير آخر اليوم</h1><div class="muted">' + esc((V && V.name_ar) || '') + ' · نموذج تجريبي · من ' + esc(dt(from)) + ' لـ ' + esc(dt(to)) + '</div>');
+  L.push('<h1>تقرير آخر اليوم</h1><div class="muted">' + esc((V && V.name_ar) || '') + ' · ' + esc(TRIAL_TEXT) + ' · من ' + esc(dt(from)) + ' لـ ' + esc(dt(to)) + '</div>');
   L.push('<h2>الإجمالي</h2>' +
     '<div class="k"><span>عدد الطلبات (بدون المرفوض)</span><b>' + fmt(live.length) + '</b></div>' +
     '<div class="k"><span>عدد الطلبات المرفوضة</span><b>' + fmt(rows.length - live.length) + '</b></div>' +
@@ -583,7 +601,7 @@ function printReport() {
     rows.map(r => '<tr><td>' + esc(r.code) + '</td><td>' + esc(new Date(r.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })) +
       '</td><td>' + esc(TYPE_TXT[r.order_type] || '') + '</td><td>' + esc(PAY_TXT[r.payment_method] || '') +
       '</td><td>' + esc(ST_TXT[r.status] || r.status) + '</td><td>' + esc(r.reject_reason || '') + '</td><td>' + money(r.total) + '</td></tr>').join('') + '</table>');
-  L.push('<p class="muted" style="margin-top:16px">نموذج تجريبي · اتعمل في ' + esc(dt(new Date())) + '</p></body></html>');
+  L.push('<p class="muted" style="margin-top:16px">' + esc(TRIAL_TEXT) + ' · اتعمل في ' + esc(dt(new Date())) + '</p></body></html>');
   const w = window.open('', '_blank');
   if (!w) { alert('المتصفح منع فتح نافذة التقرير.'); return; }
   w.document.open(); w.document.write(L.join('')); w.document.close();
