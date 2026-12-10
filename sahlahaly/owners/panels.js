@@ -37,7 +37,7 @@ function dataLines(d) {
 
 async function requests(el) {
   const [rows, totals] = await Promise.all([
-    soft('requests', 'select=id,system,plan_id,plan_label,amount,name,contact,email,data,status,owner_note,created_at,payments(status,method,proof_path,proof_uploaded_at,paid_at)&order=created_at.desc&limit=200'),
+    soft('requests', 'select=id,system,plan_id,plan_label,amount,name,contact,email,data,status,owner_note,created_at,user_id,account_phone,payments(status,method,proof_path,proof_uploaded_at,paid_at)&order=created_at.desc&limit=200'),
     soft('v_request_totals', 'select=*')
   ]);
 
@@ -93,13 +93,16 @@ async function requests(el) {
 
 function tableRequests(rows) {
   return '<div class="table-wrap"><table class="data">' +
-    '<thead><tr><th>الوقت</th><th>اللي طلب</th><th>النظام والباقة</th><th>المبلغ</th><th>بياناته</th><th>الدفع</th><th>الإثبات</th><th></th></tr></thead><tbody>' +
+    '<thead><tr><th>الوقت</th><th>اللي طلب</th><th>الحساب</th><th>النظام والباقة</th><th>المبلغ</th><th>بياناته</th><th>الدفع</th><th>الإثبات</th><th></th></tr></thead><tbody>' +
     rows.map(r => {
       const pay = r.payments || {};
       return '<tr>' +
         '<td class="nowrap">' + esc(when(r.created_at)) + '</td>' +
         '<td><b>' + esc(r.name || '—') + '</b><br><span class="muted" dir="ltr">' + esc(r.contact || '') + '</span>' +
           (r.email ? '<br><span class="muted" dir="ltr">' + esc(r.email) + '</span>' : '') + '</td>' +
+        '<td>' + (r.account_phone
+          ? '<span dir="ltr">' + esc(r.account_phone) + '</span>'
+          : '<span class="pill">بدون حساب</span>') + '</td>' +
         '<td>' + esc(productLabel(r.system)) + '<br><span class="muted">' + esc(r.plan_label || r.plan_id || '') + '</span></td>' +
         '<td class="num nowrap"><b>' + esc(egp(r.amount)) + '</b></td>' +
         '<td class="small">' + dataLines(r.data) + '</td>' +

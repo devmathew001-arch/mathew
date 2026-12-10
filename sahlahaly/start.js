@@ -422,10 +422,17 @@ async function send() {
   }
   detail.notes = (document.getElementById('ref') || {}).value || '';
 
+  let tok = SB_KEY;
+  try {
+    const ss = sb && (await sb.auth.getSession());
+    const at = ss && ss.data && ss.data.session && ss.data.session.access_token;
+    if (at) tok = at;
+  } catch (e) { /* no session: the request is filed as a guest */ }
+
   try {
     const res = await fetch(SB_URL + '/rest/v1/rpc/start_request', {
       method: 'POST',
-      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         p_system: state.system,
         p_plan_id: plan.id,
