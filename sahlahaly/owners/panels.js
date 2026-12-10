@@ -93,12 +93,12 @@ async function requests(el) {
 
 function tableRequests(rows) {
   return '<div class="table-wrap"><table class="data">' +
-    '<thead><tr><th>الوقت</th><th>اللي طلب</th><th>الحساب</th><th>النظام والباقة</th><th>المبلغ</th><th>بياناته</th><th>الدفع</th><th>الإثبات</th><th></th></tr></thead><tbody>' +
+    '<thead><tr><th>اللي طلب</th><th>الحساب</th><th>النظام والباقة</th><th>المبلغ</th><th>بياناته</th><th>الدفع</th><th>الإثبات</th><th></th></tr></thead><tbody>' +
     rows.map(r => {
       const pay = r.payments || {};
       return '<tr>' +
-        '<td class="nowrap">' + esc(when(r.created_at)) + '</td>' +
         '<td><b>' + esc(r.name || '—') + '</b><br><span class="muted" dir="ltr">' + esc(r.contact || '') + '</span>' +
+          '<br><span class="muted nowrap">' + esc(when(r.created_at)) + '</span>' +
           (r.email ? '<br><span class="muted" dir="ltr">' + esc(r.email) + '</span>' : '') + '</td>' +
         '<td>' + (r.account_phone
           ? '<span dir="ltr">' + esc(r.account_phone) + '</span>'
