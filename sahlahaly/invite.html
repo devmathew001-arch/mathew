@@ -260,6 +260,14 @@
     ? INV.hijri_date
     : `${ar(h.d)} ${HIJRI_MONTHS[h.m - 1]} ${ar(h.y)}هـ`;
   document.getElementById('greg').textContent = `${ar(target.getDate())} ${GREG_MONTHS[target.getMonth()]} ${ar(target.getFullYear())}`;
+  {
+    const hh = target.getHours();
+    const timeEl = document.querySelector('.inv-time');
+    if (timeEl) {
+      const h12 = hh % 12 === 0 ? 12 : hh % 12;
+      timeEl.textContent = ar(h12) + ':' + ar(String(target.getMinutes()).padStart(2, '0')) + ' ' + (hh >= 12 ? 'مساءً' : 'صباحاً');
+    }
+  }
 
   if (INV) {
     const chip = document.querySelector('.inv-sample');
