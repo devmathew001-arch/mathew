@@ -1801,3 +1801,20 @@ a.sp-row { text-decoration: none; color: inherit; }
 .start-acc-actions .btn { flex: 1 1 200px; }
 .start-hint .link { background: none; border: 0; color: var(--text); text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
 #acc-phone, #acc-pass { width: 100%; }
+
+/* the start wizard's new controls: fulfilment pills, the payment rule line, uploads */
+.field-wide { grid-column: 1 / -1; }
+.check-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.check-pill { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.04); cursor: pointer;
+  font-size: 0.9rem; color: #e8eefb; }
+.check-pill input { width: 16px; height: 16px; accent-color: #3f8f5c; }
+.check-pill:has(input:checked) { border-color: rgba(150, 190, 255, 0.6); background: rgba(120, 170, 255, 0.12); }
+.pay-rule { margin-top: 10px; padding: 12px 14px; border-radius: 12px; font-size: 0.86rem; line-height: 1.7;
+  color: #dfe8f8; background: rgba(90, 190, 130, 0.1); border: 1px solid rgba(90, 190, 130, 0.25); }
+.pay-rule .muted { color: rgba(214, 224, 244, 0.65); }
+.field-block select { width: 100%; padding: 12px 14px; border-radius: 12px; font: inherit; color: #eef3ff;
+  border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.05); }
+.field-block select:focus { outline: none; border-color: rgba(150, 190, 255, 0.7); }
+.field-block input[type="file"] { padding: 10px 12px; font-size: 0.85rem; }
+.field-note { color: rgba(214, 224, 244, 0.6); font-size: 0.78rem; }

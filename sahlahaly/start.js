@@ -37,8 +37,17 @@ const SYS = {
     fields: [
       { name: 'business', ar: 'اسم المطعم أو الكافيه', type: 'text', required: true, min: 3 },
       { name: 'kind', ar: 'النشاط', type: 'select', options: ['مطعم', 'كافيه', 'حلويات', 'مخبوزات', 'تاني'], required: true },
-      { name: 'branches', ar: 'عدد الفروع', type: 'number', required: true },
-      { name: 'area', ar: 'المنطقة', type: 'text', required: true }
+      { name: 'area', ar: 'المنطقة', type: 'text', required: true },
+      { name: 'instagram', ar: 'لينك إنستجرام', type: 'url' },
+      { name: 'facebook', ar: 'لينك فيسبوك', type: 'url' },
+      { name: 'tiktok', ar: 'لينك تيك توك', type: 'url' },
+      { name: 'team_size', ar: 'عدد فريق العمل', type: 'select', options: ['من ١ لـ ٥', 'من ٥ لـ ١٠', 'أكتر من ١٠'], required: true },
+      { name: 'expected_orders', ar: 'عدد الطلبات المتوقع في اليوم', type: 'select', options: ['أقل من ٥٠', 'من ٥٠ لـ ٢٠٠', 'من ٢٠٠ لـ ٥٠٠', 'أكتر من ٥٠٠'], required: true },
+      { name: 'fulfilment', ar: 'إزاي بتوصّل الطلبات', type: 'checkboxes', required: true, options: [
+        { v: 'delivery', ar: 'توصيل' }, { v: 'takeaway', ar: 'تيك أواي' }, { v: 'pickup', ar: 'استلام في المكان' }
+      ] },
+      { name: 'logo', ar: 'اللوجو', type: 'file' },
+      { name: 'cover', ar: 'صورة الغلاف', type: 'file' }
     ]
   },
   bookings: {
@@ -48,13 +57,12 @@ const SYS = {
     fields: [
       { name: 'business', ar: 'اسم النشاط', type: 'text', required: true, min: 3 },
       { name: 'kind', ar: 'نوع النشاط', type: 'select', options: ['عيادة', 'صالون', 'مطعم', 'مركز تعليمي', 'تاني'], required: true },
-      { name: 'branches', ar: 'عدد الفروع', type: 'number', required: true },
       { name: 'area', ar: 'المنطقة', type: 'text', required: true }
     ]
   }
 };
 
-const state = { system: '', step: 1, plans: [], plan: null, data: {}, account: null, accMode: 'signup' };
+const state = { system: '', step: 1, plans: [], plan: null, data: {}, account: null, accMode: 'signup', payLink: '' };
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -103,11 +111,44 @@ function fieldHtml(f) {
       '<option value="">اختار</option>' +
       f.options.map((o) => '<option value="' + esc(o) + '">' + esc(o) + '</option>').join('') +
       '</select>';
+  } else if (f.type === 'checkboxes') {
+    input = '<div class="check-row" id="' + id + '">' + f.options.map((o) =>
+      '<label class="check-pill"><input type="checkbox" name="' + id + '" value="' + esc(o.v) + '" />' +
+      '<span>' + esc(o.ar) + '</span></label>').join('') + '</div>' +
+      '<div class="pay-rule" id="' + id + '-rule" hidden></div>';
+  } else if (f.type === 'file') {
+    input = '<input id="' + id + '" name="' + f.name + '" type="file" accept="image/png,image/jpeg,image/webp" />' +
+      '<small class="field-note">PNG أو JPG أو WEBP، أقل من ٤ ميجا.</small>';
   } else {
-    input = '<input id="' + id + '" name="' + f.name + '" type="' + f.type + '"' +
+    input = '<input id="' + id + '" name="' + f.name + '" type="' + (f.type === 'url' ? 'url' : f.type) + '"' +
+      (f.type === 'url' ? ' dir="ltr" placeholder="https://"' : '') +
       (f.type === 'number' ? ' inputmode="numeric" min="1"' : '') + (f.required ? ' required' : '') + ' />';
   }
-  return '<div class="field-block">' + label + input + '</div>';
+  return '<div class="field-block' + (f.type === 'checkboxes' ? ' field-wide' : '') + '">' + label + input + '</div>';
+}
+
+/* the payment rule is a rule, not a line of copy: delivery is cash only for now,
+   taking away or picking up in place can be cash or card */
+function paymentMethodsFor(picked) {
+  const out = [];
+  const has = (k) => picked.indexOf(k) > -1;
+  if (has('delivery')) out.push('cash');
+  if (has('pickup') || has('takeaway')) {
+    if (out.indexOf('cash') === -1) out.push('cash');
+    out.push('card');
+  }
+  return out;
+}
+
+function paintPayRule() {
+  const box = $('f-fulfilment-rule');
+  if (!box) return;
+  const picked = [...document.querySelectorAll('input[name="f-fulfilment"]:checked')].map((e) => e.value);
+  if (!picked.length) { box.hidden = true; box.innerHTML = ''; return; }
+  const names = { cash: 'كاش', card: 'فيزا أو ماستركارد' };
+  box.hidden = false;
+  box.innerHTML = '<b>طرق الدفع اللي هتقبلها:</b> ' + paymentMethodsFor(picked).map((x) => names[x]).join(' + ') +
+    (picked.indexOf('delivery') > -1 ? ' <span class="muted">التوصيل كاش بس دلوقتي</span>' : '');
 }
 
 function renderFields() {
@@ -118,6 +159,7 @@ function renderFields() {
     { name: 'email', ar: 'الإيميل (اختياري)', type: 'email', required: false }
   ];
   $('fields').innerHTML = (cfg.fields || []).concat(common).map(fieldHtml).join('');
+  document.querySelectorAll('input[name="f-fulfilment"]').forEach((c) => c.addEventListener('change', paintPayRule));
 }
 
 function readFields() {
@@ -125,6 +167,14 @@ function readFields() {
   let firstBad = null;
   const cfg = SYS[state.system];
   (cfg.fields || []).concat([{ name: 'name', required: true, min: 3 }, { name: 'phone', required: true }]).forEach((f) => {
+    if (f.type === 'file') return;
+    if (f.type === 'checkboxes') {
+      const boxes = [...document.querySelectorAll('input[name="f-' + f.name + '"]')];
+      const picked = boxes.filter((b) => b.checked).map((b) => b.value);
+      out[f.name] = picked;
+      if (f.required && !picked.length && !firstBad) firstBad = boxes[0] || null;
+      return;
+    }
     const el = document.getElementById('f-' + f.name);
     if (!el) return;
     const v = String(el.value || '').trim();
@@ -133,12 +183,13 @@ function readFields() {
     if (f.required && !v && !firstBad) firstBad = el;
     if (f.min && v && v.length < f.min && !firstBad) firstBad = el;
     if (f.name === 'phone' && v && v.replace(/\D/g, '').length < 8 && !firstBad) firstBad = el;
+    if (f.type === 'url' && v && !/^https?:\/\/[^\s]+\.[^\s]+$/i.test(v) && !firstBad) firstBad = el;
   });
   const emailEl = document.getElementById('f-email');
   if (emailEl && emailEl.value && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailEl.value) && !firstBad) firstBad = emailEl;
   if (firstBad) {
-    firstBad.setAttribute('aria-invalid', 'true');
-    firstBad.focus();
+    if (firstBad.setAttribute) firstBad.setAttribute('aria-invalid', 'true');
+    if (firstBad.focus) firstBad.focus();
     warn('راجع الحقول اللي فيها مشكلة، وبعدين كمّل.');
     return null;
   }
@@ -210,10 +261,19 @@ function renderTransfer() {
   const t = bankDetails();
   const p = chosenPlan();
   const price = p ? Number(p.price_egp != null ? p.price_egp : p.price) : 0;
-  if (!t) {
-    box.innerHTML = '<p class="start-hint">تفاصيل التحويل مش متظبطة عندنا لسه، فمفيش دفع أونلاين في الخطوة دي. ابعت طلبك عادي: بيتسجل باسمك وبالباقة اللي اخترتها، وبنكلمك على الرقم اللي كتبته عشان نرتب الدفع.</p>';
+  if (state.payLink) {
+    box.innerHTML = '<p class="start-hint">الدفع على لينك آمن. اضغط «ادفع وافتح نظامي»: بيتفتح لينك الدفع في تاب جديد، وطلبك بيتسجل عندنا مستني تأكيد الدفع، ونظامك بيفتح على طول في نفس الوقت.</p>' +
+      '<p class="start-hint"><a class="btn btn-glass" href="' + esc(state.payLink) + '" target="_blank" rel="noopener">افتح لينك الدفع</a></p>';
     $('send').disabled = false;
-    $('send').innerHTML = '<span class="i18n-ar">ابعت الطلب</span><span class="i18n-en">Send the request</span>';
+    $('send').innerHTML = '<span class="i18n-ar">ادفع وافتح نظامي</span><span class="i18n-en">Pay and open my system</span>';
+    $('proof-block').hidden = true;
+    $('proof').required = false;
+    return;
+  }
+  if (!t) {
+    box.innerHTML = '<p class="start-hint">مفيش دفع أونلاين متوصل عندنا لسه، ومش هنطلب منك تحوّل دلوقتي. اضغط «افتح نظامي»: طلبك بيتسجل باسمك وبالباقة اللي اخترتها مستني الدفع، ونظامك بيفتح على طول، وبنكلمك على الرقم اللي كتبته نرتب الدفع. مفيش فلوس بتتخصم في الخطوة دي.</p>';
+    $('send').disabled = false;
+    $('send').innerHTML = '<span class="i18n-ar">افتح نظامي</span><span class="i18n-en">Open my system</span>';
     $('proof-block').hidden = true;
     $('proof').required = false;
     return;
@@ -252,15 +312,50 @@ function next() {
 }
 
 
+function sessionBits() {
+  const raw = localStorage.getItem('sb-dgtqkiqvhqjxdbqrgjvp-auth-token');
+  try {
+    const j = JSON.parse(raw || 'null');
+    if (!j) return { token: null, uid: null };
+    return {
+      token: j.access_token || (j.currentSession && j.currentSession.access_token) || null,
+      uid: (j.user && j.user.id) || (j.currentSession && j.currentSession.user && j.currentSession.user.id) || null
+    };
+  } catch (e) { return { token: null, uid: null }; }
+}
+
+/* the logo and the cover go to the venue's own folder, so only its owner can write there */
+async function uploadVenueMedia(file, kind) {
+  const s = sessionBits();
+  if (!s.token || !s.uid || !file) return null;
+  if (file.size > 4 * 1024 * 1024) return null;
+  if (['image/png', 'image/jpeg', 'image/webp'].indexOf(file.type) === -1) return null;
+  const ext = (String(file.name).split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 4) || 'jpg';
+  const path = s.uid + '/' + kind + '-' + Date.now().toString(36) + '.' + ext;
+  const r = await fetch(SB_URL + '/storage/v1/object/venue-media/' + path, {
+    method: 'POST',
+    headers: { apikey: SB_KEY, Authorization: 'Bearer ' + s.token, 'Content-Type': file.type, 'x-upsert': 'true' },
+    body: file
+  });
+  if (!r.ok) return null;
+  return SB_URL + '/storage/v1/object/public/venue-media/' + path;
+}
+
+async function saveVenueProfile(extra) {
+  const s = sessionBits();
+  if (!s.token) return null;
+  const r = await fetch(SB_URL + '/rest/v1/rpc/save_venue_profile', {
+    method: 'POST',
+    headers: { apikey: SB_KEY, Authorization: 'Bearer ' + s.token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_extra: extra })
+  });
+  return r.ok ? r.json().catch(() => null) : null;
+}
+
 /* the system itself, created as the signed-in customer, on the free first week */
 async function provisionSystem(d, plan, system) {
   try {
-    const raw = localStorage.getItem('sb-dgtqkiqvhqjxdbqrgjvp-auth-token');
-    let token = null;
-    try {
-      const j = JSON.parse(raw || 'null');
-      token = j && (j.access_token || (j.currentSession && j.currentSession.access_token));
-    } catch (e) { token = null; }
+    const token = sessionBits().token;
     if (!token) return null;
 
     const fn = system === 'bookings' ? 'provision_bookings' : 'provision_menu_venue';
@@ -298,9 +393,18 @@ async function send() {
   btn.disabled = true;
   btn.textContent = 'بيبعث…';
 
+  if (state.payLink) { try { window.open(state.payLink, '_blank', 'noopener'); } catch (e) {} }
+
   const d = state.data || {};
   const detail = {};
-  (SYS[state.system].fields || []).forEach((f) => { if (d[f.name]) detail[f.name] = d[f.name]; });
+  (SYS[state.system].fields || []).forEach((f) => {
+    const v = d[f.name];
+    if (!v || (Array.isArray(v) && !v.length)) return;
+    detail[f.name] = Array.isArray(v) ? v.join(', ') : v;
+  });
+  if (Array.isArray(d.fulfilment) && d.fulfilment.length) {
+    detail.payment_methods = paymentMethodsFor(d.fulfilment).join(', ');
+  }
   detail.notes = (document.getElementById('ref') || {}).value || '';
 
   try {
@@ -343,6 +447,20 @@ async function send() {
     const prov = (state.account && SYS[state.system].provision)
       ? await provisionSystem(d, plan, SYS[state.system].provision)
       : null;
+
+    if (prov && SYS[state.system].provision === 'menu') {
+      const logoEl = document.getElementById('f-logo');
+      const coverEl = document.getElementById('f-cover');
+      const logo = logoEl && logoEl.files && logoEl.files[0] ? await uploadVenueMedia(logoEl.files[0], 'logo') : null;
+      const cover = coverEl && coverEl.files && coverEl.files[0] ? await uploadVenueMedia(coverEl.files[0], 'cover') : null;
+      await saveVenueProfile({
+        instagram: d.instagram || '', facebook: d.facebook || '', tiktok: d.tiktok || '',
+        team_size: d.team_size || '', expected_orders: d.expected_orders || '',
+        fulfilment: d.fulfilment || [],
+        payment_methods: paymentMethodsFor(d.fulfilment || []),
+        logo_url: logo || '', cover_url: cover || ''
+      }).catch(() => null);
+    }
 
     const id = String(out.request_id || '').slice(0, 8).toUpperCase();
     $('start-form').hidden = true;
@@ -506,6 +624,12 @@ function boot() {
   $('start-form').addEventListener('submit', (e) => { e.preventDefault(); send(); });
 
   if (window.SAH && window.SAH.ready) window.SAH.ready.then(() => { if (state.step === 2) renderPlans(); });
+
+  /* the payment link is a switch: while it is empty the pay step just opens the system */
+  fetch(SB_URL + '/rest/v1/v_public_settings?select=key,value&key=eq.payment_link', { headers: { apikey: SB_KEY } })
+    .then((r) => (r.ok ? r.json() : []))
+    .then((rows) => { state.payLink = (rows && rows[0] && rows[0].value) || ''; if (state.step === 3) renderTransfer(); })
+    .catch(() => null);
 }
 
 boot();
