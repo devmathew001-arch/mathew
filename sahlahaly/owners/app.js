@@ -11,9 +11,9 @@ import {
   toast, productLabel, statusPill, csv, download, emptyState, loading,
   failNote, loadSession, saveSession, clearSession, tokensFromUrl,
   refreshSession, signProof
-} from './core.js';
+} from './core.js?v=9';
 
-import { panels as morePanels } from './panels.js';
+import { panels as morePanels } from './panels.js?v=9';
 
 const root = document.getElementById('app');
 

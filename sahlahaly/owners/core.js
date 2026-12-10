@@ -142,6 +142,7 @@ export const db = {
   update: (table, query, patch) =>
     call(table + '?' + query, { method: 'PATCH', body: patch, prefer: 'return=representation' }).then(r => r.body),
   remove: (table, query) => call(table + '?' + query, { method: 'DELETE', prefer: 'return=minimal' }),
+  rpc: (fn, args) => call('rpc/' + fn, { method: 'POST', body: args || {} }).then(r => r.body),
   upsert: (table, rows, conflict) =>
     call(table + (conflict ? '?on_conflict=' + conflict : ''), {
       method: 'POST', body: rows, prefer: 'resolution=merge-duplicates,return=representation'
@@ -282,6 +283,8 @@ export function statusPill(status) {
     pending: ['warn', 'مستني موافقة'],
     rejected: ['bad', 'مرفوض'],
     refunded: ['muted', 'مترجع'],
+    awaiting_payment: ['warn', 'مستني الدفع'],
+    approved: ['ok', 'مقبول'],
     active: ['ok', 'مفعّل'],
     trialing: ['info', 'تجربة'],
     trial_ended: ['warn', 'التجربة خلصت'],

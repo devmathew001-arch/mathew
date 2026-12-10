@@ -257,9 +257,12 @@ function initSystems() {
         <p class="system-sub"><span class="i18n-ar">${d.tagAr}</span><span class="i18n-en">${d.tagEn}</span></p>
         <p class="system-note">${demo
           ? '<span class="i18n-ar">دي دعوة حقيقية شغالة. افتحها من موبايلك وجرب التأكيد والعدّاد بنفسك.</span><span class="i18n-en">A real working invitation. Open it on your phone and try the RSVP and the countdown yourself.</span>'
-          : '<span class="i18n-ar">دي معاينة لشكل النظام. النسخة التجريبية الشغالة قيد التجهيز، وبنبعتلك العرض الكامل على واتساب.</span><span class="i18n-en">This is a preview of how the system looks. The working trial is in preparation, and we send you the full offer on WhatsApp.</span>'}</p>
+          : '<span class="i18n-ar">دي معاينة لشكل النظام. دوس ابدأ واملا بياناتك، وتشوف باقات النظام وأسعاره، والطلب بيوصل لصاحب النظام على طول.</span><span class="i18n-en">This is a preview of how the system looks. Press Start, fill in your details, and you see the plans and prices; the request reaches the owner straight away.</span>'}</p>
         <div class="system-actions">
-          ${demo ? `<a class="btn btn-solid" href="${demo}"><span class="i18n-ar">شوف دعوة حقيقية</span><span class="i18n-en">See a real invitation</span></a>` : ''}
+          <a class="btn btn-solid" href="start.html?system=${encodeURIComponent(d.system || '')}">
+            <span class="i18n-ar">ابدأ</span><span class="i18n-en">Start</span>
+          </a>
+          ${demo ? `<a class="btn btn-glass" href="${demo}"><span class="i18n-ar">شوف دعوة حقيقية</span><span class="i18n-en">See a real invitation</span></a>` : ''}
           <button class="btn btn-glass" type="button" id="system-back">
             <span class="i18n-ar">رجوع</span><span class="i18n-en">Back</span>
           </button>

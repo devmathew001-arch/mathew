@@ -197,13 +197,17 @@ function renderTransfer() {
   const p = chosenPlan();
   const price = p ? Number(p.price_egp != null ? p.price_egp : p.price) : 0;
   if (!t) {
-    box.innerHTML = '<p class="start-warn">الدفع بالتحويل مش متظبط عندنا لسه، فمش بناخد طلبات دلوقتي. كلّمنا على واتساب وهنرتبها معاك.</p>';
-    $('send').disabled = true;
-    $('send').hidden = true;   /* no button that cannot do anything */
+    box.innerHTML = '<p class="start-hint">تفاصيل التحويل مش متظبطة عندنا لسه، فمفيش دفع أونلاين في الخطوة دي. ابعت طلبك عادي: بيتسجل باسمك وبالباقة اللي اخترتها، وبنكلمك على الرقم اللي كتبته عشان نرتب الدفع.</p>';
+    $('send').disabled = false;
+    $('send').innerHTML = '<span class="i18n-ar">ابعت الطلب</span><span class="i18n-en">Send the request</span>';
+    $('proof-block').hidden = true;
+    $('proof').required = false;
     return;
   }
   $('send').disabled = false;
-  $('send').hidden = state.step !== 3 ? true : false;
+  $('send').innerHTML = '<span class="i18n-ar">ابعت الطلب مع إثبات التحويل</span><span class="i18n-en">Send the request with the transfer proof</span>';
+  $('proof-block').hidden = false;
+  $('proof').required = true;
   const rows = [
     t.bank_name ? ['البنك', t.bank_name] : null,
     t.account_name ? ['اسم الحساب', t.account_name] : null,
@@ -237,11 +241,12 @@ async function send() {
   payErr('');
   const plan = chosenPlan();
   if (!plan) { payErr('اختار الباقة الأول.'); return; }
+  const transfer = bankDetails();
   const fileEl = $('proof');
-  const file = fileEl && fileEl.files ? fileEl.files[0] : null;
-  if (!file) { payErr('ارفع صورة التحويل الأول.'); return; }
-  if (file.size > 8 * 1024 * 1024) { payErr('الصورة كبيرة. خليها أقل من 8 ميجا.'); return; }
-  if (['image/png', 'image/jpeg', 'image/webp', 'application/pdf'].indexOf(file.type) === -1) {
+  const file = transfer && fileEl && fileEl.files ? fileEl.files[0] : null;
+  if (transfer && !file) { payErr('ارفع صورة التحويل الأول.'); return; }
+  if (file && file.size > 8 * 1024 * 1024) { payErr('الصورة كبيرة. خليها أقل من 8 ميجا.'); return; }
+  if (file && ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'].indexOf(file.type) === -1) {
     payErr('الصورة لازم تكون PNG أو JPG أو WEBP أو PDF.');
     return;
   }
@@ -275,26 +280,30 @@ async function send() {
     }
     const out = await res.json();
 
-    const up = await fetch(SB_URL + '/storage/v1/object/transfer-proofs/' + out.proof_path, {
-      method: 'POST',
-      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': file.type, 'x-upsert': 'false' },
-      body: file
-    });
-    if (!up.ok) throw new Error('upload ' + up.status);
+    if (file) {
+      const up = await fetch(SB_URL + '/storage/v1/object/transfer-proofs/' + out.proof_path, {
+        method: 'POST',
+        headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': file.type, 'x-upsert': 'false' },
+        body: file
+      });
+      if (!up.ok) throw new Error('upload ' + up.status);
 
-    await fetch(SB_URL + '/rest/v1/rpc/attach_request_proof', {
-      method: 'POST',
-      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_request_id: out.request_id })
-    }).catch(() => null);
+      await fetch(SB_URL + '/rest/v1/rpc/attach_request_proof', {
+        method: 'POST',
+        headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_request_id: out.request_id })
+      }).catch(() => null);
+    }
 
     const id = String(out.request_id || '').slice(0, 8).toUpperCase();
     $('start-form').hidden = true;
     $('start-dots').hidden = true;
-    $('done-head').textContent = 'وصلنا طلبك وإثبات التحويل';
+    $('done-head').textContent = file ? 'وصلنا طلبك وإثبات التحويل' : 'وصلنا طلبك';
     $('done-body').innerHTML = 'رقم الطلب <b dir="ltr">' + esc(id) + '</b>، ' +
       esc(out.plan_label || plan.name_ar || '') + ' بمبلغ <b>' + money(out.amount) + ' ج.م</b>. ' +
-      'الطلب مستني موافقة صاحب النظام على التحويل، وأول ما يتقبل هيوصلك تأكيد على ' + esc(d.phone || d.email || '') + '.';
+      (file
+        ? 'الطلب مستني موافقة صاحب النظام على التحويل، وأول ما يتقبل هيوصلك تأكيد على ' + esc(d.phone || d.email || '') + '.'
+        : 'الدفع بالتحويل مش متظبط عندنا لسه، فمفيش فلوس اتخصمت. الطلب محفوظ ومستني، وهنكلمك على ' + esc(d.phone || d.email || '') + ' نرتب معاك التحويل.');
     $('done').hidden = false;
     $('done').scrollIntoView({ block: 'center', behavior: 'smooth' });
   } catch (e) {

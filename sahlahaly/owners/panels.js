@@ -6,15 +6,115 @@
 
 import {
   state, db, soft, esc, num, egp, when, todayInput, toast, productLabel,
-  statusPill, emptyState, loading, failNote
-} from './core.js';
+  statusPill, emptyState, loading, failNote, signProof
+} from './core.js?v=9';
 
 export const panels = [
+  { id: 'requests', label: 'الطلبات', icon: 'M4 5h16v14H4zM8 9h8M8 13h8M8 17h5', mount: requests },
   { id: 'prices', label: 'الأسعار', icon: 'M4 7h16v10H4zM9 12h6M12 9v6', mount: prices },
   { id: 'site', label: 'الموقع', icon: 'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18', mount: site },
   { id: 'faq', label: 'الأسئلة الشائعة', icon: 'M12 17h.01M9 9a3 3 0 115 2c-1 1-2 1.5-2 3', mount: faq },
   { id: 'teachers', label: 'المدرسين', icon: 'M4 6h16v9H4zM9 20h6M12 15v5', mount: teachers }
 ];
+
+/* -------------------------------------------------------------- requests -- */
+/* everything a customer sent from the site's ابدأ flow: who, which system,
+   which plan, what they typed, and where the money stands */
+
+const DATA_LABELS = {
+  business: 'اسم النشاط', kind: 'النشاط', branches: 'الفروع', area: 'المنطقة',
+  name: 'الاسم', phone: 'الموبايل', email: 'الإيميل', notes: 'ملاحظات',
+  date: 'التاريخ', guests: 'عدد الضيوف', venue: 'المكان', type: 'النوع',
+  subject: 'المادة', students: 'عدد الطلاب', grades: 'الصفوف', link: 'لينك'
+};
+
+function dataLines(d) {
+  if (!d || typeof d !== 'object') return '<span class="muted">—</span>';
+  const keys = Object.keys(d).filter(k => d[k] !== null && d[k] !== '');
+  if (!keys.length) return '<span class="muted">—</span>';
+  return keys.map(k => '<span class="muted">' + esc(DATA_LABELS[k] || k) + ':</span> ' + esc(String(d[k]))).join('<br>');
+}
+
+async function requests(el) {
+  const [rows, totals] = await Promise.all([
+    soft('requests', 'select=id,system,plan_id,plan_label,amount,name,contact,email,data,status,owner_note,created_at,payments(status,method,proof_path,proof_uploaded_at,paid_at)&order=created_at.desc&limit=200'),
+    soft('v_request_totals', 'select=*')
+  ]);
+
+  const waiting = rows.filter(r => r.status === 'awaiting_payment').length;
+  const approved = rows.filter(r => r.status === 'approved').length;
+  const value = rows.filter(r => r.status === 'approved').reduce((n, r) => n + Number(r.amount || 0), 0);
+
+  el.innerHTML =
+    '<div class="kpis tight">' +
+      '<div class="kpi"><span>طلبات مستنية</span><b>' + num(waiting) + '</b></div>' +
+      '<div class="kpi"><span>طلبات مقبولة</span><b>' + num(approved) + '</b></div>' +
+      '<div class="kpi"><span>قيمة المقبول</span><b>' + esc(egp(value)) + ' ج.م</b></div>' +
+      '<div class="kpi"><span>كل الطلبات</span><b>' + num(rows.length) + '</b></div>' +
+    '</div>' +
+    '<div class="card">' +
+      '<div class="card-head"><h2>الطلبات الجاية من الموقع</h2>' +
+        '<span class="muted">كل واحد ملأ بياناته واختار باقته من صفحة ابدأ</span></div>' +
+      (rows.length ? tableRequests(rows) :
+        emptyState('مفيش طلبات لسه',
+          'أول ما حد يدوس ابدأ على الموقع ويكمّل بياناته، طلبه يظهر هنا بكل تفاصيله وبحالة دفعه.')) +
+    '</div>' +
+    (totals.length ? '<div class="card"><div class="card-head"><h2>الإجمالي لكل نظام</h2></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>النظام</th><th>الطلبات</th><th>مستني الدفع</th><th>مدفوع</th><th>مقبول</th><th>مرفوض</th><th>قيمة المقبول</th></tr></thead><tbody>' +
+      totals.map(t => '<tr><td>' + esc(productLabel(t.system)) + '</td><td class="num">' + num(t.total) + '</td><td class="num">' + num(t.awaiting) + '</td><td class="num">' + num(t.paid) + '</td><td class="num">' + num(t.approved) + '</td><td class="num">' + num(t.rejected) + '</td><td class="num">' + esc(egp(t.approved_value)) + '</td></tr>').join('') +
+      '</tbody></table></div></div>' : '');
+
+  el.querySelectorAll('[data-req]').forEach(b => {
+    b.addEventListener('click', async () => {
+      const id = b.dataset.id;
+      const approve = b.dataset.req === 'approve';
+      b.disabled = true;
+      try {
+        await db.rpc('decide_request', { p_request_id: id, p_approve: approve, p_note: null });
+        toast(approve ? 'الطلب اتقبل.' : 'الطلب اترفض.', 'ok');
+        requests(el);
+      } catch (e) {
+        toast('التغيير ماحصلش: ' + failNote(e), 'bad');
+        b.disabled = false;
+      }
+    });
+  });
+
+  el.querySelectorAll('[data-proof]').forEach(b => {
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      const url = await signProof(b.dataset.proof);
+      b.disabled = false;
+      if (!url) { toast('مش عارف أفتح الصورة دلوقتي.'); return; }
+      window.open(url, '_blank', 'noopener');
+    });
+  });
+}
+
+function tableRequests(rows) {
+  return '<div class="table-wrap"><table class="data">' +
+    '<thead><tr><th>الوقت</th><th>اللي طلب</th><th>النظام والباقة</th><th>المبلغ</th><th>بياناته</th><th>الدفع</th><th>الإثبات</th><th></th></tr></thead><tbody>' +
+    rows.map(r => {
+      const pay = r.payments || {};
+      return '<tr>' +
+        '<td class="nowrap">' + esc(when(r.created_at)) + '</td>' +
+        '<td><b>' + esc(r.name || '—') + '</b><br><span class="muted" dir="ltr">' + esc(r.contact || '') + '</span>' +
+          (r.email ? '<br><span class="muted" dir="ltr">' + esc(r.email) + '</span>' : '') + '</td>' +
+        '<td>' + esc(productLabel(r.system)) + '<br><span class="muted">' + esc(r.plan_label || r.plan_id || '') + '</span></td>' +
+        '<td class="num nowrap"><b>' + esc(egp(r.amount)) + '</b></td>' +
+        '<td class="small">' + dataLines(r.data) + '</td>' +
+        '<td>' + statusPill(r.status) + (pay.method === 'card' ? '<br><span class="muted">كارت</span>' : '') + '</td>' +
+        '<td>' + (pay.proof_uploaded_at && pay.proof_path
+          ? '<button class="link" data-proof="' + esc(pay.proof_path) + '">افتح الإثبات</button>'
+          : (pay.proof_path ? '<span class="pill warn">لسه مرفعش</span>' : '<span class="muted">—</span>')) + '</td>' +
+        '<td class="nowrap">' + (r.status === 'awaiting_payment' || r.status === 'paid'
+          ? '<button class="btn sm" data-req="approve" data-id="' + esc(r.id) + '">اقبل</button> ' +
+            '<button class="btn ghost sm" data-req="reject" data-id="' + esc(r.id) + '">ارفض</button>'
+          : '<span class="muted">' + esc(r.owner_note || '—') + '</span>') + '</td>' +
+      '</tr>';
+    }).join('') +
+    '</tbody></table></div>';
+}
 
 /* ---------------------------------------------------------------- prices -- */
 
