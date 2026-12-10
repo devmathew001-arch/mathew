@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#0f5132" />
+<title>لوحة الحجوزات — سهلهالي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #f7f4ee; --ink: #14201a; --soft: #5d6b62; --line: #e2dcd0;
+    --card: #fff; --green: #0f5132; --gold: #c99a2e; --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: 'Noto Sans Arabic', system-ui, sans-serif; line-height: 1.7; }
+  h1, h2, h3 { font-family: 'Noto Kufi Arabic', system-ui, sans-serif; margin: 0; line-height: 1.4; }
+  .bar { background: var(--green); color: #fff; }
+  .bar .wrap { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 16px 18px; }
+  .bar h1 { font-size: 1.1rem; }
+  .bar small { display: block; opacity: .82; font-size: .78rem; }
+  .badge { background: rgba(255,255,255,.14); border-radius: 999px; padding: 4px 12px; font-size: .75rem; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 22px 18px 60px; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .tab {
+    border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 9px 18px;
+    font: inherit; cursor: pointer; color: var(--ink);
+  }
+  .tab[aria-pressed="true"] { background: var(--green); color: #fff; border-color: var(--green); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  .muted { color: var(--soft); font-size: .9rem; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: right; padding: 10px 8px; border-bottom: 1px solid var(--line); font-size: .92rem; vertical-align: top; }
+  th { color: var(--soft); font-weight: 500; font-size: .82rem; }
+  .pill { display: inline-block; border-radius: 999px; padding: 3px 10px; font-size: .76rem; }
+  .pill.req { background: #fdf3dd; color: #7a5a10; }
+  .pill.ok { background: #e8f5ee; color: #0f5132; }
+  .pill.no { background: #fdecea; color: #8c1d18; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px;
+    border-radius: 12px; border: 0; cursor: pointer; font: inherit; font-weight: 600;
+    background: var(--green); color: #fff;
+  }
+  .btn.ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  .btn.sm { padding: 6px 12px; font-size: .85rem; }
+  .btn:disabled { opacity: .55; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  label { display: block; font-size: .82rem; color: var(--soft); margin-bottom: 6px; }
+  input, select { width: 100%; padding: 11px 13px; border: 1px solid var(--line); border-radius: 12px; font: inherit; background: #fff; }
+  .link-box { display: flex; gap: 8px; flex-wrap: wrap; }
+  .link-box input { flex: 1 1 260px; direction: ltr; }
+  .hidden { display: none !important; }
+  .note { background: #fdf3dd; border: 1px solid #f0dfb4; border-radius: 14px; padding: 12px 14px; font-size: .88rem; color: #6b4f0d; }
+  .empty { text-align: center; color: var(--soft); padding: 26px 10px; }
+  @media (max-width: 560px) { .wrap { padding: 16px 12px 50px; } th:nth-child(4), td:nth-child(4) { display: none; } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="wrap">
+    <div>
+      <h1 id="vname">لوحة الحجوزات</h1>
+      <small id="vsub">سهلهالي</small>
+    </div>
+    <div class="row" style="gap:10px">
+      <span class="badge" id="trial-badge">…</span>
+      <button class="btn ghost sm" id="logout" type="button">خروج</button>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <div id="load" class="card muted">بيحمّل…</div>
+
+  <div id="app" class="hidden">
+    <div class="tabs">
+      <button class="tab" id="tab-now" aria-pressed="true" type="button">الحجوزات</button>
+      <button class="tab" id="tab-set" aria-pressed="false" type="button">المواعيد والصفحة</button>
+    </div>
+
+    <section id="pane-now">
+      <div class="card">
+        <div class="row" style="margin-bottom:12px">
+          <h2 style="font-size:1.05rem">الحجوزات الجاية</h2>
+          <span class="muted" id="count"></span>
+        </div>
+        <div id="list"></div>
+      </div>
+    </section>
+
+    <section id="pane-set" class="hidden">
+      <div class="card">
+        <h2 style="font-size:1.05rem;margin-bottom:12px">مواعيد الحجز</h2>
+        <div class="fields">
+          <div>
+            <label for="r-from">من الساعة</label>
+            <input id="r-from" type="time" />
+          </div>
+          <div>
+            <label for="r-to">لحد الساعة</label>
+            <input id="r-to" type="time" />
+          </div>
+          <div>
+            <label for="r-slot">مدة الميعاد (دقيقة)</label>
+            <input id="r-slot" type="number" min="15" step="15" />
+          </div>
+          <div>
+            <label for="r-cap">عدد الأماكن في الميعاد</label>
+            <input id="r-cap" type="number" min="1" />
+          </div>
+        </div>
+        <div style="margin-top:14px">
+          <button class="btn" id="save-hours" type="button">احفظ المواعيد</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="font-size:1.05rem;margin-bottom:8px">صفحة الحجز بتاعتك</h2>
+        <p class="muted" style="margin-top:0">ابعت اللينك ده لعملائك، وهما يحجزوا منه ويوصلك الحجز هنا على طول.</p>
+        <div class="link-box">
+          <input id="share" type="text" readonly dir="ltr" />
+          <button class="btn ghost" id="copy" type="button">انسخ</button>
+          <a class="btn ghost" id="open" href="#" target="_blank" rel="noopener">افتح</a>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script>
+const U = 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co';
+const K = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
+const sb = supabase.createClient(U, K);
+const $ = (id) => document.getElementById(id);
+
+const state = { venue: null, res: null, rows: [] };
+
+function when(iso) {
+  const d = new Date(iso);
+  const days = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+  const pad = (n) => String(n).padStart(2, '0');
+  return days[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1) + ' · ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+
+async function boot() {
+  const { data: sess } = await sb.auth.getSession();
+  if (!sess || !sess.session) {
+    location.replace('../start.html?system=bookings');
+    return;
+  }
+  const { data: staff, error } = await sb.from('venue_staff')
+    .select('venue_id,role,venues(id,slug,name_ar,kind)')
+    .limit(1);
+  if (error || !staff || !staff.length) {
+    $('load').textContent = 'الحساب ده مش مربوط بمكان فيه حجوزات. ابدأ من صفحة ابدأ.';
+    return;
+  }
+  state.venue = staff[0].venues;
+
+  const { data: res } = await sb.from('booking_resources')
+    .select('id,slug,name_ar,slot_minutes,capacity,open_from,open_to')
+    .eq('venue_id', state.venue.id).order('slug');
+  if (!res || !res.length) {
+    $('load').textContent = 'مفيش مواعيد مظبوطة للمكان ده.';
+    return;
+  }
+  state.res = res[0];
+
+  $('vname').textContent = state.venue.name_ar;
+  $('vsub').textContent = 'لوحة الحجوزات · ' + state.res.name_ar;
+  $('load').classList.add('hidden');
+  $('app').classList.remove('hidden');
+
+  const { data: trial } = await sb.from('v_my_trial').select('status,trial_ends_at,on_trial').limit(1);
+  if (trial && trial.length) {
+    const t = trial[0];
+    const end = t.trial_ends_at ? new Date(t.trial_ends_at) : null;
+    $('trial-badge').textContent = t.on_trial
+      ? 'تجربة مجانية لحد ' + (end ? end.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }) : '')
+      : (t.status === 'active' ? 'مشترك' : 'الاشتراك متوقف');
+  } else {
+    $('trial-badge').textContent = 'مفيش اشتراك';
+  }
+
+  const share = location.origin + location.pathname.replace('bookings-admin.html', 'book.html') +
+    '?v=' + encodeURIComponent(state.venue.slug) + '&r=' + encodeURIComponent(state.res.slug);
+  $('share').value = share;
+  $('open').href = share;
+  $('r-from').value = state.res.open_from.slice(0, 5);
+  $('r-to').value = state.res.open_to.slice(0, 5);
+  $('r-slot').value = state.res.slot_minutes;
+  $('r-cap').value = state.res.capacity;
+
+  await loadBookings();
+}
+
+async function loadBookings() {
+  const box = $('list');
+  box.innerHTML = '<span class="muted">بيحمّل…</span>';
+  const since = new Date(Date.now() - 12 * 3600 * 1000).toISOString();
+  const { data, error } = await sb.from('bookings')
+    .select('id,customer_name,customer_phone,party_size,starts_at,status,note')
+    .eq('resource_id', state.res.id)
+    .gte('starts_at', since)
+    .order('starts_at');
+  if (error) { box.innerHTML = '<span class="muted">مش عارف أجيب الحجوزات دلوقتي.</span>'; return; }
+  state.rows = data || [];
+  $('count').textContent = state.rows.length ? state.rows.length + ' حجز' : '';
+  if (!state.rows.length) {
+    box.innerHTML = '<div class="empty">مفيش حجوزات لسه. أول ما حد يحجز من صفحتك هيظهر هنا.</div>';
+    return;
+  }
+  box.innerHTML = '<div style="overflow-x:auto"><table><thead><tr>' +
+    '<th>الميعاد</th><th>العميل</th><th>عدد</th><th>ملاحظة</th><th>الحالة</th><th></th>' +
+    '</tr></thead><tbody>' + state.rows.map((r) => {
+      const pill = r.status === 'confirmed' ? '<span class="pill ok">مؤكد</span>'
+        : r.status === 'cancelled' ? '<span class="pill no">ملغي</span>'
+        : '<span class="pill req">مستني تأكيدك</span>';
+      const acts = r.status === 'requested'
+        ? '<button class="btn sm" data-yes="' + r.id + '" type="button">أكّد</button> ' +
+          '<button class="btn ghost sm" data-no="' + r.id + '" type="button">الغي</button>'
+        : '';
+      return '<tr><td>' + when(r.starts_at) + '</td>' +
+        '<td><b>' + esc(r.customer_name) + '</b><br><span class="muted" dir="ltr">' + esc(r.customer_phone || '') + '</span></td>' +
+        '<td>' + (r.party_size || 1) + '</td>' +
+        '<td>' + esc(r.note || '—') + '</td>' +
+        '<td>' + pill + '</td>' +
+        '<td>' + acts + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
+
+  box.querySelectorAll('[data-yes]').forEach((b) => b.addEventListener('click', () => decide(b.dataset.yes, 'confirmed', b)));
+  box.querySelectorAll('[data-no]').forEach((b) => b.addEventListener('click', () => decide(b.dataset.no, 'cancelled', b)));
+}
+
+async function decide(id, status, btn) {
+  btn.disabled = true;
+  const { error } = await sb.from('bookings').update({ status }).eq('id', id);
+  if (error) { btn.disabled = false; alert('مش عارف أحفظ التغيير دلوقتي.'); return; }
+  await loadBookings();
+}
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+$('save-hours').addEventListener('click', async () => {
+  const btn = $('save-hours');
+  btn.disabled = true;
+  const patch = {
+    open_from: $('r-from').value || '10:00',
+    open_to: $('r-to').value || '22:00',
+    slot_minutes: Math.max(15, Number($('r-slot').value) || 60),
+    capacity: Math.max(1, Number($('r-cap').value) || 1)
+  };
+  const { error } = await sb.from('booking_resources').update(patch).eq('id', state.res.id);
+  btn.disabled = false;
+  if (error) { alert('مش عارف أحفظ المواعيد: ' + error.message); return; }
+  Object.assign(state.res, patch);
+  btn.textContent = 'اتحفظ';
+  setTimeout(() => { btn.textContent = 'احفظ المواعيد'; }, 1600);
+});
+
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('share').value); $('copy').textContent = 'اتنسخ'; }
+  catch (e) { $('share').select(); }
+  setTimeout(() => { $('copy').textContent = 'انسخ'; }, 1500);
+});
+
+$('tab-now').addEventListener('click', () => {
+  $('tab-now').setAttribute('aria-pressed', 'true');
+  $('tab-set').setAttribute('aria-pressed', 'false');
+  $('pane-now').classList.remove('hidden');
+  $('pane-set').classList.add('hidden');
+});
+$('tab-set').addEventListener('click', () => {
+  $('tab-set').setAttribute('aria-pressed', 'true');
+  $('tab-now').setAttribute('aria-pressed', 'false');
+  $('pane-set').classList.remove('hidden');
+  $('pane-now').classList.add('hidden');
+});
+$('logout').addEventListener('click', async () => { await sb.auth.signOut(); location.replace('../start.html?system=bookings'); });
+
+boot();
+</script>
+</body>
+</html>

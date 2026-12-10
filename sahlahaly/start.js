@@ -32,7 +32,7 @@ const SYS = {
   },
   menu: {
     ar: 'منيو أونلاين',
-    provision: true,
+    provision: 'menu',
     subAr: 'منيو بالصور والأسعار بلينك واحد، وطلباتك توصل في مكان واحد.',
     fields: [
       { name: 'business', ar: 'اسم المطعم أو الكافيه', type: 'text', required: true, min: 3 },
@@ -43,6 +43,7 @@ const SYS = {
   },
   bookings: {
     ar: 'حجوزات',
+    provision: 'bookings',
     subAr: 'صفحة حجز بلينك، المواعيد بتتظبط لوحدها وكل حجز يوصلك.',
     fields: [
       { name: 'business', ar: 'اسم النشاط', type: 'text', required: true, min: 3 },
@@ -251,8 +252,8 @@ function next() {
 }
 
 
-/* the venue and the free week, created as the signed-in customer himself */
-async function provisionMenu(d, plan) {
+/* the system itself, created as the signed-in customer, on the free first week */
+async function provisionSystem(d, plan, system) {
   try {
     const raw = localStorage.getItem('sb-dgtqkiqvhqjxdbqrgjvp-auth-token');
     let token = null;
@@ -261,16 +262,16 @@ async function provisionMenu(d, plan) {
       token = j && (j.access_token || (j.currentSession && j.currentSession.access_token));
     } catch (e) { token = null; }
     if (!token) return null;
-    const r = await fetch(SB_URL + '/rest/v1/rpc/provision_menu_venue', {
+
+    const fn = system === 'bookings' ? 'provision_bookings' : 'provision_menu_venue';
+    const args = system === 'bookings'
+      ? { p_name: d.business || d.name, p_plan_id: plan.id, p_country: 'EG', p_contact: d.phone }
+      : { p_name: d.business || d.name, p_plan_id: plan.id, p_country: 'EG', p_contact: d.phone, p_kind: d.kind || 'restaurant' };
+
+    const r = await fetch(SB_URL + '/rest/v1/rpc/' + fn, {
       method: 'POST',
       headers: { apikey: SB_KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        p_name: d.business || d.name,
-        p_plan_id: plan.id,
-        p_country: 'EG',
-        p_contact: d.phone,
-        p_kind: d.kind || 'restaurant'
-      })
+      body: JSON.stringify(args)
     });
     if (!r.ok) return null;
     const j = await r.json().catch(() => null);
@@ -340,7 +341,7 @@ async function send() {
 
     /* his own system, opened from what he typed, on the free first week */
     const prov = (state.account && SYS[state.system].provision)
-      ? await provisionMenu(d, plan)
+      ? await provisionSystem(d, plan, SYS[state.system].provision)
       : null;
 
     const id = String(out.request_id || '').slice(0, 8).toUpperCase();
@@ -354,14 +355,20 @@ async function send() {
         : 'الدفع بالتحويل مش متظبط عندنا لسه، فمفيش فلوس اتخصمت. الطلب محفوظ ومستني، وهنكلمك على ' + esc(d.phone || d.email || '') + ' نرتب معاك التحويل.');
     if (prov) {
       const until = prov.trial_ends_at ? new Date(prov.trial_ends_at) : null;
-      const when = until
-        ? until.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' })
-        : '';
+      const when = until ? until.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }) : '';
+      const isBook = SYS[state.system].provision === 'bookings';
+      const biz = esc(d.business || '');
       $('done-head').textContent = 'نظامك فتح';
-      $('done-body').innerHTML = 'المنيو بتاع <b>' + esc(d.business || '') + '</b> جاهز على لينك <b dir="ltr">' + esc(prov.slug || '') + '</b>. ' +
-        'أسبوع مجاني لحد <b>' + esc(when) + '</b>' + (file ? '، وطلب الدفع اللي بعتّه مستني تأكيد التحويل.' : '، وطلب الدفع محفوظ عندنا وهنرتب معاك التحويل.') +
-        ' من لوحة نظامك تقدر تضيف الأصناف والصور والأسعار وتستقبل الطلبات.';
-      $('done-actions').innerHTML = '<a class="btn btn-solid" href="demo/dashboard.html"><span class="i18n-ar">افتح نظامي</span><span class="i18n-en">Open my system</span></a>' +
+      $('done-body').innerHTML = isBook
+        ? 'صفحة الحجز بتاعت <b>' + biz + '</b> جاهزة على لينك <b dir="ltr">' + esc(prov.slug || '') + '</b>. ' +
+          'أسبوع مجاني لحد <b>' + esc(when) + '</b>' + (file ? '، وطلب الدفع اللي بعتّه مستني تأكيد التحويل.' : '، وطلب الدفع محفوظ عندنا وهنرتب معاك التحويل.') +
+          ' من لوحتك تظبط المواعيد، تأكد الحجوزات، وتبعت اللينك لعملائك.'
+        : 'المنيو بتاع <b>' + biz + '</b> جاهز على لينك <b dir="ltr">' + esc(prov.slug || '') + '</b>. ' +
+          'أسبوع مجاني لحد <b>' + esc(when) + '</b>' + (file ? '، وطلب الدفع اللي بعتّه مستني تأكيد التحويل.' : '، وطلب الدفع محفوظ عندنا وهنرتب معاك التحويل.') +
+          ' من لوحة نظامك تقدر تضيف الأصناف والصور والأسعار وتستقبل الطلبات.';
+      $('done-actions').innerHTML =
+        '<a class="btn btn-solid" href="' + (isBook ? 'demo/bookings-admin.html' : 'demo/dashboard.html') + '">' +
+        '<span class="i18n-ar">افتح نظامي</span><span class="i18n-en">Open my system</span></a>' +
         '<a class="btn btn-glass" href="index.html"><span class="i18n-ar">رجوع للموقع</span><span class="i18n-en">Back to the site</span></a>';
     }
     $('done').hidden = false;

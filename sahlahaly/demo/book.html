@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
+<title>احجز موعدك</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #f7f4ee; --ink: #14201a; --soft: #5d6b62; --line: #e2dcd0;
+    --card: #ffffff; --green: #0f5132; --green-2: #14663f; --gold: #c99a2e;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: 'Noto Sans Arabic', system-ui, sans-serif;
+    line-height: 1.7; min-height: 100vh;
+  }
+  h1, h2, h3 { font-family: 'Noto Kufi Arabic', system-ui, sans-serif; margin: 0; line-height: 1.4; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 18px 60px; }
+  header.bar { background: var(--green); color: #fff; }
+  header.bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px; }
+  header.bar h1 { font-size: 1.15rem; font-weight: 600; }
+  header.bar small { opacity: .8; font-size: .8rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+  .muted { color: var(--soft); font-size: .9rem; }
+  .days { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
+  .day {
+    flex: 0 0 auto; border: 1px solid var(--line); background: #fff; border-radius: 14px;
+    padding: 10px 14px; text-align: center; cursor: pointer; font: inherit; color: var(--ink);
+    min-width: 78px;
+  }
+  .day b { display: block; font-family: 'Noto Kufi Arabic', sans-serif; font-size: .95rem; }
+  .day span { font-size: .75rem; color: var(--soft); }
+  .day[aria-pressed="true"] { background: var(--green); color: #fff; border-color: var(--green); }
+  .day[aria-pressed="true"] span { color: rgba(255,255,255,.8); }
+  .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin-top: 14px; }
+  .slot {
+    border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 10px 6px;
+    font: inherit; cursor: pointer; color: var(--ink); font-size: .95rem;
+  }
+  .slot[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+  .slot:disabled { opacity: .42; cursor: not-allowed; text-decoration: line-through; }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px; }
+  .fields .full { grid-column: 1 / -1; }
+  label { display: block; font-size: .85rem; color: var(--soft); margin-bottom: 6px; }
+  input, select, textarea {
+    width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px;
+    font: inherit; background: #fff; color: var(--ink);
+  }
+  input:focus, select:focus { outline: 2px solid var(--green); outline-offset: 1px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 14px 26px; border-radius: 14px; border: 0; cursor: pointer;
+    font: inherit; font-weight: 600; background: var(--green); color: #fff; width: 100%;
+  }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .btn.ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  .err { color: #8c1d18; background: #fdecea; border: 1px solid #f5c6c2; border-radius: 12px; padding: 12px 14px; font-size: .9rem; }
+  .ok { background: #e8f5ee; border: 1px solid #bfe3cf; color: #0f5132; border-radius: 14px; padding: 18px; }
+  .ok b { font-family: 'Noto Kufi Arabic', sans-serif; }
+  .foot { text-align: center; color: var(--soft); font-size: .8rem; margin-top: 26px; }
+  .hidden { display: none !important; }
+  @media (max-width: 520px) { .fields { grid-template-columns: 1fr; } .wrap { padding: 18px 14px 48px; } }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="wrap">
+    <div>
+      <h1 id="venue-name">احجز موعدك</h1>
+      <small id="venue-sub"></small>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="load" class="card muted">بيحمّل…</div>
+
+  <div id="body" class="hidden">
+    <div class="card">
+      <h2 style="font-size:1.05rem;margin-bottom:4px">اختار اليوم</h2>
+      <p class="muted" id="hours-note"></p>
+      <div class="days" id="days"></div>
+      <h2 style="font-size:1.05rem;margin:18px 0 0">اختار الميعاد</h2>
+      <div class="slots" id="slots"></div>
+    </div>
+
+    <form class="card" id="form">
+      <h2 style="font-size:1.05rem;margin-bottom:12px">بياناتك</h2>
+      <div class="fields">
+        <div class="full">
+          <label for="cname">الاسم</label>
+          <input id="cname" name="cname" type="text" autocomplete="name" required />
+        </div>
+        <div>
+          <label for="cphone">رقم الموبايل</label>
+          <input id="cphone" name="cphone" type="tel" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" required />
+        </div>
+        <div>
+          <label for="cparty">عدد الأشخاص</label>
+          <input id="cparty" name="cparty" type="number" min="1" value="1" />
+        </div>
+        <div class="full">
+          <label for="cnote">ملاحظة (اختياري)</label>
+          <input id="cnote" name="cnote" type="text" />
+        </div>
+      </div>
+      <p class="err hidden" id="err" style="margin-top:12px"></p>
+      <div style="margin-top:16px">
+        <button class="btn" id="go" type="submit">أكّد الحجز</button>
+      </div>
+      <p class="muted" id="pick-note" style="margin-top:10px">اختار ميعاد الأول.</p>
+    </form>
+
+    <div class="ok hidden" id="done">
+      <b>الحجز وصل</b>
+      <p id="done-text" style="margin:8px 0 0"></p>
+    </div>
+  </div>
+
+  <p class="foot">Powered by Sahlahaly</p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script>
+const U = 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co';
+const K = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
+const sb = supabase.createClient(U, K);
+
+const params = new URLSearchParams(location.search);
+const venueSlug = (params.get('v') || '').trim();
+const resourceSlug = (params.get('r') || 'main').trim();
+
+const state = { venue: null, res: null, day: null, slot: null };
+
+const $ = (id) => document.getElementById(id);
+const pad = (n) => String(n).padStart(2, '0');
+const hm = (d) => pad(d.getHours()) + ':' + pad(d.getMinutes());
+const dayKey = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+
+function say(msg) {
+  const el = $('err');
+  if (!msg) { el.classList.add('hidden'); el.textContent = ''; return; }
+  el.classList.remove('hidden');
+  el.textContent = msg;
+}
+
+async function boot() {
+  if (!venueSlug) {
+    $('load').textContent = 'اللينك ناقص. افتح اللينك اللي صاحب المكان بعتهولك.';
+    return;
+  }
+  const { data: venues, error: vErr } = await sb.from('venues').select('id,slug,name_ar,whatsapp,hours_note').eq('slug', venueSlug).limit(1);
+  if (vErr || !venues || !venues.length) {
+    $('load').textContent = 'مش لاقي المكان ده. اتأكد من اللينك.';
+    return;
+  }
+  state.venue = venues[0];
+
+  const { data: res, error: rErr } = await sb.from('booking_resources')
+    .select('id,slug,name_ar,slot_minutes,capacity,open_from,open_to')
+    .eq('venue_id', state.venue.id).order('slug');
+  if (rErr || !res || !res.length) {
+    $('load').textContent = 'المكان ده لسه مش مظبط مواعيده.';
+    return;
+  }
+  state.res = res.find((r) => r.slug === resourceSlug) || res[0];
+
+  document.title = 'احجز في ' + state.venue.name_ar;
+  $('venue-name').textContent = state.venue.name_ar;
+  $('venue-sub').textContent = state.res.name_ar + ' · ' + state.res.open_from.slice(0, 5) + ' — ' + state.res.open_to.slice(0, 5);
+  $('hours-note').textContent = 'المواعيد كل ' + state.res.slot_minutes + ' دقيقة، من ' +
+    state.res.open_from.slice(0, 5) + ' لـ ' + state.res.open_to.slice(0, 5) + '.';
+  $('load').classList.add('hidden');
+  $('body').classList.remove('hidden');
+  paintDays();
+  await paintSlots();
+}
+
+function paintDays() {
+  const box = $('days');
+  box.innerHTML = '';
+  const names = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+  const months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() + i);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'day';
+    b.setAttribute('aria-pressed', state.day === dayKey(d) ? 'true' : 'false');
+    b.innerHTML = '<b>' + (i === 0 ? 'النهاردة' : names[d.getDay()]) + '</b><span>' + d.getDate() + ' ' + months[d.getMonth()] + '</span>';
+    b.addEventListener('click', async () => {
+      state.day = dayKey(d);
+      state.slot = null;
+      paintDays();
+      await paintSlots();
+    });
+    if (!state.day && i === 0) state.day = dayKey(d);
+    box.appendChild(b);
+  }
+}
+
+async function paintSlots() {
+  const box = $('slots');
+  box.innerHTML = '<span class="muted">بيحمّل المواعيد…</span>';
+  const { data, error } = await sb.rpc('public_booking_slots', {
+    p_venue: venueSlug, p_resource: state.res.slug, p_day: state.day
+  });
+  if (error) { box.innerHTML = '<span class="muted">مش عارف أجيب المواعيد دلوقتي.</span>'; return; }
+  const rows = (data || []).filter((r) => new Date(r.slot) > new Date());
+  if (!rows.length) {
+    box.innerHTML = '<span class="muted">مفيش مواعيد فاضلة في اليوم ده. جرّب يوم تاني.</span>';
+    return;
+  }
+  box.innerHTML = '';
+  rows.forEach((r) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'slot';
+    b.textContent = hm(new Date(r.slot));
+    b.disabled = !!r.taken;
+    b.setAttribute('aria-pressed', state.slot === r.slot ? 'true' : 'false');
+    b.addEventListener('click', () => {
+      state.slot = r.slot;
+      $('pick-note').textContent = 'الميعاد: ' + hm(new Date(r.slot)) + ' يوم ' + state.day;
+      [...box.querySelectorAll('.slot')].forEach((x) => x.setAttribute('aria-pressed', 'false'));
+      b.setAttribute('aria-pressed', 'true');
+    });
+    box.appendChild(b);
+  });
+}
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  say('');
+  if (!state.slot) { say('اختار ميعاد الأول.'); return; }
+  const name = $('cname').value.trim();
+  const phone = $('cphone').value.replace(/\D/g, '');
+  if (name.length < 2) { say('اكتب اسمك.'); return; }
+  if (phone.length < 8) { say('اكتب رقم موبايل صح.'); return; }
+
+  const btn = $('go');
+  btn.disabled = true;
+  btn.textContent = 'بيبعت…';
+  const start = new Date(state.slot);
+  const end = new Date(start.getTime() + Number(state.res.slot_minutes) * 60000);
+  const { error } = await sb.from('bookings').insert({
+    resource_id: state.res.id,
+    customer_name: name,
+    customer_phone: phone,
+    party_size: Math.max(1, Number($('cparty').value) || 1),
+    starts_at: start.toISOString(),
+    ends_at: end.toISOString(),
+    status: 'requested',
+    note: $('cnote').value.trim() || null
+  });
+  btn.disabled = false;
+  btn.textContent = 'أكّد الحجز';
+  if (error) { say('مش عارف أسجل الحجز دلوقتي. جرّب تاني.'); return; }
+
+  $('form').classList.add('hidden');
+  $('done').classList.remove('hidden');
+  $('done-text').textContent = 'حجزك يوم ' + state.day + ' الساعة ' + hm(start) + ' باسم ' + name +
+    '. صاحب المكان هيأكد معاك على ' + phone + '.';
+});
+
+boot();
+</script>
+</body>
+</html>
