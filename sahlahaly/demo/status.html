@@ -29,6 +29,10 @@
   .err{color:#b3261e;font-size:12px;margin-top:8px;min-height:14px;text-align:center}
   .bad{background:rgba(179,38,30,.08);border-color:rgba(179,38,30,.25)}
   .note{font-size:9.5px;color:var(--muted);text-align:center;line-height:1.8;margin-top:10px}
+  .rejbox{background:rgba(179,38,30,.09);border:1px solid rgba(179,38,30,.3);border-radius:14px;padding:12px;margin:10px 0 0}
+  .rejbox b{display:block;font-size:14px;color:#b3261e;margin-bottom:4px}
+  .rejbox p{margin:0;font-size:12px;line-height:1.8}
+  .live{font-size:10px;color:var(--muted);text-align:center;margin-top:8px}
 </style>
 </head>
 <body>
@@ -62,13 +66,15 @@ const TYPE = { delivery: 'توصيل', pickup: 'استلام من المطعم',
 const SLUG = 'elnakhla';
 const CUR = { EGP: 'ج.م', SAR: 'ر.س', QAR: 'ر.ق', BHD: 'د.ب', AED: 'د.إ', KWD: 'د.ك', OMR: 'ر.ع', USD: '$', EUR: '€' };
 let SYM = 'ج.م';
+let LAST = null, TIMER = null;
 fetch(U + '/rest/v1/venues?slug=eq.' + SLUG + '&select=currency', { headers: H })
   .then(r => r.json()).then(v => { if (v && v[0]) SYM = CUR[v[0].currency] || v[0].currency; }).catch(() => {});
 
-async function load(code, phone) {
+async function load(code, phone, quiet) {
   const err = document.getElementById('err');
-  err.textContent = '';
-  if (!code || !phone) { err.textContent = 'اكتب رقم الطلب ورقم الموبايل'; return; }
+  if (!quiet) err.textContent = '';
+  if (!code || !phone) { if (!quiet) err.textContent = 'اكتب رقم الطلب ورقم الموبايل'; return; }
+  LAST = { kind: 'code', code: code, phone: phone };
   try {
     const r = await fetch(U + '/rest/v1/rpc/order_status', {
       method: 'POST', headers: H,
@@ -78,6 +84,7 @@ async function load(code, phone) {
     if (!r.ok) throw new Error(d.message || ('HTTP ' + r.status));
     render(d);
   } catch (e) {
+    if (quiet) return;
     err.textContent = e.message;
     document.getElementById('out').innerHTML = '';
   }
@@ -86,11 +93,12 @@ async function load(code, phone) {
 function render(d) {
   const rejected = d.status === 'rejected';
   const idx = STEPS.findIndex(s => s[0] === d.status);
-  const steps = STEPS.map((s, i) => {
-    if (rejected) return `<div class="step">${s[1]}</div>`;
-    const cls = i < idx ? 'done' : (i === idx ? 'on' : '');
-    return `<div class="step ${cls}">${s[1]}</div>`;
-  }).join('');
+  const steps = rejected
+    ? `<div class="step" style="flex:1;background:rgba(179,38,30,.12);border-color:rgba(179,38,30,.3);color:#b3261e;font-weight:700">الطلب اتلغى</div>`
+    : STEPS.map((s, i) => {
+        const cls = i < idx ? 'done' : (i === idx ? 'on' : '');
+        return `<div class="step ${cls}">${s[1]}</div>`;
+      }).join('');
   const items = (d.items || []).map(it => `
     <div class="row"><span>${esc(it.name_ar)} × ${fmt(it.qty)}
       ${(it.options || []).length ? `<span class="o">${it.options.map(esc).join(' · ')}</span>` : ''}
@@ -101,24 +109,40 @@ function render(d) {
       <div class="row" style="border:0"><b style="font-size:16px">${esc(d.code)}</b>
         <span style="font-size:11px;color:#6f6558">${new Date(d.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}</span></div>
       <div class="steps">${steps}</div>
-      ${rejected ? `<p style="font-size:12px;color:#b3261e;margin:10px 0 0">الطلب مرفوض${d.reject_reason ? ': ' + esc(d.reject_reason) : ''}</p>` : ''}
+      ${rejected ? `<div class="rejbox"><b>طلبك مرفوض</b><p>${d.reject_reason ? 'السبب: ' + esc(d.reject_reason) : 'المطعم رفض الطلب.'}<br>لو دفعت أو حوّلت، كلّم المطعم وهيرجعلك المبلغ.</p></div>` : ''}
       <div style="margin-top:12px">${items}</div>
       <div class="row" style="border:0;margin-top:8px"><span>المجموع</span><span>${money(d.subtotal)} ${esc(SYM)}</span></div>
       ${Number(d.delivery_fee) ? `<div class="row" style="border:0"><span>التوصيل</span><span>${money(d.delivery_fee)} ${esc(SYM)}</span></div>` : ''}
       <div class="row" style="border:0"><span class="tot">الإجمالي</span><span class="tot">${money(d.total)} ${esc(SYM)}</span></div>
-      <p style="font-size:11px;color:#6f6558;margin:8px 0 0">${TYPE[d.order_type] || ''}${d.status === 'ready' ? ' · طلبك جاهز' : ''}</p>
-    </div>`;
+      <p style="font-size:11px;color:#6f6558;margin:8px 0 0">${TYPE[d.order_type] || ''}${d.status === 'ready' ? ' · طلبك جاهز' : ''}${d.status === 'done' ? ' · اتسلّم، بالهنا والشفا' : ''}</p>
+    </div>
+    ${['new', 'preparing', 'ready'].includes(d.status) ? '<p class="live" id="live">بيتحدّث لوحده كل ٢٠ ثانية</p>' : ''}`;
+  watch(d);
 }
 
-async function loadToken(t) {
+/* keep the page honest: refresh itself while the order is still moving */
+function watch(d) {
+  if (TIMER) { clearInterval(TIMER); TIMER = null; }
+  if (!['new', 'preparing', 'ready'].includes(d.status)) return;
+  TIMER = setInterval(() => {
+    if (document.hidden) return;
+    if (!LAST) return;
+    LAST.kind === 'token' ? loadToken(LAST.token, true) : load(LAST.code, LAST.phone, true);
+  }, 20000);
+}
+
+async function loadToken(t, quiet) {
+  LAST = { kind: 'token', token: t };
   try {
     const r = await fetch(U + '/rest/v1/rpc/order_status_token', {
       method: 'POST', headers: H, body: JSON.stringify({ p_token: t })
     });
     const d = await r.json();
     if (!r.ok) throw new Error(d.message || ('HTTP ' + r.status));
+    document.getElementById('form').style.display = 'none';
     render(d);
   } catch (e) {
+    if (quiet) return;
     document.getElementById('form').style.display = '';
     document.getElementById('err').textContent = e.message;
   }
