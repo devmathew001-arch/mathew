@@ -100,121 +100,56 @@ async function enter() {
 function loginView(message) {
   root.innerHTML =
     '<div class="gate">' +
-      '<div class="gate-card" id="gate-card">' +
+      '<div class="gate-card">' +
         '<div class="gate-mark">سهلهالي</div>' +
         '<h1>لوحة المالك</h1>' +
-        '<p class="muted">دخول المالك بس. بنبعت كود على إيميل المالك، والكود بيتكتب هنا. مفيش كلمة سر.</p>' +
+        '<p class="muted">دخول المالك بس. لينك على الإيميل. مفيش كلمة سر بتتكتب هنا.</p>' +
         '<label for="em">إيميل المالك</label>' +
         '<input id="em" type="email" inputmode="email" autocomplete="email" placeholder="dev.mathew001@gmail.com" />' +
-        '<button id="go" class="btn wide">ابعتلي كود الدخول</button>' +
+        '<button id="go" class="btn wide">ابعتلي لينك الدخول</button>' +
         '<p class="hint" id="note" ' + (message ? '' : 'hidden') + '>' + esc(message || '') + '</p>' +
       '</div>' +
       '<p class="gate-foot">لوحة المالك · سهلهالي</p>' +
     '</div>';
 
   const input = document.getElementById('em');
-  const note = document.getElementById('note');
-  document.getElementById('go').addEventListener('click', sendCode);
-  input.addEventListener('keydown', e => { if (e.key === 'Enter') sendCode(); });
+  document.getElementById('go').addEventListener('click', sendLink);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') sendLink(); });
 
-  function say(text, ok) {
-    note.hidden = false;
-    note.textContent = text;
-    note.className = ok ? 'hint ok' : 'hint';
-  }
-
-  async function sendCode() {
+  async function sendLink() {
     const email = (input.value || '').trim();
-    if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { say('اكتب إيميل صح.'); return; }
+    const note = document.getElementById('note');
+    if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      note.hidden = false;
+      note.textContent = 'اكتب إيميل صح.';
+      return;
+    }
     const btn = document.getElementById('go');
     btn.disabled = true;
     btn.textContent = 'بيبعت…';
     try {
-      const r = await fetch(U + '/auth/v1/otp', {
+      const r = await fetch(U + '/auth/v1/otp?redirect_to=' + encodeURIComponent(location.href.split('#')[0]), {
         method: 'POST',
         headers: { apikey: K, 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, create_user: false })
       });
-      if (r.ok) { codeStep(email); return; }
-      const j = await r.json().catch(() => null);
-      const msg = (j && (j.msg || j.message)) || '';
-      say(/rate|too many/i.test(msg) ? 'بعتناه كذا مرة. استنى دقيقة وجرّب تاني.' : 'مش عارف أبعت الكود دلوقتي. جرّب تاني بعد شوية.');
+      note.hidden = false;
+      if (r.ok) {
+        note.textContent = 'بعتنا لينك على ' + email + '. افتحه من نفس المتصفح وهتدخل على طول.';
+        note.className = 'hint ok';
+      } else {
+        note.textContent = 'مش عارف أبعت اللينك دلوقتي. جرّب تاني بعد شوية.';
+        note.className = 'hint';
+      }
     } catch (e) {
-      say('النت قطع. جرّب تاني.');
+      note.hidden = false;
+      note.textContent = 'النت قطع. جرّب تاني.';
     }
     btn.disabled = false;
-    btn.textContent = 'ابعتلي كود الدخول';
+    btn.textContent = 'ابعتلي لينك الدخول';
   }
 
-  function codeStep(email) {
-    const card = document.getElementById('gate-card');
-    card.innerHTML =
-      '<div class="gate-mark">سهلهالي</div>' +
-      '<h1>اكتب الكود</h1>' +
-      '<p class="muted">بعتنا كود من ٦ أرقام على <b dir="ltr">' + esc(email) + '</b>. اكتبه هنا وهتدخل.</p>' +
-      '<label for="code">الكود</label>' +
-      '<input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="000000" />' +
-      '<button id="verify" class="btn wide">دخول</button>' +
-      '<button id="again" class="btn ghost wide">ابعت كود تاني</button>' +
-      '<p class="hint" id="note2" hidden></p>' +
-      '<p class="hint"><button class="link" id="other">إيميل تاني</button></p>';
 
-    const code = document.getElementById('code');
-    const note2 = document.getElementById('note2');
-    code.focus();
-    document.getElementById('verify').addEventListener('click', verify);
-    code.addEventListener('keydown', e => { if (e.key === 'Enter') verify(); });
-    document.getElementById('again').addEventListener('click', async () => {
-      const r = await fetch(U + '/auth/v1/otp', {
-        method: 'POST',
-        headers: { apikey: K, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, create_user: false })
-      }).catch(() => null);
-      note2.hidden = false;
-      note2.textContent = r && r.ok ? 'بعتنا كود جديد.' : 'مش عارف أبعت كود دلوقتي. استنى شوية وجرّب.';
-    });
-    document.getElementById('other').addEventListener('click', () => loginView());
-
-    async function verify() {
-      const token = (code.value || '').replace(/\D/g, '');
-      const btn = document.getElementById('verify');
-      if (token.length !== 6) {
-        note2.hidden = false;
-        note2.textContent = 'الكود ٦ أرقام.';
-        return;
-      }
-      btn.disabled = true;
-      btn.textContent = 'بيدخل…';
-      try {
-        const r = await fetch(U + '/auth/v1/verify', {
-          method: 'POST',
-          headers: { apikey: K, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ type: 'email', email, token })
-        });
-        const j = await r.json().catch(() => null);
-        if (!r.ok || !j || !j.access_token) {
-          note2.hidden = false;
-          note2.textContent = (j && /expired|invalid/i.test(j.msg || j.error_description || ''))
-            ? 'الكود غلط أو انتهت صلاحيته. اطلب كود جديد.'
-            : 'مش عارف أدخلك بالكود ده. جرّب كود جديد.';
-          btn.disabled = false;
-          btn.textContent = 'دخول';
-          return;
-        }
-        saveSession({
-          access_token: j.access_token,
-          refresh_token: j.refresh_token || '',
-          expires_at: Date.now() + Number(j.expires_in || 3600) * 1000
-        });
-        enter();
-      } catch (e) {
-        note2.hidden = false;
-        note2.textContent = 'النت قطع. جرّب تاني.';
-        btn.disabled = false;
-        btn.textContent = 'دخول';
-      }
-    }
-  }
 }
 
 function denyView(why) {
