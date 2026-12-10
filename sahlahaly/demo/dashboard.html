@@ -264,7 +264,7 @@ async function loadTrialChip() {
   const chip = document.getElementById('trial-chip');
   if (!chip) return;
   try {
-    const { data } = await sb.from('v_my_trial').select('status,trial_ends_at,on_trial,plan_id').limit(1);
+    const { data } = await sb.from('v_my_trial').select('status,trial_ends_at,on_trial,plan_id,venue_id').eq('venue_id', VID).limit(1);
     const t = data && data[0];
     if (!t) { chip.textContent = 'اشتراك سهلهالي'; return; }
     if (/pro/i.test(String(t.plan_id || ''))) {
