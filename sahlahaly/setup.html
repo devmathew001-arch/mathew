@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ابدأ نظامك — سهلهالي</title>
+<meta name="description" content="سبع خطوات وسهلهالي بتجهّز لك نظام حجز كامل: بيانات نشاطك، مواعيدك، خدمتك الأولى، وموقع حجز بلينك خاص بيك." />
+<meta name="theme-color" content="#04050a" />
+<link rel="icon" type="image/png" href="assets/favicon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css?v=20" />
+<script src="site.js?v=4"></script>
+</head>
+<body class="start-page">
+
+<canvas id="liquid" aria-hidden="true"></canvas>
+<div class="veil" aria-hidden="true"></div>
+
+<header class="nav" id="nav">
+  <a class="brand" href="index.html">
+    <img class="brand-mark" src="assets/logo-256.png" alt="سهلهالي" width="36" height="36" />
+    <span class="brand-word"><span class="i18n-ar">سهلهالي</span><span class="i18n-en">sahlahaly</span></span>
+  </a>
+  <nav class="nav-links" aria-label="Sections">
+    <a href="index.html"><span class="i18n-ar">رجوع للموقع</span><span class="i18n-en">Back to the site</span></a>
+  </nav>
+</header>
+
+<main class="buy-main">
+  <div class="wrap buy-grid">
+    <div class="panel start-panel">
+
+      <div class="start-head">
+        <p class="kicker"><span class="i18n-ar">سهلهالي · ابدأ</span><span class="i18n-en">sahlahaly · start</span></p>
+        <h1 class="start-title">
+          <span class="i18n-ar">ابدأ نظامك</span>
+          <span class="i18n-en">Start your system</span>
+        </h1>
+        <p class="start-sub">
+          <span class="i18n-ar">سبع خطوات، وفي الآخر نظام حجز كامل بلينك خاص بيك، وتقدر تدخل عليه بالإيميل وكلمة السر اللي هتكتبهم دلوقتي.</span>
+          <span class="i18n-en">Seven steps, and at the end you have a full booking system on your own link, with the email and password you set right now.</span>
+        </p>
+        <div class="start-dots" id="setup-dots" aria-hidden="true">
+          <span data-step="1"><i>1</i><b><span class="i18n-ar">حسابك</span><span class="i18n-en">Account</span></b></span>
+          <span data-step="2"><i>2</i><b><span class="i18n-ar">بيانات النشاط</span><span class="i18n-en">Business</span></b></span>
+          <span data-step="3"><i>3</i><b><span class="i18n-ar">إعدادات الحجز</span><span class="i18n-en">Booking</span></b></span>
+          <span data-step="4"><i>4</i><b><span class="i18n-ar">مواعيد العمل</span><span class="i18n-en">Hours</span></b></span>
+          <span data-step="5"><i>5</i><b><span class="i18n-ar">الخدمة والدفع</span><span class="i18n-en">Service</span></b></span>
+          <span data-step="6"><i>6</i><b><span class="i18n-ar">الموقع</span><span class="i18n-en">Website</span></b></span>
+          <span data-step="7"><i>7</i><b><span class="i18n-ar">مراجعة</span><span class="i18n-en">Review</span></b></span>
+        </div>
+      </div>
+
+      <p class="start-warn" id="setup-warn" hidden></p>
+
+      <form id="setup-form" novalidate>
+
+        <!-- 1 · account -->
+        <div class="start-step" data-step="0">
+          <h2><span class="i18n-ar">١ · حسابك</span><span class="i18n-en">1 · Your account</span></h2>
+          <p class="start-hint">
+            <span class="i18n-ar">الإيميل وكلمة السر دول اللي هتدخل بيهم على نظامك في أي وقت.</span>
+            <span class="i18n-en">This email and password are how you get back into your system any time.</span>
+          </p>
+          <div class="form-grid">
+            <div class="field-block">
+              <label for="acc-name"><span class="i18n-ar">اسمك</span><span class="i18n-en">Your name</span></label>
+              <input id="acc-name" name="acc-name" type="text" autocomplete="name" />
+            </div>
+            <div class="field-block">
+              <label for="acc-email"><span class="i18n-ar">الإيميل</span><span class="i18n-en">Email</span></label>
+              <input id="acc-email" name="acc-email" type="email" dir="ltr" autocomplete="email" placeholder="you@example.com" />
+            </div>
+            <div class="field-block">
+              <label for="acc-pass"><span class="i18n-ar">كلمة السر (٨ حروف على الأقل، وفيها حرف ورقم)</span><span class="i18n-en">Password (8+ characters, with a letter and a number)</span></label>
+              <input id="acc-pass" name="acc-pass" type="password" dir="ltr" autocomplete="new-password" />
+            </div>
+            <div class="field-block">
+              <label for="acc-pass2"><span class="i18n-ar">تأكيد كلمة السر</span><span class="i18n-en">Confirm the password</span></label>
+              <input id="acc-pass2" name="acc-pass2" type="password" dir="ltr" autocomplete="new-password" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 2 · business -->
+        <div class="start-step" data-step="1" hidden>
+          <h2><span class="i18n-ar">٢ · بيانات النشاط</span><span class="i18n-en">2 · Your business</span></h2>
+          <div class="form-grid">
+            <div class="field-block">
+              <label for="biz-name"><span class="i18n-ar">اسم النشاط</span><span class="i18n-en">Business name</span></label>
+              <input id="biz-name" name="biz-name" type="text" />
+            </div>
+            <div class="field-block">
+              <label for="biz-type"><span class="i18n-ar">نوع النشاط</span><span class="i18n-en">Type of business</span></label>
+              <select id="biz-type" name="biz-type">
+                <option value=""><span class="i18n-ar">اختار النوع</span><span class="i18n-en">Choose a type</span></option>
+                <option value="فندق">فندق</option>
+                <option value="منتجع">منتجع</option>
+                <option value="فيلا">فيلا</option>
+                <option value="شاليه">شاليه</option>
+                <option value="شقة">شقة</option>
+                <option value="عيادة">عيادة</option>
+                <option value="مركز طبي">مركز طبي</option>
+                <option value="صالون تجميل">صالون تجميل</option>
+                <option value="حلاق">حلاق</option>
+                <option value="جيم">جيم</option>
+                <option value="قاعة أفراح">قاعة أفراح</option>
+                <option value="مكان مناسبات">مكان مناسبات</option>
+                <option value="تأجير سيارات">تأجير سيارات</option>
+                <option value="تأجير يخوت">تأجير يخوت</option>
+                <option value="استشارات">استشارات</option>
+                <option value="أخرى">أخرى</option>
+              </select>
+            </div>
+            <div class="field-block full">
+              <label for="biz-desc"><span class="i18n-ar">وصف النشاط</span><span class="i18n-en">What the business does</span></label>
+              <textarea id="biz-desc" name="biz-desc" rows="2"></textarea>
+            </div>
+            <div class="field-block">
+              <label for="biz-phone"><span class="i18n-ar">رقم التليفون</span><span class="i18n-en">Phone number</span></label>
+              <input id="biz-phone" name="biz-phone" type="tel" dir="ltr" placeholder="01xxxxxxxxx" />
+            </div>
+            <div class="field-block">
+              <label for="biz-whatsapp"><span class="i18n-ar">رقم واتساب</span><span class="i18n-en">WhatsApp number</span></label>
+              <input id="biz-whatsapp" name="biz-whatsapp" type="tel" dir="ltr" placeholder="01xxxxxxxxx" />
+            </div>
+            <div class="field-block">
+              <label for="biz-city"><span class="i18n-ar">المدينة</span><span class="i18n-en">City</span></label>
+              <input id="biz-city" name="biz-city" type="text" />
+            </div>
+            <div class="field-block">
+              <label for="biz-address"><span class="i18n-ar">العنوان بالتفصيل</span><span class="i18n-en">Address</span></label>
+              <input id="biz-address" name="biz-address" type="text" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 · booking rules -->
+        <div class="start-step" data-step="2" hidden>
+          <h2><span class="i18n-ar">٣ · إعدادات الحجز</span><span class="i18n-en">3 · Booking settings</span></h2>
+          <div class="form-grid">
+            <div class="field-block">
+              <label for="book-approval"><span class="i18n-ar">تأكيد الحجز</span><span class="i18n-en">Booking confirmation</span></label>
+              <select id="book-approval" name="book-approval">
+                <option value="manual"><span class="i18n-ar">موافقة يدوية منك</span><span class="i18n-en">I approve each booking</span></option>
+                <option value="auto"><span class="i18n-ar">تأكيد تلقائي</span><span class="i18n-en">Confirm automatically</span></option>
+              </select>
+            </div>
+            <div class="field-block">
+              <label for="book-confirm"><span class="i18n-ar">وسيلة تأكيد الحجز</span><span class="i18n-en">How you confirm</span></label>
+              <select id="book-confirm" name="book-confirm">
+                <option value="whatsapp">واتساب</option>
+                <option value="sms">رسالة SMS</option>
+                <option value="email">إيميل</option>
+              </select>
+            </div>
+            <div class="field-block">
+              <label for="book-notice"><span class="i18n-ar">أقل مدة قبل الحجز (دقيقة)</span><span class="i18n-en">Shortest notice before a booking (minutes)</span></label>
+              <input id="book-notice" name="book-notice" type="number" min="0" step="15" value="60" />
+            </div>
+            <div class="field-block">
+              <label for="book-advance"><span class="i18n-ar">أقصى مدة للحجز مقدمًا (يوم)</span><span class="i18n-en">How far ahead people can book (days)</span></label>
+              <input id="book-advance" name="book-advance" type="number" min="1" step="1" value="90" />
+            </div>
+            <div class="field-block">
+              <label for="book-cancel"><span class="i18n-ar">مدة الإلغاء المجاني (ساعة)</span><span class="i18n-en">Free cancellation window (hours)</span></label>
+              <input id="book-cancel" name="book-cancel" type="number" min="0" step="1" value="24" />
+            </div>
+            <div class="field-block">
+              <label for="book-currency"><span class="i18n-ar">العملة</span><span class="i18n-en">Currency</span></label>
+              <select id="book-currency" name="book-currency">
+                <option value="EGP">الجنيه المصري</option>
+                <option value="SAR">الريال السعودي</option>
+                <option value="AED">الدرهم الإماراتي</option>
+                <option value="USD">الدولار الأمريكي</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-grid" id="setup-toggles" style="margin-top:14px">
+            <label class="field-block" style="display:flex;flex-direction:row;align-items:center;gap:10px">
+              <input id="book-guest" type="checkbox" checked />
+              <span><span class="i18n-ar">السماح بالحجز كزائر</span><span class="i18n-en">Allow guest bookings</span></span>
+            </label>
+            <label class="field-block" style="display:flex;flex-direction:row;align-items:center;gap:10px">
+              <input id="book-phone" type="checkbox" checked />
+              <span><span class="i18n-ar">رقم الموبايل مطلوب</span><span class="i18n-en">Phone number required</span></span>
+            </label>
+            <label class="field-block" style="display:flex;flex-direction:row;align-items:center;gap:10px">
+              <input id="book-email" type="checkbox" />
+              <span><span class="i18n-ar">الإيميل مطلوب</span><span class="i18n-en">Email required</span></span>
+            </label>
+            <label class="field-block" style="display:flex;flex-direction:row;align-items:center;gap:10px">
+              <input id="book-notes" type="checkbox" checked />
+              <span><span class="i18n-ar">السماح بملاحظات</span><span class="i18n-en">Allow notes</span></span>
+            </label>
+            <label class="field-block" style="display:flex;flex-direction:row;align-items:center;gap:10px">
+              <input id="book-wait" type="checkbox" />
+              <span><span class="i18n-ar">تفعيل قائمة الانتظار</span><span class="i18n-en">Enable the waiting list</span></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 4 · working hours -->
+        <div class="start-step" data-step="3" hidden>
+          <h2><span class="i18n-ar">٤ · مواعيد العمل</span><span class="i18n-en">4 · Working hours</span></h2>
+          <p class="start-hint">
+            <span class="i18n-ar">شيل علامة اليوم اللي إنت مقفول فيه. وقت الراحة اختياري.</span>
+            <span class="i18n-en">Untick the days you are closed. The break is optional.</span>
+          </p>
+          <div class="form-grid" id="setup-hours" style="margin-top:12px"></div>
+        </div>
+
+        <!-- 5 · first service -->
+        <div class="start-step" data-step="4" hidden>
+          <h2><span class="i18n-ar">٥ · أول خدمة وطريقة الدفع</span><span class="i18n-en">5 · Your first service and payment</span></h2>
+          <div class="form-grid">
+            <div class="field-block full">
+              <label for="svc-name"><span class="i18n-ar">اسم الخدمة</span><span class="i18n-en">Service name</span></label>
+              <input id="svc-name" name="svc-name" type="text" placeholder="مثال: جلسة مساج ٦٠ دقيقة" />
+            </div>
+            <div class="field-block">
+              <label for="svc-price"><span class="i18n-ar">السعر</span><span class="i18n-en">Price</span></label>
+              <input id="svc-price" name="svc-price" type="number" min="0" step="0.01" value="0" />
+            </div>
+            <div class="field-block">
+              <label for="svc-duration"><span class="i18n-ar">المدة (دقيقة)</span><span class="i18n-en">Length (minutes)</span></label>
+              <input id="svc-duration" name="svc-duration" type="number" min="5" step="5" value="60" />
+            </div>
+            <div class="field-block">
+              <label for="svc-from"><span class="i18n-ar">متاحة من يوم</span><span class="i18n-en">Available from</span></label>
+              <input id="svc-from" name="svc-from" type="date" />
+            </div>
+            <div class="field-block">
+              <label for="svc-to"><span class="i18n-ar">متاحة لحد يوم</span><span class="i18n-en">Available until</span></label>
+              <input id="svc-to" name="svc-to" type="date" />
+            </div>
+          </div>
+
+          <p class="start-hint" style="margin-top:18px">
+            <span class="i18n-ar">مواعيد الخدمة: كل موعد نافذة واحدة، والعميل بيحجز فيها لحد ما عدد الأشخاص يخلص.</span>
+            <span class="i18n-en">Service windows: each window is one bookable period, with a number of people it can take.</span>
+          </p>
+          <div class="form-grid" id="setup-windows" style="margin-top:10px"></div>
+
+          <p class="start-hint" style="margin-top:18px">
+            <span class="i18n-ar">الدفع عند الحضور متاح دايمًا. لو عندك إنستاباي أو محفظة، اكتبها هنا.</span>
+            <span class="i18n-en">Pay on arrival is always on. If you take InstaPay or a wallet, add it here.</span>
+          </p>
+          <div class="form-grid" style="margin-top:10px">
+            <div class="field-block">
+              <label for="pay-label"><span class="i18n-ar">اسم طريقة الدفع (اختياري)</span><span class="i18n-en">Payment method (optional)</span></label>
+              <input id="pay-label" name="pay-label" type="text" placeholder="إنستاباي" />
+            </div>
+            <div class="field-block">
+              <label for="pay-handle"><span class="i18n-ar">الرقم أو الكود</span><span class="i18n-en">Number or handle</span></label>
+              <input id="pay-handle" name="pay-handle" type="text" dir="ltr" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 6 · website -->
+        <div class="start-step" data-step="5" hidden>
+          <h2><span class="i18n-ar">٦ · شكل موقع الحجز</span><span class="i18n-en">6 · Your booking website</span></h2>
+          <div class="form-grid">
+            <div class="field-block">
+              <label for="site-title"><span class="i18n-ar">اسم الموقع</span><span class="i18n-en">Website title</span></label>
+              <input id="site-title" name="site-title" type="text" />
+            </div>
+            <div class="field-block">
+              <label for="site-slug"><span class="i18n-ar">لينك الموقع</span><span class="i18n-en">Website link</span></label>
+              <input id="site-slug" name="site-slug" type="text" dir="ltr" placeholder="my-business" />
+            </div>
+            <div class="field-block full">
+              <label for="site-tagline"><span class="i18n-ar">سطر تعريفي</span><span class="i18n-en">One-line tagline</span></label>
+              <input id="site-tagline" name="site-tagline" type="text" />
+            </div>
+            <div class="field-block full">
+              <label for="site-desc"><span class="i18n-ar">الوصف</span><span class="i18n-en">Description</span></label>
+              <textarea id="site-desc" name="site-desc" rows="3"></textarea>
+            </div>
+            <div class="field-block">
+              <label for="site-color"><span class="i18n-ar">اللون الأساسي</span><span class="i18n-en">Brand colour</span></label>
+              <input id="site-color" name="site-color" type="color" value="#20d9b4" style="height:48px;padding:6px" />
+            </div>
+            <label class="field-block" style="display:flex;flex-direction:row;align-items:center;gap:10px">
+              <input id="site-publish" type="checkbox" checked />
+              <span><span class="i18n-ar">انشر الموقع للعملاء على طول</span><span class="i18n-en">Publish the website right away</span></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 7 · review -->
+        <div class="start-step" data-step="6" hidden>
+          <h2><span class="i18n-ar">٧ · مراجعة</span><span class="i18n-en">7 · Review</span></h2>
+          <p class="start-hint">
+            <span class="i18n-ar">راجع اللي كتبته. تقدر ترجع لأي خطوة بـ «السابق» قبل ما نجهّز النظام.</span>
+            <span class="i18n-en">Check what you wrote. You can go back to any step before we set the system up.</span>
+          </p>
+          <div class="form-grid" id="setup-review" style="margin-top:12px"></div>
+        </div>
+
+      </form>
+
+      <div class="start-actions">
+        <button type="button" class="btn btn-glass" id="setup-back" hidden>
+          <span class="i18n-ar">السابق</span><span class="i18n-en">Back</span>
+        </button>
+        <button type="button" class="btn btn-solid" id="setup-next">
+          <span class="i18n-ar">التالي</span><span class="i18n-en">Next</span>
+        </button>
+        <button type="button" class="btn btn-solid" id="setup-send" hidden>
+          <span class="i18n-ar">أنشئ نظامي</span><span class="i18n-en">Create my system</span>
+        </button>
+      </div>
+
+      <div class="start-done" id="setup-done" hidden>
+        <h2><span class="i18n-ar">نظامك جاهز</span><span class="i18n-en">Your system is ready</span></h2>
+        <p id="setup-done-body"></p>
+        <div class="start-actions">
+          <a class="btn btn-solid" id="setup-done-open" href="#" target="_blank" rel="noreferrer">
+            <span class="i18n-ar">افتح موقع الحجز</span><span class="i18n-en">Open the booking site</span>
+          </a>
+          <a class="btn btn-glass" href="index.html"><span class="i18n-ar">رجوع للموقع</span><span class="i18n-en">Back to the site</span></a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<script src="setup.js?v=1"></script>
+</body>
+</html>
