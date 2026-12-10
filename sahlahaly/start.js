@@ -117,8 +117,11 @@ function fieldHtml(f) {
       '<span>' + esc(o.ar) + '</span></label>').join('') + '</div>' +
       '<div class="pay-rule" id="' + id + '-rule" hidden></div>';
   } else if (f.type === 'file') {
-    input = '<input id="' + id + '" name="' + f.name + '" type="file" accept="image/png,image/jpeg,image/webp" />' +
-      '<small class="field-note">PNG أو JPG أو WEBP، أقل من ٤ ميجا.</small>';
+    input = '<div class="file-pick">' +
+      '<input class="file-input" id="' + id + '" name="' + f.name + '" type="file" accept="image/png,image/jpeg,image/webp" />' +
+      '<label class="file-btn" for="' + id + '">اختر صورة</label>' +
+      '<span class="file-name" id="' + id + '-name">مفيش صورة مختارة</span>' +
+      '</div><small class="field-note">PNG أو JPG أو WEBP، أقل من ٤ ميجا.</small>';
   } else {
     input = '<input id="' + id + '" name="' + f.name + '" type="' + (f.type === 'url' ? 'url' : f.type) + '"' +
       (f.type === 'url' ? ' dir="ltr" placeholder="https://"' : '') +
@@ -161,6 +164,15 @@ function renderFields() {
   ];
   $('fields').innerHTML = (cfg.fields || []).concat(common).map(fieldHtml).join('');
   document.querySelectorAll('input[name="f-fulfilment"]').forEach((c) => c.addEventListener('change', paintPayRule));
+  document.querySelectorAll('#fields input[type="file"]').forEach((inp) => {
+    inp.addEventListener('change', () => {
+      const out = document.getElementById(inp.id + '-name');
+      if (!out) return;
+      const f = inp.files && inp.files[0];
+      out.textContent = f ? f.name : 'مفيش صورة مختارة';
+      out.classList.toggle('on', !!f);
+    });
+  });
 }
 
 function readFields() {

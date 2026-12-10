@@ -1818,3 +1818,29 @@ a.sp-row { text-decoration: none; color: inherit; }
 .field-block select:focus { outline: none; border-color: rgba(150, 190, 255, 0.7); }
 .field-block input[type="file"] { padding: 10px 12px; font-size: 0.85rem; }
 .field-note { color: rgba(214, 224, 244, 0.6); font-size: 0.78rem; }
+
+/* the file picker speaks Arabic: a button that says اختر صورة and the file name next to it */
+.file-pick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.file-btn {
+  display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 12px;
+  border: 1px solid rgba(150, 190, 255, 0.45); background: rgba(120, 170, 255, 0.12);
+  color: #eaf1ff; font-size: 0.88rem; cursor: pointer;
+}
+.file-btn:hover { background: rgba(120, 170, 255, 0.2); }
+.file-name { font-size: 0.84rem; color: rgba(214, 224, 244, 0.6); }
+.file-name.on { color: #d8ecdd; }
+
+/* the start page's header keeps its own backdrop, so it never sits over the copy */
+.start-page .nav {
+  background: rgba(6, 8, 16, 0.72);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border-bottom-color: var(--line);
+}
+@media (max-width: 560px) {
+  .start-page .nav { padding: 12px var(--pad); gap: 12px; }
+  .start-page .brand-mark { width: 30px; height: 30px; }
+  .start-page .brand-word { font-size: 0.92rem; }
+  .start-page .buy-main { padding-top: 96px; }
+}
