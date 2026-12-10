@@ -35,6 +35,19 @@
   .ilink input { flex: 1 1 260px; min-width: 0; direction: ltr; font-size: 0.85rem; }
   .istate { font-size: 0.85rem; line-height: 1.9; color: var(--muted); margin: 10px 0 0; }
   .istate b { color: #eef3ff; }
+  .idone-lede { max-width: 62ch; }
+  .idone-grid { display: grid; gap: 14px; margin-top: 6px; }
+  .idone-card { border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 18px; padding: 18px 18px 16px; background: rgba(255, 255, 255, 0.035); }
+  .idone-label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 10px; }
+  .idone-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  .idone-actions .btn { flex: 1 1 200px; justify-content: center; }
+  .isum-row { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 9px 0; border-bottom: 1px dashed rgba(255, 255, 255, 0.08); }
+  .isum-row:last-child { border-bottom: 0; }
+  .isum-row span { font-size: 0.76rem; color: var(--muted); white-space: nowrap; }
+  .isum-row b { font-size: 0.88rem; font-weight: 500; color: #eef3ff; text-align: end; }
+  @media (min-width: 820px) {
+    .idone-grid { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
+  }
   .start-step .form-grid { margin-top: 12px; }
   .field-block select { width: 100%; }
   /* desktop: the steps sit in a rail beside a wide panel, like setup.html */
@@ -209,27 +222,33 @@
 
       <div class="start-done" id="idone" hidden>
         <h2><span class="i18n-ar">دعوتك اتعملت</span><span class="i18n-en">Your invitation is ready</span></h2>
-        <p>
+        <p class="idone-lede">
           <span class="i18n-ar">ده لينك دعوتك. انشره عشان يفتح للضيوف، وابعت اللينك لوحده — الضيف بيفتحه على طول من غير تحميل ومن غير حساب.</span>
           <span class="i18n-en">This is your invitation link. Publish it so guests can open it, then send the link on its own: the guest opens it straight away, with no download and no account.</span>
         </p>
-        <div class="ilink">
-          <input id="i-link" type="text" readonly dir="ltr" />
-          <button type="button" class="btn btn-glass" id="i-copy">
-            <span class="i18n-ar">انسخ اللينك</span><span class="i18n-en">Copy the link</span>
-          </button>
-        </div>
-        <p class="istate" id="i-state"></p>
-        <div class="start-actions">
-          <button type="button" class="btn btn-solid" id="i-publish">
-            <span class="i18n-ar">انشر الدعوة</span><span class="i18n-en">Publish the invitation</span>
-          </button>
-          <a class="btn btn-glass" id="i-open" href="#" target="_blank" rel="noreferrer">
-            <span class="i18n-ar">شوف الدعوة زي الضيف</span><span class="i18n-en">See it as a guest</span>
-          </a>
-          <a class="btn btn-glass" href="invite-admin.html">
-            <span class="i18n-ar">ردود الضيوف</span><span class="i18n-en">Guest replies</span>
-          </a>
+        <div class="idone-grid">
+          <div class="idone-card">
+            <span class="idone-label"><span class="i18n-ar">لينك الدعوة</span><span class="i18n-en">The invitation link</span></span>
+            <div class="ilink">
+              <input id="i-link" type="text" readonly dir="ltr" />
+              <button type="button" class="btn btn-glass" id="i-copy">
+                <span class="i18n-ar">انسخ اللينك</span><span class="i18n-en">Copy the link</span>
+              </button>
+            </div>
+            <p class="istate" id="i-state"></p>
+            <div class="idone-actions">
+              <button type="button" class="btn btn-solid" id="i-publish">
+                <span class="i18n-ar">انشر الدعوة</span><span class="i18n-en">Publish the invitation</span>
+              </button>
+              <a class="btn btn-glass" id="i-open" href="#" target="_blank" rel="noreferrer">
+                <span class="i18n-ar">شوف الدعوة زي الضيف</span><span class="i18n-en">See it as a guest</span>
+              </a>
+              <a class="btn btn-glass" href="invite-admin.html">
+                <span class="i18n-ar">ردود الضيوف</span><span class="i18n-en">Guest replies</span>
+              </a>
+            </div>
+          </div>
+          <div class="idone-card" id="i-summary"></div>
         </div>
       </div>
 
@@ -238,6 +257,6 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
-<script src="invite-setup.js?v=2"></script>
+<script src="invite-setup.js?v=3"></script>
 </body>
 </html>

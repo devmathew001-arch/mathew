@@ -131,6 +131,19 @@
   .inv-foot { text-align: center; font-size: 0.76rem; color: #a99aa4; margin: 22px 0 0; line-height: 1.9; }
   .inv-foot a { color: #e9dbe4; }
   .copied { color: #bff6e4; }
+  @media (min-width: 1024px) {
+    .inv-wrap { max-width: 780px; padding-top: clamp(30px, 4vw, 56px); }
+    .inv-card { padding: clamp(40px, 5vw, 64px) clamp(40px, 6vw, 72px) clamp(36px, 4vw, 52px); }
+    .inv-names { font-size: clamp(2.6rem, 4vw, 3.4rem); }
+    .inv-line { font-size: 1.02rem; }
+    .inv-hijri { font-size: 1.15rem; }
+    .inv-greg { font-size: 1rem; }
+    .cd-cell { padding: 16px 10px; }
+    .cd-num { font-size: 1.5rem; }
+    .inv-h { font-size: 1.35rem; }
+    .rsvp input { font-size: 1rem; padding: 15px 18px; }
+    .rsvp-btn { font-size: 0.98rem; padding: 15px 18px; }
+  }
   @media (max-width: 380px) {
     .countdown { gap: 6px; }
     .rsvp-row { grid-template-columns: 1fr; }

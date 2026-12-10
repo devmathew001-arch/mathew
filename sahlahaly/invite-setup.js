@@ -144,7 +144,30 @@
     el('i-link').value = url;
     el('i-open').href = url;
     paintState();
+    paintSummary();
     done.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  async function paintSummary() {
+    var box = el('i-summary');
+    if (!box || !state.slug) return;
+    var res = await sb.from('invitations')
+      .select('host_names,event_at,venue_name,package,price_egp,status')
+      .eq('slug', state.slug).maybeSingle();
+    if (res.error || !res.data) { box.innerHTML = ''; return; }
+    var i = res.data;
+    var d = i.event_at ? new Date(i.event_at) : null;
+    var packs = { basic: 'أساسي', full: 'كامل', premium: 'بريميوم' };
+    var rows = [
+      ['الأسماء', i.host_names || '—'],
+      ['التاريخ', d ? gregLabel(d) + ' · ' + hijriLabel(d) : '—'],
+      ['المكان', i.venue_name || '—'],
+      ['الباقة', (packs[i.package] || i.package || '—') + (i.price_egp != null ? ' · ' + ar(Number(i.price_egp)) + ' ج.م' : '')],
+      ['الحالة', i.status === 'active' ? 'منشورة' : 'مسودة']
+    ];
+    box.innerHTML = '<span class="idone-label">الدعوة</span>' + rows.map(function (r) {
+      return '<div class="isum-row"><span>' + r[0] + '</span><b>' + String(r[1]).replace(/</g, '&lt;') + '</b></div>';
+    }).join('');
   }
 
   function paintState() {
@@ -318,6 +341,7 @@
     if (res.error) { warn('مش عارف أنشر الدعوة دلوقتي. جرّب تاني.'); return; }
     state.status = res.data.status;
     paintState();
+    paintSummary();
   });
 
   el('i-copy').addEventListener('click', async function () {
