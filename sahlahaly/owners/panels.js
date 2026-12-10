@@ -49,7 +49,7 @@ async function requests(el) {
     '<div class="kpis tight">' +
       '<div class="kpi"><span>طلبات مستنية</span><b>' + num(waiting) + '</b></div>' +
       '<div class="kpi"><span>طلبات مقبولة</span><b>' + num(approved) + '</b></div>' +
-      '<div class="kpi"><span>قيمة المقبول</span><b>' + esc(egp(value)) + ' ج.م</b></div>' +
+      '<div class="kpi"><span>قيمة المقبول</span><b>' + esc(egp(value)) + '</b></div>' +
       '<div class="kpi"><span>كل الطلبات</span><b>' + num(rows.length) + '</b></div>' +
     '</div>' +
     '<div class="card">' +
