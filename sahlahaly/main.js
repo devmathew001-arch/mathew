@@ -226,79 +226,6 @@ function initSystems() {
     return v == null ? fallback : v;
   }
 
-  function priceBlock(system) {
-    /* teacher sites are the one system with a published price list: it is the
-       subscription the teachers app already charges, so it is read from there
-       and not invented here */
-    if (system === 'teachers') {
-      /* the price list comes from the plans table when the console has one,
-         so the owner changes a number there and this list follows */
-      const live = (window.SAH && window.SAH.byProduct('teachers')) || [];
-      const rows = (live.length
-        ? live.map(p => ({ ar: p.name_ar, en: p.name_en || '', price: Number(p.price_egp) }))
-        : [
-            { ar: '٣٠ طالب', en: '30 students', price: 149 },
-            { ar: '١٠٠ طالب', en: '100 students', price: 249 },
-            { ar: '٣٠٠ طالب', en: '300 students', price: 449 },
-            { ar: '١٠٠٠ طالب', en: '1000 students', price: 699 }
-          ]).map(p => `
-          <div class="sp-row sp-row-static">
-            <span class="sp-name"><span class="i18n-ar">${p.ar}</span><span class="i18n-en">${p.en}</span></span>
-            <span class="sp-live"><span class="i18n-ar">اشتراك شهري</span><span class="i18n-en">monthly</span></span>
-            <span class="sp-price">${p.price}<em>ج.م</em></span>
-          </div>`).join('');
-      return `<div class="system-price">
-        <span class="sp-kicker"><span class="i18n-ar">الأسعار</span><span class="i18n-en">Prices</span></span>
-        ${rows}
-        <p class="sp-launch"><span class="i18n-ar">كل المميزات مفتوحة في كل الباقات، والفرق بس عدد الطلاب. التفعيل بعد ما التحويل يتشاف.</span><span class="i18n-en">Every feature is open on every plan, and only the number of students changes. Activation follows the transfer.</span></p>
-        <a class="btn btn-solid sp-buy" href="teachers/app.html#/teacher/signup"><span class="i18n-ar">افتح نظام المدرسين</span><span class="i18n-en">Open the teachers system</span></a>
-      </div>`;
-    }
-    /* only features that are already built are listed here: anything still in
-       the queue stays off the card until it exists */
-    if (system === 'menu') {
-      const tiers = [
-        { id: 'menu_basic', ar: 'أساسي', en: 'Basic', price: 299, items: ['منيو بالصور والأسعار', 'طلبات من الصفحة', 'شاشة مطبخ للطلبات'] },
-        { id: 'menu_pro', ar: 'برو', en: 'Pro', price: 499, items: ['كل حاجة في أساسي', 'إثبات التحويل (صورة مع الطلب)', 'تقرير آخر اليوم', 'نسخة إنجليزي من المنيو'] }
-      ].map(t => Object.assign({}, t, { price: planPrice(t.id, t.price) })).map(t => `
-          <div class="sp-tier">
-            <div class="sp-row sp-row-static">
-              <span class="sp-name"><span class="i18n-ar">${t.ar}</span><span class="i18n-en">${t.en}</span></span>
-              <span class="sp-live"><span class="i18n-ar">اشتراك شهري</span><span class="i18n-en">monthly</span></span>
-              <span class="sp-price">${t.price}<em>ج.م</em></span>
-            </div>
-            <ul class="sp-feats">${t.items.map(x => `<li>${x}</li>`).join('')}</ul>
-          </div>`).join('');
-      return `<div class="system-price">
-        <span class="sp-kicker"><span class="i18n-ar">الأسعار</span><span class="i18n-en">Prices</span></span>
-        ${tiers}
-      </div>`;
-    }
-    if (system === 'bookings') {
-      return `<div class="system-price">
-        <span class="sp-kicker"><span class="i18n-ar">السعر</span><span class="i18n-en">Price</span></span>
-        <div class="sp-row sp-row-static">
-          <span class="sp-name"><span class="i18n-ar">نظام الحجوزات</span><span class="i18n-en">Bookings</span></span>
-          <span class="sp-live"><span class="i18n-ar">اشتراك شهري</span><span class="i18n-en">monthly</span></span>
-          <span class="sp-price">${planPrice('bookings_monthly', 249)}<em>ج.م</em></span>
-        </div>
-        <p class="sp-launch"><span class="i18n-ar">سعر واحد شهري، من غير عقود.</span><span class="i18n-en">One monthly price, no contracts.</span></p>
-      </div>`;
-    }
-    const rows = packages.map(p => `
-          <a class="sp-row" href="buy.html?system=invites&pack=${p.id}">
-            <span class="sp-name">${p.ar}</span>
-            <span class="sp-live"><span class="i18n-ar">دفعة واحدة · ${p.live.ar}</span><span class="i18n-en">One-time · ${p.live.en}</span></span>
-            <span class="sp-price">${planPrice('invite_' + p.id, p.price)}<em>ج.م</em></span>
-          </a>`).join('');
-    return `<div class="system-price">
-        <span class="sp-kicker"><span class="i18n-ar">الأسعار</span><span class="i18n-en">Prices</span></span>
-        ${rows}
-        <p class="sp-launch"><span class="i18n-ar">أول ${launchOffer.spots} دعوات بنص السعر: ${packages.map(p => p.launch).join(' / ')} ج.م</span><span class="i18n-en">The first ${launchOffer.spots} invitations are half price: ${packages.map(p => p.launch).join(' / ')} EGP</span></p>
-        <a class="btn btn-solid sp-buy" href="buy.html?system=invites"><span class="i18n-ar">اختار وابدأ الشراء</span><span class="i18n-en">Pick one and start</span></a>
-      </div>`;
-  }
-
   /* the invitation, as the guest receives it: shown in the panel so the thing
      being priced is the thing on screen */
   const INVITE_CARD = `<div class="of-invite">
@@ -328,7 +255,6 @@ function initSystems() {
           : '<span class="i18n-ar">نسخة تجريبية قيد التجهيز</span><span class="i18n-en">Trial version in preparation</span>'}</span>
         <h3 class="system-line"><span class="i18n-ar">${d.titleAr}</span><span class="i18n-en">${d.titleEn}</span></h3>
         <p class="system-sub"><span class="i18n-ar">${d.tagAr}</span><span class="i18n-en">${d.tagEn}</span></p>
-        ${priceBlock(d.system || '')}
         <p class="system-note">${demo
           ? '<span class="i18n-ar">دي دعوة حقيقية شغالة. افتحها من موبايلك وجرب التأكيد والعدّاد بنفسك.</span><span class="i18n-en">A real working invitation. Open it on your phone and try the RSVP and the countdown yourself.</span>'
           : '<span class="i18n-ar">دي معاينة لشكل النظام. النسخة التجريبية الشغالة قيد التجهيز، وبنبعتلك العرض الكامل على واتساب.</span><span class="i18n-en">This is a preview of how the system looks. The working trial is in preparation, and we send you the full offer on WhatsApp.</span>'}</p>

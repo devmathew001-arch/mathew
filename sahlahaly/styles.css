@@ -1320,7 +1320,8 @@ html[dir="rtl"] .card-tile:has(.vis) .card-tile-num { inset: 9px auto auto 11px;
   border-radius: 20px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.01));
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 .system-hero {
   position: relative;
@@ -1353,7 +1354,8 @@ html[dir="rtl"] .card-tile:has(.vis) .card-tile-num { inset: 9px auto auto 11px;
   overflow-y: auto;
   min-height: 0;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255,255,255,.18) transparent; display: grid; gap: 7px; justify-items: start; }
+  scrollbar-color: rgba(255,255,255,.18) transparent; display: grid; gap: 7px; justify-items: start; max-width: 100%; }
+.system-info > * { max-width: 100%; min-width: 0; }
 .system-line { font-family: var(--ar-head); font-size: clamp(1.1rem, 1.9vw, 1.4rem); color: #f1f5ff; margin: 0; }
 .system-sub { font-size: clamp(0.88rem, 1.1vw, 0.98rem); color: #c3cde0; margin: 0; max-width: 62ch; }
 .system-note { font-size: 0.8rem; color: rgba(154, 164, 185, 0.85); margin: 0; max-width: 62ch; }
