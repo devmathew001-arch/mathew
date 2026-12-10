@@ -250,6 +250,36 @@ function next() {
   }
 }
 
+
+/* the venue and the free week, created as the signed-in customer himself */
+async function provisionMenu(d, plan) {
+  try {
+    const raw = localStorage.getItem('sb-dgtqkiqvhqjxdbqrgjvp-auth-token');
+    let token = null;
+    try {
+      const j = JSON.parse(raw || 'null');
+      token = j && (j.access_token || (j.currentSession && j.currentSession.access_token));
+    } catch (e) { token = null; }
+    if (!token) return null;
+    const r = await fetch(SB_URL + '/rest/v1/rpc/provision_menu_venue', {
+      method: 'POST',
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        p_name: d.business || d.name,
+        p_plan_id: plan.id,
+        p_country: 'EG',
+        p_contact: d.phone,
+        p_kind: d.kind || 'restaurant'
+      })
+    });
+    if (!r.ok) return null;
+    const j = await r.json().catch(() => null);
+    return j && j.venue_id ? j : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 async function send() {
   payErr('');
   const plan = chosenPlan();
@@ -309,17 +339,9 @@ async function send() {
     }
 
     /* his own system, opened from what he typed, on the free first week */
-    let prov = null;
-    if (state.account && sb && SYS[state.system].provision) {
-      const pr = await sb.rpc('provision_menu_venue', {
-        p_name: d.business || d.name,
-        p_plan_id: plan.id,
-        p_country: 'EG',
-        p_contact: d.phone,
-        p_kind: d.kind || 'restaurant'
-      }).catch(() => null);
-      if (pr && !pr.error && pr.data) prov = pr.data;
-    }
+    const prov = (state.account && SYS[state.system].provision)
+      ? await provisionMenu(d, plan)
+      : null;
 
     const id = String(out.request_id || '').slice(0, 8).toUpperCase();
     $('start-form').hidden = true;
