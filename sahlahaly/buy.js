@@ -329,7 +329,7 @@ function initForm() {
 
     const payMethod = (document.querySelector('input[name="pay"]:checked') || {}).value || 'wa';
     if (payMethod === 'transfer') {
-      sendTransfer(data, pack, isBulk, guests, eventDate);
+      sendTransfer(data);
       return;
     }
 
@@ -385,6 +385,9 @@ function initForm() {
 }
 
 /* ---------- transfer as a payment method ---------- */
+/* The amount is never taken from this page. The order is created by a
+   function on the server that reads the price of the chosen plan row and
+   issues the one storage path the proof may be uploaded to. */
 
 function bankDetails() {
   const t = (window.SAH && window.SAH.settings && window.SAH.settings.transfer) || null;
@@ -392,19 +395,62 @@ function bankDetails() {
   return t;
 }
 
+const PRODUCT_OF_SYSTEM = { invites: 'invites', menu: 'menu', bookings: 'bookings', teachers: 'teachers' };
+
+function plansFor(system) {
+  const product = PRODUCT_OF_SYSTEM[system];
+  if (!product || !window.SAH || !window.SAH.byProduct) return [];
+  return window.SAH.byProduct(product) || [];
+}
+
 function wirePayMethod() {
   const box = document.getElementById('transfer-box');
   const radios = document.querySelectorAll('input[name="pay"]');
   if (!box || !radios.length) return;
 
+  const planSelect = document.getElementById('pay-plan');
+  const amountOut = document.getElementById('pay-amount');
+
+  const fillPlans = () => {
+    const system = pickedSystem();
+    const plans = plansFor(system);
+    planSelect.innerHTML = plans.length
+      ? plans.map(p => '<option value="' + p.id + '" data-price="' + p.price_egp + '">' +
+          String(p.name_ar).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]) +
+          ' — ' + p.price_egp + ' ' + (p.billing === 'month' ? 'شهري' : 'مرة واحدة') + '</option>').join('')
+      : '<option value="">مفيش باقة متاحة للنظام ده</option>';
+    if (system === 'invites' && chosenPack && planSelect.querySelector('option[value="invite_' + chosenPack + '"]')) {
+      planSelect.value = 'invite_' + chosenPack;
+    }
+    showAmount();
+  };
+
+  const showAmount = () => {
+    const opt = planSelect.options[planSelect.selectedIndex];
+    amountOut.textContent = opt && opt.dataset.price ? opt.dataset.price : '—';
+  };
+
   const paint = () => {
-    const transfer = (document.querySelector('input[name="pay"]:checked') || {}).value === 'transfer';
-    box.hidden = !transfer;
+    const system = pickedSystem();
+    const transferOk = !!PRODUCT_OF_SYSTEM[system] && plansFor(system).length > 0 && !!bankDetails();
+    const chosen = (document.querySelector('input[name="pay"]:checked') || {}).value === 'transfer';
+    const transferRadio = document.querySelector('input[name="pay"][value="transfer"]');
+    if (transferRadio) {
+      transferRadio.disabled = !transferOk;
+      if (!transferOk && chosen) {
+        const wa = document.querySelector('input[name="pay"][value="wa"]');
+        if (wa) wa.checked = true;
+      }
+    }
+    const on = chosen && transferOk;
+    box.hidden = !on;
     const subAr = document.getElementById('submit-ar');
     const subEn = document.getElementById('submit-en');
-    if (subAr) subAr.textContent = transfer ? 'ابعت الطلب مع إثبات التحويل' : 'ابعت الطلب على واتساب';
-    if (subEn) subEn.textContent = transfer ? 'Send the order with the transfer proof' : 'Send the order on WhatsApp';
-    if (!transfer) return;
+    if (subAr) subAr.textContent = on ? 'ابعت الطلب مع إثبات التحويل' : 'ابعت الطلب على واتساب';
+    if (subEn) subEn.textContent = on ? 'Send the order with the transfer proof' : 'Send the order on WhatsApp';
+    if (!on) return;
+
+    fillPlans();
 
     const t = bankDetails();
     const info = document.getElementById('bank-info');
@@ -416,86 +462,100 @@ function wirePayMethod() {
               ({ bank_name: 'البنك', account_name: 'اسم الحساب', account_number: 'رقم الحساب', instapay: 'إنستاباي' })[k] +
               '</span><b dir="ltr">' + String(t[k]).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]) + '</b></div>')
             .join('') + (t.note ? '<p class="buy-hint">' + String(t.note).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]) + '</p>' : '')
-        : '<p class="bank-empty">بيانات التحويل لسه مش متسجلة عندنا. ابعت الطلب على واتساب وهنبعتلك البيانات على طول.</p>';
+        : '';
     }
-    const amount = document.getElementById('amount');
-    const pack = pickedSystem() === 'invites' && chosenPack ? packById(chosenPack) : null;
-    if (amount && !amount.value && pack) amount.value = String(pack.price);
   };
 
   radios.forEach(r => r.addEventListener('change', paint));
+  planSelect.addEventListener('change', showAmount);
+  document.querySelectorAll('input[name="system"]').forEach(r => r.addEventListener('change', paint));
+  if (window.SAH && window.SAH.ready) window.SAH.ready.then(paint);
   paint();
 }
 
-async function sendTransfer(data, pack, isBulk, guests, eventDate) {
+function payFail(msg) {
+  const err = document.getElementById('pay-err');
+  const btn = document.querySelector('#order-form button[type="submit"]');
+  if (err) { err.hidden = false; err.textContent = msg; }
+  if (btn) {
+    btn.disabled = false;
+    btn.innerHTML = '<span class="i18n-ar">ابعت الطلب مع إثبات التحويل</span><span class="i18n-en">Send the order with the transfer proof</span>';
+  }
+}
+
+async function sendTransfer(data) {
   const err = document.getElementById('pay-err');
   const fileEl = document.getElementById('proof');
   const file = fileEl && fileEl.files ? fileEl.files[0] : null;
-  const amount = Number((document.getElementById('amount') || {}).value || 0);
+  const planEl = document.getElementById('pay-plan');
+  const planId = planEl ? planEl.value : '';
   const reference = ((document.getElementById('ref') || {}).value || '').trim();
   const btn = document.querySelector('#order-form button[type="submit"]');
 
-  const fail = (msg) => {
-    if (err) { err.hidden = false; err.textContent = msg; }
-    if (btn) { btn.disabled = false; btn.innerHTML = '<span class="i18n-ar">ابعت الطلب مع إثبات التحويل</span><span class="i18n-en">Send the order with the transfer proof</span>'; }
-  };
   if (err) err.hidden = true;
-  if (!bankDetails()) { fail('التحويل مش جاهز عندنا لسه — ابعت الطلب على واتساب وهنبعتلك البيانات.'); return; }
-  if (!file) { fail('ارفع صورة التحويل الأول.'); return; }
-  if (file.size > 8 * 1024 * 1024) { fail('الصورة كبيرة. خليها أقل من 8 ميجا.'); return; }
-  if (!(amount > 0)) { fail('اكتب المبلغ اللي حوّلته.'); return; }
+  if (!bankDetails()) { payFail('التحويل مش جاهز عندنا لسه — ابعت الطلب على واتساب وهنبعتلك البيانات.'); return; }
+  if (!planId) { payFail('اختار الباقة الأول.'); return; }
+  if (!file) { payFail('ارفع صورة التحويل الأول.'); return; }
+  if (file.size > 8 * 1024 * 1024) { payFail('الصورة كبيرة. خليها أقل من 8 ميجا.'); return; }
+  if (['image/png', 'image/jpeg', 'image/webp', 'application/pdf'].indexOf(file.type) === -1) {
+    payFail('الصورة لازم تكون PNG أو JPG أو WEBP أو PDF.');
+    return;
+  }
 
   if (btn) { btn.disabled = true; btn.textContent = 'بيبعث…'; }
 
   try {
-    const ext = (String(file.name).split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'jpg';
-    const path = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
-    const up = await fetch(SB_URL + '/storage/v1/object/transfer-proofs/' + path, {
+    const res = await fetch(SB_URL + '/rest/v1/rpc/start_transfer_order', {
       method: 'POST',
-      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': file.type || 'application/octet-stream' },
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        p_plan_id: planId,
+        p_name: data.name,
+        p_contact: data.phone,
+        p_email: data.email || null,
+        p_notes: data.notes || null,
+        p_reference: reference || null
+      })
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      if (text.indexOf('too_many_orders') > -1) { payFail('فيه طلبات كتير بنفس الرقم النهاردة. كلّمنا على واتساب.'); return; }
+      if (text.indexOf('unknown_plan') > -1) { payFail('الباقة دي مش متاحة دلوقتي. اختار باقة تانية.'); return; }
+      throw new Error('order ' + res.status);
+    }
+    const order = await res.json();
+
+    const up = await fetch(SB_URL + '/storage/v1/object/transfer-proofs/' + order.proof_path, {
+      method: 'POST',
+      headers: {
+        apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY,
+        'Content-Type': file.type, 'x-upsert': 'false'
+      },
       body: file
     });
     if (!up.ok) throw new Error('upload ' + up.status);
 
-    const row = {
-      customer_name: data.name,
-      customer_contact: data.phone,
-      customer_email: data.email || null,
-      product: isBulk ? 'bulk' : (data.system || null),
-      plan_id: pack ? 'invite_' + pack.id : null,
-      plan_label: pack ? pack.ar + ' — ' + pack.price + ' ج.م' : (isBulk ? 'عرض سعر — ' + guests + ' دعوة' : systemLabel(data.system)),
-      amount: amount,
-      currency: 'EGP',
-      method: 'transfer',
-      status: 'pending',
-      reference: reference || null,
-      note: data.notes || (eventDate ? 'تاريخ المناسبة: ' + eventDate : null),
-      proof_path: path
-    };
-
-    const ins = await fetch(SB_URL + '/rest/v1/payments', {
+    await fetch(SB_URL + '/rest/v1/rpc/attach_proof', {
       method: 'POST',
-      headers: {
-        apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY,
-        'Content-Type': 'application/json', Prefer: 'return=representation'
-      },
-      body: JSON.stringify([row])
-    });
-    if (!ins.ok) throw new Error('insert ' + ins.status);
-    const saved = await ins.json();
-    const id = saved && saved[0] ? String(saved[0].id).slice(0, 8).toUpperCase() : '';
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_payment_id: order.payment_id })
+    }).catch(() => null);
 
+    const id = String(order.payment_id || '').slice(0, 8).toUpperCase();
     const done = document.getElementById('done');
     const head = document.getElementById('done-head');
     const text = done && done.querySelector('p');
     if (head) head.innerHTML = '<span class="i18n-ar">وصلنا طلبك وإثبات التحويل</span><span class="i18n-en">Your order and the transfer proof are in</span>';
-    if (text) text.innerHTML = '<span class="i18n-ar">رقم الطلب <b dir="ltr">' + id + '</b>. الطلب مستني موافقة المالك على التحويل، وأول ما يتقبل هيوصلك تأكيد على ' +
-      String(data.phone || data.email || '') + '.</span><span class="i18n-en">Order <b dir="ltr">' + id + '</b>. It is waiting for the owner to approve the transfer, and you get a confirmation on ' +
+    if (text) text.innerHTML = '<span class="i18n-ar">رقم الطلب <b dir="ltr">' + id + '</b> — ' + order.plan_label + ' بمبلغ <b>' + order.amount + ' ج.م</b>. الطلب مستني موافقة المالك على التحويل، وأول ما يتقبل هيوصلك تأكيد على ' +
+      String(data.phone || data.email || '') + '.</span><span class="i18n-en">Order <b dir="ltr">' + id + '</b> — ' + order.plan_label + ' for <b>' + order.amount + ' EGP</b>. It is waiting for the owner to approve the transfer, and you get a confirmation on ' +
       String(data.phone || data.email || '') + ' as soon as it is accepted.</span>';
     if (done) { done.classList.add('is-open'); done.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-    if (btn) { btn.disabled = false; btn.innerHTML = '<span class="i18n-ar">ابعت الطلب مع إثبات التحويل</span><span class="i18n-en">Send the order with the transfer proof</span>'; }
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<span class="i18n-ar">ابعت الطلب مع إثبات التحويل</span><span class="i18n-en">Send the order with the transfer proof</span>';
+    }
   } catch (e) {
-    fail('مش عارف أبعت الطلب دلوقتي. جرّب تاني، أو ابعت على واتساب وهنعمله بإيدينا.');
+    payFail('مش عارف أبعت الطلب دلوقتي. جرّب تاني، أو ابعت على واتساب وهنعمله بإيدينا.');
   }
 }
 

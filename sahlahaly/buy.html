@@ -161,12 +161,13 @@
             <div class="transfer-box" id="transfer-box" hidden>
               <div class="bank-info" id="bank-info"></div>
               <div class="field-block">
-                <label for="proof"><span class="i18n-ar">صورة التحويل</span><span class="i18n-en">Screenshot of the transfer</span></label>
-                <input id="proof" type="file" accept="image/*,application/pdf" />
+                <label for="pay-plan"><span class="i18n-ar">الباقة اللي بتحوّل عليها</span><span class="i18n-en">The package you are paying for</span></label>
+                <select id="pay-plan"></select>
+                <p class="pay-amount"><span class="i18n-ar">المبلغ</span><span class="i18n-en">Amount</span>: <b id="pay-amount">—</b> <span class="i18n-ar">ج.م</span><span class="i18n-en">EGP</span></p>
               </div>
               <div class="field-block">
-                <label for="amount"><span class="i18n-ar">المبلغ اللي حوّلته (ج.م)</span><span class="i18n-en">Amount you transferred (EGP)</span></label>
-                <input id="amount" type="number" inputmode="decimal" min="1" step="1" />
+                <label for="proof"><span class="i18n-ar">صورة التحويل</span><span class="i18n-en">Screenshot of the transfer</span></label>
+                <input id="proof" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" />
               </div>
               <div class="field-block">
                 <label for="ref"><span class="i18n-ar">رقم التحويل أو المرجع (اختياري)</span><span class="i18n-en">Transfer reference (optional)</span></label>
@@ -174,8 +175,8 @@
               </div>
               <p class="field-err" id="pay-err" hidden></p>
               <p class="buy-hint">
-                <span class="i18n-ar">الطلب بيدخل «مستني موافقة» لحد ما المالك يراجع صورة التحويل ويقبلها.</span>
-                <span class="i18n-en">The order stays pending until the owner reviews the transfer and approves it.</span>
+                <span class="i18n-ar">المبلغ بيتحدد من الباقة على السيرفر، وصورة التحويل صورة أو PDF لحد ٨ ميجا. والطلب بيدخل «مستني موافقة» لحد ما المالك يراجع التحويل ويقبله.</span>
+                <span class="i18n-en">The amount comes from the package on the server, the proof is an image or a PDF up to 8 MB, and the order stays pending until the owner reviews the transfer and approves it.</span>
               </p>
             </div>
           </div>

@@ -355,7 +355,8 @@ async function overview(el) {
   ]);
 
   const paid = payments.filter(p => p.status === 'paid');
-  const revenue = paid.reduce((s, p) => s + Number(p.amount || 0), 0);
+  const amountOf = p => Number(p.approved_amount != null ? p.approved_amount : (p.amount || 0));
+  const revenue = paid.reduce((s, p) => s + amountOf(p), 0);
   const pending = payments.filter(p => p.status === 'pending');
   const activeSubs = subsRows.filter(s => s.effective_status === 'active');
   const trials = subsRows.filter(s => s.effective_status === 'trialing');
@@ -364,7 +365,7 @@ async function overview(el) {
   const visitors = views.length;
   const uniq = new Set(views.map(v => v.visitor).filter(Boolean)).size;
 
-  const revSeries = daySeries(paid, p => Number(p.amount || 0), from, to);
+  const revSeries = daySeries(paid, p => amountOf(p), from, to);
   const visSeries = daySeries(views, () => 1, from, to);
 
   const mix = {};
@@ -374,7 +375,7 @@ async function overview(el) {
   const maxMix = Math.max(1, ...mixRows.map(m => m.count));
 
   const payByProduct = {};
-  paid.forEach(p => { payByProduct[p.product || 'غير محدد'] = (payByProduct[p.product || 'غير محدد'] || 0) + Number(p.amount || 0); });
+  paid.forEach(p => { payByProduct[p.product || 'غير محدد'] = (payByProduct[p.product || 'غير محدد'] || 0) + amountOf(p); });
 
   el.innerHTML =
     '<div class="kpis">' +
@@ -448,7 +449,8 @@ async function money(el) {
   if (moneyFilter.product) q += '&product=eq.' + moneyFilter.product;
 
   const rows = await soft('payments', q);
-  const total = rows.filter(r => r.status === 'paid').reduce((s, r) => s + Number(r.amount || 0), 0);
+  const total = rows.filter(r => r.status === 'paid')
+    .reduce((s, r) => s + Number(r.approved_amount != null ? r.approved_amount : (r.amount || 0)), 0);
   const pendingTotal = rows.filter(r => r.status === 'pending').reduce((s, r) => s + Number(r.amount || 0), 0);
 
   el.innerHTML =
@@ -480,10 +482,12 @@ async function money(el) {
     b.addEventListener('click', async () => {
       const id = b.dataset.id;
       const decision = b.dataset.decide;
+      const row = rows.find(r => r.id === id) || {};
       b.disabled = true;
       try {
         await db.update('payments', 'id=eq.' + id, {
           status: decision,
+          approved_amount: decision === 'paid' ? Number(row.amount || 0) : null,
           decided_by: state.user.email,
           decided_at: new Date().toISOString(),
           paid_at: decision === 'paid' ? new Date().toISOString() : null
@@ -514,12 +518,15 @@ function tableMoney(rows) {
     rows.map(r =>
       '<tr>' +
         '<td class="nowrap">' + esc(when(r.paid_at || r.created_at)) + '</td>' +
-        '<td><b>' + esc(r.customer_name || '—') + '</b><br><span class="muted">' + esc(r.customer_contact || r.customer_email || '') + '</span></td>' +
+        '<td><b>' + esc(r.customer_name || '—') + '</b><br><span class="muted">' + esc(r.customer_contact || r.customer_email || '') + '</span>' +
+          (r.identity_verified ? '' : '<br><span class="pill muted">مش متحقق من الحساب</span>') + '</td>' +
         '<td>' + esc(productLabel(r.product)) + '<br><span class="muted">' + esc(r.plan_label || planName(r.plan_id)) + '</span></td>' +
         '<td class="num nowrap"><b>' + esc(egp(r.amount)) + '</b></td>' +
         '<td>' + (r.method === 'card' ? 'كارت' : 'تحويل') + '</td>' +
         '<td>' + statusPill(r.status) + '</td>' +
-        '<td>' + (r.proof_path ? '<button class="link" data-proof="' + esc(r.proof_path) + '">افتح الصورة</button>' : '<span class="muted">—</span>') + '</td>' +
+        '<td>' + (r.proof_uploaded_at && r.proof_path
+          ? '<button class="link" data-proof="' + esc(r.proof_path) + '">افتح الإثبات</button>'
+          : (r.proof_path ? '<span class="pill warn">لسه مرفعش</span>' : '<span class="muted">—</span>')) + '</td>' +
         '<td class="nowrap">' + (r.status === 'pending'
           ? '<button class="btn sm" data-decide="paid" data-id="' + esc(r.id) + '">اقبل</button> ' +
             '<button class="btn ghost sm" data-decide="rejected" data-id="' + esc(r.id) + '">ارفض</button>'

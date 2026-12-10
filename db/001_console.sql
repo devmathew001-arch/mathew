@@ -143,43 +143,144 @@ grant select, insert on public.page_views to authenticated;
 grant usage, select on sequence public.page_views_id_seq to anon, authenticated;
 
 -- -------------------------------------------------------------- payments
+-- A customer never writes this table. The only way an order gets in is the
+-- server-side function below, which takes the amount from the plan row.
 create table if not exists public.payments (
-  id              uuid primary key default gen_random_uuid(),
-  user_id         uuid references auth.users(id) on delete set null,
-  customer_name   text,
-  customer_contact text,
-  customer_email  text,
-  product         text,
-  plan_id         text references public.plans(id) on delete set null,
-  plan_label      text,
-  amount          numeric(10,2) not null check (amount >= 0),
-  currency        text not null default 'EGP',
-  method          text not null default 'transfer' check (method in ('card', 'transfer')),
-  status          text not null default 'pending' check (status in ('pending', 'paid', 'rejected', 'refunded')),
-  reference       text,
-  note            text,
-  proof_path      text,
-  paid_at         timestamptz,
-  decided_by      text,
-  decided_at      timestamptz,
-  created_at      timestamptz not null default now(),
-  updated_at      timestamptz not null default now()
+  id                uuid primary key default gen_random_uuid(),
+  user_id           uuid references auth.users(id) on delete set null,
+  customer_name     text,
+  customer_contact  text,
+  customer_email    text,
+  identity_verified boolean not null default false,
+  product           text,
+  plan_id           text references public.plans(id) on delete set null,
+  plan_label        text,
+  amount            numeric(10,2) not null check (amount >= 0),
+  approved_amount   numeric(10,2) check (approved_amount is null or approved_amount >= 0),
+  currency          text not null default 'EGP',
+  method            text not null default 'transfer' check (method in ('card', 'transfer')),
+  status            text not null default 'pending' check (status in ('pending', 'paid', 'rejected', 'refunded')),
+  reference         text,
+  note              text,
+  proof_path        text,
+  proof_uploaded_at timestamptz,
+  paid_at           timestamptz,
+  decided_by        text,
+  decided_at        timestamptz,
+  created_at        timestamptz not null default now(),
+  updated_at        timestamptz not null default now()
 );
+alter table public.payments add column if not exists approved_amount numeric(10,2);
+alter table public.payments add column if not exists identity_verified boolean not null default false;
+alter table public.payments add column if not exists proof_uploaded_at timestamptz;
+
 create index if not exists payments_created_idx on public.payments (created_at desc);
 create index if not exists payments_status_idx on public.payments (status);
+create index if not exists payments_proof_idx on public.payments (proof_path);
+
 alter table public.payments enable row level security;
+
 drop policy if exists payments_customer_insert on public.payments;
-create policy payments_customer_insert on public.payments
-  for insert to anon, authenticated
-  with check (status = 'pending' and amount > 0 and method = 'transfer');
+drop policy if exists payments_customer_read on public.payments;
 drop policy if exists payments_owner_all on public.payments;
 create policy payments_owner_all on public.payments
   for all to authenticated using (public.is_owner()) with check (public.is_owner());
-drop policy if exists payments_customer_read on public.payments;
-create policy payments_customer_read on public.payments
-  for select to authenticated using (user_id = auth.uid());
-grant select, insert on public.payments to anon;
-grant select, insert, update, delete on public.payments to authenticated;
+
+/* no customer and no anonymous visitor has any write on this table */
+revoke all on public.payments from anon;
+grant select, update, delete on public.payments to authenticated;
+
+/* the only way in: the plan price is read from the database, the identity is
+   whatever session made the call, and the proof slot is issued here */
+create or replace function public.start_transfer_order(
+  p_plan_id text,
+  p_name    text,
+  p_contact text,
+  p_email   text default null,
+  p_notes   text default null,
+  p_reference text default null
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_plan   public.plans;
+  v_id     uuid;
+  v_path   text;
+  v_recent integer;
+begin
+  if p_name is null or length(btrim(p_name)) < 3 or length(btrim(p_name)) > 120 then
+    raise exception 'name_required';
+  end if;
+  if p_contact is null or length(regexp_replace(p_contact, '[^0-9]', '', 'g')) < 8 then
+    raise exception 'contact_required';
+  end if;
+
+  select * into v_plan from public.plans where id = p_plan_id and is_active;
+  if not found then
+    raise exception 'unknown_plan';
+  end if;
+
+  select count(*) into v_recent
+    from public.payments
+   where created_at > now() - interval '24 hours'
+     and (customer_contact = btrim(p_contact)
+          or (p_email is not null and customer_email = lower(btrim(p_email))));
+  if v_recent >= 5 then
+    raise exception 'too_many_orders';
+  end if;
+
+  insert into public.payments
+    (user_id, customer_name, customer_contact, customer_email, identity_verified,
+     product, plan_id, plan_label, amount, currency, method, status, reference, note)
+  values
+    (auth.uid(), btrim(p_name), btrim(p_contact), nullif(lower(btrim(p_email)), ''), auth.uid() is not null,
+     v_plan.product, v_plan.id, v_plan.name_ar, v_plan.price_egp, 'EGP', 'transfer', 'pending',
+     nullif(btrim(p_reference), ''), nullif(btrim(p_notes), ''))
+  returning id into v_id;
+
+  v_path := 'orders/' || v_id::text || '/' || replace(gen_random_uuid()::text, '-', '');
+  update public.payments set proof_path = v_path where id = v_id;
+
+  return jsonb_build_object(
+    'payment_id', v_id,
+    'proof_path', v_path,
+    'amount', v_plan.price_egp,
+    'plan_label', v_plan.name_ar,
+    'identity_verified', auth.uid() is not null
+  );
+end $$;
+grant execute on function public.start_transfer_order(text, text, text, text, text, text) to anon, authenticated;
+
+/* the proof is only recorded once the object really exists at the issued slot */
+create or replace function public.attach_proof(p_payment_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_path text;
+  v_ok   boolean;
+begin
+  select proof_path into v_path
+    from public.payments
+   where id = p_payment_id and status = 'pending' and proof_uploaded_at is null;
+  if v_path is null then
+    return false;
+  end if;
+  select exists (
+    select 1 from storage.objects o
+     where o.bucket_id = 'transfer-proofs' and o.name = v_path
+  ) into v_ok;
+  if not v_ok then
+    return false;
+  end if;
+  update public.payments set proof_uploaded_at = now() where id = p_payment_id;
+  return true;
+end $$;
+grant execute on function public.attach_proof(uuid) to anon, authenticated;
 
 -- --------------------------------------------------------- subscriptions
 create table if not exists public.subscriptions (
@@ -342,10 +443,24 @@ values ('transfer-proofs', 'transfer-proofs', false)
 on conflict (id) do nothing;
 
 drop policy if exists transfer_proofs_upload on storage.objects;
-create policy transfer_proofs_upload on storage.objects
-  for insert to anon, authenticated with check (bucket_id = 'transfer-proofs');
-
 drop policy if exists transfer_proofs_owner_read on storage.objects;
+
+/* one object, at the exact slot a pending order was issued, image or PDF,
+   under 8 MB. Any other write to this bucket is refused. */
+create policy transfer_proofs_upload on storage.objects
+  for insert to anon, authenticated
+  with check (
+    bucket_id = 'transfer-proofs'
+    and coalesce((metadata->>'size')::bigint, 0) between 1 and 8388608
+    and coalesce(metadata->>'mimetype', '') in ('image/jpeg', 'image/png', 'image/webp', 'application/pdf')
+    and exists (
+      select 1 from public.payments p
+       where p.proof_path = name
+         and p.status = 'pending'
+         and p.proof_uploaded_at is null
+    )
+  );
+
 create policy transfer_proofs_owner_read on storage.objects
   for select to authenticated using (bucket_id = 'transfer-proofs' and public.is_owner());
 
