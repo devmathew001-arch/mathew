@@ -1533,6 +1533,15 @@ body.no-webgl { background: var(--ink); }
   line-height: 1.9;
   max-width: 60ch;
 }
+@media (min-width: 900px) {
+  .why-body {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: clamp(20px, 4vw, 64px);
+    align-items: start;
+  }
+  .why-body h3 { margin: 0; max-width: none; }
+}
 @media (max-width: 640px) {
   .why-item { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 26px 0; }
   .why-num { padding-top: 0; }
