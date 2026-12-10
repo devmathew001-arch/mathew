@@ -465,9 +465,11 @@ async function send() {
       }).catch(() => null);
     }
 
-    /* his own system, opened from what he typed, on the free first week */
-    const prov = (state.account && SYS[state.system].provision)
-      ? await provisionSystem(d, plan, SYS[state.system].provision)
+    /* only the menu system lives in this database. bookings is its own system
+       with its own database and login, created by the setup wizard, so nothing
+       is provisioned here for it — the request and payment rows are the record. */
+    const prov = (state.account && SYS[state.system].provision === 'menu')
+      ? await provisionSystem(d, plan, 'menu')
       : null;
 
     if (prov && SYS[state.system].provision === 'menu') {
@@ -493,21 +495,27 @@ async function send() {
       (file
         ? 'الطلب مستني موافقة صاحب النظام على التحويل، وأول ما يتقبل هيوصلك تأكيد على ' + esc(d.phone || d.email || '') + '.'
         : 'الدفع بالتحويل مش متظبط عندنا لسه، فمفيش فلوس اتخصمت. الطلب محفوظ ومستني، وهنكلمك على ' + esc(d.phone || d.email || '') + ' نرتب معاك التحويل.');
-    if (prov) {
+    if (SYS[state.system].provision === 'bookings') {
+      /* the booking system is its own app with its own database and login:
+         a buyer who just paid creates it in the wizard, which ends by signing
+         him into his dashboard. Nothing here pretends a system already exists. */
+      $('done-body').innerHTML += '<br><br>خطوة أخيرة: اضبط نظام الحجوزات من المعالج — الخدمات والمواعيد — ' +
+        'وهو بيعمل النظام وبيدخلك على لوحتك على طول.';
+      $('done-actions').innerHTML =
+        '<a class="btn btn-solid" href="setup.html">' +
+        '<span class="i18n-ar">اضبط نظام الحجوزات</span><span class="i18n-en">Set up my booking system</span></a>' +
+        '<a class="btn btn-glass" href="index.html"><span class="i18n-ar">رجوع للموقع</span><span class="i18n-en">Back to the site</span></a>';
+    } else if (prov) {
       const until = prov.trial_ends_at ? new Date(prov.trial_ends_at) : null;
       const when = until ? until.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }) : '';
-      const isBook = SYS[state.system].provision === 'bookings';
       const biz = esc(d.business || '');
       $('done-head').textContent = 'نظامك فتح';
-      $('done-body').innerHTML = isBook
-        ? 'صفحة الحجز بتاعت <b>' + biz + '</b> جاهزة على لينك <b dir="ltr">' + esc(prov.slug || '') + '</b>. ' +
-          'أسبوع مجاني لحد <b>' + esc(when) + '</b>' + (file ? '، وطلب الدفع اللي بعتّه مستني تأكيد التحويل.' : '، وطلب الدفع محفوظ عندنا وهنرتب معاك التحويل.') +
-          ' من لوحتك تظبط المواعيد، تأكد الحجوزات، وتبعت اللينك لعملائك.'
-        : 'المنيو بتاع <b>' + biz + '</b> جاهز على لينك <b dir="ltr">' + esc(prov.slug || '') + '</b>. ' +
-          'أسبوع مجاني لحد <b>' + esc(when) + '</b>' + (file ? '، وطلب الدفع اللي بعتّه مستني تأكيد التحويل.' : '، وطلب الدفع محفوظ عندنا وهنرتب معاك التحويل.') +
-          ' من لوحة نظامك تقدر تضيف الأصناف والصور والأسعار وتستقبل الطلبات.';
+      $('done-body').innerHTML =
+        'المنيو بتاع <b>' + biz + '</b> جاهز على لينك <b dir="ltr">' + esc(prov.slug || '') + '</b>. ' +
+        'أسبوع مجاني لحد <b>' + esc(when) + '</b>' + (file ? '، وطلب الدفع اللي بعتّه مستني تأكيد التحويل.' : '، وطلب الدفع محفوظ عندنا وهنرتب معاك التحويل.') +
+        ' من لوحة نظامك تقدر تضيف الأصناف والصور والأسعار وتستقبل الطلبات.';
       $('done-actions').innerHTML =
-        '<a class="btn btn-solid" href="' + (isBook ? 'demo/bookings-admin.html' : 'demo/dashboard.html') + '">' +
+        '<a class="btn btn-solid" href="demo/dashboard.html">' +
         '<span class="i18n-ar">افتح نظامي</span><span class="i18n-en">Open my system</span></a>' +
         '<a class="btn btn-glass" href="demo/menu.html?v=' + encodeURIComponent(prov.slug || '') + '">' +
         '<span class="i18n-ar">شوف المنيو</span><span class="i18n-en">See my menu</span></a>' +

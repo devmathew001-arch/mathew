@@ -11,7 +11,14 @@
 export const modules = [
   {
     id: 'bookings',
-    status: 'soon',
+    status: 'live',
+    demo: 'https://sahlahaly-booking.vercel.app',
+    demoLabel: { ar: 'افتح النظام', en: 'Open the system' },
+    state: { ar: 'شغال', en: 'Live' },
+    note: {
+      ar: 'النظام شغال ومستقل: دوس ابدأ واضبط الخدمات والمواعيد، وهتاخد لينك حجز لعملائك.',
+      en: 'The system is live and standalone: press Start, set your services and hours, and you get a booking link for your customers.'
+    },
     visual: 'book',
     icon: 'calendar',
     ar: {

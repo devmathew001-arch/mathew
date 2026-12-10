@@ -7,7 +7,7 @@
    - boots the WebGL background; the page works fine without it
    ========================================================================== */
 
-import { modules, icons, packages, launchOffer } from './content.js?v=3';
+import { modules, icons, packages, launchOffer } from './content.js?v=4';
 import { initLiquid } from './liquid.js';
 
 const root = document.documentElement;
@@ -53,6 +53,9 @@ function renderModules() {
       <article class="card reveal" data-tilt data-system="${m.id}" role="button" tabindex="0"
                data-visual="${m.visual}" data-title-ar="${m.ar.title}" data-title-en="${m.en.title}"
                data-tag-ar="${m.tagline.ar}" data-tag-en="${m.tagline.en}" data-demo="${m.demo || ''}"
+               data-demo-label-ar="${(m.demoLabel || {}).ar || ''}" data-demo-label-en="${(m.demoLabel || {}).en || ''}"
+               data-state-ar="${(m.state || {}).ar || ''}" data-state-en="${(m.state || {}).en || ''}"
+               data-note-ar="${(m.note || {}).ar || ''}" data-note-en="${(m.note || {}).en || ''}"
                aria-label="${m.en.title}" style="--d:${i}; --a:${accents[i % accents.length]}">
         <div class="card-tile">
           <span class="card-tile-sheen"></span>
@@ -70,7 +73,7 @@ function renderModules() {
           </div>
           <h3><span class="i18n-ar">${m.ar.title}</span><span class="i18n-en">${m.en.title}</span></h3>
           <p><span class="i18n-ar">${m.ar.desc}</span><span class="i18n-en">${m.en.desc}</span></p>
-          ${m.demo ? `<a class="card-demo" href="${m.demo}" target="_blank" rel="noopener"><span class="i18n-ar">شوف دعوة حقيقية</span><span class="i18n-en">See a real invitation</span></a>` : ''}
+          ${m.demo ? `<a class="card-demo" href="${m.demo}" target="_blank" rel="noopener"><span class="i18n-ar">${(m.demoLabel || {}).ar || 'شوف دعوة حقيقية'}</span><span class="i18n-en">${(m.demoLabel || {}).en || 'See a real invitation'}</span></a>` : ''}
         </div>
       </article>`;
   }).join('');
@@ -244,25 +247,34 @@ function initSystems() {
     const d = card.dataset;
     const visual = d.visual || 'book';
     const demo = d.demo || '';
+    const demoLabel = { ar: d.demoLabelAr || 'شوف دعوة حقيقية', en: d.demoLabelEn || 'See a real invitation' };
+    const stateLabel = {
+      ar: d.stateAr || (demo ? 'نموذج شغال' : 'نسخة تجريبية قيد التجهيز'),
+      en: d.stateEn || (demo ? 'A working sample' : 'Trial version in preparation')
+    };
+    const noteText = {
+      ar: d.noteAr || (demo
+        ? 'دي دعوة حقيقية شغالة. افتحها من موبايلك وجرب التأكيد والعدّاد بنفسك.'
+        : 'دي معاينة لشكل النظام. دوس ابدأ واملا بياناتك، وتشوف باقات النظام وأسعاره، والطلب بيوصل لصاحب النظام على طول.'),
+      en: d.noteEn || (demo
+        ? 'A real working invitation. Open it on your phone and try the RSVP and the countdown yourself.'
+        : 'This is a preview of how the system looks. Press Start, fill in your details, and you see the plans and prices; the request reaches the owner straight away.')
+    };
     const heroHtml = d.system === 'invites' ? INVITE_CARD : (VISUALS[visual] || '');
     title.innerHTML = `<span class="i18n-ar">${d.titleAr}</span><span class="i18n-en">${d.titleEn}</span>`;
     mount.dataset.system = d.system || '';
     mount.innerHTML = `
       <div class="system-hero">${heroHtml}</div>
       <div class="system-info">
-        <span class="system-state ${demo ? 'is-live' : ''}">${demo
-          ? '<span class="i18n-ar">نموذج شغال</span><span class="i18n-en">A working sample</span>'
-          : '<span class="i18n-ar">نسخة تجريبية قيد التجهيز</span><span class="i18n-en">Trial version in preparation</span>'}</span>
+        <span class="system-state ${demo ? 'is-live' : ''}"><span class="i18n-ar">${stateLabel.ar}</span><span class="i18n-en">${stateLabel.en}</span></span>
         <h3 class="system-line"><span class="i18n-ar">${d.titleAr}</span><span class="i18n-en">${d.titleEn}</span></h3>
         <p class="system-sub"><span class="i18n-ar">${d.tagAr}</span><span class="i18n-en">${d.tagEn}</span></p>
-        <p class="system-note">${demo
-          ? '<span class="i18n-ar">دي دعوة حقيقية شغالة. افتحها من موبايلك وجرب التأكيد والعدّاد بنفسك.</span><span class="i18n-en">A real working invitation. Open it on your phone and try the RSVP and the countdown yourself.</span>'
-          : '<span class="i18n-ar">دي معاينة لشكل النظام. دوس ابدأ واملا بياناتك، وتشوف باقات النظام وأسعاره، والطلب بيوصل لصاحب النظام على طول.</span><span class="i18n-en">This is a preview of how the system looks. Press Start, fill in your details, and you see the plans and prices; the request reaches the owner straight away.</span>'}</p>
+        <p class="system-note"><span class="i18n-ar">${noteText.ar}</span><span class="i18n-en">${noteText.en}</span></p>
         <div class="system-actions">
           <a class="btn btn-solid" href="${d.system === 'bookings' ? 'setup.html' : 'start.html?system=' + encodeURIComponent(d.system || '')}">
             <span class="i18n-ar">ابدأ</span><span class="i18n-en">Start</span>
           </a>
-          ${demo ? `<a class="btn btn-glass" href="${demo}"><span class="i18n-ar">شوف دعوة حقيقية</span><span class="i18n-en">See a real invitation</span></a>` : ''}
+          ${demo ? `<a class="btn btn-glass" href="${demo}" target="_blank" rel="noopener"><span class="i18n-ar">${demoLabel.ar}</span><span class="i18n-en">${demoLabel.en}</span></a>` : ''}
           <button class="btn btn-glass" type="button" id="system-back">
             <span class="i18n-ar">رجوع</span><span class="i18n-en">Back</span>
           </button>

@@ -13,7 +13,7 @@ import {
   refreshSession, signProof
 } from './core.js?v=9';
 
-import { panels as morePanels } from './panels.js?v=13';
+import { panels as morePanels } from './panels.js?v=14';
 
 const root = document.getElementById('app');
 
@@ -176,6 +176,9 @@ function shell() {
             '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="' + p.icon + '"/></svg>' +
             '<span>' + esc(p.label) + '</span></a>').join('') +
         '</nav>' +
+        '<a class="tab tab-out" href="https://sahlahaly-booking.vercel.app/dashboard" target="_blank" rel="noopener">' +
+          '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 6h16v14H4zM8 10h8M8 14h5"/></svg>' +
+          '<span>الحجوزات</span></a>' +
         '<div class="side-foot">' +
           '<span class="who">' + esc(state.user.email) + '</span>' +
           '<button id="out" class="link">خروج</button>' +

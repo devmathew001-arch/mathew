@@ -277,7 +277,7 @@ async function site(el) {
       '<div class="form">' +
         '<label>الموضوع (للإيميل) <input id="bc-subj" type="text" placeholder="عنوان الرسالة" /></label>' +
         '<label>الرسالة <textarea id="bc-body" rows="5" placeholder="اكتب الإعلان هنا…"></textarea></label>' +
-        '<div class="row"><button id="bc-send" class="btn">ابعت الإعلان</button>' +
+        '<div class="row"><button id="bc-send" class="btn">جهّز نسخة جاهزة</button>' +
           '<span class="muted" id="bc-count"></span></div>' +
       '</div>' +
       '<div id="bc-manual"></div>' +
@@ -380,7 +380,7 @@ async function site(el) {
         channel, subject: subject || null, body, audience, recipient_count: count,
         status: 'pending', created_by: state.user.email
       }]);
-      toast('الإعلان اتسجل وهيتبعت من خدمة الإرسال.', 'ok');
+      toast('الإعلان اتسجل كمسودة. مفيش إرسال تلقائي — هتلاقي نسخة جاهزة تبعتها بنفسك.', 'ok');
       site(el);
     } catch (e) { toast('مش عارف أحفظ الإعلان: ' + failNote(e), 'bad'); }
   });
