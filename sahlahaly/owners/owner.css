@@ -398,7 +398,7 @@ table.data td {
 }
 table.data tr:last-child td { border-bottom: 0; }
 table.data td.actions { display: flex; gap: 6px; flex-wrap: wrap; }
-table.data td.small { min-width: 220px; max-width: 280px; white-space: normal; overflow-wrap: anywhere; }
+table.data td.small { min-width: 160px; max-width: 190px; white-space: normal; overflow-wrap: anywhere; font-size: .78rem; }
 table.data td .pill { white-space: nowrap; }
 
 table.mini { width: 100%; border-collapse: collapse; font-size: .88rem; }
