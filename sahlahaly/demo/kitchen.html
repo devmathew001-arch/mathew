@@ -42,9 +42,9 @@
   .items li:last-child{border-bottom:0}
   .items .q{color:var(--amber);font-weight:700}
   .items .op{display:block;font-size:10px;color:var(--muted);margin-top:2px}
-  .foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
   .tot{font-size:13px;font-weight:700}
-  .who{font-size:10.5px;color:var(--muted);margin-top:8px;line-height:1.7;border-top:1px solid var(--line);padding-top:8px}
+  .who{font-size:10.5px;color:var(--muted);margin-top:8px;line-height:1.7}
   .who b{color:var(--ink);font-size:11.5px}
   .who a{color:#8ec5f0;text-decoration:none}
   .empty{font-size:11.5px;color:#6f6558;padding:10px 2px}
@@ -226,7 +226,6 @@ function cardHtml(o) {
     <div class="top"><span class="code">${esc(o.code)}</span><span class="time">${hhmm(o.created_at)}</span></div>
     <span class="type">${esc(typeLine)}</span>
     <ul class="items">${items}</ul>
-    <div class="foot"><span class="tot">${money(o.total)}</span><div>${btn} ${reject}</div></div>
     <div class="who">
       ${o.customer_name ? `<b>${esc(o.customer_name)}</b>` : ''}
       ${o.customer_phone ? ` · <a href="tel:${esc(o.customer_phone)}">${esc(o.customer_phone)}</a>` : ''}
@@ -234,6 +233,7 @@ function cardHtml(o) {
       ${o.delivery_fee ? `<br>توصيل ${money(o.delivery_fee)} · المجموع ${money(o.subtotal)}` : ''}
       ${o.note ? `<br>📝 ${esc(o.note)}` : ''}
     </div>
+    <div class="foot"><span class="tot">${money(o.total)}</span><div>${btn} ${reject}</div></div>
     ${o.receipt_path ? `<div style="margin-top:8px"><button data-rcpt="${esc(o.receipt_path)}">صورة التحويل</button></div>` : ''}
     <div style="margin-top:8px"><button data-print="${o.id}">طباعة</button></div>
   </article>`;
