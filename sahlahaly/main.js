@@ -288,7 +288,7 @@ function initSystems() {
     const rows = packages.map(p => `
           <a class="sp-row" href="buy.html?system=invites&pack=${p.id}">
             <span class="sp-name">${p.ar}</span>
-            <span class="sp-live">${p.live.ar}</span>
+            <span class="sp-live"><span class="i18n-ar">دفعة واحدة · ${p.live.ar}</span><span class="i18n-en">One-time · ${p.live.en}</span></span>
             <span class="sp-price">${planPrice('invite_' + p.id, p.price)}<em>ج.م</em></span>
           </a>`).join('');
     return `<div class="system-price">
