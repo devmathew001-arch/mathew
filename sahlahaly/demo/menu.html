@@ -90,6 +90,38 @@
   .qtybar .grow{flex:1}
   .hint{font-size:10px;color:#a4471a;margin:6px 0 0}
   .hint.good{color:#2f7a4f}
+
+/* ---------- the menu as a real page: fluid, photo-led, room to breathe ---------- */
+body{width:auto;min-width:0;min-height:100vh;font-size:15px;padding-bottom:120px;background:var(--cream)}
+header{padding:20px max(18px, calc((100vw - 1120px) / 2)) 22px;min-height:190px;display:flex;flex-direction:column;justify-content:flex-end;gap:12px}
+header .brand h1{font-size:clamp(1.35rem,2.6vw,2rem);line-height:1.2}
+header .brand p{font-size:0.9rem;margin-top:4px}
+header .mark{width:56px;height:56px;font-size:24px;border-radius:18px}
+header .meta{font-size:0.78rem;gap:8px}
+.demo-chip{font-size:0.72rem;padding:4px 10px}
+.tabs{padding:12px max(14px, calc((100vw - 1120px) / 2));gap:8px;background:rgba(251,246,236,.94);backdrop-filter:blur(10px)}
+.tab{font-size:0.85rem;padding:8px 14px;border-radius:999px}
+#menu{max-width:1120px;margin:0 auto;padding:0 max(14px, calc((100vw - 1120px) / 2))}
+.sec-title{font-size:1rem;margin:22px 2px 12px}
+ul{padding:0;display:grid;grid-template-columns:1fr;gap:14px}
+li{padding:14px;gap:14px;border-radius:20px;box-shadow:0 6px 20px rgba(23,19,16,.06)}
+.thumb{width:96px;height:96px;flex:0 0 96px;border-radius:16px}
+.txt b{font-size:1.02rem}
+.txt small{font-size:0.82rem;line-height:1.65}
+.price{font-size:1rem}
+.price em{font-size:0.7rem}
+.add{width:38px;height:38px;flex:0 0 38px;font-size:20px}
+#credit{font-size:0.72rem}
+.cart{max-width:1120px;margin:0 auto;border-radius:20px 20px 0 0}
+@media (min-width:820px){
+  ul{grid-template-columns:1fr 1fr;gap:16px}
+  .thumb{width:112px;height:112px;flex:0 0 112px}
+  .cart{right:auto;left:50%;transform:translateX(-50%);width:min(1120px,100%)}
+}
+@media (max-width:520px){
+  header{min-height:160px;padding-top:16px}
+  .thumb{width:84px;height:84px;flex:0 0 84px}
+}
 </style>
 </head>
 <body>
@@ -120,7 +152,7 @@
 <script>
 const U = 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co';
 const KEY = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
-const SLUG = 'elnakhla';
+const SLUG = (new URLSearchParams(location.search).get('v') || 'elnakhla').trim();
 const H = { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY };
 
 let lang = localStorage.getItem('sahlang') === 'en' ? 'en' : 'ar';
@@ -162,6 +194,25 @@ function venueOpenNow() {
   } catch (e) { return true; }
 }
 
+function paintVenueLook() {
+  const head = document.querySelector('header');
+  if (head && venue.cover_url) {
+    head.style.backgroundImage = 'linear-gradient(180deg, rgba(10,34,26,.55), rgba(9,30,23,.9)), url("' + venue.cover_url + '")';
+    head.style.backgroundSize = 'cover';
+    head.style.backgroundPosition = 'center';
+  }
+  const mark = document.getElementById('mark');
+  if (mark && venue.logo_url) {
+    mark.style.background = 'transparent';
+    mark.style.overflow = 'hidden';
+    mark.innerHTML = '<img src="' + venue.logo_url + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit" />';
+  } else if (mark && venue.name_ar) {
+    mark.textContent = venue.name_ar.trim().charAt(0);
+  }
+  const chip = document.getElementById('demochip');
+  if (chip && !venue.is_demo) chip.hidden = true;
+}
+
 async function boot() {
   try {
     const q = async p => {
@@ -169,9 +220,10 @@ async function boot() {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     };
-    const v = await q(`venues?slug=eq.${SLUG}&select=id,slug,name_ar,name_en,currency,is_open,hours_note,hours_note_en,eta_note,eta_note_en,address_note,address_note_en,min_order,hours,timezone`);
+    const v = await q(`venues?slug=eq.${SLUG}&select=id,slug,name_ar,name_en,currency,is_open,is_demo,hours_note,hours_note_en,eta_note,eta_note_en,address_note,address_note_en,min_order,hours,timezone,logo_url,cover_url`);
     venue = v[0];
     if (!venue) throw new Error('المطعم مش موجود');
+    paintVenueLook();
     const [c, it, z] = await Promise.all([
       q(`menu_categories?venue_id=eq.${venue.id}&select=id,slug,name_ar,name_en,sort&order=sort`),
       q(`menu_items?venue_id=eq.${venue.id}&select=code,name_ar,name_en,desc_ar,desc_en,price,category_id,image_path,sort_order,available,menu_option_groups(id,name_ar,name_en,is_required,min_select,max_select,sort_order,menu_option_choices(id,name_ar,name_en,price_delta,sort_order,is_available))&order=sort_order`),

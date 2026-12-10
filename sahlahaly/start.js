@@ -500,6 +500,8 @@ async function send() {
       $('done-actions').innerHTML =
         '<a class="btn btn-solid" href="' + (isBook ? 'demo/bookings-admin.html' : 'demo/dashboard.html') + '">' +
         '<span class="i18n-ar">افتح نظامي</span><span class="i18n-en">Open my system</span></a>' +
+        '<a class="btn btn-glass" href="demo/menu.html?v=' + encodeURIComponent(prov.slug || '') + '">' +
+        '<span class="i18n-ar">شوف المنيو</span><span class="i18n-en">See my menu</span></a>' +
         '<a class="btn btn-glass" href="index.html"><span class="i18n-ar">رجوع للموقع</span><span class="i18n-en">Back to the site</span></a>';
     }
     $('done').hidden = false;
