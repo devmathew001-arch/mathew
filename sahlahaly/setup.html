@@ -12,12 +12,27 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="styles.css?v=20" />
 <style>
-  @media (min-width: 1050px) {
-    .setup-page .buy-grid { grid-template-columns: minmax(0, 1fr); max-width: 880px; }
+  /* Mobile first: one column, the rail collapses to a compact strip on top. */
+  .setup-shell { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .setup-rail { padding: 20px; }
+  .setup-rail-title { font-family: var(--ar-head); font-size: 1.45rem; margin: 8px 0 6px; color: #f1f5ff; }
+  .setup-rail-sub { color: var(--muted); font-size: 0.85rem; line-height: 1.8; margin: 0 0 14px; }
+  .setup-rail-note { color: var(--muted); font-size: 0.78rem; line-height: 1.8; margin: 16px 0 0; }
+  .setup-progress { height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; margin-top: 14px; }
+  .setup-progress b { display: block; height: 100%; border-radius: 999px; background: #8fb6ff; transition: width 0.3s var(--ease); }
+  #setup-dots { gap: 6px; }
+  #setup-dots span { padding: 6px 10px; font-size: 0.76rem; }
+  #setup-dots span i { font-size: 0.7rem; }
+
+  /* Desktop: the steps become a rail beside a wide form panel. */
+  @media (min-width: 1024px) {
+    .setup-page .setup-shell { grid-template-columns: 300px minmax(0, 1fr); max-width: 1200px; align-items: start; }
+    .setup-page .setup-rail { position: sticky; top: 96px; padding: 26px 22px; }
+    .setup-page #setup-dots { flex-direction: column; align-items: stretch; gap: 7px; margin-top: 4px; }
+    .setup-page #setup-dots span { justify-content: flex-start; padding: 9px 12px; font-size: 0.82rem; }
+    .setup-page #setup-dots span b { display: inline-flex; gap: 8px; align-items: center; }
+    .setup-page .start-panel { padding: 30px 34px; }
   }
-  .setup-page #setup-dots { gap: 6px; }
-  .setup-page #setup-dots span { padding: 6px 10px; font-size: 0.76rem; }
-  .setup-page #setup-dots span i { font-size: 0.7rem; }
 </style>
 <script src="site.js?v=4"></script>
 </head>
@@ -37,29 +52,35 @@
 </header>
 
 <main class="buy-main">
-  <div class="wrap buy-grid">
-    <div class="panel start-panel">
+  <div class="wrap setup-shell">
 
-      <div class="start-head">
-        <p class="kicker"><span class="i18n-ar">سهلهالي · ابدأ</span><span class="i18n-en">sahlahaly · start</span></p>
-        <h1 class="start-title">
-          <span class="i18n-ar">ابدأ نظامك</span>
-          <span class="i18n-en">Start your system</span>
-        </h1>
-        <p class="start-sub">
-          <span class="i18n-ar">سبع خطوات، وفي الآخر نظام حجز كامل بلينك خاص بيك، وتقدر تدخل عليه بالإيميل وكلمة السر اللي هتكتبهم دلوقتي.</span>
-          <span class="i18n-en">Seven steps, and at the end you have a full booking system on your own link, with the email and password you set right now.</span>
-        </p>
-        <div class="start-dots" id="setup-dots" aria-hidden="true">
-          <span data-step="1"><i>1</i><b><span class="i18n-ar">حسابك</span><span class="i18n-en">Account</span></b></span>
-          <span data-step="2"><i>2</i><b><span class="i18n-ar">بيانات النشاط</span><span class="i18n-en">Business</span></b></span>
-          <span data-step="3"><i>3</i><b><span class="i18n-ar">إعدادات الحجز</span><span class="i18n-en">Booking</span></b></span>
-          <span data-step="4"><i>4</i><b><span class="i18n-ar">مواعيد العمل</span><span class="i18n-en">Hours</span></b></span>
-          <span data-step="5"><i>5</i><b><span class="i18n-ar">الخدمة والدفع</span><span class="i18n-en">Service</span></b></span>
-          <span data-step="6"><i>6</i><b><span class="i18n-ar">الموقع</span><span class="i18n-en">Website</span></b></span>
-          <span data-step="7"><i>7</i><b><span class="i18n-ar">مراجعة</span><span class="i18n-en">Review</span></b></span>
-        </div>
+    <aside class="panel setup-rail">
+      <p class="kicker"><span class="i18n-ar">سهلهالي · ابدأ</span><span class="i18n-en">sahlahaly · start</span></p>
+      <h1 class="setup-rail-title">
+        <span class="i18n-ar">ابدأ نظامك</span>
+        <span class="i18n-en">Start your system</span>
+      </h1>
+      <p class="setup-rail-sub">
+        <span class="i18n-ar">سبع خطوات، وفي الآخر نظام حجز كامل بلينك خاص بيك، وتقدر تدخل عليه بالإيميل وكلمة السر اللي هتكتبهم دلوقتي.</span>
+        <span class="i18n-en">Seven steps, and at the end you have a full booking system on your own link, with the email and password you set right now.</span>
+      </p>
+      <div class="start-dots" id="setup-dots" aria-hidden="true">
+        <span data-step="1"><i>1</i><b><span class="i18n-ar">حسابك</span><span class="i18n-en">Account</span></b></span>
+        <span data-step="2"><i>2</i><b><span class="i18n-ar">بيانات النشاط</span><span class="i18n-en">Business</span></b></span>
+        <span data-step="3"><i>3</i><b><span class="i18n-ar">إعدادات الحجز</span><span class="i18n-en">Booking</span></b></span>
+        <span data-step="4"><i>4</i><b><span class="i18n-ar">مواعيد العمل</span><span class="i18n-en">Hours</span></b></span>
+        <span data-step="5"><i>5</i><b><span class="i18n-ar">الخدمة والدفع</span><span class="i18n-en">Service</span></b></span>
+        <span data-step="6"><i>6</i><b><span class="i18n-ar">الموقع</span><span class="i18n-en">Website</span></b></span>
+        <span data-step="7"><i>7</i><b><span class="i18n-ar">مراجعة</span><span class="i18n-en">Review</span></b></span>
       </div>
+      <div class="setup-progress" aria-hidden="true"><b id="setup-progress" style="width:14%"></b></div>
+      <p class="setup-rail-note">
+        <span class="i18n-ar">بياناتك بتتحفظ في نفس قاعدة بيانات النظام، والموقع بياخد لينكه الخاص بيك تلقائيًا.</span>
+        <span class="i18n-en">Your details go into the system's own database, and the website gets its own link automatically.</span>
+      </p>
+    </aside>
+
+    <div class="panel start-panel">
 
       <p class="start-warn" id="setup-warn" hidden></p>
 

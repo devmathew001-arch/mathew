@@ -319,6 +319,8 @@
       dot.classList.toggle('on', i === current);
       dot.classList.toggle('done', i < current);
     });
+    var bar = document.getElementById('setup-progress');
+    if (bar) bar.style.width = Math.round(((current + 1) / steps.length) * 100) + '%';
     backBtn.hidden = current === 0;
     nextBtn.hidden = current === steps.length - 1;
     sendBtn.hidden = current !== steps.length - 1;
