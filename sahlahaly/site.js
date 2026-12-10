@@ -135,7 +135,7 @@
     var list = document.getElementById('faq-list');
     if (!list || !rows || !rows.length) return;
     list.innerHTML = rows.map(function (r) {
-      return '<details class="faq-item reveal">' +
+      return '<details class="faq-item">' +
         '<summary>' +
           '<span class="i18n-ar">' + esc(r.question_ar) + '</span>' +
           (r.question_en ? '<span class="i18n-en">' + esc(r.question_en) + '</span>' : '') +
@@ -179,6 +179,9 @@
   /* the FAQ list is drawn by the page's own script first; replace it once the
      database answers, and only if there is something to replace it with */
   SAH.ready.then(function () {
+    /* the shipped questions stay in place unless the database has some to put
+       there; injected items are not scroll-revealed, so they are visible the
+       moment they land */
     if (SAH.faqs.length) {
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { faq(SAH.faqs); });
       else faq(SAH.faqs);
