@@ -20,6 +20,13 @@
   .setup-rail-note { color: var(--muted); font-size: 0.78rem; line-height: 1.8; margin: 16px 0 0; }
   .setup-progress { height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; margin-top: 14px; }
   .setup-progress b { display: block; height: 100%; border-radius: 999px; background: #8fb6ff; transition: width 0.3s var(--ease); }
+  .setup-summary { margin-top: 22px; border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 18px; }
+  .setup-summary-title { font-size: 0.78rem; color: var(--muted); margin: 0 0 12px; }
+  .setup-summary-grid { display: grid; grid-template-columns: 1fr; gap: 10px 24px; }
+  .setup-summary-grid div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border-bottom: 1px dashed rgba(255, 255, 255, 0.07); padding-bottom: 8px; }
+  .setup-summary-grid span { font-size: 0.76rem; color: rgba(214, 224, 244, 0.6); white-space: nowrap; }
+  .setup-summary-grid b { font-size: 0.86rem; font-weight: 500; color: #eef3ff; text-align: end; }
+  @media (min-width: 700px) { .setup-summary-grid { grid-template-columns: 1fr 1fr; } }
   #setup-dots { gap: 6px; }
   #setup-dots span { padding: 6px 10px; font-size: 0.76rem; }
   #setup-dots span i { font-size: 0.7rem; }
@@ -342,6 +349,11 @@
         <button type="button" class="btn btn-solid" id="setup-send" hidden>
           <span class="i18n-ar">أنشئ نظامي</span><span class="i18n-en">Create my system</span>
         </button>
+      </div>
+
+      <div class="setup-summary" id="setup-summary" hidden>
+        <p class="setup-summary-title"><span class="i18n-ar">ملخص اللي كتبته لحد دلوقتي</span><span class="i18n-en">What you have written so far</span></p>
+        <div class="setup-summary-grid" id="setup-summary-grid"></div>
       </div>
 
       <div class="start-done" id="setup-done" hidden>

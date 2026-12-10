@@ -243,6 +243,58 @@
     return '';
   }
 
+  /* ---------- the summary under the form ---------- */
+  function renderSummary() {
+    var box = document.getElementById('setup-summary');
+    var grid = document.getElementById('setup-summary-grid');
+    if (!box || !grid) return;
+    var data = collect();
+    var rows = [];
+
+    rows.push([t('الاسم', 'Name'), data.owner.name || '—']);
+    rows.push([t('الإيميل', 'Email'), data.owner.email || '—']);
+    if (current >= 1) {
+      rows.push([t('النشاط', 'Business'), data.business.name || '—']);
+      if (data.business.type) rows.push([t('النوع', 'Type'), data.business.type]);
+      if (data.business.city) rows.push([t('المدينة', 'City'), data.business.city]);
+    }
+    if (current >= 2) {
+      rows.push([t('التأكيد', 'Confirmation'), data.booking.requiresApproval ? t('موافقة يدوية', 'I approve') : t('تلقائي', 'Automatic')]);
+      rows.push([t('العملة', 'Currency'), data.booking.currency]);
+    }
+    if (current >= 3) {
+      var openDays = data.hours.filter(function (row) { return row.isOpen; });
+      rows.push([
+        t('أيام مفتوحة', 'Open days'),
+        t(arNum(openDays.length) + ' من ٧', openDays.length + ' of 7')
+      ]);
+    }
+    if (current >= 4 && data.service.name) {
+      rows.push([t('الخدمة', 'Service'), data.service.name]);
+      rows.push([t('السعر', 'Price'), arNum(data.service.price) + ' ' + data.booking.currency]);
+      if (data.service.windows.length) {
+        rows.push([
+          t('المواعيد', 'Windows'),
+          data.service.windows.map(function (row) {
+            return clockLabel(row.startsAt) + ' – ' + clockLabel(row.endsAt);
+          }).join('، ')
+        ]);
+      }
+    }
+    if (current >= 5) {
+      var slug = (data.website.slug || '').trim();
+      rows.push([
+        t('لينك موقعك', 'Your site'),
+        slug ? 'sahlahaly-booking.vercel.app/book/' + slug : t('بيتولد تلقائي', 'automatic')
+      ]);
+    }
+
+    grid.innerHTML = rows.map(function (row) {
+      return '<div><span>' + row[0] + '</span><b dir="auto">' + row[1] + '</b></div>';
+    }).join('');
+    box.hidden = current === steps.length - 1 || rows.length === 0;
+  }
+
   /* ---------- review ---------- */
   function renderReview() {
     var data = collect();
@@ -326,6 +378,7 @@
     sendBtn.hidden = current !== steps.length - 1;
     warn.hidden = true;
     if (current === steps.length - 1) renderReview();
+    renderSummary();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -407,4 +460,12 @@
   buildHours();
   buildWindows();
   show(0);
+
+  // Keep the summary honest while he types.
+  var summaryTimer = null;
+  form.addEventListener('input', function () {
+    clearTimeout(summaryTimer);
+    summaryTimer = setTimeout(renderSummary, 250);
+  });
+  form.addEventListener('change', function () { renderSummary(); });
 })();
