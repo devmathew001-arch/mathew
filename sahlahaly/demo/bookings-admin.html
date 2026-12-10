@@ -154,23 +154,31 @@ async function boot() {
     location.replace('../start.html?system=bookings');
     return;
   }
+  /* someone can be staff on more than one venue, and only some of them run
+     bookings, so look through all of them instead of taking the first row */
   const { data: staff, error } = await sb.from('venue_staff')
-    .select('venue_id,role,venues(id,slug,name_ar,kind)')
-    .limit(1);
+    .select('venue_id,role,venues(id,slug,name_ar,kind)');
   if (error || !staff || !staff.length) {
     $('load').textContent = 'الحساب ده مش مربوط بمكان فيه حجوزات. ابدأ من صفحة ابدأ.';
     return;
   }
-  state.venue = staff[0].venues;
+  const wantSlug = (new URLSearchParams(location.search).get('v') || '').trim();
+  const venues = staff.map((s) => s.venues).filter(Boolean);
+  if (wantSlug) venues.sort((a, b) => (b.slug === wantSlug ? 1 : 0) - (a.slug === wantSlug ? 1 : 0));
 
-  const { data: res } = await sb.from('booking_resources')
-    .select('id,slug,name_ar,slot_minutes,capacity,open_from,open_to')
-    .eq('venue_id', state.venue.id).order('slug');
-  if (!res || !res.length) {
+  let picked = null, pickedRes = null;
+  for (const v of venues) {
+    const { data: r } = await sb.from('booking_resources')
+      .select('id,slug,name_ar,slot_minutes,capacity,open_from,open_to')
+      .eq('venue_id', v.id).order('slug');
+    if (r && r.length) { picked = v; pickedRes = r; break; }
+  }
+  if (!picked) {
     $('load').textContent = 'مفيش مواعيد مظبوطة للمكان ده.';
     return;
   }
-  state.res = res[0];
+  state.venue = picked;
+  state.res = pickedRes[0];
 
   $('vname').textContent = state.venue.name_ar;
   $('vsub').textContent = 'لوحة الحجوزات · ' + state.res.name_ar;
