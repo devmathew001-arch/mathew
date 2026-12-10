@@ -103,14 +103,10 @@ function loginView(message) {
       '<div class="gate-card">' +
         '<div class="gate-mark">سهلهالي</div>' +
         '<h1>لوحة المالك</h1>' +
-        '<p class="muted">دخول المالك بس. لينك على الإيميل، أو بحساب جوجل. مفيش كلمة سر بتتكتب هنا.</p>' +
+        '<p class="muted">دخول المالك بس. لينك على الإيميل. مفيش كلمة سر بتتكتب هنا.</p>' +
         '<label for="em">إيميل المالك</label>' +
         '<input id="em" type="email" inputmode="email" autocomplete="email" placeholder="dev.mathew001@gmail.com" />' +
         '<button id="go" class="btn wide">ابعتلي لينك الدخول</button>' +
-        '<div class="or"><span>أو</span></div>' +
-        '<button id="g" class="btn ghost wide">' +
-          '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.4a4.6 4.6 0 01-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.4z"/><path fill="#34A853" d="M12 22c2.7 0 4.9-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.7-5.6-4.1H3.1v2.6A10 10 0 0012 22z"/><path fill="#FBBC05" d="M6.4 14a6 6 0 010-3.9V7.5H3.1a10 10 0 000 9l3.3-2.5z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 003.1 7.5l3.3 2.6C7.2 7.6 9.4 5.9 12 5.9z"/></svg>' +
-          'الدخول بحساب جوجل</button>' +
         '<p class="hint" id="note" ' + (message ? '' : 'hidden') + '>' + esc(message || '') + '</p>' +
       '</div>' +
       '<p class="gate-foot">لوحة المالك · سهلهالي</p>' +
@@ -119,7 +115,6 @@ function loginView(message) {
   const input = document.getElementById('em');
   document.getElementById('go').addEventListener('click', sendLink);
   input.addEventListener('keydown', e => { if (e.key === 'Enter') sendLink(); });
-  document.getElementById('g').addEventListener('click', google);
 
   async function sendLink() {
     const email = (input.value || '').trim();
@@ -154,10 +149,7 @@ function loginView(message) {
     btn.textContent = 'ابعتلي لينك الدخول';
   }
 
-  function google() {
-    const back = location.href.split('#')[0];
-    location.href = U + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(back);
-  }
+
 }
 
 function denyView(why) {
