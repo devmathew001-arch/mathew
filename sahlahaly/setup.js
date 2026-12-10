@@ -69,7 +69,7 @@
 
   var form = document.getElementById('setup-form');
   var steps = Array.prototype.slice.call(form.querySelectorAll('.start-step'));
-  var dots = Array.prototype.slice.call(document.querySelectorAll('#setup-dots span'));
+  var dots = Array.prototype.slice.call(document.querySelectorAll('#setup-dots > span'));
   var warn = document.getElementById('setup-warn');
   var backBtn = document.getElementById('setup-back');
   var nextBtn = document.getElementById('setup-next');

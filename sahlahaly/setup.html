@@ -11,9 +11,17 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="styles.css?v=20" />
+<style>
+  @media (min-width: 1050px) {
+    .setup-page .buy-grid { grid-template-columns: minmax(0, 1fr); max-width: 880px; }
+  }
+  .setup-page #setup-dots { gap: 6px; }
+  .setup-page #setup-dots span { padding: 6px 10px; font-size: 0.76rem; }
+  .setup-page #setup-dots span i { font-size: 0.7rem; }
+</style>
 <script src="site.js?v=4"></script>
 </head>
-<body class="start-page">
+<body class="start-page setup-page">
 
 <canvas id="liquid" aria-hidden="true"></canvas>
 <div class="veil" aria-hidden="true"></div>
