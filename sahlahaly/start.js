@@ -72,6 +72,8 @@ function setStep(n) {
   });
   $('back').hidden = n === 1;
   $('next').hidden = n === 3;
+  /* the plan list only governs the next button while the plan step is showing */
+  if (n !== 2) $('next').disabled = false;
   $('send').hidden = n !== 3;
   payErr('');
   const top = document.querySelector('.start-head');
@@ -143,10 +145,10 @@ function renderPlans() {
   const box = $('plans');
   if (!list.length) {
     box.innerHTML = '<p class="start-hint">الباقات مش متاحة دلوقتي. جرّب تاني بعد شوية أو كلّمنا على واتساب.</p>';
-    $('next').disabled = true;
+    if (state.step === 2) $('next').disabled = true;
     return;
   }
-  $('next').disabled = false;
+  if (state.step === 2) $('next').disabled = false;
   box.innerHTML = list.map((p) => {
     const id = p.id;
     const label = p.name_ar || p.name || id;
