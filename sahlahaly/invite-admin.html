@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ردود الدعوات · سهلهالي</title>
+<meta name="robots" content="noindex" />
+<link rel="icon" type="image/png" href="assets/favicon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+<style>
+  body { background: #f6f2ea; color: #17130f; }
+  .adm { max-width: 1040px; margin: 0 auto; padding: clamp(16px, 3vw, 34px) clamp(14px, 3vw, 28px) 60px; }
+  .adm-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
+  .adm-brand { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; color: inherit; font-weight: 700; }
+  .adm-brand img { width: 30px; height: 30px; }
+  .adm h1 { font-family: 'Noto Kufi Arabic', sans-serif; font-size: clamp(1.25rem, 3vw, 1.6rem); margin: 0; }
+  .adm .sub { color: #6f6558; font-size: .9rem; margin: 4px 0 0; }
+  .inv-block { background: #fff; border: 1px solid rgba(23,19,16,.09); border-radius: 20px; padding: clamp(14px, 2.4vw, 22px); margin-bottom: 18px; box-shadow: 0 10px 30px rgba(23,19,16,.06); }
+  .inv-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+  .inv-name { font-family: 'Noto Kufi Arabic', sans-serif; font-size: 1.15rem; }
+  .inv-meta { color: #6f6558; font-size: .86rem; margin-top: 4px; line-height: 1.7; }
+  .inv-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .inv-link code { background: #f2ede4; border-radius: 9px; padding: 6px 10px; font-size: .78rem; direction: ltr; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 12px 0 16px; }
+  .kpi { background: #faf7f1; border: 1px solid rgba(23,19,16,.07); border-radius: 14px; padding: 12px 14px; }
+  .kpi span { display: block; font-size: .74rem; color: #6f6558; margin-bottom: 4px; }
+  .kpi b { font-size: 1.25rem; font-family: 'Noto Kufi Arabic', sans-serif; }
+  .tbl-wrap { overflow-x: auto; }
+  table.rsvp { width: 100%; border-collapse: collapse; font-size: .9rem; min-width: 520px; }
+  table.rsvp th { text-align: right; font-weight: 600; font-size: .76rem; color: #6f6558; padding: 8px 10px; border-bottom: 1px solid rgba(23,19,16,.1); white-space: nowrap; }
+  table.rsvp td { padding: 11px 10px; border-bottom: 1px solid rgba(23,19,16,.06); vertical-align: top; }
+  table.rsvp tr:last-child td { border-bottom: 0; }
+  .pill { display: inline-block; border-radius: 99px; padding: 3px 10px; font-size: .76rem; white-space: nowrap; }
+  .pill.yes { background: #e6f4ec; color: #1f7a4d; }
+  .pill.no { background: #fbeaea; color: #a33; }
+  .muted { color: #6f6558; }
+  .empty { background: #faf7f1; border: 1px dashed rgba(23,19,16,.16); border-radius: 16px; padding: 22px; text-align: center; color: #6f6558; font-size: .9rem; }
+  .btn { font-family: inherit; }
+</style>
+</head>
+<body>
+<div class="adm">
+  <div class="adm-top">
+    <a class="adm-brand" href="index.html"><img src="assets/logo-256.png" alt="" /><span>سهلهالي</span></a>
+    <div>
+      <h1>ردود الدعوات</h1>
+      <p class="sub" id="who">…</p>
+    </div>
+    <button class="btn" id="out" hidden>خروج</button>
+  </div>
+
+  <div id="load" class="empty">بيحمّل ردود دعواتك…</div>
+  <div id="list" hidden></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script>
+const U = 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co';
+const KEY = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
+const sb = supabase.createClient(U, KEY);
+const AR = '٠١٢٣٤٥٦٧٨٩';
+const ar = (v) => String(v == null ? '' : v).replace(/\d/g, (d) => AR[Number(d)]);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const MON = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const DAY = ['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];
+const dayAr = (iso) => {
+  const d = new Date(iso);
+  return DAY[d.getDay()] + ' ' + ar(d.getDate()) + ' ' + MON[d.getMonth()] + ' ' + ar(d.getFullYear());
+};
+const whenAr = (iso) => {
+  const d = new Date(iso);
+  return ar(d.getDate()) + '/' + ar(d.getMonth() + 1) + ' · ' + ar(String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'));
+};
+
+(async () => {
+  const { data: sess } = await sb.auth.getSession();
+  const user = sess && sess.session && sess.session.user;
+  if (!user) { location.replace('start.html?system=invites'); return; }
+
+  document.getElementById('who').textContent = user.email || '';
+  document.getElementById('out').hidden = false;
+  document.getElementById('out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+  const [invs, reps] = await Promise.all([
+    sb.from('invitations').select('id,slug,host_names,event_at,venue_name,status').order('created_at', { ascending: false }),
+    sb.from('rsvps').select('invitation_id,guest_name,guests_count,answer,message,created_at').order('created_at', { ascending: false })
+  ]);
+
+  const load = document.getElementById('load');
+  const list = document.getElementById('list');
+
+  if (invs.error) { load.textContent = 'مش عارف أجيب دعواتك دلوقتي. جرّب تحديث الصفحة.'; return; }
+  if (!invs.data || !invs.data.length) {
+    load.innerHTML = 'مفيش دعوات على الحساب ده لسه.<br><span class="muted">أول ما تعمل دعوتك، ردود الضيوف هتظهر هنا.</span>';
+    return;
+  }
+
+  const replies = reps.error ? [] : (reps.data || []);
+  const byInv = {};
+  replies.forEach((r) => { (byInv[r.invitation_id] = byInv[r.invitation_id] || []).push(r); });
+
+  load.hidden = true;
+  list.hidden = false;
+  list.innerHTML = invs.data.map((inv) => {
+    const rows = byInv[inv.id] || [];
+    const yes = rows.filter((r) => r.answer === 'yes');
+    const no = rows.filter((r) => r.answer === 'no');
+    const guests = yes.reduce((n, r) => n + (Number(r.guests_count) || 1), 0);
+    const link = location.origin + location.pathname.replace('invite-admin.html', 'invite.html') + '?v=' + encodeURIComponent(inv.slug);
+
+    const body = rows.length ? (
+      '<div class="tbl-wrap"><table class="rsvp">' +
+        '<thead><tr><th>الاسم</th><th>عدد الضيوف</th><th>الرد</th><th>رسالة</th><th>الوقت</th></tr></thead><tbody>' +
+        rows.map((r) => '<tr>' +
+          '<td>' + esc(r.guest_name || '—') + '</td>' +
+          '<td>' + ar(Number(r.guests_count) || 1) + '</td>' +
+          '<td>' + (r.answer === 'yes'
+            ? '<span class="pill yes">هيحضر</span>'
+            : (r.answer === 'no' ? '<span class="pill no">مش هيحضر</span>' : esc(r.answer || '—'))) + '</td>' +
+          '<td class="muted">' + (r.message ? esc(r.message) : '—') + '</td>' +
+          '<td class="muted" style="white-space:nowrap">' + whenAr(r.created_at) + '</td>' +
+        '</tr>').join('') +
+      '</tbody></table></div>'
+    ) : '<div class="empty">مفيش ردود على الدعوة دي لسه.</div>';
+
+    return '<section class="inv-block">' +
+      '<div class="inv-head">' +
+        '<div>' +
+          '<div class="inv-name">' + esc(inv.host_names || 'دعوة') + '</div>' +
+          '<div class="inv-meta">' +
+            (inv.event_at ? dayAr(inv.event_at) : '') +
+            (inv.venue_name ? ' · ' + esc(inv.venue_name) : '') +
+            (inv.status && inv.status !== 'active' ? ' · ' + esc(inv.status) : '') +
+          '</div>' +
+          '<div class="inv-link"><code>' + esc(link) + '</code>' +
+            '<button class="btn" data-copy="' + esc(link) + '">انسخ لينك الدعوة</button></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="kpis">' +
+        '<div class="kpi"><span>قالوا هيحضروا</span><b>' + ar(yes.length) + '</b></div>' +
+        '<div class="kpi"><span>عدد الضيوف المؤكدين</span><b>' + ar(guests) + '</b></div>' +
+        '<div class="kpi"><span>اعتذروا</span><b>' + ar(no.length) + '</b></div>' +
+        '<div class="kpi"><span>كل الردود</span><b>' + ar(rows.length) + '</b></div>' +
+      '</div>' +
+      body +
+    '</section>';
+  }).join('');
+
+  list.querySelectorAll('[data-copy]').forEach((b) => {
+    b.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(b.dataset.copy);
+        const old = b.textContent;
+        b.textContent = 'اتنسخ ✓';
+        setTimeout(() => { b.textContent = old; }, 1800);
+      } catch (e) { b.textContent = b.dataset.copy; }
+    });
+  });
+})();
+</script>
+</body>
+</html>
