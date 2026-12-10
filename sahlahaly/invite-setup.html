@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>اعمل دعوتك — سهلهالي</title>
+<meta name="description" content="بعد ما الدفع يتقبل، اكتب أسماءكم وتاريخ الفرح والمكان، وسهلهالي تعمل لك دعوة بلينك واحد يفتح على أي موبايل." />
+<meta name="theme-color" content="#04050a" />
+<link rel="icon" type="image/png" href="assets/favicon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css?v=21" />
+<style>
+  .setup-page .start-panel { padding: clamp(18px, 3vw, 40px); }
+  .igate { display: grid; gap: 14px; }
+  .igate h2 { font-family: var(--ar-head); font-size: 1.25rem; margin: 0; color: #eef3ff; }
+  .igate p { color: var(--muted); font-size: 0.9rem; line-height: 1.9; margin: 0; }
+  .ipack { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 14px 16px; background: rgba(255,255,255,.03); }
+  .ipack b { font-family: var(--ar-head); font-size: 1.05rem; color: #eef3ff; }
+  .ipack span { color: var(--muted); font-size: 0.82rem; }
+  .ilink { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; margin: 6px 0 4px; }
+  .ilink input { flex: 1 1 260px; min-width: 0; direction: ltr; font-size: 0.85rem; }
+  .istate { font-size: 0.85rem; line-height: 1.9; color: var(--muted); margin: 10px 0 0; }
+  .istate b { color: #eef3ff; }
+  .start-step .form-grid { margin-top: 12px; }
+  .field-block select { width: 100%; }
+</style>
+<script src="site.js?v=4"></script>
+</head>
+<body class="start-page setup-page">
+
+<canvas id="liquid" aria-hidden="true"></canvas>
+<div class="veil" aria-hidden="true"></div>
+
+<header class="nav" id="nav">
+  <a class="brand" href="index.html">
+    <img class="brand-mark" src="assets/logo-256.png" alt="سهلهالي" width="36" height="36" />
+    <span class="brand-word"><span class="i18n-ar">سهلهالي</span><span class="i18n-en">sahlahaly</span></span>
+  </a>
+  <nav class="nav-links" aria-label="Sections">
+    <a href="index.html"><span class="i18n-ar">رجوع للموقع</span><span class="i18n-en">Back to the site</span></a>
+  </nav>
+</header>
+
+<main class="buy-main">
+  <div class="wrap setup-shell">
+
+    <aside class="panel setup-rail">
+      <p class="kicker"><span class="i18n-ar">سهلهالي · دعوتك</span><span class="i18n-en">sahlahaly · your invitation</span></p>
+      <h1 class="setup-rail-title">
+        <span class="i18n-ar">اعمل دعوتك</span>
+        <span class="i18n-en">Build your invitation</span>
+      </h1>
+      <p class="setup-rail-sub">
+        <span class="i18n-ar">باقة الدعوة مدفوعة ومقبولة على حسابك. اكتب أسماءكم وتاريخ الفرح والمكان، والدعوة تطلع بلينك واحد يفتح على أي موبايل من غير تحميل ومن غير حساب للضيف.</span>
+        <span class="i18n-en">Your invitation package is paid and accepted on this account. Write your names, the date and the place, and the invitation comes out as one link that opens on any phone, with no download and no account for the guest.</span>
+      </p>
+      <div class="start-dots" id="setup-dots" aria-hidden="true">
+        <span data-step="0"><i>1</i><b><span class="i18n-ar">حسابك</span><span class="i18n-en">Account</span></b></span>
+        <span data-step="1"><i>2</i><b><span class="i18n-ar">المناسبة والأسماء</span><span class="i18n-en">Occasion</span></b></span>
+        <span data-step="2"><i>3</i><b><span class="i18n-ar">التاريخ والوقت</span><span class="i18n-en">Date</span></b></span>
+        <span data-step="3"><i>4</i><b><span class="i18n-ar">المكان</span><span class="i18n-en">Place</span></b></span>
+        <span data-step="4"><i>5</i><b><span class="i18n-ar">مراجعة</span><span class="i18n-en">Review</span></b></span>
+      </div>
+      <div class="setup-progress"><b id="iprog" style="width:0"></b></div>
+      <p class="setup-rail-note">
+        <span class="i18n-ar">الدعوة تتعمل مسودة الأول. تفضل سرية لحد ما تنشرها إنت بنفسك من آخر خطوة.</span>
+        <span class="i18n-en">The invitation is created as a draft. It stays private until you publish it yourself on the last step.</span>
+      </p>
+    </aside>
+
+    <div class="panel start-panel">
+
+      <p class="start-warn" id="iwarn" hidden></p>
+
+      <div class="igate" id="igate" hidden>
+        <h2><span class="i18n-ar">الحساب ده لسه مفيش عليه باقة دعوة مقبولة</span><span class="i18n-en">No accepted invitation package on this account yet</span></h2>
+        <p id="igate-body"></p>
+        <div class="start-actions">
+          <a class="btn btn-solid" id="igate-buy" href="buy.html?system=invites">
+            <span class="i18n-ar">اختار باقة وادفع بالتحويل</span><span class="i18n-en">Pick a package and pay by transfer</span>
+          </a>
+          <button type="button" class="btn btn-glass" id="igate-out" hidden>
+            <span class="i18n-ar">خروج من الحساب</span><span class="i18n-en">Sign out</span>
+          </button>
+        </div>
+      </div>
+
+      <form id="iform" novalidate hidden>
+
+        <div class="start-step" data-step="0">
+          <h2><span class="i18n-ar">١ · حسابك</span><span class="i18n-en">1 · Your account</span></h2>
+          <p class="start-hint">
+            <span class="i18n-ar">اكتب نفس رقم الموبايل اللي دفعت بيه، وكلمة سر تفتكرها. بكلمة السر دي ترجع تعدّل دعوتك في أي وقت.</span>
+            <span class="i18n-en">Use the same phone number you paid with, and a password you will remember. That password is how you come back to edit the invitation.</span>
+          </p>
+          <div class="form-grid">
+            <div class="field-block">
+              <label for="i-phone"><span class="i18n-ar">رقم الموبايل</span><span class="i18n-en">Phone number</span></label>
+              <input id="i-phone" name="i-phone" type="tel" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" />
+            </div>
+            <div class="field-block">
+              <label for="i-pass"><span class="i18n-ar">كلمة السر (٨ حروف على الأقل، وفيها حرف ورقم)</span><span class="i18n-en">Password (8+ characters, with a letter and a number)</span></label>
+              <input id="i-pass" name="i-pass" type="password" dir="ltr" autocomplete="current-password" />
+            </div>
+          </div>
+        </div>
+
+        <div class="start-step" data-step="1" hidden>
+          <h2><span class="i18n-ar">٢ · المناسبة والأسماء</span><span class="i18n-en">2 · The occasion and the names</span></h2>
+          <p class="start-hint">
+            <span class="i18n-ar">الأسماء دي اللي هتظهر للضيف أول ما يفتح اللينك، قبل أي حاجة تانية.</span>
+            <span class="i18n-en">These are the names the guest sees first when the link opens, before anything else.</span>
+          </p>
+          <div class="form-grid">
+            <div class="field-block">
+              <label for="i-kind"><span class="i18n-ar">نوع المناسبة</span><span class="i18n-en">Occasion</span></label>
+              <select id="i-kind" name="i-kind">
+                <option value="wedding">زفاف</option>
+                <option value="engagement">خطوبة</option>
+                <option value="birthday">عيد ميلاد</option>
+                <option value="greeting">كارت معايدة</option>
+                <option value="other">مناسبة تانية</option>
+              </select>
+            </div>
+            <div class="field-block">
+              <label for="i-names"><span class="i18n-ar">الأسماء (مثال: محمد و سارة)</span><span class="i18n-en">The names (for example: Mohamed &amp; Sara)</span></label>
+              <input id="i-names" name="i-names" type="text" autocomplete="off" />
+            </div>
+            <div class="field-block full">
+              <label for="i-bride"><span class="i18n-ar">اسم العروسة لو عايزه لوحده (اختياري)</span><span class="i18n-en">The bride's name on its own, if you want it (optional)</span></label>
+              <input id="i-bride" name="i-bride" type="text" autocomplete="off" />
+            </div>
+          </div>
+        </div>
+
+        <div class="start-step" data-step="2" hidden>
+          <h2><span class="i18n-ar">٣ · التاريخ والوقت</span><span class="i18n-en">3 · The date and time</span></h2>
+          <div class="form-grid">
+            <div class="field-block">
+              <label for="i-date"><span class="i18n-ar">تاريخ المناسبة</span><span class="i18n-en">Date</span></label>
+              <input id="i-date" name="i-date" type="date" />
+            </div>
+            <div class="field-block">
+              <label for="i-time"><span class="i18n-ar">الوقت</span><span class="i18n-en">Time</span></label>
+              <select id="i-time" name="i-time"></select>
+            </div>
+          </div>
+          <p class="field-hint" id="i-hijri-hint"></p>
+        </div>
+
+        <div class="start-step" data-step="3" hidden>
+          <h2><span class="i18n-ar">٤ · المكان</span><span class="i18n-en">4 · The place</span></h2>
+          <div class="form-grid">
+            <div class="field-block full">
+              <label for="i-venue"><span class="i18n-ar">القاعة أو المكان</span><span class="i18n-en">The hall or the place</span></label>
+              <input id="i-venue" name="i-venue" type="text" autocomplete="off" placeholder="قاعة النيل — المعادي" />
+            </div>
+            <div class="field-block full">
+              <label for="i-map"><span class="i18n-ar">لينك اللوكيشن على الخريطة (اختياري)</span><span class="i18n-en">Map link (optional)</span></label>
+              <input id="i-map" name="i-map" type="url" dir="ltr" autocomplete="off" placeholder="https://maps.app.goo.gl/..." />
+            </div>
+          </div>
+        </div>
+
+        <div class="start-step" data-step="4" hidden>
+          <h2><span class="i18n-ar">٥ · مراجعة</span><span class="i18n-en">5 · Review</span></h2>
+          <p class="start-hint">
+            <span class="i18n-ar">راجع اللي كتبته. تقدر ترجع لأي خطوة بـ «السابق»، والدعوة تتعمل مسودة تقدر تنشرها بعدين.</span>
+            <span class="i18n-en">Check what you wrote. You can go back with "Back", and the invitation is created as a draft you publish when you are ready.</span>
+          </p>
+          <div class="form-grid" id="i-review" style="margin-top:12px"></div>
+        </div>
+
+      </form>
+
+      <div class="start-actions" id="iactions" hidden>
+        <button type="button" class="btn btn-glass" id="i-back" hidden>
+          <span class="i18n-ar">السابق</span><span class="i18n-en">Back</span>
+        </button>
+        <button type="button" class="btn btn-solid" id="i-next">
+          <span class="i18n-ar">التالي</span><span class="i18n-en">Next</span>
+        </button>
+        <button type="button" class="btn btn-solid" id="i-create" hidden>
+          <span class="i18n-ar">اعمل الدعوة</span><span class="i18n-en">Create the invitation</span>
+        </button>
+      </div>
+
+      <div class="start-done" id="idone" hidden>
+        <h2><span class="i18n-ar">دعوتك اتعملت</span><span class="i18n-en">Your invitation is ready</span></h2>
+        <p>
+          <span class="i18n-ar">ده لينك دعوتك. انشره عشان يفتح للضيوف، وابعت اللينك لوحده — الضيف بيفتحه على طول من غير تحميل ومن غير حساب.</span>
+          <span class="i18n-en">This is your invitation link. Publish it so guests can open it, then send the link on its own: the guest opens it straight away, with no download and no account.</span>
+        </p>
+        <div class="ilink">
+          <input id="i-link" type="text" readonly dir="ltr" />
+          <button type="button" class="btn btn-glass" id="i-copy">
+            <span class="i18n-ar">انسخ اللينك</span><span class="i18n-en">Copy the link</span>
+          </button>
+        </div>
+        <p class="istate" id="i-state"></p>
+        <div class="start-actions">
+          <button type="button" class="btn btn-solid" id="i-publish">
+            <span class="i18n-ar">انشر الدعوة</span><span class="i18n-en">Publish the invitation</span>
+          </button>
+          <a class="btn btn-glass" id="i-open" href="#" target="_blank" rel="noreferrer">
+            <span class="i18n-ar">شوف الدعوة زي الضيف</span><span class="i18n-en">See it as a guest</span>
+          </a>
+          <a class="btn btn-glass" href="invite-admin.html">
+            <span class="i18n-ar">ردود الضيوف</span><span class="i18n-en">Guest replies</span>
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="invite-setup.js?v=1"></script>
+</body>
+</html>

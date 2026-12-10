@@ -637,6 +637,11 @@ function boot() {
     location.replace('teachers/app.html#/teacher/signup');
     return;
   }
+  /* an invitation is bought first and built after the transfer is accepted */
+  if (system === 'invites') {
+    location.replace('invite-setup.html');
+    return;
+  }
   if (!SYS[system]) {
     warn('النظام ده مش معروف. ارجع للموقع واختار نظام من الأربعة.');
     $('start-form').hidden = true;
