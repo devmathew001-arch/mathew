@@ -98,6 +98,7 @@
     <button data-tab="zones">التوصيل</button>
     <button data-tab="today">النهاردة</button>
     <button data-tab="history">السجل والتقرير</button>
+    <button data-tab="stock" id="navStock" hidden>المخازن</button>
     <button data-tab="settings">إعدادات</button>
   </nav>
 
@@ -137,6 +138,11 @@
       <div id="hTop"></div>
       <div id="hList"></div>
     </div>
+    <div id="tab-stock" style="display:none">
+      <div class="sec-h"><h2>المخازن</h2><button class="gold" id="newStock">+ صنف مخزن</button></div>
+      <p class="hint">الكميات اللي عندك من الخام. الحد اللي تحته الصنف بيتعلّم إنه قرب يخلص، والكمية بتتعدل من هنا على طول.</p>
+      <div id="stockList"></div>
+    </div>
     <div id="tab-settings" style="display:none">
       <div class="sec-h"><h2>إعدادات المطعم</h2></div>
       <div class="card">
@@ -173,13 +179,98 @@ const U = 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co';
 const KEY = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
 const sb = supabase.createClient(U, KEY);
 let TRIAL_TEXT = 'اشتراك سهلهالي';
+/* ---------- المخازن: the pro feature, gated by the plan ---------- */
+let stock = [];
+
+async function loadStock() {
+  const { data, error } = await sb.from('inventory_items')
+    .select('id,name_ar,unit,qty,reorder_at,cost_per_unit').eq('venue_id', VID).order('name_ar');
+  if (error) { $('stockList').innerHTML = `<p class="warn">${esc(error.message)}</p>`; return; }
+  stock = data || [];
+  renderStock();
+}
+
+function renderStock() {
+  const box = $('stockList');
+  if (!stock.length) {
+    box.innerHTML = '<div class="card"><p class="hint" style="margin:0">مفيش أصناف في المخزن لسه. اضغط «صنف مخزن» وابدأ تكتب اللي عندك.</p></div>';
+    return;
+  }
+  box.innerHTML = stock.map(it => {
+    const low = Number(it.qty) <= Number(it.reorder_at);
+    return `<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <div style="flex:1;min-width:140px">
+        <b style="font-size:14px">${esc(it.name_ar)}</b>
+        ${low ? '<span class="pill" style="background:rgba(200,80,60,.14);color:#a33a28;margin-inline-start:8px">قرب يخلص</span>' : ''}
+        <div class="hint" style="margin:4px 0 0">${fmt(Number(it.qty))} ${esc(it.unit)}${Number(it.reorder_at) ? ' · الحد ' + fmt(Number(it.reorder_at)) : ''}</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button class="ghost sm" data-stockadj="${it.id}" data-delta="-1">−</button>
+        <button class="ghost sm" data-stockadj="${it.id}" data-delta="1">+</button>
+        <button class="ghost sm" data-stockedit="${it.id}">تعديل</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function stockForm(it) {
+  const v = it || { name_ar: '', unit: 'كيلو', qty: 0, reorder_at: 0, cost_per_unit: '' };
+  openSheet(`
+    <h3 style="margin:0 0 4px">${it ? 'تعديل صنف مخزن' : 'صنف مخزن جديد'}</h3>
+    <p class="hint" style="margin:0 0 12px">اكتب الاسم والوحدة والكمية الحالية، والحد اللي تحته تعتبره خلص.</p>
+    <div class="fld"><label>الاسم</label><input id="st-name" value="${esc(v.name_ar)}" placeholder="لحمة مفرومة"></div>
+    <div class="fld"><label>الوحدة</label><input id="st-unit" value="${esc(v.unit || 'كيلو')}" placeholder="كيلو، لتر، علبة"></div>
+    <div class="fld"><label>الكمية الحالية</label><input id="st-qty" type="number" step="0.01" value="${Number(v.qty || 0)}"></div>
+    <div class="fld"><label>الحد اللي تحته قرب يخلص</label><input id="st-reorder" type="number" step="0.01" value="${Number(v.reorder_at || 0)}"></div>
+    <div class="fld"><label>سعر الوحدة (اختياري)</label><input id="st-cost" type="number" step="0.01" value="${v.cost_per_unit == null ? '' : Number(v.cost_per_unit)}"></div>
+    <p class="warn" id="st-err"></p>
+    <button class="primary" id="st-save" style="width:100%;padding:12px">${it ? 'احفظ' : 'ضيف'}</button>
+    ${it ? `<button class="ghost" id="st-del" style="width:100%;margin-top:8px;padding:11px">احذف الصنف</button>` : ''}
+  `);
+  $('st-save').onclick = async () => {
+    const name = $('st-name').value.trim();
+    if (name.length < 2) { $('st-err').textContent = 'اكتب اسم الصنف.'; return; }
+    const payload = {
+      venue_id: VID, name_ar: name,
+      unit: $('st-unit').value.trim() || 'قطعة',
+      qty: Number($('st-qty').value || 0),
+      reorder_at: Number($('st-reorder').value || 0),
+      cost_per_unit: $('st-cost').value === '' ? null : Number($('st-cost').value)
+    };
+    const res = it
+      ? await sb.from('inventory_items').update(payload).eq('id', it.id)
+      : await sb.from('inventory_items').insert(payload);
+    if (res.error) { $('st-err').textContent = res.error.message; return; }
+    closeSheet(); await loadStock();
+  };
+  if (it) $('st-del').onclick = async () => {
+    if (!confirm('تحذف الصنف ده من المخزن؟')) return;
+    const { error } = await sb.from('inventory_items').delete().eq('id', it.id);
+    if (error) { $('st-err').textContent = error.message; return; }
+    closeSheet(); await loadStock();
+  };
+}
+
+async function adjustStock(id, delta) {
+  const it = stock.find(x => x.id === id);
+  if (!it) return;
+  const qty = Math.max(0, Number(it.qty) + Number(delta));
+  const { error } = await sb.from('inventory_items').update({ qty }).eq('id', id);
+  if (error) { alert(error.message); return; }
+  await loadStock();
+}
+
 async function loadTrialChip() {
   const chip = document.getElementById('trial-chip');
   if (!chip) return;
   try {
-    const { data } = await sb.from('v_my_trial').select('status,trial_ends_at,on_trial').limit(1);
+    const { data } = await sb.from('v_my_trial').select('status,trial_ends_at,on_trial,plan_id').limit(1);
     const t = data && data[0];
     if (!t) { chip.textContent = 'اشتراك سهلهالي'; return; }
+    if (/pro/i.test(String(t.plan_id || ''))) {
+      const nav = document.getElementById('navStock');
+      if (nav) nav.hidden = false;
+    }
     if (t.on_trial) {
       const end = t.trial_ends_at ? new Date(t.trial_ends_at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }) : '';
       TRIAL_TEXT = 'تجربة مجانية لحد ' + end;
@@ -615,15 +706,23 @@ $('printReport').onclick = printReport;
 /* ---------- events ---------- */
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
-  ['items', 'cats', 'zones', 'today', 'history', 'settings'].forEach(t => $('tab-' + t).style.display = (t === b.dataset.tab) ? '' : 'none');
+  ['items', 'cats', 'zones', 'today', 'history', 'stock', 'settings'].forEach(t => $('tab-' + t).style.display = (t === b.dataset.tab) ? '' : 'none');
   if (b.dataset.tab === 'today') loadStats();
   if (b.dataset.tab === 'history') loadHistory();
+  if (b.dataset.tab === 'stock') loadStock();
 });
 
 $('newItem').onclick = () => itemForm(null);
 $('newCat').onclick = () => catForm(null);
 $('newZone').onclick = () => zoneForm(null);
 $('reloadStats').onclick = loadStats;
+$('newStock').onclick = () => stockForm(null);
+document.addEventListener('click', async e => {
+  const adj = e.target.closest('[data-stockadj]');
+  if (adj) { await adjustStock(adj.dataset.stockadj, Number(adj.dataset.delta)); return; }
+  const se = e.target.closest('[data-stockedit]');
+  if (se) { stockForm(stock.find(x => x.id === se.dataset.stockedit)); return; }
+});
 
 document.addEventListener('click', async e => {
   const ed = e.target.closest('[data-edit]');
