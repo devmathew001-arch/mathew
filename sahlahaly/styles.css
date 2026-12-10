@@ -1759,6 +1759,10 @@ a.sp-row { text-decoration: none; color: inherit; }
 .bank-empty { color: #f0b46a; }
 .transfer-box input[type="file"] { font-size: .85rem; }
 
+/* a control with the hidden attribute stays hidden: .btn sets display, which
+   otherwise beats the attribute and draws buttons that cannot do anything */
+[hidden] { display: none !important; }
+
 /* ---------- the start flow (data, plan, payment) ---------- */
 .start-page .buy-main { padding-top: 110px; }
 .start-panel { padding: clamp(20px, 3vw, 40px); }
