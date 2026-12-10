@@ -103,6 +103,7 @@
 .feat .ic svg { width: 18px; height: 18px; stroke: #cfe0ff; fill: none; stroke-width: 1.7; }
 .feat h3 { font-size: 0.98rem; margin: 0 0 6px; font-weight: 600; }
 .feat p { color: var(--muted); font-size: 0.86rem; margin: 0; line-height: 1.7; }
+.feat .dev { display: inline-block; margin-top: 10px; padding: 4px 9px; border-radius: 999px; font-size: 0.74rem; line-height: 1.6; color: #ffd7a6; background: rgba(255,180,90,0.10); border: 1px solid rgba(255,180,90,0.30); }
 
 .flow { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; counter-reset: f; }
 .flow li {

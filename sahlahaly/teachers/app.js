@@ -459,7 +459,7 @@ function sbPush() {
       contact_phone: (t.showPhone && phoneOk(t.phone)) ? t.phone : null,
       powered_by_hidden: (planOf(t).key === 'p1000' && !!(t.plan && t.plan.active)),
       plan: sbPlan(t.plan && t.plan.key), data: t }], { Prefer: 'resolution=merge-duplicates' })
-    .then(function () { return sbEnsureStages(t); })
+    .then(function (r) { t.serverWarn = !(r && r.ok); saveDB(); return sbEnsureStages(t); })
     .then(function (ids) {
       var st = db.students.filter(function (s) { return s.teacherId === t.id && /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(String(s.id)); }).map(function (s) {
         return { id: s.id, teacher_id: t.id, name: s.name, phone: s.phone, guardian_phone: s.guardianPhone || '',
@@ -1184,12 +1184,12 @@ function viewStudentSignup() {
     '</section>' +
     '<section class="t-card">' +
       '<h2 class="view-title">سجّل مع ' + esc(teacher.name) + '</h2>' +
-      noteBox('التسجيل هنا على الجهاز ده بس، ومفيش حاجة بتوصل للمدرس لسه. جرّب باسم وصورة تجريبية.') +
+      noteBox('طلبك بيروح للمدرس على السيرفر وهو بيقبله من عنده. الامتحانات والواجبات والدرجات والشات لسه بتشتغل على الجهاز في النسخة دي.') +
       '<div style="margin-top:14px">' + studentRegisterForm(teacher, ui.draft || {}) + '</div>' +
     '</section>';
 }
 function authNote() {
-  return '<section class="auth-note"><p>الحساب على السيرفر، فبتدخل برقمك وكلمة السر من أي جهاز. استعادة كلمة السر بالإيميل والدخول بجوجل لسه مش مبنيين — لو نسيت كلمة السر، كلّمنا على واتساب.</p></section>';
+  return '<section class="auth-note"><p>الحساب على السيرفر، فبتدخل برقمك وكلمة السر من أي جهاز. استعادة كلمة السر بالإيميل والدخول بجوجل لسه مش مبنيين. لو نسيت كلمة السر، كلّمنا على واتساب.</p></section>';
 }
 
 function viewRequested() {
@@ -1398,7 +1398,7 @@ function viewPublicTeacher(slug) {
   html += '<section class="pub-block pub-reg" id="reg">' +
     '<h2>سجّل مع ' + esc(t.name) + '</h2>' +
     '<p class="pub-sub">اكتب بياناتك وبيانات ولي أمرك، وهتلاقي حصص المدرس وملفاته وامتحاناته في صفحتك.</p>' +
-    noteBox('التسجيل هنا على الجهاز ده بس، ومفيش حاجة بتوصل للمدرس لسه. جرّب باسم وصورة تجريبية.') +
+    noteBox('طلبك بيروح للمدرس على السيرفر وهو بيقبله من عنده. الامتحانات والواجبات والدرجات والشات لسه بتشتغل على الجهاز في النسخة دي.') +
     '<div style="margin-top:14px">' + studentRegisterForm(t, ui.draft || {}) + '</div>' +
   '</section>';
   return html;
@@ -1437,6 +1437,7 @@ function viewTeacher(tab) {
   if (!t) return emptyBox('مفيش حساب', 'سجل من جديد.');
   var html = '';
   if (ui.flash) { html += '<div class="note"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>' + ui.flash + '</span></div>'; ui.flash = ''; }
+  if (t.serverWarn) { html += '<div class="warn-line"><b>بياناتك مش محفوظة على السيرفر.</b> الحساب اتعمل، بس آخر مرة حاولنا نرفع بياناتك ما اتحفظتش، فمتعتمدش على الدخول من جهاز تاني لحد ما تتحل. <button type="button" class="btn btn-glass btn-sm" data-act="push-server" style="margin-inline-start:8px">ارفع تاني</button></div>'; }
   switch (tab) {
     case 'requests': html += tRequests(t); break;
     case 'lessons': html += tLessons(t); break;
@@ -3391,6 +3392,7 @@ function onClick(e) {
   switch (act) {
     case 'logout': logout(); break;
     case 'copy-link': copyText(linkFor(getTeacher(sess.id))); break;
+    case 'push-server': sbPush(); toast('بنحاول نرفع بياناتك تاني…'); break;
     case 'phone-toggle': break;
     case 'phone-on':
       var tp = getTeacher(sess && sess.id); if (!tp) break;
@@ -3788,10 +3790,14 @@ function onSubmit(e) {
             subject: t.subject, slug: t.slug, bio: t.bio || '', years: t.years || '', stage_label: t.stage || '',
             email: t.email || '', plan: sbPlan(t.plan && t.plan.key), data: t }], { Prefer: 'resolution=merge-duplicates' });
         })
-          .then(function () { return sbEnsureStages(t); })
+          .then(function (r2) { t.serverWarn = !(r2 && r2.ok); saveDB(); return sbEnsureStages(t); })
           .then(function () {
             login('teacher', t.id, SB.tok, SB.uid);
-            ui.flash = 'نظامك اتفتح على السيرفر. ده لينك صفحتك: ' + esc(linkFor(t)) + ' — ابعته لطلبته.';
+            if (t.serverWarn) {
+              ui.flash = 'الحساب اتعمل، لكن بياناتك ما اتحفظتش على السيرفر. جرّب «ارفع تاني» من نظرة عامة، ولو حصل تاني كلّمنا على واتساب.';
+            } else {
+              ui.flash = 'نظامك اتفتح على السيرفر. ده لينك صفحتك: ' + esc(linkFor(t)) + ' — ابعته لطلبته.';
+            }
             go('#/teacher/overview');
           });
       });
