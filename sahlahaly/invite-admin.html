@@ -50,6 +50,7 @@
   .pill { display: inline-block; border-radius: 99px; padding: 3px 10px; font-size: .76rem; white-space: nowrap; }
   .pill.yes { background: #e6f4ec; color: #1f7a4d; }
   .pill.no { background: #fbeaea; color: #a33; }
+  .pill.draft { background: #fdf3df; color: #8a6318; }
   .muted { color: #6f6558; }
   .empty { background: #faf7f1; border: 1px dashed rgba(23,19,16,.16); border-radius: 16px; padding: 22px; text-align: center; color: #6f6558; font-size: .9rem; }
   .btn { font-family: inherit; }
@@ -92,7 +93,7 @@ const whenAr = (iso) => {
 (async () => {
   const { data: sess } = await sb.auth.getSession();
   const user = sess && sess.session && sess.session.user;
-  if (!user) { location.replace('start.html?system=invites'); return; }
+  if (!user) { location.replace('invite-setup.html'); return; }
 
   document.getElementById('who').textContent = user.email || '';
   document.getElementById('out').hidden = false;
@@ -147,10 +148,12 @@ const whenAr = (iso) => {
           '<div class="inv-meta">' +
             (inv.event_at ? dayAr(inv.event_at) : '') +
             (inv.venue_name ? ' · ' + esc(inv.venue_name) : '') +
-            (inv.status && inv.status !== 'active' ? ' · ' + esc(inv.status) : '') +
           '</div>' +
-          '<div class="inv-link"><code>' + esc(link) + '</code>' +
-            '<button class="btn" data-copy="' + esc(link) + '">انسخ لينك الدعوة</button></div>' +
+          (inv.status === 'active'
+            ? '<div class="inv-link"><code>' + esc(link) + '</code>' +
+              '<button class="btn" data-copy="' + esc(link) + '">انسخ لينك الدعوة</button></div>'
+            : '<div class="inv-link"><span class="pill draft">مسودة — اللينك لسه مش شغال للضيوف</span>' +
+              '<a class="btn" href="invite-setup.html">كمّل وانشرها</a></div>') +
         '</div>' +
       '</div>' +
       '<div class="kpis">' +
