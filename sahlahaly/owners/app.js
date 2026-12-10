@@ -13,7 +13,7 @@ import {
   refreshSession, signProof
 } from './core.js?v=9';
 
-import { panels as morePanels } from './panels.js?v=12';
+import { panels as morePanels } from './panels.js?v=13';
 
 const root = document.getElementById('app');
 

@@ -22,17 +22,43 @@ export const panels = [
    which plan, what they typed, and where the money stands */
 
 const DATA_LABELS = {
-  business: 'اسم النشاط', kind: 'النشاط', branches: 'الفروع', area: 'المنطقة',
+  business: 'اسم النشاط', kind: 'النشاط', area: 'المنطقة',
   name: 'الاسم', phone: 'الموبايل', email: 'الإيميل', notes: 'ملاحظات',
-  date: 'التاريخ', guests: 'عدد الضيوف', venue: 'المكان', type: 'النوع',
+  instagram: 'إنستجرام', facebook: 'فيسبوك', tiktok: 'تيك توك',
+  team_size: 'عدد الفريق', expected_orders: 'طلبات متوقعة',
+  fulfilment: 'التسليم', payment_methods: 'طرق الدفع',
+  logo: 'اللوجو', cover: 'صورة الغلاف',
+  event_type: 'نوع المناسبة', honoree: 'صاحب المناسبة', event_date: 'تاريخ المناسبة',
+  city: 'المدينة أو القاعة', guests: 'عدد الضيوف',
+  date: 'التاريخ', venue: 'المكان', type: 'النوع',
   subject: 'المادة', students: 'عدد الطلاب', grades: 'الصفوف', link: 'لينك'
 };
 
+const VALUE_LABELS = {
+  delivery: 'توصيل', takeaway: 'تيك أواي', pickup: 'استلام في المكان',
+  cash: 'كاش', card: 'بطاقة', wallet: 'محفظة', instapay: 'انستاباي',
+  dine_in: 'ترابيزة'
+};
+
+/* the console is Arabic only: a key with no Arabic label is left out rather
+   than printed raw, and known values are translated before they show. */
+function dataValue(v) {
+  const parts = String(v).split(/\s*,\s*/).filter(Boolean);
+  const txt = parts.map(p => VALUE_LABELS[p] || p).join('، ');
+  const url = txt.trim();
+  if (/^https?:\/\//i.test(url)) {
+    const shown = url.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+    return '<a href="' + esc(url) + '" target="_blank" rel="noopener" dir="ltr">' + esc(shown) + '</a>';
+  }
+  return esc(txt);
+}
+
 function dataLines(d) {
   if (!d || typeof d !== 'object') return '<span class="muted">—</span>';
-  const keys = Object.keys(d).filter(k => d[k] !== null && d[k] !== '');
-  if (!keys.length) return '<span class="muted">—</span>';
-  return keys.map(k => '<span class="muted">' + esc(DATA_LABELS[k] || k) + ':</span> ' + esc(String(d[k]))).join('<br>');
+  const rows = Object.keys(d)
+    .filter(k => d[k] !== null && d[k] !== '' && DATA_LABELS[k])
+    .map(k => '<span class="muted">' + esc(DATA_LABELS[k]) + ':</span> ' + dataValue(d[k]));
+  return rows.length ? rows.join('<br>') : '<span class="muted">—</span>';
 }
 
 async function requests(el) {
