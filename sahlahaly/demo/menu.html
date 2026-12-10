@@ -12,6 +12,7 @@
 <style>
   :root{--cream:#fbf6ec;--cream2:#f3ecdd;--ink:#171310;--muted:#6f6558;--green:#0e3b2c;--green2:#14513c;--gold:#e6b34a;--line:rgba(23,19,16,.10)}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
   html,body{margin:0;padding:0}
   body{width:360px;min-height:640px;background:var(--cream);color:var(--ink);font-family:"Noto Sans Arabic","Noto Kufi Arabic",system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:96px}
   header{background:linear-gradient(160deg,#0e3b2c 0%,#124a37 60%,#0d3327 100%);color:var(--cream);padding:12px 16px 15px;position:relative;overflow:hidden}
@@ -276,6 +277,7 @@ function render() {
   const closedBanner = OPEN ? '' :
     `<div class="closed-bar">${t('المطعم مقفول دلوقتي. تقدر تتفرج على المنيو، والطلبات بتفتح في مواعيد العمل.', 'Closed right now. You can look through the menu; orders open during opening hours.')}</div>`;
   if (!items.length) {
+    $('cartbar').innerHTML = '';
     $('menu').innerHTML = closedBanner +
       `<div class="empty-menu"><b>${t('المنيو لسه بيتظبط', 'The menu is being set up')}</b>
        <span>${t('صاحب المكان لسه بيضيف الأصناف والأسعار. ارجع للمنيو بعد شوية.', 'The owner is still adding the dishes and prices. Come back in a little while.')}</span></div>`;
