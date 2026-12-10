@@ -145,10 +145,11 @@ function paintPayRule() {
   if (!box) return;
   const picked = [...document.querySelectorAll('input[name="f-fulfilment"]:checked')].map((e) => e.value);
   if (!picked.length) { box.hidden = true; box.innerHTML = ''; return; }
-  const names = { cash: 'كاش', card: 'فيزا أو ماستركارد' };
+  const label = { delivery: 'توصيل', takeaway: 'تيك أواي', pickup: 'استلام في المكان' };
+  const pays = { delivery: 'كاش', takeaway: 'كاش أو فيزا', pickup: 'كاش أو فيزا' };
   box.hidden = false;
-  box.innerHTML = '<b>طرق الدفع اللي هتقبلها:</b> ' + paymentMethodsFor(picked).map((x) => names[x]).join(' + ') +
-    (picked.indexOf('delivery') > -1 ? ' <span class="muted">التوصيل كاش بس دلوقتي</span>' : '');
+  box.innerHTML = '<b>الدفع لكل نوع:</b> ' +
+    picked.map((k) => label[k] + ' <span class="muted">' + pays[k] + '</span>').join(' · ');
 }
 
 function renderFields() {
