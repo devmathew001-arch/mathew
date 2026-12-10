@@ -144,7 +144,8 @@ function when(iso) {
   const d = new Date(iso);
   const days = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
   const pad = (n) => String(n).padStart(2, '0');
-  return days[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1) + ' · ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  const ar = (v) => String(v).replace(/\d/g, (x) => '٠١٢٣٤٥٦٧٨٩'[Number(x)]);
+  return days[d.getDay()] + ' ' + ar(d.getDate()) + '/' + ar(d.getMonth() + 1) + ' · ' + ar(pad(d.getHours()) + ':' + pad(d.getMinutes()));
 }
 
 async function boot() {

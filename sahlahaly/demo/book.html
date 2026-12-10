@@ -141,7 +141,12 @@ const state = { venue: null, res: null, day: null, slot: null };
 
 const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, '0');
-const hm = (d) => pad(d.getHours()) + ':' + pad(d.getMinutes());
+const AR_D = '٠١٢٣٤٥٦٧٨٩';
+const ar = (v) => String(v).replace(/\d/g, (d) => AR_D[Number(d)]);
+const hm = (d) => ar(pad(d.getHours()) + ':' + pad(d.getMinutes()));
+const DAYN = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+const MONN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const dayAr = (d) => DAYN[d.getDay()] + ' ' + ar(d.getDate()) + ' ' + MONN[d.getMonth()];
 const dayKey = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 
 function say(msg) {
@@ -174,9 +179,9 @@ async function boot() {
 
   document.title = 'احجز في ' + state.venue.name_ar;
   $('venue-name').textContent = state.venue.name_ar;
-  $('venue-sub').textContent = state.res.name_ar + ' · ' + state.res.open_from.slice(0, 5) + ' — ' + state.res.open_to.slice(0, 5);
-  $('hours-note').textContent = 'المواعيد كل ' + state.res.slot_minutes + ' دقيقة، من ' +
-    state.res.open_from.slice(0, 5) + ' لـ ' + state.res.open_to.slice(0, 5) + '.';
+  $('venue-sub').textContent = state.res.name_ar + ' · ' + ar(state.res.open_from.slice(0, 5)) + ' — ' + ar(state.res.open_to.slice(0, 5));
+  $('hours-note').textContent = 'المواعيد كل ' + ar(state.res.slot_minutes) + ' دقيقة، من ' +
+    ar(state.res.open_from.slice(0, 5)) + ' لـ ' + ar(state.res.open_to.slice(0, 5)) + '.';
   $('load').classList.add('hidden');
   $('body').classList.remove('hidden');
   paintDays();
@@ -196,7 +201,7 @@ function paintDays() {
     b.type = 'button';
     b.className = 'day';
     b.setAttribute('aria-pressed', state.day === dayKey(d) ? 'true' : 'false');
-    b.innerHTML = '<b>' + (i === 0 ? 'النهاردة' : names[d.getDay()]) + '</b><span>' + d.getDate() + ' ' + months[d.getMonth()] + '</span>';
+    b.innerHTML = '<b>' + (i === 0 ? 'النهاردة' : names[d.getDay()]) + '</b><span>' + ar(d.getDate()) + ' ' + months[d.getMonth()] + '</span>';
     b.addEventListener('click', async () => {
       state.day = dayKey(d);
       state.slot = null;
@@ -230,7 +235,7 @@ async function paintSlots() {
     b.setAttribute('aria-pressed', state.slot === r.slot ? 'true' : 'false');
     b.addEventListener('click', () => {
       state.slot = r.slot;
-      $('pick-note').textContent = 'الميعاد: ' + hm(new Date(r.slot)) + ' يوم ' + state.day;
+      $('pick-note').textContent = 'الميعاد: ' + hm(new Date(r.slot)) + ' · ' + dayAr(new Date(r.slot));
       [...box.querySelectorAll('.slot')].forEach((x) => x.setAttribute('aria-pressed', 'false'));
       b.setAttribute('aria-pressed', 'true');
     });
@@ -268,7 +273,7 @@ $('form').addEventListener('submit', async (e) => {
 
   $('form').classList.add('hidden');
   $('done').classList.remove('hidden');
-  $('done-text').textContent = 'حجزك يوم ' + state.day + ' الساعة ' + hm(start) + ' باسم ' + name +
+  $('done-text').textContent = 'حجزك ' + dayAr(start) + ' الساعة ' + hm(start) + ' باسم ' + name +
     '. صاحب المكان هيأكد معاك على ' + phone + '.';
 });
 
