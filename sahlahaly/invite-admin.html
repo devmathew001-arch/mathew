@@ -33,6 +33,20 @@
   table.rsvp th { text-align: right; font-weight: 600; font-size: .76rem; color: #6f6558; padding: 8px 10px; border-bottom: 1px solid rgba(23,19,16,.1); white-space: nowrap; }
   table.rsvp td { padding: 11px 10px; border-bottom: 1px solid rgba(23,19,16,.06); vertical-align: top; }
   table.rsvp tr:last-child td { border-bottom: 0; }
+  @media (max-width: 620px) {
+    .tbl-wrap { overflow-x: visible; }
+    table.rsvp { min-width: 0; display: block; }
+    table.rsvp thead { display: none; }
+    table.rsvp tbody, table.rsvp tr, table.rsvp td { display: block; width: 100%; }
+    table.rsvp tr { border: 1px solid rgba(23,19,16,.09); border-radius: 14px; padding: 4px 0; margin-bottom: 10px; background: #faf7f1; }
+    table.rsvp td { border-bottom: 0; padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: right; }
+    table.rsvp td::before { content: attr(data-label); color: #6f6558; font-size: .76rem; font-weight: 600; flex: 0 0 auto; }
+    table.rsvp td:first-child { font-weight: 700; font-size: 1.02rem; border-bottom: 1px solid rgba(23,19,16,.07); padding-bottom: 10px; margin-bottom: 2px; }
+    table.rsvp td:first-child::before { display: none; }
+    .inv-link { display: flex; width: 100%; margin-top: 10px; }
+    .inv-link code { width: 100%; word-break: break-all; padding: 8px 10px; }
+    .inv-link .btn { width: 100%; }
+  }
   .pill { display: inline-block; border-radius: 99px; padding: 3px 10px; font-size: .76rem; white-space: nowrap; }
   .pill.yes { background: #e6f4ec; color: #1f7a4d; }
   .pill.no { background: #fbeaea; color: #a33; }
@@ -115,13 +129,13 @@ const whenAr = (iso) => {
       '<div class="tbl-wrap"><table class="rsvp">' +
         '<thead><tr><th>الاسم</th><th>عدد الضيوف</th><th>الرد</th><th>رسالة</th><th>الوقت</th></tr></thead><tbody>' +
         rows.map((r) => '<tr>' +
-          '<td>' + esc(r.guest_name || '—') + '</td>' +
-          '<td>' + ar(Number(r.guests_count) || 1) + '</td>' +
-          '<td>' + (r.answer === 'yes'
+          '<td data-label="الاسم">' + esc(r.guest_name || '—') + '</td>' +
+          '<td data-label="عدد الضيوف">' + ar(Number(r.guests_count) || 1) + '</td>' +
+          '<td data-label="الرد">' + (r.answer === 'yes'
             ? '<span class="pill yes">هيحضر</span>'
             : (r.answer === 'no' ? '<span class="pill no">مش هيحضر</span>' : esc(r.answer || '—'))) + '</td>' +
-          '<td class="muted">' + (r.message ? esc(r.message) : '—') + '</td>' +
-          '<td class="muted" style="white-space:nowrap">' + whenAr(r.created_at) + '</td>' +
+          '<td class="muted" data-label="رسالة">' + (r.message ? esc(r.message) : '—') + '</td>' +
+          '<td class="muted" data-label="الوقت" style="white-space:nowrap">' + whenAr(r.created_at) + '</td>' +
         '</tr>').join('') +
       '</tbody></table></div>'
     ) : '<div class="empty">مفيش ردود على الدعوة دي لسه.</div>';
