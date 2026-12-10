@@ -299,7 +299,10 @@ async function enter(session) {
     $('loginmsg').textContent = 'الحساب ده مش تابع لأي مطعم.';
     return;
   }
-  VID = data[0].venue_id; ROLE = data[0].role; V = data[0].venues;
+  /* an owner with more than one venue picks which one this dashboard is showing */
+  const want = new URLSearchParams(location.search).get('v');
+  const row = (want && data.find(r => r.venues && r.venues.slug === want)) || data[0];
+  VID = row.venue_id; ROLE = row.role; V = row.venues;
   $('login').style.display = 'none';
   $('app').style.display = 'block';
   $('vname').textContent = V.name_ar;
