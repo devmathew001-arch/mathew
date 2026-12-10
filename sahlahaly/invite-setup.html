@@ -25,6 +25,14 @@
   .istate b { color: #eef3ff; }
   .start-step .form-grid { margin-top: 12px; }
   .field-block select { width: 100%; }
+  /* desktop: the steps sit in a rail beside a wide panel, like setup.html */
+  @media (min-width: 1024px) {
+    .setup-page .setup-shell { grid-template-columns: 320px minmax(0, 1fr); max-width: none; width: 100%; align-items: start; }
+    .setup-page .setup-rail { position: sticky; top: 96px; padding: 26px 22px; }
+    .setup-page #setup-dots { flex-direction: column; align-items: stretch; gap: 7px; margin-top: 4px; }
+    .setup-page #setup-dots span { justify-content: flex-start; padding: 9px 12px; font-size: 0.82rem; }
+    .setup-page #setup-dots span b { display: inline-flex; gap: 8px; align-items: center; }
+  }
 </style>
 <script src="site.js?v=4"></script>
 </head>
