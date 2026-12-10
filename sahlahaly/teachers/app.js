@@ -1135,7 +1135,7 @@ function viewTeacherSignup() {
       errFor('signup') +
       '<div class="form-actions wiz-actions">' +
         (dstep > 1 ? '<button type="button" class="btn btn-glass" data-act="wiz-back">السابق</button>' : '') +
-        (dstep < 5 ? '<button type="button" class="btn btn-solid" data-act="wiz-next">التالي</button>'
+        (dstep < WIZ_ORDER.length ? '<button type="button" class="btn btn-solid" data-act="wiz-next">التالي</button>'
                   : '<button class="btn btn-solid" type="submit">افتح نظامي</button>') +
       '</div>' +
     '</form>' +
