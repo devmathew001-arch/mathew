@@ -327,6 +327,7 @@ function cartTotal() { return cart.reduce((s, l) => s + l.unit * l.qty, 0); }
 function cartCount() { return cart.reduce((s, l) => s + l.qty, 0); }
 
 function renderBar() {
+  if (!items.length) { $('cartbar').innerHTML = ''; return; }
   const bar = $('cartbar');
   if (!cartCount()) { bar.innerHTML = `<div class="cart cart-empty">${t('السلة فاضية — اختار أي طبق', 'Cart is empty — pick a dish')}</div>`; return; }
   bar.innerHTML = `<div class="cart">
