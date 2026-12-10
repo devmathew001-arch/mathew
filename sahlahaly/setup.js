@@ -297,7 +297,7 @@
         '<div class="field-block" style="border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:12px 14px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px">' +
           '<div><div style="font-size:.76rem;color:rgba(214,224,244,.6)">' + row.title + '</div>' +
           '<div style="margin-top:4px;font-size:.9rem">' + row.value + '</div></div>' +
-          '<button type="button" class="link" data-goto="' + row.step + '" style="flex-shrink:0;font-size:.78rem">' + t('تعديل', 'Edit') + '</button>' +
+          '<button type="button" data-goto="' + row.step + '" style="flex-shrink:0;font-size:.78rem;background:none;border:0;padding:0;color:#8fb6ff;font:inherit;cursor:pointer">' + t('تعديل', 'Edit') + '</button>' +
         '</div>'
       );
     }).join('');
