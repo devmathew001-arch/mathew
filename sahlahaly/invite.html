@@ -71,6 +71,8 @@
   .inv-names span { display: block; }
   .inv-amp { font-family: 'Instrument Serif', serif; color: var(--rose); font-size: 1.1rem; margin: 6px 0; display: block; opacity: 0.9; }
   .inv-ph { color: #f6dfe9; border-bottom: 1px dashed rgba(255, 214, 232, 0.45); padding-bottom: 2px; }
+  /* a real invitation is not a placeholder: no dashed underline under the names */
+  .inv-names.live .inv-ph { border-bottom: 0; padding-bottom: 0; color: var(--ink); }
   .inv-line { color: #dcc9d6; font-size: 0.95rem; margin: 18px 0 22px; line-height: 1.8; }
   .inv-date {
     display: inline-grid; gap: 4px; padding: 16px 22px; border-radius: 16px;
@@ -272,6 +274,7 @@
   if (INV) {
     const chip = document.querySelector('.inv-sample');
     if (chip) chip.remove();
+    document.querySelector('.inv-names').classList.add('live');
     const names = String(INV.host_names || '').split(/\s+و\s+/);
     document.getElementById('name-1').textContent = names[0] || INV.host_names || '—';
     const second = names[1] || INV.bride_name || '';
