@@ -159,7 +159,7 @@
 
   SAH.ready = Promise.all([
     get('site_settings?select=key,value&is_public=eq.true'),
-    get('plans?select=id,product,name_ar,name_en,price_egp,billing,sort,is_active&is_active=eq.true&order=sort'),
+    get('plans?select=id,product,name_ar,name_en,price_egp,billing,sort,is_active,features&is_active=eq.true&order=sort'),
     get('faqs?select=question_ar,answer_ar,question_en,answer_en,sort&is_published=eq.true&order=sort')
   ]).then(function (res) {
     var settings = res[0] || [];

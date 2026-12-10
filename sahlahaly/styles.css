@@ -1844,3 +1844,7 @@ a.sp-row { text-decoration: none; color: inherit; }
   .start-page .brand-word { font-size: 0.92rem; }
   .start-page .buy-main { padding-top: 96px; }
 }
+
+.pick-feats { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.pick-feats li { position: relative; padding-inline-start: 18px; font-size: 0.84rem; line-height: 1.6; color: rgba(226, 234, 248, 0.86); }
+.pick-feats li::before { content: "✓"; position: absolute; inset-inline-start: 0; color: #7fd3a1; font-size: 0.8rem; }

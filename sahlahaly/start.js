@@ -232,11 +232,13 @@ function renderPlans() {
     const label = p.name_ar || p.name || id;
     const price = Number(p.price_egp != null ? p.price_egp : p.price);
     const billing = (p.billing === 'month' || p.billing === 'monthly') ? 'اشتراك شهري' : 'دفعة واحدة';
+    const feats = Array.isArray(p.features) ? p.features.filter(Boolean) : [];
     return '<label class="pick-card' + (state.plan === id ? ' on' : '') + '">' +
       '<input type="radio" name="plan" value="' + esc(id) + '"' + (state.plan === id ? ' checked' : '') + ' />' +
       '<b>' + esc(label) + '</b>' +
       '<span class="pick-price">' + money(price) + ' ج.م</span>' +
       '<span class="pick-note">' + esc(billing) + '</span>' +
+      (feats.length ? '<ul class="pick-feats">' + feats.map((f) => '<li>' + esc(f) + '</li>').join('') + '</ul>' : '') +
       '</label>';
   }).join('');
   box.querySelectorAll('input[name="plan"]').forEach((r) => {
