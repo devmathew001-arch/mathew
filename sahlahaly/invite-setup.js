@@ -86,8 +86,8 @@
     var dots = document.querySelectorAll('#setup-dots span');
     Array.prototype.forEach.call(dots, function (d) {
       var i = Number(d.getAttribute('data-step'));
-      d.classList.toggle('is-on', i === n);
-      d.classList.toggle('is-done', i < n);
+      d.classList.toggle('on', i === n);
+      d.classList.toggle('done', i < n);
     });
     backBtn.hidden = n <= firstStep();
     nextBtn.hidden = n >= all.length - 1;
