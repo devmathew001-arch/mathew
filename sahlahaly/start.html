@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="styles.css?v=16" />
+<link rel="stylesheet" href="styles.css?v=17" />
 <script src="site.js?v=3"></script>
 </head>
 <body class="start-page">
@@ -49,7 +49,28 @@
       <p class="start-warn" id="start-warn" hidden></p>
 
       <form id="start-form" novalidate>
-        <div class="start-step" data-step="1">
+        <div class="start-step" data-step="0">
+          <h2><span class="i18n-ar">الحساب</span><span class="i18n-en">Your account</span></h2>
+          <p class="start-hint" id="acc-hint"><span class="i18n-ar">برقم الموبايل وكلمة سر بتاعتك، عشان نظامك يفضل بتاعك وتقدر تدخل عليه في أي وقت.</span><span class="i18n-en">Your phone number and a password, so the system stays yours and you can come back to it any time.</span></p>
+          <div class="form-grid">
+            <div class="field-block">
+              <label for="acc-phone"><span class="i18n-ar">رقم الموبايل</span><span class="i18n-en">Phone number</span></label>
+              <input id="acc-phone" name="acc-phone" type="tel" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" />
+            </div>
+            <div class="field-block">
+              <label for="acc-pass"><span class="i18n-ar">كلمة السر (٦ حروف على الأقل)</span><span class="i18n-en">Password (6 characters or more)</span></label>
+              <input id="acc-pass" name="acc-pass" type="password" autocomplete="current-password" />
+            </div>
+          </div>
+          <div class="start-acc-actions">
+            <button type="button" class="btn btn-solid" id="acc-go"><span class="i18n-ar">كمّل بالحساب</span><span class="i18n-en">Continue with the account</span></button>
+            <button type="button" class="btn btn-glass" id="acc-switch"><span class="i18n-ar">عندي حساب بالفعل</span><span class="i18n-en">I already have an account</span></button>
+          </div>
+          <p class="start-hint"><button type="button" class="link" id="acc-skip"><span class="i18n-ar">كمّل من غير حساب</span><span class="i18n-en">Continue without an account</span></button></p>
+          <p class="start-warn" id="acc-warn" hidden></p>
+        </div>
+
+        <div class="start-step" data-step="1" hidden>
           <h2><span class="i18n-ar">١ · بياناتك</span><span class="i18n-en">1 · Your details</span></h2>
           <div class="form-grid" id="fields"></div>
         </div>
@@ -89,7 +110,7 @@
       <div class="start-done" id="done" hidden>
         <h2 id="done-head"></h2>
         <p id="done-body"></p>
-        <div class="start-actions">
+        <div class="start-actions" id="done-actions">
           <a class="btn btn-glass" href="index.html"><span class="i18n-ar">رجوع للموقع</span><span class="i18n-en">Back to the site</span></a>
         </div>
       </div>
@@ -98,6 +119,7 @@
   </div>
 </main>
 
-<script src="start.js?v=4"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="start.js?v=5"></script>
 </body>
 </html>

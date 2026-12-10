@@ -1795,3 +1795,9 @@ a.sp-row { text-decoration: none; color: inherit; }
 .start-plans .pick-card.on { border-color: rgba(150, 190, 255, 0.6); }
 .start-plans .pick-price { font-family: var(--serif); font-size: 1.15rem; color: #fff; display: block; margin-top: 4px; }
 .start-plans .pick-note { font-size: 0.74rem; color: var(--muted); }
+
+/* ---------- the account gate at the top of the start flow ---------- */
+.start-acc-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 10px; }
+.start-acc-actions .btn { flex: 1 1 200px; }
+.start-hint .link { background: none; border: 0; color: var(--text); text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
+#acc-phone, #acc-pass { width: 100%; }

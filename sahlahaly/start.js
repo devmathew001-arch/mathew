@@ -6,6 +6,18 @@
 const SB_URL = 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co';
 const SB_KEY = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
 
+/* the same client the systems use, so the session a customer opens here is the
+   one his own dashboard finds when it loads */
+const sb = (window.supabase && window.supabase.createClient)
+  ? window.supabase.createClient(SB_URL, SB_KEY)
+  : null;
+
+/* a phone is the identity; Supabase keeps an email under the hood and nobody
+   types it */
+function phoneEmail(phone) {
+  return String(phone || '').replace(/\D/g, '') + '@phone.sahlahaly.app';
+}
+
 const SYS = {
   invites: {
     ar: 'دعوات',
@@ -20,6 +32,7 @@ const SYS = {
   },
   menu: {
     ar: 'منيو أونلاين',
+    provision: true,
     subAr: 'منيو بالصور والأسعار بلينك واحد، وطلباتك توصل في مكان واحد.',
     fields: [
       { name: 'business', ar: 'اسم المطعم أو الكافيه', type: 'text', required: true, min: 3 },
@@ -40,7 +53,7 @@ const SYS = {
   }
 };
 
-const state = { system: '', step: 1, plans: [], plan: null, data: {} };
+const state = { system: '', step: 1, plans: [], plan: null, data: {}, account: null, accMode: 'signup' };
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -70,8 +83,8 @@ function setStep(n) {
     el.classList.toggle('on', k === n);
     el.classList.toggle('done', k < n);
   });
-  $('back').hidden = n === 1;
-  $('next').hidden = n === 3;
+  $('back').hidden = n <= 1;
+  $('next').hidden = n === 3 || n === 0;
   /* the plan list only governs the next button while the plan step is showing */
   if (n !== 2) $('next').disabled = false;
   $('send').hidden = n !== 3;
@@ -295,6 +308,19 @@ async function send() {
       }).catch(() => null);
     }
 
+    /* his own system, opened from what he typed, on the free first week */
+    let prov = null;
+    if (state.account && sb && SYS[state.system].provision) {
+      const pr = await sb.rpc('provision_menu_venue', {
+        p_name: d.business || d.name,
+        p_plan_id: plan.id,
+        p_country: 'EG',
+        p_contact: d.phone,
+        p_kind: d.kind || 'restaurant'
+      }).catch(() => null);
+      if (pr && !pr.error && pr.data) prov = pr.data;
+    }
+
     const id = String(out.request_id || '').slice(0, 8).toUpperCase();
     $('start-form').hidden = true;
     $('start-dots').hidden = true;
@@ -304,6 +330,18 @@ async function send() {
       (file
         ? 'الطلب مستني موافقة صاحب النظام على التحويل، وأول ما يتقبل هيوصلك تأكيد على ' + esc(d.phone || d.email || '') + '.'
         : 'الدفع بالتحويل مش متظبط عندنا لسه، فمفيش فلوس اتخصمت. الطلب محفوظ ومستني، وهنكلمك على ' + esc(d.phone || d.email || '') + ' نرتب معاك التحويل.');
+    if (prov) {
+      const until = prov.trial_ends_at ? new Date(prov.trial_ends_at) : null;
+      const when = until
+        ? until.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' })
+        : '';
+      $('done-head').textContent = 'نظامك فتح';
+      $('done-body').innerHTML = 'المنيو بتاع <b>' + esc(d.business || '') + '</b> جاهز على لينك <b dir="ltr">' + esc(prov.slug || '') + '</b>. ' +
+        'أسبوع مجاني لحد <b>' + esc(when) + '</b>' + (file ? '، وطلب الدفع اللي بعتّه مستني تأكيد التحويل.' : '، وطلب الدفع محفوظ عندنا وهنرتب معاك التحويل.') +
+        ' من لوحة نظامك تقدر تضيف الأصناف والصور والأسعار وتستقبل الطلبات.';
+      $('done-actions').innerHTML = '<a class="btn btn-solid" href="demo/dashboard.html"><span class="i18n-ar">افتح نظامي</span><span class="i18n-en">Open my system</span></a>' +
+        '<a class="btn btn-glass" href="index.html"><span class="i18n-ar">رجوع للموقع</span><span class="i18n-en">Back to the site</span></a>';
+    }
     $('done').hidden = false;
     $('done').scrollIntoView({ block: 'center', behavior: 'smooth' });
   } catch (e) {
@@ -313,6 +351,103 @@ async function send() {
     btn.disabled = false;
     btn.textContent = 'ابعت الطلب مع إثبات التحويل';
   }
+}
+
+
+/* ------------------------------------------------------------- account -- */
+
+function accSay(msg) {
+  const el = $('acc-warn');
+  if (!el) return;
+  if (!msg) { el.hidden = true; el.textContent = ''; return; }
+  el.hidden = false;
+  el.textContent = msg;
+}
+
+function accPaint() {
+  const sw = $('acc-switch');
+  const go = $('acc-go');
+  if (!sw || !go) return;
+  const signup = state.accMode !== 'signin';
+  go.innerHTML = signup
+    ? '<span class="i18n-ar">اعمل حساب وكمّل</span><span class="i18n-en">Create the account and continue</span>'
+    : '<span class="i18n-ar">دخول وكمّل</span><span class="i18n-en">Sign in and continue</span>';
+  sw.innerHTML = signup
+    ? '<span class="i18n-ar">عندي حساب بالفعل</span><span class="i18n-en">I already have an account</span>'
+    : '<span class="i18n-ar">معنديش حساب</span><span class="i18n-en">I do not have an account</span>';
+}
+
+async function accSubmit() {
+  if (!sb) { accSay('مش عارف أفتح الحساب دلوقتي. جرّب تاني.'); return; }
+  const phone = ($('acc-phone').value || '').replace(/\D/g, '');
+  const pass = $('acc-pass').value || '';
+  if (phone.length < 8) { accSay('اكتب رقم موبايل صح.'); return; }
+  if (pass.length < 6) { accSay('كلمة السر ٦ حروف على الأقل.'); return; }
+  const btn = $('acc-go');
+  btn.disabled = true;
+  accSay('');
+  try {
+    let res;
+    if (state.accMode === 'signin') {
+      res = await sb.auth.signInWithPassword({ email: phoneEmail(phone), password: pass });
+    } else {
+      res = await sb.auth.signUp({ email: phoneEmail(phone), password: pass, options: { data: { phone } } });
+    }
+    if (res.error) {
+      const m = String(res.error.message || '');
+      if (/already registered|already been registered/i.test(m)) {
+        state.accMode = 'signin'; accPaint();
+        accSay('الرقم ده عليه حساب بالفعل. اكتب كلمة السر واضغط دخول.');
+      } else if (/Invalid login credentials/i.test(m)) {
+        accSay('الرقم أو كلمة السر مش مظبوطين.');
+      } else if (/Password should/i.test(m)) {
+        accSay('كلمة السر ٦ حروف على الأقل.');
+      } else {
+        accSay('مش عارف أكمّل بالحساب دلوقتي: ' + m);
+      }
+      btn.disabled = false;
+      return;
+    }
+    if (!res.data || !res.data.session) {
+      state.accMode = 'signin'; accPaint();
+      accSay('الحساب اتعمل. اضغط دخول بنفس الرقم وكلمة السر.');
+      btn.disabled = false;
+      return;
+    }
+    state.account = { phone };
+    setStep(1);
+  } catch (e) {
+    accSay('النت قطع. جرّب تاني.');
+  }
+  btn.disabled = false;
+}
+
+function accWire() {
+  if (!$('acc-go')) return;
+  accPaint();
+  $('acc-go').addEventListener('click', accSubmit);
+  $('acc-switch').addEventListener('click', () => {
+    state.accMode = state.accMode === 'signin' ? 'signup' : 'signin';
+    accSay('');
+    accPaint();
+  });
+  $('acc-skip').addEventListener('click', () => { state.account = null; setStep(1); });
+  $('acc-pass').addEventListener('keydown', (e) => { if (e.key === 'Enter') accSubmit(); });
+}
+
+async function accBoot() {
+  if (!sb) { setStep(0); return; }
+  try {
+    const { data } = await sb.auth.getSession();
+    const user = data && data.session && data.session.user;
+    if (user) {
+      const phone = (user.user_metadata && user.user_metadata.phone) || '';
+      state.account = { phone };
+      setStep(1);
+      return;
+    }
+  } catch (e) { /* fall through to the gate */ }
+  setStep(0);
 }
 
 function boot() {
@@ -333,7 +468,8 @@ function boot() {
   document.title = 'ابدأ ' + SYS[system].ar + ' — سهلهالي';
   $('start-sub').textContent = SYS[system].subAr;
   renderFields();
-  setStep(1);
+  accWire();
+  accBoot();
   renderPlans();
 
   $('next').addEventListener('click', next);
