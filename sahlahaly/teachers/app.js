@@ -1843,6 +1843,10 @@ function planDaysLeft(t) {
   return Math.ceil((new Date(p.expiresAt).getTime() - Date.now()) / 86400000);
 }
 function planPublishBlocked(t) {
+  var p = planOf(t);
+  /* the database refuses a write the moment the entitlement is not trialing or
+     active, so the screen has to agree with it instead of allowing a week more */
+  if (p.server) return !(p.server === 'trialing' || p.server === 'active');
   var d = planDaysLeft(t);
   return d !== null && d < -7;
 }
