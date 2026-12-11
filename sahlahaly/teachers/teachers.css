@@ -876,3 +876,20 @@ body:has(.sticky-bar) .t-footer { padding-bottom: 90px; }
   .wiz-actions .btn { flex: 0 0 auto; min-width: 170px; }
 }
 .t-card:has(.wiz-actions) { background: rgba(255,255,255,.025); border: 1px solid rgba(255,255,255,.08); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+/* ---------- the profile the main-site onboarding collects ---------- */
+.pub-brandline { display: flex; gap: 16px; align-items: center; }
+.pub-brandline > div { min-width: 0; }
+.pub-brandline b { display: block; font-size: .98rem; margin-bottom: 4px; }
+.pub-brandline p { margin: 0 0 8px; font-size: .84rem; color: var(--muted); line-height: 1.8; }
+.pub-brandline .pill { margin-inline-end: 6px; }
+.pub-logo {
+  width: 64px; height: 64px; flex: 0 0 64px; border-radius: 18px; object-fit: contain;
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 6px;
+}
+.pub-brandbar { display: block; height: 6px; border-radius: 999px; margin-bottom: 10px; }
+.pub-brand .pub-sub { margin: 0; }
+@media (max-width: 520px) {
+  .pub-brandline { flex-direction: column; align-items: flex-start; }
+  .pub-logo { width: 56px; height: 56px; flex-basis: 56px; }
+}

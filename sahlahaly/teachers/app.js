@@ -485,8 +485,11 @@ function sbPush() {
 function loadSession() {
   try { sess = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { sess = null; }
   if (sess && sess.tok) { SB.tok = sess.tok; SB.uid = sess.uid || null; }
-  if (sess && sess.role === 'teacher' && !getTeacher(sess.id)) sess = null;
-  if (sess && sess.role === 'student' && !getStudent(sess.id)) sess = null;
+  /* A session that carries a server token is real even when this device never
+     held the row: the teacher onboarding on the main site signs him in there.
+     Keep it, and boot pulls the row from the server before the dashboard draws. */
+  if (sess && sess.role === 'teacher' && !getTeacher(sess.id) && !sess.tok) sess = null;
+  if (sess && sess.role === 'student' && !getStudent(sess.id) && !sess.tok) sess = null;
 }
 function login(role, id, tok, uid) {
   sess = { role: role, id: id };
@@ -1331,6 +1334,71 @@ function backHref() {
   return sl && teacherBySlug(sl) ? '#/t/' + sl : '#/';
 }
 
+/* what the main-site onboarding collects, shown on the teacher's own page */
+function pubProfileBlock(t) {
+  var colors = t.colors || {};
+  var social = t.social || {};
+  var pay = t.pay || {};
+  var out = '';
+
+  if (t.logo || t.desc) {
+    out += '<section class="pub-block pub-brandline">' +
+      (t.logo ? '<img class="pub-logo" src="' + esc(t.logo) + '" alt="' + esc(t.name) + '" />' : '') +
+      '<div><b>بصمة ' + esc(t.name || '') + '</b>' +
+      (t.desc ? '<p>' + esc(t.desc) + '</p>' : '') +
+      (t.educationType ? '<span class="pill ghost">' + esc(t.educationType) + '</span>' : '') +
+      (t.teamRole ? '<span class="pill ghost">' + esc(t.teamRole) + '</span>' : '') +
+      '</div></section>';
+  }
+
+  var chips = (t.subjects && t.subjects.length) ? t.subjects : [];
+  if (chips.length) {
+    out += '<section class="pub-block"><h2>المواد</h2><div class="chip-wrap">' +
+      chips.map(function (x) { return '<span class="pill">' + esc(x) + '</span>'; }).join('') +
+    '</div></section>';
+  }
+
+  var prices = [];
+  if (pay.perLesson) prices.push(['الحصة الواحدة', pay.perLesson + ' ج.م']);
+  if (pay.monthly) prices.push(['الاشتراك الشهري', pay.monthly + ' ج.م']);
+  if (pay.term && pay.term.price) prices.push(['الترم', pay.term.price + ' ج.م']);
+  if (prices.length) {
+    out += '<section class="pub-block"><h2>الأسعار</h2>' + prices.map(function (row) {
+      return '<div class="pub-group"><div class="pg-head"><b>' + esc(row[0]) + '</b><span class="pill">' + esc(row[1]) + '</span></div></div>';
+    }).join('') + '</section>';
+  }
+
+  var collect = t.collect || {};
+  var ways = [];
+  if (collect.bank && collect.bank.v) ways.push('تحويل بنكي');
+  if (collect.instapay && collect.instapay.v) ways.push('إنستا باي');
+  if (collect.wallet && collect.wallet.v) ways.push('محفظة إلكترونية');
+  if (collect.fawry && collect.fawry.code) ways.push('فوري');
+  if (ways.length) {
+    out += '<section class="pub-block"><h2>الدفع</h2><p class="pub-sub">الدفع بيتم مع المدرس مباشرة، وهو بيأكد التحويل من نظامه.</p>' +
+      '<div class="chip-wrap">' + ways.map(function (w) { return '<span class="pill">' + esc(w) + '</span>'; }).join('') + '</div></section>';
+  }
+
+  var links = [];
+  if (social.facebook) links.push(['Facebook', social.facebook]);
+  if (social.instagram) links.push(['Instagram', social.instagram]);
+  if (social.tiktok) links.push(['TikTok', social.tiktok]);
+  if (social.whatsapp) links.push(['واتساب', 'https://wa.me/20' + String(social.whatsapp).replace(/^0+/, '')]);
+  if (links.length) {
+    out += '<section class="pub-block"><h2>تابع المدرس</h2><div class="form-actions">' +
+      links.map(function (l) { return '<a class="btn btn-glass btn-sm" href="' + esc(l[1]) + '" target="_blank" rel="noopener noreferrer">' + esc(l[0]) + '</a>'; }).join('') +
+    '</div></section>';
+  }
+
+  if (colors.primary || colors.accent) {
+    out += '<section class="pub-block pub-brand"><span class="pub-brandbar" style="background:linear-gradient(90deg,' +
+      esc(colors.primary || '#6ea8ff') + ',' + esc(colors.accent || '#a78bfa') + ')"></span>' +
+      '<p class="pub-sub">ألوان صفحة المدرس زي ما اختارها من إعداداته.</p></section>';
+  }
+
+  return out;
+}
+
 function viewPublicTeacher(slug) {
   var t = teacherBySlug(slug);
   if (t) { try { sessionStorage.setItem('sahlahaly.lastT', t.slug); } catch (e) {} }
@@ -1380,6 +1448,8 @@ function viewPublicTeacher(slug) {
       '</div>' +
     '</div>' +
   '</section>';
+
+  html += pubProfileBlock(t);
 
   if (t.demo) {
     html += '<section class="pub-block"><p class="demo-line">الصفحة دي تجريبية: الأسماء والأرقام والصور فيها أمثلة للعرض. صفحة المدرس الحقيقية بتعرض بياناته هو ومحتواه.</p></section>';
@@ -1481,6 +1551,39 @@ function viewTeacher(tab) {
 
 /* ---------- overview ---------- */
 
+/* the profile the teacher filled on the main site, so he sees it landed */
+function tProfileCard(t) {
+  var colors = t.colors || {}, social = t.social || {}, pay = t.pay || {}, asst = t.assistant || {};
+  var rows = [];
+  if (t.educationType) rows.push(['مكان التدريس', t.educationType]);
+  if (t.teamRole) rows.push(['شكل الشغل', t.teamRole]);
+  if (t.subjects && t.subjects.length) rows.push(['المواد', t.subjects.join(' · ')]);
+  var prices = [];
+  if (pay.perLesson) prices.push('الحصة ' + pay.perLesson + ' ج.م');
+  if (pay.monthly) prices.push('الشهر ' + pay.monthly + ' ج.م');
+  if (pay.term && pay.term.price) prices.push('الترم ' + pay.term.price + ' ج.م');
+  if (prices.length) rows.push(['أسعارك', prices.join(' · ')]);
+  if (asst.name || asst.phone) rows.push(['المساعد', [asst.name, asst.phone].filter(Boolean).join(' · ')]);
+  var links = [];
+  if (social.facebook) links.push('Facebook');
+  if (social.instagram) links.push('Instagram');
+  if (social.tiktok) links.push('TikTok');
+  if (social.whatsapp) links.push('واتساب');
+  if (links.length) rows.push(['السوشيال', links.join(' · ')]);
+  if (!rows.length && !colors.primary) return '';
+  return '<section class="t-card"><div class="card-head"><h3>ملفك من الموقع</h3>' +
+      '<a class="btn btn-glass btn-sm" href="#/teacher/settings">عدّل</a></div>' +
+    rows.map(function (r) {
+      return '<div class="row-item"><div class="grow"><p style="margin:0;font-size:.78rem;color:var(--muted)">' + esc(r[0]) + '</p>' +
+        '<h4 style="margin:2px 0 0">' + esc(r[1]) + '</h4></div></div>';
+    }).join('') +
+    (colors.primary ? '<div class="chip-wrap" style="margin-top:10px">' +
+      '<span class="pill" style="background:' + esc(colors.primary) + '22;border-color:' + esc(colors.primary) + '">' + esc(colors.primary) + '</span>' +
+      (colors.accent ? '<span class="pill" style="background:' + esc(colors.accent) + '22;border-color:' + esc(colors.accent) + '">' + esc(colors.accent) + '</span>' : '') +
+    '</div>' : '') +
+  '</section>';
+}
+
 function tOverview(t) {
   var studs = myStudents(t.id), groups = myGroups(t.id);
   var lessons = myLessons(t.id);
@@ -1498,6 +1601,8 @@ function tOverview(t) {
     '<div class="form-actions"><button type="button" class="btn btn-glass btn-sm" data-act="copy-link">انسخ اللينك</button>' +
     '<a class="btn btn-glass btn-sm" href="#/teacher/students">ضيف طالب</a></div>' +
   '</section>';
+
+  html += tProfileCard(t);
 
   html += '<section class="stat-grid">' +
     '<div class="stat"><b>' + studs.length + '</b><span>طالب مسجل</span></div>' +
@@ -4403,6 +4508,10 @@ function afterRender() {
 loadDB();
 loadSession();
 applyDbPlans();
+if (sess && sess.tok && sess.role === 'teacher' && !getTeacher(sess.id)) {
+  /* first run after the main-site onboarding: the teacher lives on the server only */
+  sbHydrateTeacher().then(function (t) { if (t) render(); });
+}
 window.addEventListener('hashchange', function () { ui.err = {}; ui.compose = null; ui.editId = null; ui.markId = null; ui.codeAuto = null; render(); });
 document.addEventListener('click', onClick);
 document.addEventListener('change', onChange);

@@ -271,7 +271,7 @@ function initSystems() {
         <p class="system-sub"><span class="i18n-ar">${d.tagAr}</span><span class="i18n-en">${d.tagEn}</span></p>
         <p class="system-note"><span class="i18n-ar">${noteText.ar}</span><span class="i18n-en">${noteText.en}</span></p>
         <div class="system-actions">
-          <a class="btn btn-solid" href="${d.system === 'bookings' ? 'setup.html' : (d.system === 'invites' ? 'invite-setup.html' : 'start.html?system=' + encodeURIComponent(d.system || ''))}">
+          <a class="btn btn-solid" href="${d.system === 'bookings' ? 'setup.html' : (d.system === 'invites' ? 'invite-setup.html' : (d.system === 'teachers' ? 'teacher-join.html' : 'start.html?system=' + encodeURIComponent(d.system || '')))}">
             <span class="i18n-ar">ابدأ</span><span class="i18n-en">Start</span>
           </a>
           ${demo ? `<a class="btn btn-glass" href="${demo}" target="_blank" rel="noopener"><span class="i18n-ar">${demoLabel.ar}</span><span class="i18n-en">${demoLabel.en}</span></a>` : ''}
