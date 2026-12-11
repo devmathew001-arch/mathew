@@ -423,12 +423,10 @@
       },
       slug: slugValue(),
       websiteUrl: baseUrl() + APP + '#/t/' + slugValue(),
-      plan: {
-        key: plan.key, price: plan.price, cap: plan.cap,
-        active: true, period: 'monthly',
-        trialEndsAt: trialEnd, expiresAt: trialEnd,
-        activatedAt: new Date().toISOString()
-      },
+      /* which package he asked for, for display only. Whether the subscription
+         is active, and until when, is decided by the database
+         (rpc teacher_entitlement / v_subscriptions) and never by this page. */
+      plan: { key: plan.key, price: plan.price, cap: plan.cap, requested: true },
       createdAt: new Date().toISOString()
     };
   }
@@ -533,14 +531,30 @@
       localStorage.setItem(SESS_KEY, JSON.stringify({ role: 'teacher', id: id, tok: tok, uid: uid }));
     } catch (e) { /* private mode: he can still log in with his number and password */ }
 
+    /* read the subscription the server just opened for him, not one this page made up */
+    var trialEnd = '';
+    sb('/rest/v1/rpc/teacher_entitlement', 'POST', {}, tok).then(function (r) {
+      var ent = (r.ok && r.body) || {};
+      trialEnd = ent.trial_ends_at ? new Date(ent.trial_ends_at) : null;
+      paintDone(plan, trialEnd, slug);
+    }).catch(function () { paintDone(plan, null, slug); });
+  }
+
+  function paintDone(plan, trialEnd, slug) {
+
     var target = APP + '#/teacher/overview';
     form.hidden = true;
     document.querySelector('.start-actions').hidden = true;
     summaryBox.hidden = true;
     doneBox.hidden = false;
+    var until = trialEnd && !isNaN(trialEnd)
+      ? trialEnd.toLocaleDateString(lang() === 'en' ? 'en-GB' : 'ar-EG', { day: 'numeric', month: 'long' })
+      : '';
     $('tj-done-body').textContent = t(
-      'اشتراكك اتفعّل بأول أسبوع مجاني على باقة ' + plan.cap + ' طالب. بنفتحلك نظامك دلوقتي، وهتلاقي فيه حصصك وطلبك ومدفوعاتك. صفحتك للطلبة على اللينك اللي تحت.',
-      'Your subscription is active with the first week free on the ' + plan.cap + '-student package. Opening your system now, with your lessons, students and payments. Your student page is on the link below.'
+      'اشتراكك بدأ بتجربة مجانية ٧ أيام على باقة ' + plan.cap + ' طالب' + (until ? ' لحد ' + until : '') +
+        '. التجربة مش دفع، وبعدها بنبعتلك طريقة التجديد. بنفتحلك نظامك دلوقتي، وهتلاقي فيه حصصك وطلبك ومدفوعاتك. صفحتك للطلبة على اللينك اللي تحت.',
+      'Your subscription started with a free 7-day trial on the ' + plan.cap + '-student package' + (until ? ', until ' + until : '') +
+        '. A trial is not a payment; we send you the renewal details before it ends. Opening your system now, with your lessons, students and payments. Your student page is on the link below.'
     );
     $('tj-done-open').href = target;
     $('tj-done-page').href = APP + '#/t/' + slug;
