@@ -26,7 +26,13 @@
 .tj-shot.tj-cover { aspect-ratio: 16 / 9; }
 .tj-shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tj-shot.tj-logo img { object-fit: contain; background: rgba(255, 255, 255, 0.06); }
-.tj-tile input[type="file"] { display: none; }
+.tj-tile { position: relative; }
+/* visually hidden, not display:none: the file input stays reachable for
+   assistive tech and for a browser driving the upload */
+.tj-tile input[type="file"] {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; opacity: 0;
+}
 .tj-tile .tj-pick { cursor: pointer; }
 .tj-tile .tj-file-name { font-size: 0.7rem; color: var(--muted); word-break: break-all; }
 
