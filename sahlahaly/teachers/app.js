@@ -4576,6 +4576,10 @@ applyDbPlans();
 if (sess && sess.tok && sess.role === 'teacher' && !getTeacher(sess.id)) {
   /* first run after the main-site onboarding: the teacher lives on the server only */
   sbHydrateTeacher().then(function (t) { if (t) render(); });
+} else if (sess && sess.tok && sess.role === 'teacher') {
+  /* every load asks the database for the subscription, so a cached copy of the
+     row can never stand in for the real one */
+  sbEntitlement().then(function () { render(); });
 }
 window.addEventListener('hashchange', function () { ui.err = {}; ui.compose = null; ui.editId = null; ui.markId = null; ui.codeAuto = null; render(); });
 document.addEventListener('click', onClick);
