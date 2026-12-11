@@ -826,7 +826,11 @@ function render() {
   if (p[0] === 'teacher') {
     if (!sess || sess.role !== 'teacher') { location.replace('#/teacher/login'); return; }
     var meT = getTeacher(sess.id);
-    if (meT && !meT.demo && !planOf(meT).active) {
+    /* With a server answer, an ended subscription still opens the dashboard:
+       his students and lessons keep working, publishing is what closes, and the
+       banner explains it. Only when the server has not answered yet do we hold
+       him on the waiting screen. */
+    if (meT && !meT.demo && !planOf(meT).active && !(ENT && ENT.status)) {
       setTop(''); setTabs(null);
       app.innerHTML = viewTeacherPending(meT);
       afterRender();
@@ -1762,8 +1766,13 @@ function viewTeacherPending(t) {
   }
   return '<section class="t-card" style="padding:20px">' +
     '<p class="kicker">سهلهالي · نظام المدرسين</p>' +
-    '<h2 style="margin:10px 0 6px;font-size:1.28rem;line-height:1.5">حسابك جاهز، ونظامك بيفتح بعد تأكيد التحويل</h2>' +
+    '<h2 style="margin:10px 0 6px;font-size:1.28rem;line-height:1.5">' +
+      (p.server === 'trial_ended' ? 'التجربة المجانية خلصت، جدّد عشان تنشر من جديد'
+        : p.server === 'past_due' ? 'الاشتراك محتاج تجديد عشان تنشر من جديد'
+        : p.server === 'canceled' ? 'الاشتراك موقوف — جدّد عشان تنشر من جديد'
+        : 'حسابك جاهز، ونظامك بيفتح بعد تأكيد التحويل') + '</h2>' +
     '<p class="muted-line" style="margin:0 0 14px">' + esc(state) + '</p>' +
+    '<p class="muted-line" style="margin:0 0 12px">الباقات: ١٤٩ ج.م لـ ٣٠ طالب، ٢٤٩ لـ ١٠٠، ٤٤٩ لـ ٣٠٠، ٦٩٩ لـ ١٠٠٠. للتجديد كلّمنا على واتساب.</p>' +
     '<div style="margin-bottom:14px">' +
       row('الاسم', esc(t.name || '')) +
       row('الرقم', esc(t.phone || '')) +
