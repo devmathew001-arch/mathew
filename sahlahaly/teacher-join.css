@@ -92,3 +92,33 @@
 .tj-slug-preview b { color: #cfe0ff; font-weight: 600; }
 .tj-note-line { font-size: 0.76rem; color: var(--muted); line-height: 1.8; margin: 10px 0 0; }
 .tj-count { font-size: 0.72rem; color: var(--muted); }
+
+/* ---------- the wizard shell (same rules setup.html carries inline) ---------- */
+/* Mobile first: one column, the rail collapses to a compact strip on top. */
+.tj-page .setup-shell { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.tj-page .setup-rail { padding: 20px; }
+.tj-page .setup-rail-title { font-family: var(--ar-head); font-size: 1.45rem; margin: 8px 0 6px; color: #f1f5ff; }
+.tj-page .setup-rail-sub { color: var(--muted); font-size: 0.85rem; line-height: 1.8; margin: 0 0 14px; }
+.tj-page .setup-rail-note { color: var(--muted); font-size: 0.78rem; line-height: 1.8; margin: 16px 0 0; }
+.tj-page .setup-progress { height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; margin-top: 14px; }
+.tj-page .setup-progress b { display: block; height: 100%; border-radius: 999px; background: #8fb6ff; transition: width 0.3s var(--ease); }
+.tj-page .setup-summary { margin-top: 22px; border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 18px; }
+.tj-page .setup-summary-title { font-size: 0.78rem; color: var(--muted); margin: 0 0 12px; }
+.tj-page .setup-summary-grid { display: grid; grid-template-columns: 1fr; gap: 10px 24px; }
+.tj-page .setup-summary-grid div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border-bottom: 1px dashed rgba(255, 255, 255, 0.07); padding-bottom: 8px; }
+.tj-page .setup-summary-grid span { font-size: 0.76rem; color: rgba(214, 224, 244, 0.6); white-space: nowrap; }
+.tj-page .setup-summary-grid b { font-size: 0.86rem; font-weight: 500; color: #eef3ff; text-align: end; }
+@media (min-width: 700px) { .tj-page .setup-summary-grid { grid-template-columns: 1fr 1fr; } }
+.tj-page #tj-dots { gap: 6px; }
+.tj-page #tj-dots span { padding: 6px 10px; font-size: 0.76rem; }
+.tj-page #tj-dots span i { font-size: 0.7rem; }
+
+/* Desktop: the steps become a rail beside a wide form panel. */
+@media (min-width: 1024px) {
+  .tj-page .setup-shell { grid-template-columns: 320px minmax(0, 1fr); max-width: none; width: 100%; align-items: start; }
+  .tj-page .setup-rail { position: sticky; top: 96px; padding: 26px 22px; }
+  .tj-page #tj-dots { flex-direction: column; align-items: stretch; gap: 7px; margin-top: 4px; }
+  .tj-page #tj-dots span { justify-content: flex-start; padding: 9px 12px; font-size: 0.82rem; }
+  .tj-page #tj-dots span b { display: inline-flex; gap: 8px; align-items: center; }
+  .tj-page .start-panel { padding: 30px 34px; }
+}
