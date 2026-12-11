@@ -1542,6 +1542,7 @@ function viewTeacher(tab) {
   if (!t) return emptyBox('مفيش حساب', 'سجل من جديد.');
   var html = '';
   if (ui.flash) { html += '<div class="note"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>' + ui.flash + '</span></div>'; ui.flash = ''; }
+  if (!t.demo && planPublishBlocked(t)) { html += paywallBanner(t); }
   if (t.serverWarn) { html += '<div class="warn-line"><b>بياناتك مش محفوظة على السيرفر.</b> الحساب اتعمل، بس آخر مرة حاولنا نرفع بياناتك ما اتحفظتش، فمتعتمدش على الدخول من جهاز تاني لحد ما تتحل. <button type="button" class="btn btn-glass btn-sm" data-act="push-server" style="margin-inline-start:8px">ارفع تاني</button></div>'; }
   switch (tab) {
     case 'requests': html += tRequests(t); break;
@@ -1799,6 +1800,25 @@ function planOf(t) {
     if (match) { out.key = match.key; out.cap = match.cap; out.monthly = match.monthly; out.yearly = match.yearly; }
   }
   return out;
+}
+
+/* why publishing is closed, in his words, with the way out */
+function paywallBanner(t) {
+  var p = planOf(t);
+  var ended = p.server === 'trial_ended';
+  var when = p.expiresAt ? fmtShort(p.expiresAt) : '';
+  return '<section class="t-card" style="border-color:rgba(255,190,120,.45)">' +
+    '<h3 style="margin:0 0 8px">النشر مقفول لحد ما الاشتراك يتجدد</h3>' +
+    '<p class="muted-line" style="margin:0 0 10px">' +
+      (ended
+        ? 'التجربة المجانية خلصت' + (when ? ' يوم ' + when : '') + '. طلبتك وحصصك وملفاتك القديمة زي ما هي وبتفتح عادي — اللي واقف بس إنك تضيف حصة أو مرحلة جديدة.'
+        : 'اشتراكك محتاج تجديد. طلبتك وحصصك القديمة زي ما هي وبتفتح عادي — اللي واقف بس إنك تضيف حصة أو مرحلة جديدة.') +
+    '</p>' +
+    '<p class="muted-line" style="margin:0 0 12px">الباقات: ١٤٩ ج.م لـ ٣٠ طالب، ٢٤٩ لـ ١٠٠، ٤٤٩ لـ ٣٠٠، ٦٩٩ لـ ١٠٠٠. جدّد من «الإعدادات»، أو كلّمنا على واتساب ونجددها لك.</p>' +
+    '<div class="form-actions">' +
+      '<a class="btn btn-solid btn-sm" href="https://wa.me/201289301046" target="_blank" rel="noopener noreferrer">كلّمنا على واتساب</a>' +
+      '<a class="btn btn-glass btn-sm" href="#/teacher/settings">الباقات والإعدادات</a>' +
+    '</div></section>';
 }
 
 /* one line that never calls a trial "paid" */
@@ -4191,7 +4211,7 @@ function onSubmit(e) {
     return;
   }
   if (kind === 'lesson') {
-    if (planPublishBlocked(getTeacher(sess.id))) { toast('النشر الجديد واقف لحد ما تجدد خطتك. الطلبة اللي معاك شغالين زي ما هم.'); return; }
+    if (planPublishBlocked(getTeacher(sess.id))) { toast('النشر مقفول: التجربة أو الاشتراك خلص. طلبتك القديمة زي ما هي — جدّد من الإعدادات أو كلّمنا على واتساب.'); return; }
     var t3 = getTeacher(sess.id);
     if (!d.title) ui.err.title = 'اكتب عنوان الحصة.';
     if (!d.groupId || !getGroup(d.groupId)) ui.err.groupId = 'اختار المرحلة.';
@@ -4219,7 +4239,7 @@ function onSubmit(e) {
   }
 
   if (kind === 'work-new') {
-    if (planPublishBlocked(getTeacher(sess.id))) { toast('النشر الجديد واقف لحد ما تجدد خطتك. الطلبة اللي معاك شغالين زي ما هم.'); return; }
+    if (planPublishBlocked(getTeacher(sess.id))) { toast('النشر مقفول: التجربة أو الاشتراك خلص. طلبتك القديمة زي ما هي — جدّد من الإعدادات أو كلّمنا على واتساب.'); return; }
     var wk = form.getAttribute('data-kind');
     var t4 = getTeacher(sess.id);
     var tmode = d.targetMode || 'stage';
@@ -4288,7 +4308,7 @@ function onSubmit(e) {
   }
 
   if (kind === 'handout-add') {
-    if (planPublishBlocked(getTeacher(sess.id))) { toast('النشر الجديد واقف لحد ما تجدد خطتك. الطلبة اللي معاك شغالين زي ما هم.'); return; }
+    if (planPublishBlocked(getTeacher(sess.id))) { toast('النشر مقفول: التجربة أو الاشتراك خلص. طلبتك القديمة زي ما هي — جدّد من الإعدادات أو كلّمنا على واتساب.'); return; }
     var t6 = getTeacher(sess.id);
     if (!d.htitle) ui.err.htitle = 'اكتب اسم الملزمة.';
     if (!d.hgroup) ui.err.hgroup = 'اختار المرحلة.';
@@ -4431,7 +4451,7 @@ function onSubmit(e) {
   }
 
   if (kind === 'ann') {
-    if (planPublishBlocked(getTeacher(sess.id))) { toast('النشر الجديد واقف لحد ما تجدد خطتك. الطلبة اللي معاك شغالين زي ما هم.'); return; }
+    if (planPublishBlocked(getTeacher(sess.id))) { toast('النشر مقفول: التجربة أو الاشتراك خلص. طلبتك القديمة زي ما هي — جدّد من الإعدادات أو كلّمنا على واتساب.'); return; }
     var t6 = getTeacher(sess.id);
     if (!d.title) ui.err.title = 'اكتب عنوان الإعلان.';
     if (!d.body) ui.err.body = 'اكتب نص الإعلان.';
