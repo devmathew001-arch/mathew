@@ -343,6 +343,18 @@ window.waShare = function (text, url) {
   window.open('https://wa.me/?text=' + encodeURIComponent(full), 'wa', 'width=640,height=680,noopener');
   return false;
 };
+/* The subscription state comes from the database, not from the row this device
+   holds: rpc teacher_entitlement reads the subscriptions table the owner
+   console writes, so a teacher cannot set or extend his own access. */
+var ENT = null;
+function sbEntitlement() {
+  if (!SB.tok) return Promise.resolve(null);
+  return sbRest('rpc/teacher_entitlement', 'POST', {}).then(function (r) {
+    if (r.ok && r.body && r.body.status) ENT = r.body;
+    return ENT;
+  }).catch(function () { return ENT; });
+}
+
 function sbPlan(v) { var n = String(v || '').replace(/[^0-9]/g, ''); return ['149', '249', '449', '699'].indexOf(n) > -1 ? n : '149'; }
 function saveLocalOnly() { try { localStorage.setItem(DBKEY, JSON.stringify(db)); } catch (e) {} }
 
@@ -401,7 +413,7 @@ function sbHydrateTeacher() {
       });
       db.stageIds = {}; st.forEach(function (x) { db.stageIds[x.name] = x.id; });
       saveLocalOnly();
-      return t;
+      return sbEntitlement().then(function () { return t; });
     });
   });
 }
@@ -1508,7 +1520,7 @@ function drawTeacherShell(tab) {
   var t = getTeacher(sess.id);
   setTop(
     '<a class="brand" href="#/teacher/overview" aria-label="سهلهالي"><img class="brand-mark" src="../assets/logo-256.png" alt="" /></a>' +
-    '<div class="who"><img src="' + esc(t.photo || 'img/t-demo.jpg') + '" alt="" /><div class="txt"><b>' + esc(t.name) + '</b><span>مدرس · ' + esc(packName(t.package)) + '</span></div></div>' +
+    '<div class="who"><img src="' + esc(t.photo || 'img/t-demo.jpg') + '" alt="" /><div class="txt"><b>' + esc(t.name) + '</b><span>' + esc(planLine(t)) + '</span></div></div>' +
     '<div class="spacer"></div>' +
     '<button type="button" class="link-chip" data-act="copy-link" title="انسخ لينك صفحتك">' +
       '<svg viewBox="0 0 24 24"><path d="M10 13a4 4 0 0 0 6 .5l2-2a4 4 0 0 0-5.6-5.6l-1 1"/><path d="M14 11a4 4 0 0 0-6-.5l-2 2A4 4 0 0 0 11.6 18l1-1"/></svg>' +
@@ -1773,8 +1785,28 @@ function planOf(t) {
   var cur = (t && t.plan) || {};
   var base = PLANS[0];
   PLANS.forEach(function (x) { if (x.key === cur.key) base = x; });
-  return { key: base.key, cap: base.cap, monthly: base.monthly, yearly: base.yearly, sub: base.sub,
-    active: !!cur.active, period: cur.period || 'monthly', expiresAt: cur.expiresAt || '', founding30: !!cur.founding30 };
+  var out = { key: base.key, cap: base.cap, monthly: base.monthly, yearly: base.yearly, sub: base.sub,
+    active: !!cur.active, period: cur.period || 'monthly', expiresAt: cur.expiresAt || '', founding30: !!cur.founding30,
+    trial: false, server: '', daysLeft: null };
+  if (ENT && ENT.status) {
+    out.server = ENT.status;
+    out.trial = ENT.status === 'trialing';
+    out.active = ENT.status === 'trialing' || ENT.status === 'active';
+    out.expiresAt = ENT.renews_at || '';
+    out.daysLeft = ENT.trial_days_left || null;
+    var digits = String(ENT.plan_id || '').replace(/[^0-9]/g, '');
+    var match = PLANS.filter(function (x) { return x.key === 'p' + digits; })[0];
+    if (match) { out.key = match.key; out.cap = match.cap; out.monthly = match.monthly; out.yearly = match.yearly; }
+  }
+  return out;
+}
+
+/* one line that never calls a trial "paid" */
+function planLine(t) {
+  var p = planOf(t);
+  if (p.trial) return 'مدرس · تجربة مجانية' + (p.daysLeft ? ' — باقي ' + p.daysLeft + ' يوم' : '');
+  if (p.active) return 'مدرس · مشترك' + (p.expiresAt ? ' لحد ' + fmtShort(p.expiresAt) : '');
+  return 'مدرس · الاشتراك مش مفعّل';
 }
 function planDaysLeft(t) {
   var p = planOf(t);
