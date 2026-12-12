@@ -55,6 +55,8 @@
     set('tj-svc-step4-en', svc.arNum === 'المدرس' ? 'Subjects and prices' : 'Prices');
     set('tj-svc-dot4', svc.arNum === 'المدرس' ? 'المواد والأسعار' : 'الأسعار');
     set('tj-svc-dot4-en', svc.arNum === 'المدرس' ? 'Subjects & prices' : 'Prices');
+    set('tj-svc-caps', svc.arNum === 'المدرس' ? 'الطلاب' : 'العملاء');
+    set('tj-svc-caps-en', svc.arNum === 'المدرس' ? 'students' : 'customers');
     set('tj-svc-lesson', svc.arNum === 'المدرس' ? 'الحصة' : 'الخدمة');
     set('tj-svc-lesson-en', svc.arNum === 'المدرس' ? 'lesson' : 'service');
     var eduBlock = document.getElementById('tj-edu-block');
@@ -325,6 +327,10 @@
     paintSlug();
   }
 
+  /* the plan cap names the service's customers, not teachers everywhere */
+  function capAr() { return SERVICES[SERVICE].arNum === 'المدرس' ? 'طالب' : 'عميل'; }
+  function capEn() { return SERVICES[SERVICE].arNum === 'المدرس' ? 'students' : 'customers'; }
+
   /* ---------- plans ---------- */
 
   function paintPlans() {
@@ -332,7 +338,7 @@
     box.innerHTML = plans.map(function (p) {
       return '<label class="tj-plan' + (p.key === planKey ? ' on' : '') + '">' +
         '<input type="radio" name="tj-plan" value="' + esc(p.key) + '"' + (p.key === planKey ? ' checked' : '') + ' />' +
-        '<b>' + esc(t(p.cap + ' طالب', p.cap + ' students')) + '</b>' +
+        '<b>' + esc(t(p.cap + ' ' + capAr(), p.cap + ' ' + capEn())) + '</b>' +
         '<span class="tj-price">' + p.price + ' <small>' + esc(t('ج.م / شهر', 'EGP / month')) + '</small></span>' +
         '<span class="tj-plan-note">' + esc(t('أول أسبوع مجاني، وبعدها ' + p.price + ' ج.م في الشهر.',
           'First week free, then ' + p.price + ' EGP a month.')) + '</span>' +
@@ -890,9 +896,9 @@
       ? trialEnd.toLocaleDateString(lang() === 'en' ? 'en-GB' : 'ar-EG', { day: 'numeric', month: 'long' })
       : '';
     $('tj-done-body').textContent = t(
-      'اشتراكك بدأ بتجربة مجانية ٧ أيام على باقة ' + plan.cap + ' طالب' + (until ? ' لحد ' + until : '') +
+      'اشتراكك بدأ بتجربة مجانية ٧ أيام على باقة ' + plan.cap + ' ' + capAr() + (until ? ' لحد ' + until : '') +
         '. التجربة مش دفع، وبعدها بنبعتلك طريقة التجديد. بنفتحلك نظامك دلوقتي، وهتلاقي فيه حصصك وطلبك ومدفوعاتك. صفحتك للطلبة على اللينك اللي تحت.',
-      'Your subscription started with a free 7-day trial on the ' + plan.cap + '-student package' + (until ? ', until ' + until : '') +
+      'Your subscription started with a free 7-day trial on the ' + plan.cap + '-' + (capEn() === 'students' ? 'student' : 'customer') + ' package' + (until ? ', until ' + until : '') +
         '. A trial is not a payment; we send you the renewal details before it ends. Opening your system now, with your lessons, students and payments. Your student page is on the link below.'
     );
     $('tj-done-open').href = target;
