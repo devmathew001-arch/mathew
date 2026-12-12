@@ -324,6 +324,95 @@ function sbHdr(extra) {
   if (extra) for (var k in extra) h[k] = extra[k];
   return h;
 }
+/* ---------- sign in: Google only, with an email code behind a flag ---------- */
+
+var GOOGLE_CLIENT_ID = '549502960824-gmcaqmqh65s0h1bp6p6bhm367jkvntc6.apps.googleusercontent.com';
+var EMAIL_CODE_READY = false;   /* the email-code way in appears once Brevo is connected */
+var gisLoading = false;
+var PENDKEY = 'sahlahaly.pending.v1';
+
+function loadGis(cb) {
+  if (window.google && google.accounts && google.accounts.id) { cb(); return; }
+  if (gisLoading) return;
+  gisLoading = true;
+  var s = document.createElement('script');
+  s.src = 'https://accounts.google.com/gsi/client';
+  s.async = true; s.defer = true;
+  s.onload = cb;
+  document.head.appendChild(s);
+}
+
+function keepSession(j) {
+  if (!j || !j.access_token) return false;
+  SB.tok = j.access_token;
+  SB.ref = j.refresh_token || SB.ref;
+  SB.uid = (j.user && j.user.id) || SB.uid;
+  return true;
+}
+
+function sbSignInGoogle(credential) {
+  return fetch(SB.url + '/auth/v1/token?grant_type=id_token', { method: 'POST', headers: sbHdr(),
+    body: JSON.stringify({ provider: 'google', id_token: credential }) })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, body: j }; }); })
+    .catch(function () { return { ok: false, body: {} }; });
+}
+
+function sbSendCode(email) {
+  return fetch(SB.url + '/auth/v1/otp', { method: 'POST', headers: sbHdr(),
+    body: JSON.stringify({ email: email, create_user: true }) })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, body: j }; }); })
+    .catch(function () { return { ok: false, body: {} }; });
+}
+
+function sbCheckCode(email, token) {
+  return fetch(SB.url + '/auth/v1/verify', { method: 'POST', headers: sbHdr(),
+    body: JSON.stringify({ type: 'email', email: email, token: token }) })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, body: j }; }); })
+    .catch(function () { return { ok: false, body: {} }; });
+}
+
+/* after any way in: land the teacher on the dashboard, or send a brand-new
+   account to the onboarding page with this session already in hand */
+function signedIn() {
+  return sbHydrateTeacher().then(function (t) {
+    if (!t) {
+      try { localStorage.setItem(PENDKEY, JSON.stringify({ tok: SB.tok, ref: SB.ref, uid: SB.uid })); } catch (e) {}
+      location.href = '../teacher-join.html#signin';
+      return;
+    }
+    login('teacher', t.id, SB.tok, SB.uid, SB.ref);
+    go('#/teacher/overview');
+  });
+}
+
+function onGoogleCredential(res) {
+  if (!res || !res.credential) {
+    ui.err.login = 'جوجل ما رجّعش بيانات. جرّب تاني.';
+    render(); return;
+  }
+  sbSignInGoogle(res.credential).then(function (r) {
+    if (!r.ok || !keepSession(r.body)) {
+      ui.err.login = 'الدخول بجوجل ما نجحش. جرّب تاني، ولو حصل تاني كلّمنا على واتساب.';
+      render(); return;
+    }
+    signedIn();
+  });
+}
+
+function mountGoogleButton() {
+  if (!GOOGLE_CLIENT_ID) return;
+  loadGis(function () {
+    var host = document.getElementById('gsi-btn');
+    if (!host || !window.google || !google.accounts || !google.accounts.id) return;
+    google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogleCredential, ux_mode: 'popup' });
+    host.innerHTML = '';
+    google.accounts.id.renderButton(host, { theme: 'filled_black', size: 'large', shape: 'pill',
+      text: 'continue_with', locale: 'ar', width: 320 });
+    var hint = document.getElementById('gsi-hint');
+    if (hint && host.querySelector('iframe, div[role=button]')) hint.hidden = true;
+  });
+}
+
 function sbAuth(path, body) {
   return fetch(SB.url + '/auth/v1/' + path, { method: 'POST', headers: sbHdr(), body: JSON.stringify(body) })
     .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) {
@@ -944,7 +1033,7 @@ function render() {
   if (!p.length) {
     if (sess && sess.role === 'teacher') { location.replace('#/teacher/overview'); return; }
     if (sess && sess.role === 'student') { location.replace('#/student/home'); return; }
-    location.replace('#/teacher/signup'); return;
+    location.href = '../teacher-join.html'; return;
   }
 
   // public teacher page
@@ -1335,20 +1424,34 @@ function autoSlug(name) {
 }
 
 function viewTeacherLogin() {
+  var body = '';
+  if (ui.emailCode) {
+    body = EMAIL_CODE_READY
+      ? '<div class="email-code">' +
+          '<div class="field-block"><label for="ec-email">الإيميل</label>' +
+            '<input type="email" id="ec-email" placeholder="you@mail.com" value="' + esc(ui.emailTo || '') + '" />' +
+          '</div>' +
+          (ui.codeSent
+            ? '<div class="field-block"><label for="ec-code">الكود اللي وصلك</label>' +
+                '<input type="text" id="ec-code" inputmode="numeric" placeholder="123456" /></div>' +
+              '<div class="form-actions"><button type="button" class="btn btn-solid" data-act="email-code-check">دخول</button></div>'
+            : '<div class="form-actions"><button type="button" class="btn btn-solid" data-act="email-code-send">ابعتلي كود</button></div>') +
+          errFor('emailcode') +
+        '</div>'
+      : '<div class="email-code"><p class="muted-line" style="margin:0">الوصول بالإيميل لسه مش متفعّل. استخدم جوجل دلوقتي، وهنفتح الوصول بالإيميل قريب.</p></div>';
+  }
   return '' +
   (ui.expired ? '<div class="note"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>انتهت الجلسة، فسجّل الدخول تاني عشان شغلك يتحفظ على السيرفر. اللي على الجهاز ده لسه زي ما هو.</span></div>' : '') +
   '<section class="t-card">' +
     '<a href="#/" style="font-size:.8rem;color:var(--muted)">→ رجوع</a>' +
     '<h2 style="font-size:1.35rem;margin:10px 0 4px">دخول المدرس</h2>' +
-    '<p style="color:var(--muted);font-size:.86rem;margin:0 0 16px">برقم الموبايل وكلمة السر.</p>' +
-    '<form data-form="teacher-login" novalidate>' +
-      field({ name: 'phone', label: 'رقم الموبايل', placeholder: '01xxxxxxxxx', required: true }) +
-      field({ name: 'password', label: 'كلمة السر', type: 'password', required: true }) +
-      errFor('login') +
-      '<div class="form-actions"><button class="btn btn-solid" type="submit">دخول</button><a class="btn btn-glass" href="#/teacher/signup">حساب جديد</a></div>' +
-    '</form>' +
+    '<p style="color:var(--muted);font-size:.86rem;margin:0 0 16px">بجوجل بس — مفيش كلمة سر.</p>' +
+    '<div id="gsi-btn" class="gsi-wrap"></div>' +
+    '<p class="muted-line" id="gsi-hint" style="margin:10px 0 0">الدخول بجوجل بيتظبط دلوقتي. جرّب بعد شوية.</p>' +
+    errFor('login') +
+    (ui.emailCode ? body : '<button type="button" class="link-btn" data-act="email-code-toggle">ليس لدي حساب على جوجل</button>') +
   '</section>' +
-  '<section class="t-card"><p style="margin:0;font-size:.86rem;color:var(--muted)">مش فاكر كلمة السر؟ دي نسخة محلية، فمفيش استرجاع. تقدر تعمل حساب جديد بنفس الرقم.</p></section>';
+  '<section class="t-card"><p style="margin:0;font-size:.86rem;color:var(--muted)">لو عندك حساب قديم على النظام ده، ادخل بنفس حساب جوجل اللي هتستخدمه وهنربطه بشغلك.</p></section>';
 }
 
 /* ---------- student signup / login ---------- */
@@ -1396,7 +1499,7 @@ function viewStudentSignup() {
     '</section>';
 }
 function authNote() {
-  return '<section class="auth-note"><p>الحساب على السيرفر، فبتدخل برقمك وكلمة السر من أي جهاز. استعادة كلمة السر بالإيميل والدخول بجوجل لسه مش مبنيين. لو نسيت كلمة السر، كلّمنا على واتساب.</p></section>';
+  return '<section class="auth-note"><p>الدخول بجوجل بس، ومفيش كلمة سر تتحفظ أو تتنسي. نفس حساب جوجل بيفتح نظامك من أي جهاز، ولو حصلت مشكلة كلّمنا على واتساب.</p></section>';
 }
 
 function viewRequested() {
@@ -3881,6 +3984,25 @@ function onClick(e) {
   if (newActs(el, act, id)) return;
 
   switch (act) {
+    case 'email-code-toggle': ui.emailCode = true; ui.err = {}; render(); break;
+    case 'email-code-send':
+      var em = (document.getElementById('ec-email') || {}).value || '';
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { ui.err.emailcode = 'اكتب إيميل صحيح.'; render(); return; }
+      sbSendCode(em).then(function (r) {
+        if (!r.ok) { ui.err.emailcode = 'الكود ما اتبعتش. جرّب تاني.'; render(); return; }
+        ui.emailTo = em; ui.codeSent = true; ui.err = {}; render();
+        toast('بعتنالك كود على ' + em);
+      });
+      break;
+    case 'email-code-check':
+      var em2 = ui.emailTo || '', cd = (document.getElementById('ec-code') || {}).value || '';
+      if (!cd.trim()) { ui.err.emailcode = 'اكتب الكود اللي وصلك.'; render(); return; }
+      sbCheckCode(em2, cd.trim()).then(function (r) {
+        if (!r.ok || !keepSession(r.body)) { ui.err.emailcode = 'الكود غلط أو خلص وقته. جرّب تاني.'; render(); return; }
+        ui.codeSent = false; ui.emailCode = false; ui.err = {};
+        signedIn();
+      });
+      break;
     case 'logout': logout(); break;
     case 'copy-link': copyText(linkFor(getTeacher(sess.id))); break;
     case 'push-server': sbPush(); toast('بنحاول نرفع بياناتك تاني…'); break;
@@ -4335,16 +4457,11 @@ function onSubmit(e) {
       });
       return;
     }
-    sbAuth('token?grant_type=password', { email: sbEmail('t', d.phone), password: d.password }).then(function (r) {
-      if (!r.ok) { ui.err.login = 'الرقم أو كلمة السر غلط.'; paintErrors(form); return; }
-      SB.tok = r.body.access_token; SB.uid = r.body.user.id;
-      sbHydrateTeacher().then(function (t) {
-        if (!t) { ui.err.login = 'الحساب موجود بس بياناته مش مظبوطة. كلم الدعم.'; paintErrors(form); return; }
-        login('teacher', t.id, SB.tok, SB.uid); go('#/teacher/overview');
-      });
-    });
+    ui.err.login = 'الدخول بقى بجوجل بس. اضغط زرار جوجل فوق.';
+    paintErrors(form);
     return;
   }
+
 
   if (kind === 'find-teacher') {
     var code2 = (d.code || '').toLowerCase().replace(/^.*#\/t\//, '');
@@ -4763,6 +4880,7 @@ function exportData() {
 
 function afterRender() {
   applyPoweredBy();
+  if (location.hash.indexOf('#/teacher/login') === 0) mountGoogleButton();
   var th = $('#chat-thread');
   if (th) th.scrollTop = th.scrollHeight;
   var old = document.getElementById('sticky-bar');
