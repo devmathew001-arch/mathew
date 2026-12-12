@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="styles.css?v=20" />
-<link rel="stylesheet" href="teacher-join.css?v=10" />
+<link rel="stylesheet" href="teacher-join.css?v=11" />
 <script src="site.js?v=4"></script>
 </head>
 <body class="start-page setup-page tj-page">
@@ -110,7 +110,7 @@
             <div class="field-block">
               <label for="tj-owner-phone"><span class="i18n-ar">٢ · رقم موبايلك *</span><span class="i18n-en">2 · Your mobile *</span></label>
               <div class="phone-row">
-                <select id="tj-owner-cc" class="cc-pick" aria-label="كود الدولة"></select>
+                <input type="hidden" id="tj-owner-cc" value="EG" /><button type="button" class="cc-btn" data-cc="tj-owner-cc" aria-label="كود الدولة"><span class="cc-flag">🇪🇬</span><span class="cc-dial">+20</span><span class="cc-caret">▾</span></button>
                 <input id="tj-owner-phone" type="tel" dir="ltr" inputmode="numeric" placeholder="1012345678" autocomplete="tel" />
               </div>
               <p class="tj-note-line"><span class="i18n-ar">رقمك إنت، مش بيظهر للطلبة.</span><span class="i18n-en">Your own number; students do not see it.</span></p>
@@ -128,7 +128,7 @@
             <div class="field-block">
               <label for="tj-phone"><span class="i18n-ar">٤ · رقم <span id="tj-svc-number">المدرس</span> *</span><span class="i18n-en">4 · <span id="tj-svc-number-en">The teacher's</span> number *</span></label>
               <div class="phone-row">
-                <select id="tj-cc" class="cc-pick" aria-label="كود الدولة"></select>
+                <input type="hidden" id="tj-cc" value="EG" /><button type="button" class="cc-btn" data-cc="tj-cc" aria-label="كود الدولة"><span class="cc-flag">🇪🇬</span><span class="cc-dial">+20</span><span class="cc-caret">▾</span></button>
                 <input id="tj-phone" type="tel" dir="ltr" inputmode="numeric" placeholder="1012345678" autocomplete="tel" />
               </div>
               <p class="tj-note-line"><span class="i18n-ar">الرقم اللي العملاء بيتواصلوا عليه.</span><span class="i18n-en">The number customers reach the service on.</span></p>
@@ -408,6 +408,6 @@
   </div>
 </main>
 
-<script src="teacher-join.js?v=21"></script>
+<script src="teacher-join.js?v=22"></script>
 </body>
 </html>
