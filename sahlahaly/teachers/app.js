@@ -2153,7 +2153,7 @@ function viewPublicTeacher(slug) {
 /* ---------- teacher shell ---------- */
 
 var T_TABS = [
-  ['overview', 'نظرة عامة'], ['requests', 'الطلبات'], ['lessons', 'الحصص'], ['handouts', 'الملازم'], ['exams', 'الامتحانات'], ['homework', 'الواجبات'],
+  ['overview', 'نظرة عامة'], ['requests', 'الطلبات'], ['classrooms', 'الفصول'], ['lessons', 'الحصص'], ['handouts', 'الملازم'], ['exams', 'الامتحانات'], ['homework', 'الواجبات'],
   ['students', 'الآراء'], ['pay', 'المدفوعات'], ['attendance', 'الحضور'], ['grades', 'التصحيح'], ['announcements', 'الإعلانات'],
   ['chat', 'الشات'], ['settings', 'الإعدادات']
 ];
@@ -2179,6 +2179,52 @@ function drawTeacherShell(tab) {
   }));
 }
 
+/* ---------- classrooms: the classes he teaches, with their weekly slot ---------- */
+function myClassrooms(t) {
+  return (db.groups || []).filter(function (g) { return !g.teacherId || g.teacherId === t.id; })
+    .sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); });
+}
+
+function tClassrooms(t) {
+  var list = myClassrooms(t);
+  var editing = ui.editId ? list.filter(function (g) { return g.id === ui.editId; })[0] : null;
+  var C = editing || {};
+  var html = '<section class="t-card">' +
+    '<div class="card-head"><h3>الفصول</h3><span class="pill">' + list.length + '</span></div>' +
+    '<p class="muted-line">كل فصل بمرحلته وميعاده ومكانه وعدد أماكنه. الفصل ده هو اللي الطالب بيدخل عليه، والحصص والمذكرات بتتنشر له.</p>' +
+    (list.length ? list.map(function (g) {
+      var days = (g.days || []).join(' · ');
+      var time = (g.from || g.time || '') + (g.to ? ' – ' + g.to : '');
+      return '<div class="att-row">' +
+        '<div class="grow"><b>' + esc(g.name || '') + '</b>' +
+          '<p>' + esc([days, time, g.place || '', (g.capacity ? g.capacity + ' مكان' : '')].filter(Boolean).join(' · ')) + '</p></div>' +
+        '<button type="button" class="btn btn-glass btn-sm" data-act="classroom-edit" data-id="' + esc(g.id) + '">تعديل</button>' +
+        '<button type="button" class="btn btn-glass btn-sm" data-act="classroom-del" data-id="' + esc(g.id) + '">امسح</button>' +
+      '</div>';
+    }).join('') : emptyBox('مفيش فصول لسه', 'ضيف فصل واكتب ميعاده وأماكنه.')) +
+  '</section>';
+
+  html += '<section class="t-card"><h3>' + (editing ? 'تعديل الفصل' : 'فصل جديد') + '</h3>' +
+    '<form data-form="classroom" novalidate>' +
+      '<input type="hidden" name="cid" value="' + esc(C.id || '') + '" />' +
+      field({ name: 'cname', label: 'اسم الفصل أو المرحلة', value: C.name || '', placeholder: 'تالتة ثانوي', required: true }) +
+      '<div class="form-grid2">' +
+        field({ name: 'cdays', label: 'الأيام', value: (C.days || []).join(', '), placeholder: 'السبت, الثلاثاء' }) +
+        field({ name: 'cduration', label: 'مدة الحصة (دقيقة)', type: 'number', value: C.duration || 90 }) +
+        field({ name: 'cfrom', label: 'من', value: C.from || C.time || '', placeholder: '18:00' }) +
+        field({ name: 'cto', label: 'لـ', value: C.to || '', placeholder: '20:00' }) +
+        field({ name: 'cplace', label: 'المكان', value: C.place || '', placeholder: 'مركز النور' }) +
+        field({ name: 'ccapacity', label: 'عدد الأماكن', type: 'number', value: C.capacity || '' }) +
+      '</div>' +
+      field({ name: 'cmap', label: 'لينك المكان', value: C.mapUrl || '', placeholder: 'https://maps.google.com/…' }) +
+      '<div class="form-actions">' +
+        '<button class="btn btn-solid" type="submit">' + (editing ? 'احفظ التعديل' : 'ضيف الفصل') + '</button>' +
+        (editing ? '<button type="button" class="btn btn-glass" data-act="classroom-cancel">إلغاء</button>' : '') +
+      '</div>' +
+    '</form></section>';
+  return html;
+}
+
 function viewTeacher(tab) {
   var t = getTeacher(sess.id);
   if (!t) return emptyBox('مفيش حساب', 'سجل من جديد.');
@@ -2188,6 +2234,7 @@ function viewTeacher(tab) {
   if (t.serverWarn) { html += '<div class="warn-line"><b>بياناتك مش محفوظة على السيرفر.</b> الحساب اتعمل، بس آخر مرة حاولنا نرفع بياناتك ما اتحفظتش، فمتعتمدش على الدخول من جهاز تاني لحد ما تتحل. <button type="button" class="btn btn-glass btn-sm" data-act="push-server" style="margin-inline-start:8px">ارفع تاني</button></div>'; }
   switch (tab) {
     case 'requests': html += tRequests(t); break;
+    case 'classrooms': html += tClassrooms(t); break;
     case 'lessons': html += tLessons(t); break;
     case 'handouts': html += tHandouts(t); break;
     case 'exams': html += tWork(t, 'exam'); break;
@@ -4453,6 +4500,14 @@ function onClick(e) {
     case 'mark': ui.markId = el.getAttribute('data-sub'); render(); break;
     case 'close-mark': ui.markId = null; render(); break;
     case 'new-ann': ui.compose = 'ann'; render(); break;
+    case 'classroom-edit': ui.editId = id; render(); break;
+    case 'classroom-cancel': ui.editId = null; render(); break;
+    case 'classroom-del':
+      if (confirm('تمسح الفصل ده؟')) {
+        db.groups = (db.groups || []).filter(function (g) { return g.id !== id; });
+        saveDB(); toast('الفصل اتمسح'); render();
+      }
+      break;
     case 'del-ann':
       if (confirm('تمسح الإعلان؟')) { db.announcements = db.announcements.filter(function (a) { return a.id !== id; }); saveDB(); render(); }
       break;
@@ -5165,6 +5220,22 @@ function onSubmit(e) {
     if (bad) { toast('راجع الدرجات: كل درجة من صفر لحد درجة السؤال'); return; }
     sub.qscores = qscores; sub.teacherScore = sum; sub.essayPending = false; sub.markedAt = nowISO();
     saveDB(); ui.markId = null; toast('الدرجة اتحفظت'); render();
+    return;
+  }
+
+  if (kind === 'classroom') {
+    var tc = getTeacher(sess.id);
+    var nm = String(d.cname || '').trim();
+    if (!nm) { ui.err.cname = 'اكتب اسم الفصل.'; paintErrors(form); return; }
+    var days = String(d.cdays || '').split(/[,\u060C]/).map(function (x) { return x.trim(); }).filter(Boolean);
+    var row = ui.editId ? (db.groups || []).filter(function (g) { return g.id === ui.editId; })[0] : null;
+    if (!row) { row = { id: uuidv4() }; db.groups.push(row); }
+    row.teacherId = tc.id; row.name = nm; row.days = days;
+    row.from = String(d.cfrom || '').trim(); row.to = String(d.cto || '').trim();
+    row.time = row.from; row.duration = Number(d.cduration || 90);
+    row.place = String(d.cplace || '').trim(); row.capacity = Number(d.ccapacity || 0);
+    row.mapUrl = String(d.cmap || '').trim();
+    saveDB(); ui.editId = null; ui.compose = null; toast('الفصل اتحفظ'); render();
     return;
   }
 
