@@ -145,4 +145,32 @@
 
 .phone-row { display: flex; gap: 8px; align-items: center; }
 .phone-row .cc-pick { width: 108px; flex: 0 0 auto; }
+.cc-btn { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; min-width: 104px; justify-content: center;
+  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: inherit;
+  border-radius: 12px; padding: 10px 10px; font: inherit; cursor: pointer; }
+.cc-btn:hover { background: rgba(255,255,255,.1); }
+.cc-btn .cc-flag { font-size: 18px; line-height: 1; }
+.cc-btn .cc-dial { font-variant-numeric: tabular-nums; direction: ltr; }
+.cc-btn .cc-caret { opacity: .6; font-size: 11px; }
+body.cc-open { overflow: hidden; }
+.cc-sheet { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; }
+.cc-sheet[hidden] { display: none; }
+.cc-sheet-bg { position: absolute; inset: 0; background: rgba(3,6,18,.72); backdrop-filter: blur(3px); }
+.cc-sheet-card { position: relative; width: min(460px, calc(100% - 24px)); max-height: min(620px, 82vh); display: flex;
+  flex-direction: column; background: #0f1424; border: 1px solid rgba(255,255,255,.12); border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(0,0,0,.5); overflow: hidden; }
+.cc-sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; }
+.cc-sheet-head b { font-size: 15px; }
+.cc-close { background: none; border: 0; color: inherit; opacity: .7; font: inherit; cursor: pointer; }
+.cc-search { margin: 0 16px 10px; padding: 11px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.16);
+  background: rgba(255,255,255,.06); color: inherit; font: inherit; }
+.cc-search:focus { outline: 2px solid rgba(120,170,255,.55); outline-offset: 1px; }
+.cc-list { overflow-y: auto; padding: 0 8px 12px; }
+.cc-item { display: flex; align-items: center; gap: 10px; width: 100%; text-align: start; background: none;
+  border: 0; border-radius: 10px; color: inherit; font: inherit; padding: 10px 10px; cursor: pointer; }
+.cc-item:hover, .cc-item:focus-visible { background: rgba(255,255,255,.08); outline: none; }
+.cc-item .cc-flag { font-size: 18px; line-height: 1; flex: 0 0 auto; }
+.cc-item .cc-name { flex: 1 1 auto; }
+.cc-item .cc-dial { opacity: .7; font-variant-numeric: tabular-nums; direction: ltr; }
+.cc-empty { padding: 14px; opacity: .7; text-align: center; }
 .phone-row input { flex: 1 1 auto; }
