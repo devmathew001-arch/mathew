@@ -4876,11 +4876,12 @@ function onSubmit(e) {
       });
       saveDB(); ui.draft = null; ui.swStep = 1;
       var rq0 = db.requests[db.requests.length - 1];
-      sbRest('teacher_registrations?on_conflict=id', 'POST', [{ id: rq0.id, teacher_id: rq0.teacherId, name: rq0.name,
+      /* plain insert: the applicant has no read rights on this table, so an
+         upsert would be refused before the row is written */
+      sbRest('teacher_registrations', 'POST', [{ id: rq0.id, teacher_id: rq0.teacherId, name: rq0.name,
         phone: rq0.phone, guardian: rq0.guardian || '', guardian_phone: rq0.guardianPhone || '', grade: rq0.grade || '',
         photo_url: rq0.photo || '', status: 'pending', created_at: rq0.at,
-        data: { payFrom: rq0.payFrom || '', payPhone: rq0.payPhone || '', payTime: rq0.payTime || '', pkg: rq0.pkg || '' } }],
-        { Prefer: 'resolution=ignore-duplicates' });
+        data: { payFrom: rq0.payFrom || '', payPhone: rq0.payPhone || '', payTime: rq0.payTime || '', pkg: rq0.pkg || '' } }]);
       sbAuth('signup', { email: sbEmail('s', d.phone), password: d.password }).then(function (r) {
         if (!r.ok || !r.body.access_token) {
           ui.err.signup = 'مشكلة في إنشاء الحساب: ' + ((r.body && r.body.msg) || 'جرب تاني.');
