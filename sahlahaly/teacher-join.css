@@ -204,3 +204,14 @@ body.cc-open { overflow: hidden; }
 .pkg-del:hover { background: rgba(255,120,120,.12); }
 input.field-bad, select.field-bad, textarea.field-bad, button.field-bad, .pkg-list.field-bad .pkg-row {
   outline: 2px solid rgba(255,120,120,.9); outline-offset: 2px; border-radius: 10px; }
+
+/* discounts under a price */
+.disc-toggle { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: .78rem;
+  color: rgba(214,224,244,.75); cursor: pointer; }
+.disc-toggle input { width: 16px; height: 16px; accent-color: #6ea8ff; }
+.disc-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.disc-row input { width: 110px; }
+.disc-final { font-size: .78rem; color: #9fe3b0; font-weight: 600; }
+.pkg-row { flex-wrap: wrap; }
+.pkg-row .pkg-pct { flex: 0 0 74px; }
+.pkg-row .pkg-final { flex: 0 0 100%; font-size: .74rem; }
