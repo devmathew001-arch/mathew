@@ -23,6 +23,8 @@
   var SESS_KEY = 'sahlahaly.teachers.sess.v1';
   var PEND_KEY = 'sahlahaly.pending.v1';
   var GOOGLE_CLIENT_ID = '549502960824-gmcaqmqh65s0h1bp6p6bhm367jkvntc6.apps.googleusercontent.com';
+  var TURNSTILE_SITE_KEY = '';   /* the "أنا مش روبوت" check, off until the keys arrive */
+  var turnstileToken = '';
   var gisLoading = false;
   var authTok = null, authRef = null, authUid = null, authEmail = '', authName = '';
   var APP = 'teachers/app.html';
@@ -359,6 +361,7 @@
     if (step === 6) {
       if (!planKey) return t('اختار الباقة.', 'Choose a package.');
       if (!authTok) return t('سجّل بجوجل الأول (الخطوة اللي فوق)، وبعدها اضغط فعّل.', 'Sign in with Google first (the step above), then press activate.');
+      if (TURNSTILE_SITE_KEY && !turnstileToken) return t('علّم على «أنا مش روبوت» الأول.', 'Tick the "I am not a robot" check first.');
     }
     return '';
   }
@@ -446,6 +449,24 @@
     if (form) form.hidden = false;
     if (actions) actions.hidden = false;
     prefillFromGoogle();
+  }
+
+  /* Turnstile sits on the last step, before the account is created. With no site
+     key it renders nothing and never blocks the flow. */
+  function mountTurnstile() {
+    var host = document.getElementById('tj-turnstile');
+    if (!host || !TURNSTILE_SITE_KEY) return;
+    host.hidden = false;
+    if (window.turnstile) {
+      window.turnstile.render(host, { sitekey: TURNSTILE_SITE_KEY, hl: 'ar',
+        callback: function (tk) { turnstileToken = tk; } });
+      return;
+    }
+    var sc = document.createElement('script');
+    sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    sc.async = true; sc.defer = true;
+    sc.onload = function () { mountTurnstile(); };
+    document.head.appendChild(sc);
   }
 
   function showWarn(message) {
@@ -724,6 +745,8 @@
     if (a0) a0.hidden = true;
     mountGoogle();
   }
+
+  if (TURNSTILE_SITE_KEY) mountTurnstile();
 
   show(0);
 })();
