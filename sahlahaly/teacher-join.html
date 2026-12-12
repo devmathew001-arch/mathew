@@ -45,7 +45,7 @@
       </p>
       <div class="start-dots" id="tj-dots" aria-hidden="true">
         <span data-step="0"><i>1</i><b><span class="i18n-ar">بياناتك</span><span class="i18n-en">Your details</span></b></span>
-        <span data-step="1"><i>2</i><b><span class="i18n-ar">الصور</span><span class="i18n-en">Photos</span></b></span>
+        <span data-step="1"><i>2</i><b><span class="i18n-ar">الصورة</span><span class="i18n-en">Photo</span></b></span>
         <span data-step="2"><i>3</i><b><span class="i18n-ar">عنك</span><span class="i18n-en">About you</span></b></span>
         <span data-step="3"><i>4</i><b><span class="i18n-ar"><span id="tj-svc-dot4">المواد والأسعار</span></span><span class="i18n-en"><span id="tj-svc-dot4-en">Subjects &amp; prices</span></span></b></span>
         <span data-step="4"><i>5</i><b><span class="i18n-ar">الدفع والتواصل</span><span class="i18n-en">Payment &amp; contact</span></b></span>
@@ -162,38 +162,20 @@
 
         <!-- 2 · photos : fields 4-6 -->
         <div class="start-step" data-step="1" hidden>
-          <h2><span class="i18n-ar">٢ · الصور</span><span class="i18n-en">2 · Photos</span></h2>
+          <h2><span class="i18n-ar">٢ · صورتك</span><span class="i18n-en">2 · Your photo</span></h2>
           <p class="start-hint">
-            <span class="i18n-ar">ارفع الصور من جهازك، وهنصغّرها تلقائي عشان صفحتك تفتح بسرعة. الصورة الشخصية واللوجو مطلوبين.</span>
-            <span class="i18n-en">Upload from your device; we shrink them so your page opens fast. The logo and the profile photo are required.</span>
+            <span class="i18n-ar">صورة واحدة واضحة لوشك، بنصغّرها تلقائي عشان صفحتك تفتح بسرعة.</span>
+            <span class="i18n-en">One clear photo of you; we shrink it so your page opens fast.</span>
           </p>
           <div class="tj-uploads">
 
-            <div class="tj-tile" id="tj-tile-logo">
-              <b><span class="i18n-ar">٤ · لوجو <span id="tj-svc-logo">المدرس</span> *</span><span class="i18n-en">4 · <span id="tj-svc-logo-en">Teacher</span> logo *</span></b>
-              <div class="tj-shot tj-logo" id="tj-logo-preview"><span class="i18n-ar">مربع أو دائري، خلفية شفافة أحسن</span><span class="i18n-en">Square or round, transparent is best</span></div>
-              <label class="btn btn-glass btn-sm tj-pick" for="tj-logo"><span class="i18n-ar">ارفع اللوجو</span><span class="i18n-en">Upload the logo</span></label>
-              <input type="file" id="tj-logo" accept="image/*" data-img="logo" />
-              <span class="tj-file-name" id="tj-logo-name"></span>
-              <input type="hidden" id="tj-logo-val" value="" />
-            </div>
-
             <div class="tj-tile" id="tj-tile-photo">
-              <b><span class="i18n-ar">٥ · الصورة الشخصية *</span><span class="i18n-en">5 · Profile photo *</span></b>
+              <b><span class="i18n-ar">٧ · صورتك الشخصية *</span><span class="i18n-en">7 · Your photo *</span></b>
               <div class="tj-shot tj-photo" id="tj-photo-preview"><span class="i18n-ar">صورة واضحة لوشك</span><span class="i18n-en">A clear photo of your face</span></div>
               <label class="btn btn-glass btn-sm tj-pick" for="tj-photo"><span class="i18n-ar">ارفع صورتك</span><span class="i18n-en">Upload your photo</span></label>
               <input type="file" id="tj-photo" accept="image/*" data-img="photo" />
               <span class="tj-file-name" id="tj-photo-name"></span>
               <input type="hidden" id="tj-photo-val" value="" />
-            </div>
-
-            <div class="tj-tile" id="tj-tile-cover">
-              <b><span class="i18n-ar">٦ · صورة الغلاف</span><span class="i18n-en">6 · Cover photo</span></b>
-              <div class="tj-shot tj-cover" id="tj-cover-preview"><span class="i18n-ar">صورة عريضة أعلى صفحتك (اختياري)</span><span class="i18n-en">A wide banner on top of your page (optional)</span></div>
-              <label class="btn btn-glass btn-sm tj-pick" for="tj-cover"><span class="i18n-ar">ارفع الغلاف</span><span class="i18n-en">Upload the cover</span></label>
-              <input type="file" id="tj-cover" accept="image/*" data-img="cover" />
-              <span class="tj-file-name" id="tj-cover-name"></span>
-              <input type="hidden" id="tj-cover-val" value="" />
             </div>
 
           </div>
@@ -452,6 +434,6 @@
   </div>
 </main>
 
-<script src="teacher-join.js?v=33"></script>
+<script src="teacher-join.js?v=35"></script>
 </body>
 </html>
