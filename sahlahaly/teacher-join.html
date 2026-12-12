@@ -73,35 +73,21 @@
         <p class="tj-note-line" id="tj-gsi-who" hidden></p>
 
         <div class="tj-alt" id="tj-alt">
-          <button type="button" class="tj-alt-link" id="tj-alt-signup">ليس لديك حساب على جوجل؟</button>
-          <button type="button" class="tj-alt-link" id="tj-alt-reset">نسيت كلمة المرور</button>
+          <button type="button" class="tj-alt-link" id="tj-alt-email">ليس لديك حساب على جوجل؟</button>
         </div>
 
-        <div class="tj-alt-box" id="tj-signup-box" hidden>
-          <h3>حساب بإيميل وكلمة سر</h3>
-          <div class="field-block"><label for="tj-su-email">الإيميل</label>
-            <input id="tj-su-email" type="email" dir="ltr" autocomplete="email" placeholder="you@mail.com" /></div>
-          <div class="field-block"><label for="tj-su-pass">كلمة السر</label>
-            <input id="tj-su-pass" type="password" dir="ltr" autocomplete="new-password" /></div>
-          <div class="field-block"><label for="tj-su-pass2">كلمة السر تاني</label>
-            <input id="tj-su-pass2" type="password" dir="ltr" autocomplete="new-password" /></div>
-          <div class="tj-alt-actions"><button type="button" class="btn btn-solid btn-sm" id="tj-su-go">اعمل الحساب وابدأ</button></div>
-          <p class="tj-note-line" id="tj-su-msg" hidden></p>
-        </div>
-
-        <div class="tj-alt-box" id="tj-reset-box" hidden>
-          <h3>استرجاع كلمة المرور</h3>
-          <div class="field-block"><label for="tj-rs-email">الإيميل</label>
-            <input id="tj-rs-email" type="email" dir="ltr" autocomplete="email" placeholder="you@mail.com" /></div>
-          <div class="tj-alt-actions"><button type="button" class="btn btn-glass btn-sm" id="tj-rs-send">ابعتلي كود</button></div>
-          <div id="tj-rs-step2" hidden>
-            <div class="field-block"><label for="tj-rs-code">الكود اللي وصلك</label>
-              <input id="tj-rs-code" type="text" inputmode="numeric" dir="ltr" placeholder="123456" /></div>
-            <div class="field-block"><label for="tj-rs-pass">كلمة السر الجديدة</label>
-              <input id="tj-rs-pass" type="password" dir="ltr" autocomplete="new-password" /></div>
-            <div class="tj-alt-actions"><button type="button" class="btn btn-solid btn-sm" id="tj-rs-go">احفظ وادخل</button></div>
+        <div class="tj-alt-box" id="tj-email-box" hidden>
+          <h3>الدخول بكود على الإيميل</h3>
+          <p class="tj-note-line" style="margin:0 0 10px">اكتب إيميلك، هنبعتلك كود، تدخله وتكمّل. مفيش كلمة سر.</p>
+          <div class="field-block"><label for="tj-ec-email">الإيميل</label>
+            <input id="tj-ec-email" type="email" dir="ltr" autocomplete="email" placeholder="you@mail.com" /></div>
+          <div class="tj-alt-actions"><button type="button" class="btn btn-glass btn-sm" id="tj-ec-send">ابعتلي كود</button></div>
+          <div id="tj-ec-step2" hidden>
+            <div class="field-block"><label for="tj-ec-code">الكود اللي وصلك</label>
+              <input id="tj-ec-code" type="text" inputmode="numeric" dir="ltr" placeholder="123456" /></div>
+            <div class="tj-alt-actions"><button type="button" class="btn btn-solid btn-sm" id="tj-ec-go">دخول</button></div>
           </div>
-          <p class="tj-note-line" id="tj-rs-msg" hidden></p>
+          <p class="tj-note-line" id="tj-ec-msg" hidden></p>
         </div>
         <p class="tj-note-line" id="tj-gsi-wait"><span class="i18n-ar">لو زرار جوجل مش ظاهر، الدخول بيتظبط دلوقتي — جرّب تحديث الصفحة بعد شوية.</span><span class="i18n-en">If the Google button is not showing, sign-in is being set up; refresh in a moment.</span></p>
       </div>
@@ -416,6 +402,6 @@
   </div>
 </main>
 
-<script src="teacher-join.js?v=10"></script>
+<script src="teacher-join.js?v=11"></script>
 </body>
 </html>
