@@ -451,7 +451,7 @@
     if (step === 6) {
       if (!planKey) return t('اختار الباقة.', 'Choose a package.');
       if (!authTok) return t('سجّل بجوجل الأول (الخطوة اللي فوق)، وبعدها اضغط فعّل.', 'Sign in with Google first (the step above), then press activate.');
-      if (turnstileKey() && !turnstileToken) return t('علّم على «أنا مش روبوت» الأول.', 'Tick the "I am not a robot" check first.');
+      if (turnstileRendered && !turnstileToken) return t('علّم على «أنا مش روبوت» الأول.', 'Tick the "I am not a robot" check first.');
     }
     return '';
   }
@@ -768,7 +768,7 @@
     }
 
     /* the token is checked on the server before anything is created */
-    if (turnstileKey() && turnstileOkFor !== turnstileToken) {
+    if (turnstileRendered && turnstileOkFor !== turnstileToken) {
       var label0 = sendBtn.textContent;
       sendBtn.disabled = true;
       sendBtn.textContent = t('بنتأكد إنك مش روبوت…', 'Checking the robot box…');
