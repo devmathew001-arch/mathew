@@ -85,11 +85,11 @@
   border-radius: 999px; padding: 5px 12px; font: inherit; font-size: .74rem; cursor: pointer; flex: 0 0 auto; }
 .rv-edit:hover { background: rgba(150,190,255,.18); }
 .rv-rows { display: grid; gap: 8px; }
-.rv-row { display: grid; grid-template-columns: 1fr; gap: 3px; align-items: start;
+.rv-row { display: flex; justify-content: space-between; gap: 14px; align-items: baseline;
   padding-bottom: 9px; border-bottom: 1px solid rgba(255,255,255,.06); }
 .rv-row:last-child { border-bottom: 0; padding-bottom: 0; }
-.rv-k { font-size: .72rem; color: rgba(214,224,244,.55); letter-spacing: .01em; }
-.rv-row b { font-size: .86rem; font-weight: 500; color: #eef3ff; word-break: break-word; line-height: 1.55; }
+.rv-k { font-size: .74rem; color: rgba(214,224,244,.58); letter-spacing: .01em; flex: 0 0 auto; }
+.rv-row b { font-size: .86rem; font-weight: 500; color: #eef3ff; word-break: break-word; line-height: 1.55; text-align: end; flex: 1 1 auto; }
 .rv-row b.rv-link { direction: ltr; text-align: start; font-family: ui-monospace, monospace; font-size: .78rem; color: #cfe0ff; }
 .rv-empty { color: rgba(214,224,244,.38); font-weight: 400; }
 .rv-thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
