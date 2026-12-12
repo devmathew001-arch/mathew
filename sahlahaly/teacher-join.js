@@ -70,20 +70,355 @@
   }
 
   var COUNTRIES = [
-    { code: 'EG', dial: '+20', flag: '🇪🇬', len: [10], label: 'مصر' },
-    { code: 'SA', dial: '+966', flag: '🇸🇦', len: [9], label: 'السعودية' },
-    { code: 'QA', dial: '+974', flag: '🇶🇦', len: [8], label: 'قطر' },
-    { code: 'BH', dial: '+973', flag: '🇧🇭', len: [8], label: 'البحرين' }
+    { c: 'EG', a: 'مصر', e: "Egypt", d: '+20' },
+    { c: 'IS', a: 'آيسلندا', e: "Iceland", d: '+354' },
+    { c: 'AZ', a: 'أذربيجان', e: "Azerbaijan", d: '+994' },
+    { c: 'AM', a: 'أرمينيا', e: "Armenia", d: '+374' },
+    { c: 'AW', a: 'أروبا', e: "Aruba", d: '+297' },
+    { c: 'AU', a: 'أستراليا', e: "Australia", d: '+61' },
+    { c: 'AF', a: 'أفغانستان', e: "Afghanistan", d: '+93' },
+    { c: 'AL', a: 'ألبانيا', e: "Albania", d: '+355' },
+    { c: 'DE', a: 'ألمانيا', e: "Germany", d: '+49' },
+    { c: 'AG', a: 'أنتيغوا وباربودا', e: "Antigua and Barbuda", d: '+1' },
+    { c: 'AD', a: 'أندورا', e: "Andorra", d: '+376' },
+    { c: 'AI', a: 'أنغويلا', e: "Anguilla", d: '+1' },
+    { c: 'UZ', a: 'أوزباكستان', e: "Uzbekistan", d: '+998' },
+    { c: 'UG', a: 'أوغندا', e: "Uganda", d: '+256' },
+    { c: 'UA', a: 'أوكرانيا', e: "Ukraine", d: '+380' },
+    { c: 'IE', a: 'أيرلندا', e: "Ireland", d: '+353' },
+    { c: 'ET', a: 'إثيوبيا', e: "Ethiopia", d: '+251' },
+    { c: 'ER', a: 'إريتريا', e: "Eritrea", d: '+291' },
+    { c: 'ES', a: 'إسبانيا', e: "Spain", d: '+34' },
+    { c: 'EE', a: 'إستونيا', e: "Estonia", d: '+372' },
+    { c: 'IL', a: 'إسرائيل', e: "Israel", d: '+972' },
+    { c: 'SZ', a: 'إسواتيني', e: "Eswatini", d: '+268' },
+    { c: 'IO', a: 'إقليم المحيط الهندي البريطاني', e: "British Indian Ocean Territory", d: '+246' },
+    { c: 'ID', a: 'إندونيسيا', e: "Indonesia", d: '+62' },
+    { c: 'IR', a: 'إيران', e: "Iran", d: '+98' },
+    { c: 'IT', a: 'إيطاليا', e: "Italy", d: '+39' },
+    { c: 'AR', a: 'الأرجنتين', e: "Argentina", d: '+54' },
+    { c: 'JO', a: 'الأردن', e: "Jordan", d: '+962' },
+    { c: 'UY', a: 'الأوروغواي', e: "Uruguay", d: '+598' },
+    { c: 'EC', a: 'الإكوادور', e: "Ecuador", d: '+593' },
+    { c: 'AE', a: 'الإمارات', e: "United Arab Emirates", d: '+971' },
+    { c: 'BH', a: 'البحرين', e: "Bahrain", d: '+973' },
+    { c: 'BR', a: 'البرازيل', e: "Brazil", d: '+55' },
+    { c: 'PT', a: 'البرتغال', e: "Portugal", d: '+351' },
+    { c: 'BS', a: 'البهاما', e: "Bahamas", d: '+1' },
+    { c: 'BA', a: 'البوسنة والهرسك', e: "Bosnia and Herzegovina", d: '+387' },
+    { c: 'CZ', a: 'التشيك', e: "Czechia", d: '+420' },
+    { c: 'ME', a: 'الجبل الاسود', e: "Montenegro", d: '+382' },
+    { c: 'DZ', a: 'الجزائر', e: "Algeria", d: '+213' },
+    { c: 'BQ', a: 'الجزر الكاريبية الهولندية', e: "Caribbean Netherlands", d: '+599' },
+    { c: 'DK', a: 'الدنمارك', e: "Denmark", d: '+45' },
+    { c: 'SA', a: 'السعودية', e: "Saudi Arabia", d: '+966' },
+    { c: 'SV', a: 'السلفادور', e: "El Salvador", d: '+503' },
+    { c: 'SN', a: 'السنغال', e: "Senegal", d: '+221' },
+    { c: 'SD', a: 'السودان', e: "Sudan", d: '+249' },
+    { c: 'SE', a: 'السويد', e: "Sweden", d: '+46' },
+    { c: 'EH', a: 'الصحراء الغربية', e: "Western Sahara", d: '+212' },
+    { c: 'SO', a: 'الصومال', e: "Somalia", d: '+252' },
+    { c: 'CN', a: 'الصين', e: "China", d: '+86' },
+    { c: 'IQ', a: 'العراق', e: "Iraq", d: '+964' },
+    { c: 'GA', a: 'الغابون', e: "Gabon", d: '+241' },
+    { c: 'PH', a: 'الفلبين', e: "Philippines", d: '+63' },
+    { c: 'CM', a: 'الكاميرون', e: "Cameroon", d: '+237' },
+    { c: 'CD', a: 'الكونغو', e: "DR Congo", d: '+243' },
+    { c: 'KW', a: 'الكويت', e: "Kuwait", d: '+965' },
+    { c: 'MV', a: 'المالديف', e: "Maldives", d: '+960' },
+    { c: 'HU', a: 'المجر', e: "Hungary", d: '+36' },
+    { c: 'MX', a: 'المسكيك', e: "Mexico", d: '+52' },
+    { c: 'MA', a: 'المغرب', e: "Morocco", d: '+212' },
+    { c: 'GB', a: 'المملكة المتحدة', e: "United Kingdom", d: '+44' },
+    { c: 'NO', a: 'النرويج', e: "Norway", d: '+47' },
+    { c: 'AT', a: 'النمسا', e: "Austria", d: '+43' },
+    { c: 'NE', a: 'النيجر', e: "Niger", d: '+227' },
+    { c: 'IN', a: 'الهند', e: "India", d: '+91' },
+    { c: 'US', a: 'الولايات المتحدة', e: "United States", d: '+1' },
+    { c: 'JP', a: 'اليابان', e: "Japan", d: '+81' },
+    { c: 'YE', a: 'اليمن', e: "Yemen", d: '+967' },
+    { c: 'GR', a: 'اليونان', e: "Greece", d: '+30' },
+    { c: 'PG', a: 'بابوا غينيا الجديدة', e: "Papua New Guinea", d: '+675' },
+    { c: 'PY', a: 'باراغواي', e: "Paraguay", d: '+595' },
+    { c: 'BB', a: 'باربادوس', e: "Barbados", d: '+1' },
+    { c: 'PK', a: 'باكستان', e: "Pakistan", d: '+92' },
+    { c: 'PW', a: 'بالاو', e: "Palau", d: '+680' },
+    { c: 'BM', a: 'برمودا', e: "Bermuda", d: '+1' },
+    { c: 'BN', a: 'بروناي', e: "Brunei", d: '+673' },
+    { c: 'BE', a: 'بلجيكا', e: "Belgium", d: '+32' },
+    { c: 'BG', a: 'بلغاريا', e: "Bulgaria", d: '+359' },
+    { c: 'BZ', a: 'بليز', e: "Belize", d: '+501' },
+    { c: 'BD', a: 'بنغلاديش', e: "Bangladesh", d: '+880' },
+    { c: 'PA', a: 'بنما', e: "Panama", d: '+507' },
+    { c: 'BJ', a: 'بنين', e: "Benin", d: '+229' },
+    { c: 'BT', a: 'بوتان', e: "Bhutan", d: '+975' },
+    { c: 'BW', a: 'بوتسوانا', e: "Botswana", d: '+267' },
+    { c: 'BF', a: 'بوركينا فاسو', e: "Burkina Faso", d: '+226' },
+    { c: 'BI', a: 'بوروندي', e: "Burundi", d: '+257' },
+    { c: 'PL', a: 'بولندا', e: "Poland", d: '+48' },
+    { c: 'BO', a: 'بوليفيا', e: "Bolivia", d: '+591' },
+    { c: 'PF', a: 'بولينزيا الفرنسية', e: "French Polynesia", d: '+689' },
+    { c: 'PR', a: 'بويرتوريكو', e: "Puerto Rico", d: '+1' },
+    { c: 'PE', a: 'بيرو', e: "Peru", d: '+51' },
+    { c: 'BY', a: 'بيلاروسيا', e: "Belarus", d: '+375' },
+    { c: 'TH', a: 'تايلند', e: "Thailand", d: '+66' },
+    { c: 'TW', a: 'تايوان', e: "Taiwan", d: '+886' },
+    { c: 'TM', a: 'تركمانستان', e: "Turkmenistan", d: '+993' },
+    { c: 'TR', a: 'تركيا', e: "Türkiye", d: '+90' },
+    { c: 'TT', a: 'ترينيداد وتوباغو', e: "Trinidad and Tobago", d: '+1' },
+    { c: 'TD', a: 'تشاد', e: "Chad", d: '+235' },
+    { c: 'CL', a: 'تشيلي', e: "Chile", d: '+56' },
+    { c: 'TZ', a: 'تنزانيا', e: "Tanzania", d: '+255' },
+    { c: 'TG', a: 'توغو', e: "Togo", d: '+228' },
+    { c: 'TV', a: 'توفالو', e: "Tuvalu", d: '+688' },
+    { c: 'TK', a: 'توكيلاو', e: "Tokelau", d: '+690' },
+    { c: 'TN', a: 'تونس', e: "Tunisia", d: '+216' },
+    { c: 'TO', a: 'تونغا', e: "Tonga", d: '+676' },
+    { c: 'TL', a: 'تيمور الشرقية', e: "Timor-Leste", d: '+670' },
+    { c: 'JM', a: 'جامايكا', e: "Jamaica", d: '+1' },
+    { c: 'GI', a: 'جبل طارق', e: "Gibraltar", d: '+350' },
+    { c: 'GL', a: 'جرينلاند', e: "Greenland", d: '+299' },
+    { c: 'AX', a: 'جزر أولاند', e: "Åland Islands", d: '+358' },
+    { c: 'VG', a: 'جزر العذراء', e: "British Virgin Islands", d: '+1' },
+    { c: 'VI', a: 'جزر العذراء الامريكية', e: "United States Virgin Islands", d: '+1' },
+    { c: 'KM', a: 'جزر القمر', e: "Comoros", d: '+269' },
+    { c: 'TC', a: 'جزر توركس وكايكوس', e: "Turks and Caicos Islands", d: '+1' },
+    { c: 'SB', a: 'جزر سليمان', e: "Solomon Islands", d: '+677' },
+    { c: 'FO', a: 'جزر فارو', e: "Faroe Islands", d: '+298' },
+    { c: 'FK', a: 'جزر فوكلاند', e: "Falkland Islands", d: '+500' },
+    { c: 'KY', a: 'جزر كايمان', e: "Cayman Islands", d: '+1' },
+    { c: 'CK', a: 'جزر كوك', e: "Cook Islands", d: '+682' },
+    { c: 'CC', a: 'جزر كوكوس', e: "Cocos (Keeling) Islands", d: '+61' },
+    { c: 'MH', a: 'جزر مارشال', e: "Marshall Islands", d: '+692' },
+    { c: 'MP', a: 'جزر ماريانا الشمالية', e: "Northern Mariana Islands", d: '+1' },
+    { c: 'CX', a: 'جزيرة كريسماس', e: "Christmas Island", d: '+61' },
+    { c: 'IM', a: 'جزيرة مان', e: "Isle of Man", d: '+44' },
+    { c: 'NF', a: 'جزيرة نورفولك', e: "Norfolk Island", d: '+672' },
+    { c: 'CF', a: 'جمهورية أفريقيا الوسطى', e: "Central African Republic", d: '+236' },
+    { c: 'AO', a: 'جمهورية أنغولا', e: "Angola", d: '+244' },
+    { c: 'DO', a: 'جمهورية الدومينيكان', e: "Dominican Republic", d: '+1' },
+    { c: 'CG', a: 'جمهورية الكونغو', e: "Congo", d: '+242' },
+    { c: 'ZA', a: 'جنوب أفريقيا', e: "South Africa", d: '+27' },
+    { c: 'SS', a: 'جنوب السودان', e: "South Sudan", d: '+211' },
+    { c: 'GE', a: 'جورجيا', e: "Georgia", d: '+995' },
+    { c: 'DJ', a: 'جيبوتي', e: "Djibouti", d: '+253' },
+    { c: 'JE', a: 'جيرزي', e: "Jersey", d: '+44' },
+    { c: 'DM', a: 'دومينيكا', e: "Dominica", d: '+1' },
+    { c: 'RW', a: 'رواندا', e: "Rwanda", d: '+250' },
+    { c: 'RU', a: 'روسيا', e: "Russia", d: '+7' },
+    { c: 'RO', a: 'رومانيا', e: "Romania", d: '+40' },
+    { c: 'ZM', a: 'زامبيا', e: "Zambia", d: '+260' },
+    { c: 'ZW', a: 'زيمبابوي', e: "Zimbabwe", d: '+263' },
+    { c: 'CI', a: 'ساحل العاج', e: "Ivory Coast", d: '+225' },
+    { c: 'WS', a: 'ساموا', e: "Samoa", d: '+685' },
+    { c: 'AS', a: 'ساموا الأمريكية', e: "American Samoa", d: '+1' },
+    { c: 'BL', a: 'سان بارتليمي', e: "Saint Barthélemy", d: '+590' },
+    { c: 'PM', a: 'سان بيير وميكلون', e: "Saint Pierre and Miquelon", d: '+508' },
+    { c: 'SM', a: 'سان مارينو', e: "San Marino", d: '+378' },
+    { c: 'VC', a: 'سانت فينسنت والغرينادين', e: "Saint Vincent and the Grenadines", d: '+1' },
+    { c: 'KN', a: 'سانت كيتس ونيفيس', e: "Saint Kitts and Nevis", d: '+1' },
+    { c: 'LC', a: 'سانت لوسيا', e: "Saint Lucia", d: '+1' },
+    { c: 'MF', a: 'سانت مارتن', e: "Saint Martin", d: '+590' },
+    { c: 'SH', a: 'سانت هيلينا وأسينشين وتريستان دا كونا', e: "Saint Helena, Ascension and Tristan da Cunha", d: '+290' },
+    { c: 'ST', a: 'ساو تومي وبرينسيب', e: "São Tomé and Príncipe", d: '+239' },
+    { c: 'LK', a: 'سريلانكا', e: "Sri Lanka", d: '+94' },
+    { c: 'SJ', a: 'سفالبارد ويان ماين', e: "Svalbard and Jan Mayen", d: '+47' },
+    { c: 'SK', a: 'سلوفاكيا', e: "Slovakia", d: '+421' },
+    { c: 'SI', a: 'سلوفينيا', e: "Slovenia", d: '+386' },
+    { c: 'SG', a: 'سنغافورة', e: "Singapore", d: '+65' },
+    { c: 'SY', a: 'سوريا', e: "Syria", d: '+963' },
+    { c: 'SR', a: 'سورينام', e: "Suriname", d: '+597' },
+    { c: 'CH', a: 'سويسرا', e: "Switzerland", d: '+41' },
+    { c: 'SL', a: 'سيراليون', e: "Sierra Leone", d: '+232' },
+    { c: 'SC', a: 'سيشل', e: "Seychelles", d: '+248' },
+    { c: 'SX', a: 'سينت مارتن', e: "Sint Maarten", d: '+1' },
+    { c: 'MK', a: 'شمال مقدونيا', e: "North Macedonia", d: '+389' },
+    { c: 'RS', a: 'صيربيا', e: "Serbia", d: '+381' },
+    { c: 'TJ', a: 'طاجيكستان', e: "Tajikistan", d: '+992' },
+    { c: 'OM', a: 'عمان', e: "Oman", d: '+968' },
+    { c: 'GM', a: 'غامبيا', e: "Gambia", d: '+220' },
+    { c: 'GH', a: 'غانا', e: "Ghana", d: '+233' },
+    { c: 'GD', a: 'غرينادا', e: "Grenada", d: '+1' },
+    { c: 'GT', a: 'غواتيمالا', e: "Guatemala", d: '+502' },
+    { c: 'GP', a: 'غوادلوب', e: "Guadeloupe", d: '+590' },
+    { c: 'GU', a: 'غوام', e: "Guam", d: '+1' },
+    { c: 'GF', a: 'غويانا', e: "French Guiana", d: '+594' },
+    { c: 'GY', a: 'غيانا', e: "Guyana", d: '+592' },
+    { c: 'GG', a: 'غيرنزي', e: "Guernsey", d: '+44' },
+    { c: 'GN', a: 'غينيا', e: "Guinea", d: '+224' },
+    { c: 'GQ', a: 'غينيا الاستوائية', e: "Equatorial Guinea", d: '+240' },
+    { c: 'GW', a: 'غينيا بيساو', e: "Guinea-Bissau", d: '+245' },
+    { c: 'VU', a: 'فانواتو', e: "Vanuatu", d: '+678' },
+    { c: 'FR', a: 'فرنسا', e: "France", d: '+33' },
+    { c: 'PS', a: 'فلسطين', e: "Palestine", d: '+970' },
+    { c: 'VE', a: 'فنزويلا', e: "Venezuela", d: '+58' },
+    { c: 'FI', a: 'فنلندا', e: "Finland", d: '+358' },
+    { c: 'VN', a: 'فيتنام', e: "Vietnam", d: '+84' },
+    { c: 'FJ', a: 'فيجي', e: "Fiji", d: '+679' },
+    { c: 'CY', a: 'قبرص', e: "Cyprus", d: '+357' },
+    { c: 'QA', a: 'قطر', e: "Qatar", d: '+974' },
+    { c: 'KG', a: 'قيرغيزستان', e: "Kyrgyzstan", d: '+996' },
+    { c: 'CV', a: 'كابو فيردي', e: "Cape Verde", d: '+238' },
+    { c: 'KZ', a: 'كازاخستان', e: "Kazakhstan", d: '+7' },
+    { c: 'NC', a: 'كاليدونيا الجديدة', e: "New Caledonia", d: '+687' },
+    { c: 'HR', a: 'كرواتيا', e: "Croatia", d: '+385' },
+    { c: 'KH', a: 'كمبوديا', e: "Cambodia", d: '+855' },
+    { c: 'CA', a: 'كندا', e: "Canada", d: '+1' },
+    { c: 'CU', a: 'كوبا', e: "Cuba", d: '+53' },
+    { c: 'CW', a: 'كوراساو', e: "Curaçao", d: '+599' },
+    { c: 'KR', a: 'كوريا الجنوبية', e: "South Korea", d: '+82' },
+    { c: 'KP', a: 'كوريا الشمالية', e: "North Korea", d: '+850' },
+    { c: 'CR', a: 'كوستاريكا', e: "Costa Rica", d: '+506' },
+    { c: 'XK', a: 'كوسوفو', e: "Kosovo", d: '+383' },
+    { c: 'CO', a: 'كولومبيا', e: "Colombia", d: '+57' },
+    { c: 'KI', a: 'كيريباتي', e: "Kiribati", d: '+686' },
+    { c: 'KE', a: 'كينيا', e: "Kenya", d: '+254' },
+    { c: 'RE', a: 'لا ريونيون', e: "Réunion", d: '+262' },
+    { c: 'LV', a: 'لاتفيا', e: "Latvia", d: '+371' },
+    { c: 'LA', a: 'لاوس', e: "Laos", d: '+856' },
+    { c: 'LB', a: 'لبنان', e: "Lebanon", d: '+961' },
+    { c: 'LU', a: 'لوكسمبورغ', e: "Luxembourg", d: '+352' },
+    { c: 'LY', a: 'ليبيا', e: "Libya", d: '+218' },
+    { c: 'LR', a: 'ليبيريا', e: "Liberia", d: '+231' },
+    { c: 'LT', a: 'ليتوانيا', e: "Lithuania", d: '+370' },
+    { c: 'LI', a: 'ليختنشتاين', e: "Liechtenstein", d: '+423' },
+    { c: 'LS', a: 'ليسوتو', e: "Lesotho", d: '+266' },
+    { c: 'MQ', a: 'مارتينيك', e: "Martinique", d: '+596' },
+    { c: 'MO', a: 'ماكاو', e: "Macau", d: '+853' },
+    { c: 'MW', a: 'مالاوي', e: "Malawi", d: '+265' },
+    { c: 'MT', a: 'مالطا', e: "Malta", d: '+356' },
+    { c: 'ML', a: 'مالي', e: "Mali", d: '+223' },
+    { c: 'MY', a: 'ماليزيا', e: "Malaysia", d: '+60' },
+    { c: 'YT', a: 'مايوت', e: "Mayotte", d: '+262' },
+    { c: 'MG', a: 'مدغشقر', e: "Madagascar", d: '+261' },
+    { c: 'VA', a: 'مدينة الفاتيكان', e: "Vatican City", d: '+39' },
+    { c: 'MN', a: 'منغوليا', e: "Mongolia", d: '+976' },
+    { c: 'MR', a: 'موريتانيا', e: "Mauritania", d: '+222' },
+    { c: 'MU', a: 'موريشيوس', e: "Mauritius", d: '+230' },
+    { c: 'MZ', a: 'موزمبيق', e: "Mozambique", d: '+258' },
+    { c: 'MD', a: 'مولدوڤا', e: "Moldova", d: '+373' },
+    { c: 'MC', a: 'موناكو', e: "Monaco", d: '+377' },
+    { c: 'MS', a: 'مونتسرات', e: "Montserrat", d: '+1' },
+    { c: 'MM', a: 'ميانمار', e: "Myanmar", d: '+95' },
+    { c: 'FM', a: 'ميكرونيسيا', e: "Micronesia", d: '+691' },
+    { c: 'NA', a: 'ناميبيا', e: "Namibia", d: '+264' },
+    { c: 'NR', a: 'ناورو', e: "Nauru", d: '+674' },
+    { c: 'NP', a: 'نيبال', e: "Nepal", d: '+977' },
+    { c: 'NG', a: 'نيجيريا', e: "Nigeria", d: '+234' },
+    { c: 'NI', a: 'نيكاراغوا', e: "Nicaragua", d: '+505' },
+    { c: 'NZ', a: 'نيوزيلندا', e: "New Zealand", d: '+64' },
+    { c: 'NU', a: 'نييوي', e: "Niue", d: '+683' },
+    { c: 'HT', a: 'هايتي', e: "Haiti", d: '+509' },
+    { c: 'HN', a: 'هندوراس', e: "Honduras", d: '+504' },
+    { c: 'NL', a: 'هولندا', e: "Netherlands", d: '+31' },
+    { c: 'HK', a: 'هونغ كونغ', e: "Hong Kong", d: '+852' },
+    { c: 'WF', a: 'واليس وفوتونا', e: "Wallis and Futuna", d: '+681' }
   ];
 
-  function fillCountries() {
-    ['tj-owner-cc', 'tj-cc'].forEach(function (id) {
-      var sel = document.getElementById(id);
-      if (!sel || sel.options.length) return;
-      sel.innerHTML = COUNTRIES.map(function (c) {
-        return '<option value="' + c.code + '"' + (c.code === 'EG' ? ' selected' : '') + '>' + c.flag + ' ' + c.dial + '</option>';
-      }).join('');
+  /* the flag emoji comes from the country code, so nothing has to be stored */
+  function flagOf(code) {
+    return String(code || '').toUpperCase().replace(/[^A-Z]/g, '').replace(/./g, function (ch) {
+      return String.fromCodePoint(127397 + ch.charCodeAt(0));
     });
+  }
+
+  function countryBy(code) {
+    return COUNTRIES.filter(function (c) { return c.c === code; })[0] || COUNTRIES[0];
+  }
+
+  /* one searchable sheet for both phone fields: the whole world, Egypt first */
+  var ccTarget = null;
+  function buildCcSheet() {
+    if (document.getElementById('cc-sheet')) return;
+    var sheet = document.createElement('div');
+    sheet.id = 'cc-sheet';
+    sheet.className = 'cc-sheet';
+    sheet.hidden = true;
+    sheet.innerHTML =
+      '<div class="cc-sheet-bg" data-cc-close="1"></div>' +
+      '<div class="cc-sheet-card" role="dialog" aria-modal="true" aria-label="' + t('اختار البلد', 'Pick the country') + '">' +
+        '<div class="cc-sheet-head"><b>' + t('اختار البلد', 'Pick the country') + '</b>' +
+        '<button type="button" class="cc-close" data-cc-close="1">' + t('إغلاق', 'Close') + '</button></div>' +
+        '<input type="search" id="cc-search" class="cc-search" autocomplete="off" ' +
+          'placeholder="' + t('دوّر باسم البلد أو الكود', 'Search by country or code') + '" />' +
+        '<div class="cc-list" id="cc-list"></div>' +
+      '</div>';
+    document.body.appendChild(sheet);
+    sheet.addEventListener('click', function (e) {
+      var closer = e.target.closest('[data-cc-close]');
+      if (closer) { closeCcSheet(); return; }
+      var item = e.target.closest('.cc-item');
+      if (item) pickCountry(item.getAttribute('data-code'));
+    });
+    var search = sheet.querySelector('#cc-search');
+    search.addEventListener('input', function () { paintCcList(search.value); });
+    search.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeCcSheet(); });
+  }
+
+  function paintCcList(q) {
+    var box = document.getElementById('cc-list');
+    if (!box) return;
+    var needle = String(q || '').trim().toLowerCase();
+    var list = COUNTRIES.filter(function (c) {
+      if (!needle) return true;
+      return c.a.indexOf(needle) !== -1 || c.e.toLowerCase().indexOf(needle) !== -1 ||
+        c.d.indexOf(needle) !== -1 || c.c.toLowerCase() === needle || c.c.toLowerCase().indexOf(needle) === 0;
+    });
+    box.innerHTML = list.length ? list.map(function (c) {
+      return '<button type="button" class="cc-item" data-code="' + c.c + '">' +
+        '<span class="cc-flag">' + flagOf(c.c) + '</span>' +
+        '<span class="cc-name">' + esc(c.a) + '</span>' +
+        '<span class="cc-dial">' + c.d + '</span></button>';
+    }).join('') : '<p class="cc-empty">' + t('مفيش بلد بالاسم ده.', 'No country with that name.') + '</p>';
+  }
+
+  function paintCcButton(hiddenId) {
+    var hidden = document.getElementById(hiddenId);
+    var btn = document.querySelector('.cc-btn[data-cc="' + hiddenId + '"]');
+    if (!hidden || !btn) return;
+    var c = countryBy(hidden.value);
+    hidden.value = c.c;
+    btn.querySelector('.cc-flag').textContent = flagOf(c.c);
+    btn.querySelector('.cc-dial').textContent = c.d;
+  }
+
+  function openCcSheet(hiddenId) {
+    buildCcSheet();
+    ccTarget = hiddenId;
+    var sheet = document.getElementById('cc-sheet');
+    var search = sheet.querySelector('#cc-search');
+    paintCcList('');
+    search.value = '';
+    sheet.hidden = false;
+    document.body.classList.add('cc-open');
+    setTimeout(function () { search.focus(); }, 30);
+  }
+
+  function closeCcSheet() {
+    var sheet = document.getElementById('cc-sheet');
+    if (sheet) sheet.hidden = true;
+    document.body.classList.remove('cc-open');
+    ccTarget = null;
+  }
+
+  function pickCountry(code) {
+    if (!ccTarget) return;
+    var hidden = document.getElementById(ccTarget);
+    if (hidden) { hidden.value = code; paintCcButton(ccTarget); }
+    closeCcSheet();
+  }
+
+  function initCountryPickers() {
+    COUNTRIES.forEach(function () {});
+    ['tj-owner-cc', 'tj-cc'].forEach(function (id) {
+      var hidden = document.getElementById(id);
+      if (hidden && !hidden.value) hidden.value = 'EG';
+      paintCcButton(id);
+    });
+    document.querySelectorAll('.cc-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () { openCcSheet(btn.getAttribute('data-cc')); });
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeCcSheet(); });
   }
 
   function phoneValue(inputId, ccId) {
@@ -1029,7 +1364,7 @@
     }
   } catch (e) { /* nothing pending */ }
   paintService();
-  fillCountries();
+  initCountryPickers();
   ensureGate();
   /* delegated, so it works no matter when the boxes are drawn or redrawn */
   document.addEventListener('click', function (e) {
