@@ -902,3 +902,6 @@ body:has(.sticky-bar) .t-footer { padding-bottom: 90px; }
 .email-code { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.08); }
 .email-code .field-block { margin-bottom: 10px; }
 .email-code input { width: 100%; }
+
+#passkey-btn { display: block; margin: 12px auto 0; }
+.t-card .link-btn { display: block; text-align: center; margin: 14px auto 0; }
