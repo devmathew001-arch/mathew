@@ -842,14 +842,14 @@
       [t('رقم موبايلك', 'Your mobile'), val('tj-owner-phone'), 0],
       [t('اسم المشروع', 'Project name'), val('tj-name'), 0],
       [t('رقم موبايل المشروع', 'Project mobile'), val('tj-phone'), 0],
-      [t('وصف المدرس', 'Description'), val('tj-desc'), 0],
+      [t('الوصف', 'Description'), val('tj-desc'), 0],
       [t('مدرسة أو سنتر', 'School or centre'), val('tj-edu'), 0],
       [t('اللوجو', 'Logo'), images.logo ? t('اترفع', 'uploaded') : '', 1],
       [t('الصورة الشخصية', 'Profile photo'), images.photo ? t('اترفعت', 'uploaded') : '', 1],
       [t('صورة الغلاف', 'Cover photo'), images.cover ? t('اترفعت', 'uploaded') : '', 1],
       [t('نبذة شخصية', 'Personal bio'), val('tj-bio'), 2],
       [t('سنوات الخبرة', 'Years of experience'), val('tj-years'), 2],
-      [t('مدرس أو فريق عمل', 'Teacher or team'), val('tj-team'), 2],
+      [t('فرد أو فريق عمل', 'Solo or team'), val('tj-team'), 2],
       [t('الصفوف', 'Grades'), grades.join(' · '), 3],
       [t('المواد الدراسية', 'Subjects'), subjects.join(' · '), 3],
       [t('أسعار الاشتراكات', 'Subscription prices'), prices.join(' · '), 3],
@@ -877,14 +877,48 @@
     }).join('');
   }
 
+  var REVIEW_GROUPS = [
+    { step: 0, ar: 'بياناتك', en: 'Your details' },
+    { step: 1, ar: 'الصور', en: 'Photos' },
+    { step: 2, ar: 'عنك', en: 'About you' },
+    { step: 3, ar: 'المواد والأسعار', en: 'Subjects and prices' },
+    { step: 4, ar: 'الدفع والتواصل', en: 'Payment and contact' },
+    { step: 5, ar: 'الهوية والروابط', en: 'Brand and links' }
+  ];
+
+  function reviewValue(v) {
+    var s = String(v == null ? '' : v).trim();
+    if (!s) return '<span class="rv-empty">' + esc(t('مش مكتوب', 'not set')) + '</span>';
+    if (s.length > 90) s = s.slice(0, 88) + '…';
+    return esc(s);
+  }
+
+  /* a review screen: one tidy card per step, label and value in two columns */
   function renderReview() {
     var box = $('tj-review');
-    box.innerHTML = rows().map(function (r) {
-      return '<div class="tj-review-row">' +
-        '<span>' + esc(r[0]) + '</span>' +
-        '<b>' + (String(r[1] || '').length ? esc(String(r[1]).slice(0, 90)) : '—') + '</b>' +
-        '<button type="button" data-goto="' + r[2] + '">' + esc(t('تعديل', 'Edit')) + '</button>' +
-      '</div>';
+    if (!box) return;
+    var all = rows();
+    box.innerHTML = REVIEW_GROUPS.map(function (g) {
+      var mine = all.filter(function (r) { return r[2] === g.step; });
+      if (!mine.length) return '';
+      var thumbs = '';
+      if (g.step === 1) {
+        var pics = [images.logo, images.photo, images.cover].filter(Boolean);
+        thumbs = pics.length ? '<div class="rv-thumbs">' + pics.map(function (src) {
+          return '<img src="' + esc(src) + '" alt="" loading="lazy" />';
+        }).join('') + '</div>' : '';
+      }
+      var body = mine.map(function (r) {
+        var isLink = g.step === 5 && r[0] === t('رابط موقع المدرس', 'Teacher site link');
+        var val = isLink && String(r[1] || '').length
+          ? '<b class="rv-link" dir="ltr">' + esc(String(r[1])) + '</b>'
+          : '<b>' + reviewValue(r[1]) + '</b>';
+        return '<div class="rv-row"><span class="rv-k">' + esc(r[0]) + '</span>' + val + '</div>';
+      }).join('');
+      return '<section class="rv-card">' +
+        '<header class="rv-head"><h3>' + esc(t(g.ar, g.en)) + '</h3>' +
+        '<button type="button" class="rv-edit" data-goto="' + g.step + '">' + esc(t('تعديل', 'Edit')) + '</button></header>' +
+        thumbs + '<div class="rv-rows">' + body + '</div></section>';
     }).join('');
   }
 
