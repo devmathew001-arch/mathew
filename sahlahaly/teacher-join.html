@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="styles.css?v=20" />
-<link rel="stylesheet" href="teacher-join.css?v=17" />
+<link rel="stylesheet" href="teacher-join.css?v=18" />
 <script src="site.js?v=4"></script>
 </head>
 <body class="start-page setup-page tj-page">
@@ -133,6 +133,15 @@
               </div>
               <p class="tj-note-line"><span class="i18n-ar">الرقم اللي العملاء بيتواصلوا عليه.</span><span class="i18n-en">The number customers reach the service on.</span></p>
             </div>
+            <div class="field-block">
+              <label for="tj-address"><span class="i18n-ar">٥ · العنوان (يظهر على الخريطة)</span><span class="i18n-en">Address (shown on a map)</span></label>
+              <input id="tj-address" type="text" placeholder="المعادي، القاهرة — شارع ٩، عمارة ١٢" />
+              <p class="tj-note-line"><span class="i18n-ar">بيكتب اللي هيظهر على صفحتك، والخريطة بتدور عليه.</span><span class="i18n-en">Whatever you write here shows on your page; the map looks it up.</span></p>
+            </div>
+            <div class="field-block">
+              <label for="tj-hours"><span class="i18n-ar">٦ · مواعيد العمل</span><span class="i18n-en">Working hours</span></label>
+              <input id="tj-hours" type="text" placeholder="السبت للخميس، ٤ العصر لـ ١٠ بالليل" />
+            </div>
             <div class="field-block full">
               <label for="tj-desc"><span class="i18n-ar">٥ · وصف <span id="tj-svc-desc">المدرس</span> *</span><span class="i18n-en">5 · <span id="tj-svc-desc-en">Teacher</span> description *</span></label>
               <textarea id="tj-desc" name="tj-desc" rows="3" placeholder="سطرين عن شغلك: بتقدّم إيه، ولمين."></textarea>
@@ -251,6 +260,11 @@
               <div class="field-block">
                 <label for="tj-price-lesson"><span class="i18n-ar">سعر <span class="i18n-svc-lesson">الحصة</span> (ج.م) *</span><span class="i18n-en">Price per <span class="i18n-svc-lesson-en">lesson</span> (EGP) *</span></label>
                 <input id="tj-price-lesson" type="number" min="0" step="5" placeholder="100" />
+                <label class="disc-toggle"><input type="checkbox" id="tj-disc-lesson" data-disc-toggle="lesson" /> <span class="i18n-ar">في خصم؟</span><span class="i18n-en">Any discount?</span></label>
+                <div class="disc-row" id="tj-disc-row-lesson" hidden>
+                  <input id="tj-disc-pct-lesson" type="number" min="0" max="100" step="1" placeholder="٪ الخصم" data-disc-pct="lesson" />
+                  <span class="disc-final" id="tj-disc-final-lesson"></span>
+                </div>
               </div>
             </div>
 
@@ -273,6 +287,11 @@
                 <div class="field-block">
                   <label for="tj-price-term"><span class="i18n-ar">سعر الترم (ج.م) *</span><span class="i18n-en">Price per term (EGP) *</span></label>
                   <input id="tj-price-term" type="number" min="0" step="5" placeholder="1200" />
+                  <label class="disc-toggle"><input type="checkbox" id="tj-disc-term" data-disc-toggle="term" /> <span class="i18n-ar">في خصم؟</span><span class="i18n-en">Any discount?</span></label>
+                  <div class="disc-row" id="tj-disc-row-term" hidden>
+                    <input id="tj-disc-pct-term" type="number" min="0" max="100" step="1" placeholder="٪ الخصم" data-disc-pct="term" />
+                    <span class="disc-final" id="tj-disc-final-term"></span>
+                  </div>
                 </div>
               </div>
               <p class="tj-note-line" style="margin:10px 0 8px"><span class="i18n-ar">وتقدر تضيف باقات بالاسم والسعر جوه الترم كمان (اختياري).</span><span class="i18n-en">You can also add named packages inside the term (optional).</span></p>
@@ -435,6 +454,6 @@
   </div>
 </main>
 
-<script src="teacher-join.js?v=28"></script>
+<script src="teacher-join.js?v=29"></script>
 </body>
 </html>
