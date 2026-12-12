@@ -375,6 +375,8 @@ function sbOnce(path, method, body, extra) {
     .then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { return { ok: r.ok, status: r.status, body: j }; }); })
     .catch(function () { return { ok: false, status: 0, body: null }; });
 }
+/* a table that is not readable yet must never blank the dashboard */
+function arr(v) { return Array.isArray(v) ? v : []; }
 function sbRest(path, method, body, extra) {
   return sbOnce(path, method, body, extra).then(function (r) {
     if (!sbExpired(r)) return r;
@@ -484,8 +486,8 @@ function sbHydrateTeacher() {
         sbRest('teacher_files?select=*'),
         sbRest('handouts?select=*')
       ]).then(function (w) {
-        var ex = w[0].body || [], hw = w[1].body || [], sx = w[2].body || [], sh = w[3].body || [], at = w[4].body || [];
-        var fl = w[5].body || [], hd = w[6].body || [];
+        var ex = arr(w[0].body), hw = arr(w[1].body), sx = arr(w[2].body), sh = arr(w[3].body), at = arr(w[4].body);
+        var fl = arr(w[5].body), hd = arr(w[6].body);
         db.files = Object.assign({}, keep.files);
         fl.forEach(function (r) {
           db.files[r.id] = Object.assign({}, r.data || {}, { id: r.id, name: r.name, size: r.bytes,
