@@ -347,6 +347,9 @@ function keepSession(j) {
   SB.tok = j.access_token;
   SB.ref = j.refresh_token || SB.ref;
   SB.uid = (j.user && j.user.id) || SB.uid;
+  var u = (j.user && j.user.user_metadata) || {};
+  SB.email = (j.user && j.user.email) || u.email || '';
+  SB.gname = u.full_name || u.name || '';
   return true;
 }
 
@@ -376,7 +379,8 @@ function sbCheckCode(email, token) {
 function signedIn() {
   return sbHydrateTeacher().then(function (t) {
     if (!t) {
-      try { localStorage.setItem(PENDKEY, JSON.stringify({ tok: SB.tok, ref: SB.ref, uid: SB.uid })); } catch (e) {}
+      try { localStorage.setItem(PENDKEY, JSON.stringify({ tok: SB.tok, ref: SB.ref, uid: SB.uid,
+        email: SB.email || '', name: SB.gname || '' })); } catch (e) {}
       location.href = '../teacher-join.html#signin';
       return;
     }
@@ -1061,7 +1065,12 @@ function render() {
     location.replace('#/'); return;
   }
 
-  if (p[0] === 'teacher' && (p[1] === 'signup' || p[1] === 'login')) {
+  if (p[0] === 'teacher' && p[1] === 'signup') {
+    /* one onboarding: the Google-gated page on the main site */
+    location.replace('../teacher-join.html');
+    return;
+  }
+  if (p[0] === 'teacher' && p[1] === 'login') {
     setTop(''); setTabs(null);
     app.innerHTML = (p[1] === 'signup' ? viewTeacherSignup() : viewTeacherLogin()) + authNote();
     afterRender(); return;
