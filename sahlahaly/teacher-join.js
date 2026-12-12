@@ -878,15 +878,16 @@
     }
   } catch (e) { /* nothing pending */ }
   ensureGate();
-  (function wireAlt() {
-    var a = document.getElementById('tj-alt-signup'), b = document.getElementById('tj-alt-reset');
-    var g = document.getElementById('tj-su-go'), h = document.getElementById('tj-rs-send'), k = document.getElementById('tj-rs-go');
-    if (a) a.addEventListener('click', function () { altBox('signup'); });
-    if (b) b.addEventListener('click', function () { altBox('reset'); });
-    if (g) g.addEventListener('click', emailSignUp);
-    if (h) h.addEventListener('click', resetSend);
-    if (k) k.addEventListener('click', resetFinish);
-  })();
+  /* delegated, so it works no matter when the boxes are drawn or redrawn */
+  document.addEventListener('click', function (e) {
+    var el = e.target && e.target.closest ? e.target.closest('#tj-alt-signup, #tj-alt-reset, #tj-su-go, #tj-rs-send, #tj-rs-go') : null;
+    if (!el) return;
+    if (el.id === 'tj-alt-signup') altBox('signup');
+    else if (el.id === 'tj-alt-reset') altBox('reset');
+    else if (el.id === 'tj-su-go') emailSignUp();
+    else if (el.id === 'tj-rs-send') resetSend();
+    else if (el.id === 'tj-rs-go') resetFinish();
+  });
   if (authTok) { signedInBox(); } else {
     var f0 = document.getElementById('tj-form');
     if (f0) f0.hidden = true;
