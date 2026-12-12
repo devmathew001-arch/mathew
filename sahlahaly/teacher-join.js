@@ -24,7 +24,7 @@
   var PEND_KEY = 'sahlahaly.pending.v1';
   var GOOGLE_CLIENT_ID = '549502960824-gmcaqmqh65s0h1bp6p6bhm367jkvntc6.apps.googleusercontent.com';
   var gisLoading = false;
-  var authTok = null, authRef = null, authUid = null, authEmail = '';
+  var authTok = null, authRef = null, authUid = null, authEmail = '', authName = '';
   var APP = 'teachers/app.html';
 
   /* plans fall back to these if the price list cannot be read */
@@ -382,8 +382,11 @@
     authTok = j.access_token;
     authRef = j.refresh_token || authRef;
     authUid = (j.user && j.user.id) || authUid;
-    authEmail = (j.user && j.user.email) || authEmail;
-    try { localStorage.setItem(PEND_KEY, JSON.stringify({ tok: authTok, ref: authRef, uid: authUid })); } catch (e) {}
+    var um = (j.user && j.user.user_metadata) || {};
+    authEmail = (j.user && j.user.email) || um.email || authEmail;
+    authName = um.full_name || um.name || authName;
+    try { localStorage.setItem(PEND_KEY, JSON.stringify({ tok: authTok, ref: authRef, uid: authUid,
+      email: authEmail, name: authName })); } catch (e) {}
     return true;
   }
 
@@ -417,6 +420,18 @@
     });
   }
 
+  /* what the Google session already proves: his email, and his name as a suggestion */
+  function prefillFromGoogle() {
+    var emailEl = document.getElementById('tj-google-email');
+    if (emailEl) emailEl.textContent = authEmail || '—';
+    var nameEl = document.getElementById('tj-name');
+    if (nameEl && authName && !nameEl.value.trim()) {
+      nameEl.value = authName;
+      nameEl.dataset.fromGoogle = '1';
+      renderSummary();
+    }
+  }
+
   function signedInBox() {
     var gate = document.getElementById('tj-gate');
     var form = document.getElementById('tj-form');
@@ -430,6 +445,7 @@
     if (gate) gate.hidden = true;
     if (form) form.hidden = false;
     if (actions) actions.hidden = false;
+    prefillFromGoogle();
   }
 
   function showWarn(message) {
@@ -546,7 +562,7 @@
           bio: val('tj-bio'),
           years: String(val('tj-years')),
           stage_label: val('tj-edu'),
-          email: '',
+          email: authEmail || '',
           contact_phone: null,
           powered_by_hidden: false,
           plan: String(plan.price),
@@ -696,7 +712,10 @@
   /* a session handed over from the teacher app means he already signed in there */
   try {
     var pend = JSON.parse(localStorage.getItem(PEND_KEY) || 'null');
-    if (pend && pend.tok) { authTok = pend.tok; authRef = pend.ref || null; authUid = pend.uid || null; }
+    if (pend && pend.tok) {
+      authTok = pend.tok; authRef = pend.ref || null; authUid = pend.uid || null;
+      authEmail = pend.email || ''; authName = pend.name || '';
+    }
   } catch (e) { /* nothing pending */ }
   if (authTok) { signedInBox(); } else {
     var f0 = document.getElementById('tj-form');
