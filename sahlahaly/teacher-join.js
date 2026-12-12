@@ -51,6 +51,10 @@
     set('tj-svc-desc', svc.arNum || 'المشروع');
     set('tj-svc-logo', svc.arNum || 'المشروع');
     set('tj-svc-logo-en', svc.arNum === 'المدرس' ? 'Teacher' : 'Business');
+    set('tj-svc-step4', svc.arNum === 'المدرس' ? 'المواد والأسعار' : 'الأسعار');
+    set('tj-svc-step4-en', svc.arNum === 'المدرس' ? 'Subjects and prices' : 'Prices');
+    set('tj-svc-dot4', svc.arNum === 'المدرس' ? 'المواد والأسعار' : 'الأسعار');
+    set('tj-svc-dot4-en', svc.arNum === 'المدرس' ? 'Subjects & prices' : 'Prices');
     set('tj-svc-lesson', svc.arNum === 'المدرس' ? 'الحصة' : 'الخدمة');
     set('tj-svc-lesson-en', svc.arNum === 'المدرس' ? 'lesson' : 'service');
     var eduBlock = document.getElementById('tj-edu-block');
