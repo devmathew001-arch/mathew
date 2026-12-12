@@ -481,15 +481,11 @@
   /* ---------- the way in without Google, and getting a lost password back ---------- */
 
   function altBox(which) {
-    var su = document.getElementById('tj-signup-box');
-    var rs = document.getElementById('tj-reset-box');
-    if (su) su.hidden = which !== 'signup';
-    if (rs) rs.hidden = which !== 'reset';
-    if (which === 'reset' && rs) {
-      var e = document.getElementById('tj-rs-email');
-      var su2 = document.getElementById('tj-su-email');
-      if (e && su2 && !e.value) e.value = su2.value;
-      e && e.focus();
+    var box = document.getElementById('tj-email-box');
+    if (box) box.hidden = which !== 'email';
+    if (which === 'email' && box) {
+      var e = document.getElementById('tj-ec-email');
+      if (e) e.focus();
     }
   }
 
@@ -500,76 +496,44 @@
     el.textContent = message || '';
   }
 
-  function emailSignUp() {
-    var em = val('tj-su-email'), p1 = val('tj-su-pass'), p2 = val('tj-su-pass2');
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { say('tj-su-msg', t('اكتب إيميل صحيح.', 'Write a valid email.')); return; }
-    if (p1.length < 8) { say('tj-su-msg', t('كلمة السر ٨ حروف على الأقل.', 'The password needs at least 8 characters.')); return; }
-    if (p1 !== p2) { say('tj-su-msg', t('كلمتين السر مش زي بعض.', 'The two passwords do not match.')); return; }
-    say('tj-su-msg', t('بنجهّز حسابك…', 'Setting up your account…'));
-    fetch(SB_URL + '/auth/v1/signup', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: em, password: p1 }) })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, body: j }; }); })
-      .then(function (res) {
-        var msg = String((res.body && (res.body.msg || res.body.message || res.body.error_description)) || '');
-        if (!res.ok || !res.body.access_token) {
-          if (/already|registered|exists/i.test(msg)) {
-            say('tj-su-msg', t('الإيميل ده عليه حساب بالفعل. استخدم «نسيت كلمة المرور» تحت، أو ادخل بجوجل.',
-              'That email already has an account. Use "Forgot password" below, or sign in with Google.'));
-          } else {
-            say('tj-su-msg', t('مقدرناش نعمل الحساب: ' + (msg || 'جرّب تاني.'), 'We could not create the account: ' + (msg || 'try again.')));
-          }
-          return;
-        }
-        if (!takeSession(res.body)) { say('tj-su-msg', t('حصلت مشكلة. جرّب تاني.', 'Something went wrong. Try again.')); return; }
-        altBox('');
-        signedInBox();
-      })
-      .catch(function () { say('tj-su-msg', t('مشكلة في الاتصال. جرّب تاني.', 'Connection problem. Try again.')); });
-  }
-
-  function resetSend() {
-    var em = val('tj-rs-email');
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { say('tj-rs-msg', t('اكتب إيميل صحيح.', 'Write a valid email.')); return; }
+  /* a code on the email, then straight in. No password anywhere. */
+  function emailCodeSend() {
+    var em = val('tj-ec-email');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { say('tj-ec-msg', t('اكتب إيميل صحيح.', 'Write a valid email.')); return; }
     if (!EMAIL_CODE_READY) {
-      say('tj-rs-msg', t('إرسال الكود بالإيميل لسه مش متفعّل عندنا. ادخل بجوجل، أو كلّمنا على واتساب ونظبطها معاك.',
-        'Sending the code by email is not switched on yet. Sign in with Google, or message us on WhatsApp and we will sort it out.'));
+      say('tj-ec-msg', t('إرسال الكود بالإيميل لسه مش متفعّل عندنا. ادخل بجوجل دلوقتي، أو كلّمنا على واتساب ونظبطها معاك.',
+        'Sending the code by email is not switched on yet. Use Google for now, or message us on WhatsApp and we will sort it out.'));
       return;
     }
-    say('tj-rs-msg', t('بنبعت الكود…', 'Sending the code…'));
+    say('tj-ec-msg', t('بنبعت الكود…', 'Sending the code…'));
     fetch(SB_URL + '/auth/v1/otp', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: em, create_user: false }) })
+      body: JSON.stringify({ email: em, create_user: true }) })
       .then(function (r) { return r.ok; })
       .then(function (ok) {
-        if (!ok) { say('tj-rs-msg', t('مقدرناش نبعت الكود. اتأكد من الإيميل.', 'We could not send the code. Check the email.')); return; }
-        say('tj-rs-msg', t('بعتنالك كود على ' + em, 'We sent a code to ' + em));
-        var s2 = document.getElementById('tj-rs-step2');
+        if (!ok) { say('tj-ec-msg', t('مقدرناش نبعت الكود. اتأكد من الإيميل.', 'We could not send the code. Check the email.')); return; }
+        say('tj-ec-msg', t('بعتنالك كود على ' + em, 'We sent a code to ' + em));
+        var s2 = document.getElementById('tj-ec-step2');
         if (s2) s2.hidden = false;
+        var c = document.getElementById('tj-ec-code');
+        if (c) c.focus();
       })
-      .catch(function () { say('tj-rs-msg', t('مشكلة في الاتصال. جرّب تاني.', 'Connection problem. Try again.')); });
+      .catch(function () { say('tj-ec-msg', t('مشكلة في الاتصال. جرّب تاني.', 'Connection problem. Try again.')); });
   }
 
-  function resetFinish() {
-    var em = val('tj-rs-email'), code = val('tj-rs-code'), pass = val('tj-rs-pass');
-    if (!code) { say('tj-rs-msg', t('اكتب الكود اللي وصلك.', 'Write the code you received.')); return; }
-    if (pass.length < 8) { say('tj-rs-msg', t('كلمة السر الجديدة ٨ حروف على الأقل.', 'The new password needs at least 8 characters.')); return; }
+  function emailCodeVerify() {
+    var em = val('tj-ec-email'), code = val('tj-ec-code');
+    if (!code) { say('tj-ec-msg', t('اكتب الكود اللي وصلك.', 'Write the code you received.')); return; }
     fetch(SB_URL + '/auth/v1/verify', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({ type: 'email', email: em, token: code }) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, body: j }; }); })
       .then(function (res) {
         if (!res.ok || !takeSession(res.body)) {
-          say('tj-rs-msg', t('الكود غلط أو خلص وقته.', 'The code is wrong or has expired.')); return;
+          say('tj-ec-msg', t('الكود غلط أو خلص وقته.', 'The code is wrong or has expired.')); return;
         }
-        return fetch(SB_URL + '/auth/v1/user', { method: 'PUT',
-          headers: { apikey: SB_KEY, 'Content-Type': 'application/json', Authorization: 'Bearer ' + authTok },
-          body: JSON.stringify({ password: pass }) })
-          .then(function (r) { return r.ok; })
-          .then(function (ok) {
-            if (!ok) { say('tj-rs-msg', t('الكود صح بس كلمة السر ما اتحفظتش. جرّب تاني.', 'The code worked but the password did not save. Try again.')); return; }
-            altBox('');
-            signedInBox();
-          });
+        altBox('');
+        signedInBox();
       })
-      .catch(function () { say('tj-rs-msg', t('مشكلة في الاتصال. جرّب تاني.', 'Connection problem. Try again.')); });
+      .catch(function () { say('tj-ec-msg', t('مشكلة في الاتصال. جرّب تاني.', 'Connection problem. Try again.')); });
   }
 
   function signedInBox() {
@@ -880,13 +844,11 @@
   ensureGate();
   /* delegated, so it works no matter when the boxes are drawn or redrawn */
   document.addEventListener('click', function (e) {
-    var el = e.target && e.target.closest ? e.target.closest('#tj-alt-signup, #tj-alt-reset, #tj-su-go, #tj-rs-send, #tj-rs-go') : null;
+    var el = e.target && e.target.closest ? e.target.closest('#tj-alt-email, #tj-ec-send, #tj-ec-go') : null;
     if (!el) return;
-    if (el.id === 'tj-alt-signup') altBox('signup');
-    else if (el.id === 'tj-alt-reset') altBox('reset');
-    else if (el.id === 'tj-su-go') emailSignUp();
-    else if (el.id === 'tj-rs-send') resetSend();
-    else if (el.id === 'tj-rs-go') resetFinish();
+    if (el.id === 'tj-alt-email') altBox('email');
+    else if (el.id === 'tj-ec-send') emailCodeSend();
+    else if (el.id === 'tj-ec-go') emailCodeVerify();
   });
   if (authTok) { signedInBox(); } else {
     var f0 = document.getElementById('tj-form');
