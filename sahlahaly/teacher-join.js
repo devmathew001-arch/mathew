@@ -766,7 +766,7 @@
     if (step === 0) {
       if (val('tj-owner-name').length < 3) return t('اكتب اسمك.', 'Write your name.');
       if (!phoneValue('tj-owner-phone', 'tj-owner-cc').ok) return t('اكتب رقم موبايلك صح، واختار علم بلدك.', 'Write your mobile number correctly and pick your country.');
-      if (val('tj-name').length < 3) return t('اكتب اسم المشروع زي ما الطلبة هتشوفه.', 'Write the project name students will see.');
+      if (val('tj-name').length < 3) return t('اكتب اسم المشروع زي ما العملاء هيشوفوه.', 'Write the project name customers will see.');
       if (!phoneValue('tj-phone', 'tj-cc').ok) return t('اكتب رقم التواصل صح، واختار علم البلد.', 'Write the contact number correctly and pick the country.');
       if (val('tj-desc').length < 10) return t('اكتب وصف قصير للمشروع (١٠ حروف على الأقل).', 'Write a short description (10 characters or more).');
       if (!val('tj-edu')) return t('اختار مدرسة أو سنتر.', 'Choose school or centre.');
@@ -1280,9 +1280,9 @@
       : '';
     $('tj-done-body').textContent = t(
       'اشتراكك بدأ بتجربة مجانية ٧ أيام على باقة ' + plan.cap + ' ' + capAr() + (until ? ' لحد ' + until : '') +
-        '. التجربة مش دفع، وبعدها بنبعتلك طريقة التجديد. بنفتحلك نظامك دلوقتي، وهتلاقي فيه حصصك وطلبك ومدفوعاتك. صفحتك للطلبة على اللينك اللي تحت.',
+        '. التجربة مش دفع، وبعدها بنبعتلك طريقة التجديد. بنفتحلك نظامك دلوقتي، وهتلاقي فيه حصصك وطلبك ومدفوعاتك. صفحتك للعملاء على اللينك اللي تحت.',
       'Your subscription started with a free 7-day trial on the ' + plan.cap + '-' + (capEn() === 'students' ? 'student' : 'customer') + ' package' + (until ? ', until ' + until : '') +
-        '. A trial is not a payment; we send you the renewal details before it ends. Opening your system now, with your lessons, students and payments. Your student page is on the link below.'
+        '. A trial is not a payment; we send you the renewal details before it ends. Opening your system now, with your lessons, students and payments. Your customer page is on the link below.'
     );
     $('tj-done-open').href = target;
     $('tj-done-page').href = APP + '#/t/' + slug;
