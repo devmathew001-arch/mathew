@@ -130,3 +130,15 @@
 .tj-gate .start-hint { margin: 0 0 16px; }
 .tj-gsi { display: flex; justify-content: center; min-height: 44px; }
 .tj-gate .tj-note-line { margin: 12px 0 0; }
+
+/* the way in without Google */
+.tj-alt { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center; }
+.tj-alt-link { padding: 0; border: 0; background: none; color: var(--muted, #9aa3b2); font: inherit;
+  font-size: .86rem; text-decoration: underline; cursor: pointer; }
+.tj-alt-link:hover { color: inherit; }
+.tj-alt-box { margin-top: 14px; padding: 14px; border-radius: 14px; text-align: right;
+  background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.08); }
+.tj-alt-box h3 { margin: 0 0 10px; font-size: 1rem; }
+.tj-alt-box .field-block { margin-bottom: 10px; }
+.tj-alt-box input { width: 100%; }
+.tj-alt-actions { margin-top: 10px; }
