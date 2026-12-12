@@ -105,6 +105,7 @@
   }
   var turnstileToken = '';
   var turnstileOkFor = '';
+  var turnstileRendered = false;
   var gisLoading = false;
   var authTok = null, authRef = null, authUid = null, authEmail = '', authName = '';
   var APP = 'teachers/app.html';
@@ -665,9 +666,10 @@
   function mountTurnstile() {
     var host = document.getElementById('tj-turnstile');
     var key = turnstileKey();
-    if (!host || !key) return;
+    if (!host || !key || turnstileRendered) return;
     host.hidden = false;
     if (window.turnstile) {
+      turnstileRendered = true;
       /* appearance always: the checkbox is visible, not the silent managed mode */
       window.turnstile.render(host, { sitekey: key, hl: 'ar', theme: 'dark',
         size: 'normal', appearance: 'always', callback: function (tk) { turnstileToken = tk; } });
@@ -688,6 +690,8 @@
 
   function show(index) {
     current = Math.max(0, Math.min(steps.length - 1, index));
+    /* the box only renders once its step is on screen */
+    if (current === steps.length - 1) mountTurnstile();
     steps.forEach(function (step, i) { step.hidden = i !== current; });
     dots.forEach(function (dot, i) {
       dot.classList.toggle('on', i === current);
@@ -1002,6 +1006,7 @@
   if (turnstileKey()) mountTurnstile();
   try {
     if (new URLSearchParams(location.search).get('diag') === '1') {
+      window.__tjMountTurnstile = mountTurnstile;
       window.__tjRobotCheck = function (token) {
         return verifyTurnstile(token).then(function (v) { if (!v.ok) robotRefused(v); return v; });
       };
