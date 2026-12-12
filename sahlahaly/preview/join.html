@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ابدأ موقعك كمدرس — سهلهالي</title>
+<meta name="description" content="١٧ خطوة بسيطة وموقعك كمدرس جاهز: اسمك ووصفك وصورك وموادك وأسعارك وطرق دفعك وألوانك وروابطك، وبعدها اشتراكك بيتفعّل ونظامك بيفتح." />
+<meta name="theme-color" content="#04050a" />
+<link rel="icon" type="image/png" href="assets/favicon.png" />
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css?v=20" />
+<link rel="stylesheet" href="teacher-join.css?v=3" />
+<script src="site.js?v=4"></script>
+</head>
+<body class="start-page setup-page tj-page">
+
+<canvas id="liquid" aria-hidden="true"></canvas>
+<div class="veil" aria-hidden="true"></div>
+
+<header class="nav" id="nav">
+  <a class="brand" href="index.html">
+    <img class="brand-mark" src="assets/logo-256.png" alt="سهلهالي" width="36" height="36" />
+    <span class="brand-word"><span class="i18n-ar">سهلهالي</span><span class="i18n-en">sahlahaly</span></span>
+  </a>
+  <nav class="nav-links" aria-label="Sections">
+    <a href="index.html"><span class="i18n-ar">رجوع للموقع</span><span class="i18n-en">Back to the site</span></a>
+  </nav>
+</header>
+
+<main class="buy-main">
+  <div class="wrap setup-shell">
+
+    <aside class="panel setup-rail">
+      <p class="kicker"><span class="i18n-ar">سهلهالي · موقع المدرس</span><span class="i18n-en">sahlahaly · teacher site</span></p>
+      <h1 class="setup-rail-title">
+        <span class="i18n-ar">ابدأ موقعك كمدرس</span>
+        <span class="i18n-en">Start your teacher site</span>
+      </h1>
+      <p class="setup-rail-sub">
+        <span class="i18n-ar">١٧ حاجة بنكتبها مع بعض في ٦ خطوات: اسمك ووصفك وصورك وموادك وأسعارك وطرق دفعك وألوانك وروابطك. وبعدها اشتراكك بيتفعّل ونظامك بيفتح على طول.</span>
+        <span class="i18n-en">Seventeen things, written together over six steps: your name, description, photos, subjects, prices, payment methods, colours and links. Then your subscription is activated and your system opens.</span>
+      </p>
+      <div class="start-dots" id="tj-dots" aria-hidden="true">
+        <span data-step="0"><i>1</i><b><span class="i18n-ar">بياناتك</span><span class="i18n-en">Your details</span></b></span>
+        <span data-step="1"><i>2</i><b><span class="i18n-ar">الصور</span><span class="i18n-en">Photos</span></b></span>
+        <span data-step="2"><i>3</i><b><span class="i18n-ar">عنك</span><span class="i18n-en">About you</span></b></span>
+        <span data-step="3"><i>4</i><b><span class="i18n-ar">المواد والأسعار</span><span class="i18n-en">Subjects &amp; prices</span></b></span>
+        <span data-step="4"><i>5</i><b><span class="i18n-ar">الدفع والتواصل</span><span class="i18n-en">Payment &amp; contact</span></b></span>
+        <span data-step="5"><i>6</i><b><span class="i18n-ar">الهوية والروابط</span><span class="i18n-en">Brand &amp; links</span></b></span>
+        <span data-step="6"><i>7</i><b><span class="i18n-ar">تفعيل الاشتراك</span><span class="i18n-en">Activate</span></b></span>
+      </div>
+      <div class="setup-progress" aria-hidden="true"><b id="tj-progress" style="width:14%"></b></div>
+      <p class="setup-rail-note">
+        <span class="i18n-ar">بياناتك وصورك بتتحفظ في قاعدة بيانات سهلهالي، فصفحتك ونظامك بيفتحوا من أي جهاز.</span>
+        <span class="i18n-en">Your details and photos are saved in the sahlahaly database, so your page and system open from any device.</span>
+      </p>
+    </aside>
+
+    <div class="panel start-panel">
+
+      <p class="start-warn" id="tj-warn" hidden></p>
+
+      <div class="tj-gate" id="tj-gate">
+        <h2><span class="i18n-ar">ادخل بحساب جوجل</span><span class="i18n-en">Sign in with Google</span></h2>
+        <p class="start-hint">
+          <span class="i18n-ar">جوجل هو الطريقة الوحيدة للدخول. مفيش كلمة سر ولا كود على الموبايل. سجّل الأول، وبعدها بنكمّل بيانات نظامك.</span>
+          <span class="i18n-en">Google is the only way in. No password, no phone code. Sign in first, then we fill in your system's details.</span>
+        </p>
+        <div id="tj-gsi" class="tj-gsi"></div>
+        <p class="tj-note-line" id="tj-gsi-who" hidden></p>
+        <p class="tj-note-line" id="tj-gsi-wait"><span class="i18n-ar">لو زرار جوجل مش ظاهر، الدخول بيتظبط دلوقتي — جرّب تحديث الصفحة بعد شوية.</span><span class="i18n-en">If the Google button is not showing, sign-in is being set up; refresh in a moment.</span></p>
+      </div>
+
+      <form id="tj-form" novalidate>
+
+        <!-- 1 · details : fields 1-3 -->
+        <div class="start-step" data-step="0">
+          <h2><span class="i18n-ar">١ · بيانات المدرس</span><span class="i18n-en">1 · Teacher details</span></h2>
+          <p class="start-hint">
+            <span class="i18n-ar">دي أول حاجة الطالب بيشوفها في صفحتك.</span>
+            <span class="i18n-en">This is the first thing a student sees on your page.</span>
+          </p>
+          <div class="form-grid">
+            <div class="field-block">
+              <label for="tj-name"><span class="i18n-ar">١ · اسم المدرس *</span><span class="i18n-en">1 · Teacher name *</span></label>
+              <input id="tj-name" name="tj-name" type="text" autocomplete="name" placeholder="أ. محمود عبد الرحمن" />
+            </div>
+            <div class="field-block full">
+              <label for="tj-desc"><span class="i18n-ar">٢ · وصف المدرس *</span><span class="i18n-en">2 · Teacher description *</span></label>
+              <textarea id="tj-desc" name="tj-desc" rows="3" placeholder="مدرس فيزياء للثانوية العامة، شرح من الصفر وحل مسائل كل حصة."></textarea>
+              <p class="tj-note-line"><span class="i18n-ar">سطرين عن اللي بتقدّمه، بيظهروا تحت اسمك.</span><span class="i18n-en">A couple of lines about what you offer, shown under your name.</span></p>
+            </div>
+            <div class="field-block">
+              <label for="tj-edu"><span class="i18n-ar">٣ · مدرسة أو سنتر *</span><span class="i18n-en">3 · School or centre *</span></label>
+              <select id="tj-edu" name="tj-edu">
+                <option value=""><span class="i18n-ar">اختار</span><span class="i18n-en">Choose</span></option>
+                <option value="مدرسة">مدرسة</option>
+                <option value="سنتر">سنتر</option>
+                <option value="مدرسة وسنتر">مدرسة وسنتر</option>
+                <option value="أونلاين">أونلاين</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2 · photos : fields 4-6 -->
+        <div class="start-step" data-step="1" hidden>
+          <h2><span class="i18n-ar">٢ · الصور</span><span class="i18n-en">2 · Photos</span></h2>
+          <p class="start-hint">
+            <span class="i18n-ar">ارفع الصور من جهازك، وهنصغّرها تلقائي عشان صفحتك تفتح بسرعة. الصورة الشخصية واللوجو مطلوبين.</span>
+            <span class="i18n-en">Upload from your device; we shrink them so your page opens fast. The logo and the profile photo are required.</span>
+          </p>
+          <div class="tj-uploads">
+
+            <div class="tj-tile" id="tj-tile-logo">
+              <b><span class="i18n-ar">٤ · لوجو المدرس *</span><span class="i18n-en">4 · Teacher logo *</span></b>
+              <div class="tj-shot tj-logo" id="tj-logo-preview"><span class="i18n-ar">مربع أو دائري، خلفية شفافة أحسن</span><span class="i18n-en">Square or round, transparent is best</span></div>
+              <label class="btn btn-glass btn-sm tj-pick" for="tj-logo"><span class="i18n-ar">ارفع اللوجو</span><span class="i18n-en">Upload the logo</span></label>
+              <input type="file" id="tj-logo" accept="image/*" data-img="logo" />
+              <span class="tj-file-name" id="tj-logo-name"></span>
+              <input type="hidden" id="tj-logo-val" value="" />
+            </div>
+
+            <div class="tj-tile" id="tj-tile-photo">
+              <b><span class="i18n-ar">٥ · الصورة الشخصية *</span><span class="i18n-en">5 · Profile photo *</span></b>
+              <div class="tj-shot tj-photo" id="tj-photo-preview"><span class="i18n-ar">صورة واضحة لوشك</span><span class="i18n-en">A clear photo of your face</span></div>
+              <label class="btn btn-glass btn-sm tj-pick" for="tj-photo"><span class="i18n-ar">ارفع صورتك</span><span class="i18n-en">Upload your photo</span></label>
+              <input type="file" id="tj-photo" accept="image/*" data-img="photo" />
+              <span class="tj-file-name" id="tj-photo-name"></span>
+              <input type="hidden" id="tj-photo-val" value="" />
+            </div>
+
+            <div class="tj-tile" id="tj-tile-cover">
+              <b><span class="i18n-ar">٦ · صورة الغلاف</span><span class="i18n-en">6 · Cover photo</span></b>
+              <div class="tj-shot tj-cover" id="tj-cover-preview"><span class="i18n-ar">صورة عريضة أعلى صفحتك (اختياري)</span><span class="i18n-en">A wide banner on top of your page (optional)</span></div>
+              <label class="btn btn-glass btn-sm tj-pick" for="tj-cover"><span class="i18n-ar">ارفع الغلاف</span><span class="i18n-en">Upload the cover</span></label>
+              <input type="file" id="tj-cover" accept="image/*" data-img="cover" />
+              <span class="tj-file-name" id="tj-cover-name"></span>
+              <input type="hidden" id="tj-cover-val" value="" />
+            </div>
+
+          </div>
+        </div>
+
+        <!-- 3 · about : fields 7-9 -->
+        <div class="start-step" data-step="2" hidden>
+          <h2><span class="i18n-ar">٣ · عنك</span><span class="i18n-en">3 · About you</span></h2>
+          <div class="form-grid">
+            <div class="field-block full">
+              <label for="tj-bio"><span class="i18n-ar">٧ · نبذة شخصية *</span><span class="i18n-en">7 · Personal bio *</span></label>
+              <textarea id="tj-bio" name="tj-bio" rows="4" placeholder="اتخرجت من كلية العلوم، بدرّس فيزياء من ٨ سنين، وبشتغل على فهم الطالب للفكرة قبل الحفظ."></textarea>
+            </div>
+            <div class="field-block">
+              <label for="tj-years"><span class="i18n-ar">٨ · سنوات الخبرة *</span><span class="i18n-en">8 · Years of experience *</span></label>
+              <input id="tj-years" name="tj-years" type="number" min="0" max="60" step="1" placeholder="8" />
+            </div>
+            <div class="field-block">
+              <label for="tj-team"><span class="i18n-ar">٩ · المدرس أو فريق عمل *</span><span class="i18n-en">9 · Teacher or a team *</span></label>
+              <select id="tj-team" name="tj-team">
+                <option value=""><span class="i18n-ar">اختار</span><span class="i18n-en">Choose</span></option>
+                <option value="مدرس">مدرس لوحده</option>
+                <option value="فريق عمل">فريق عمل</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 · subjects & prices : fields 10-11 -->
+        <div class="start-step" data-step="3" hidden>
+          <h2><span class="i18n-ar">٤ · المواد والأسعار</span><span class="i18n-en">4 · Subjects and prices</span></h2>
+
+          <div class="field-block">
+            <label for="tj-subject-input"><span class="i18n-ar">١٠ · المواد الدراسية *</span><span class="i18n-en">10 · Subjects *</span></label>
+            <div class="tj-add-row">
+              <input id="tj-subject-input" type="text" placeholder="فيزياء" />
+              <button type="button" class="btn btn-solid btn-sm" id="tj-subject-add"><span class="i18n-ar">+ ضيف</span><span class="i18n-en">+ Add</span></button>
+            </div>
+            <div class="tj-chips" id="tj-subjects"></div>
+            <p class="tj-note-line"><span class="i18n-ar">زوّد كل مادة بتدرّسها، والطالب بيشوفها على صفحتك.</span><span class="i18n-en">Add every subject you teach; students see them on your page.</span></p>
+          </div>
+
+          <div class="field-block" style="margin-top:20px">
+            <label><span class="i18n-ar">١١ · أسعار الاشتراكات *</span><span class="i18n-en">11 · Subscription prices *</span></label>
+            <p class="tj-note-line" style="margin:0 0 10px"><span class="i18n-ar">دي أسعارك لطلبته، مش سعر سهلهالي. اكتب اللي بتاخده فعلاً، وسيب اللي مش بتستخدمه فاضي.</span><span class="i18n-en">These are your prices for your students, not the sahlahaly fee. Write what you actually charge and leave the rest empty.</span></p>
+            <div class="form-grid">
+              <div class="field-block">
+                <label for="tj-price-lesson"><span class="i18n-ar">سعر الحصة (ج.م)</span><span class="i18n-en">Price per lesson (EGP)</span></label>
+                <input id="tj-price-lesson" type="number" min="0" step="5" placeholder="100" />
+              </div>
+              <div class="field-block">
+                <label for="tj-price-month"><span class="i18n-ar">سعر الاشتراك الشهري (ج.م)</span><span class="i18n-en">Monthly subscription (EGP)</span></label>
+                <input id="tj-price-month" type="number" min="0" step="5" placeholder="400" />
+              </div>
+              <div class="field-block">
+                <label for="tj-price-term"><span class="i18n-ar">سعر الترم (ج.م)</span><span class="i18n-en">Price per term (EGP)</span></label>
+                <input id="tj-price-term" type="number" min="0" step="5" placeholder="1200" />
+              </div>
+              <div class="field-block">
+                <label for="tj-term-from"><span class="i18n-ar">الترم من</span><span class="i18n-en">Term starts</span></label>
+                <input id="tj-term-from" type="date" />
+              </div>
+              <div class="field-block">
+                <label for="tj-term-to"><span class="i18n-ar">الترم لحد</span><span class="i18n-en">Term ends</span></label>
+                <input id="tj-term-to" type="date" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5 · payment & contact : fields 12-14 -->
+        <div class="start-step" data-step="4" hidden>
+          <h2><span class="i18n-ar">٥ · الدفع والتواصل</span><span class="i18n-en">5 · Payment and contact</span></h2>
+
+          <div class="field-block">
+            <label><span class="i18n-ar">١٢ · طرق الدفع *</span><span class="i18n-en">12 · Payment methods *</span></label>
+            <p class="tj-note-line" style="margin:0 0 10px"><span class="i18n-ar">الطرق اللي طلبتك بيحولوا عليها. اكتب اللي بتستخدمه على الأقل واحد.</span><span class="i18n-en">How your students pay you. Fill in at least one.</span></p>
+            <div class="form-grid">
+              <div class="field-block">
+                <label for="tj-bank"><span class="i18n-ar">تحويل بنكي</span><span class="i18n-en">Bank transfer</span></label>
+                <input id="tj-bank" type="text" placeholder="البنك الأهلي — 1234567890" />
+              </div>
+              <div class="field-block">
+                <label for="tj-instapay"><span class="i18n-ar">إنستاباي</span><span class="i18n-en">InstaPay</span></label>
+                <input id="tj-instapay" type="text" dir="ltr" placeholder="name@instapay" />
+              </div>
+              <div class="field-block">
+                <label for="tj-wallet"><span class="i18n-ar">محفظة إلكترونية</span><span class="i18n-en">E-wallet</span></label>
+                <input id="tj-wallet" type="tel" dir="ltr" placeholder="01xxxxxxxxx" />
+              </div>
+              <div class="field-block">
+                <label for="tj-fawry"><span class="i18n-ar">كود فوري</span><span class="i18n-en">Fawry code</span></label>
+                <input id="tj-fawry" type="text" dir="ltr" placeholder="778899" />
+              </div>
+            </div>
+          </div>
+
+          <div class="form-grid" style="margin-top:20px">
+            <div class="field-block">
+              <label for="tj-phone"><span class="i18n-ar">١٣ · رقم التواصل *</span><span class="i18n-en">13 · Contact number *</span></label>
+              <input id="tj-phone" type="tel" dir="ltr" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel" />
+              <p class="tj-note-line"><span class="i18n-ar">رقم مصري ١١ رقم، الطلبة بيتواصلوا عليه.</span><span class="i18n-en">An 11-digit Egyptian number your students reach you on.</span></p>
+            </div>
+          </div>
+
+          <div class="field-block" style="margin-top:20px">
+            <label><span class="i18n-ar">١٤ · بيانات المساعد (اختياري)</span><span class="i18n-en">14 · Assistant details (optional)</span></label>
+            <div class="form-grid">
+              <div class="field-block">
+                <label for="tj-asst-name"><span class="i18n-ar">اسم المساعد</span><span class="i18n-en">Assistant name</span></label>
+                <input id="tj-asst-name" type="text" placeholder="أ. سارة" />
+              </div>
+              <div class="field-block">
+                <label for="tj-asst-phone"><span class="i18n-ar">رقم المساعد</span><span class="i18n-en">Assistant number</span></label>
+                <input id="tj-asst-phone" type="tel" dir="ltr" placeholder="01xxxxxxxxx" />
+              </div>
+            </div>
+            <p class="tj-note-line"><span class="i18n-ar">سيبها فاضية لو مش عندك مساعد. بتظهر في نظامك ومش بتظهر للطلبة.</span><span class="i18n-en">Leave it empty if you work alone. It shows inside your system, not to students.</span></p>
+          </div>
+        </div>
+
+        <!-- 6 · brand & links : fields 15-17 -->
+        <div class="start-step" data-step="5" hidden>
+          <h2><span class="i18n-ar">٦ · الهوية والروابط</span><span class="i18n-en">6 · Brand and links</span></h2>
+
+          <div class="field-block">
+            <label><span class="i18n-ar">١٥ · ألوان الموقع</span><span class="i18n-en">15 · Website colours</span></label>
+            <div class="tj-colour-row" style="margin-top:6px">
+              <div class="field-block">
+                <label for="tj-color-primary"><span class="i18n-ar">اللون الأساسي</span><span class="i18n-en">Main colour</span></label>
+                <input id="tj-color-primary" type="color" value="#6ea8ff" />
+              </div>
+              <div class="field-block">
+                <label for="tj-color-accent"><span class="i18n-ar">اللون الثاني</span><span class="i18n-en">Second colour</span></label>
+                <input id="tj-color-accent" type="color" value="#a78bfa" />
+              </div>
+            </div>
+            <div class="tj-swatches" id="tj-swatches"></div>
+          </div>
+
+          <div class="field-block" style="margin-top:20px">
+            <label><span class="i18n-ar">١٦ · روابط السوشيال ميديا</span><span class="i18n-en">16 · Social links</span></label>
+            <div class="form-grid">
+              <div class="field-block">
+                <label for="tj-fb">Facebook</label>
+                <input id="tj-fb" type="url" dir="ltr" placeholder="https://facebook.com/…" />
+              </div>
+              <div class="field-block">
+                <label for="tj-ig">Instagram</label>
+                <input id="tj-ig" type="url" dir="ltr" placeholder="https://instagram.com/…" />
+              </div>
+              <div class="field-block">
+                <label for="tj-tiktok">TikTok</label>
+                <input id="tj-tiktok" type="url" dir="ltr" placeholder="https://tiktok.com/@…" />
+              </div>
+              <div class="field-block">
+                <label for="tj-wa"><span class="i18n-ar">واتساب</span><span class="i18n-en">WhatsApp</span></label>
+                <input id="tj-wa" type="tel" dir="ltr" placeholder="01xxxxxxxxx" />
+              </div>
+            </div>
+          </div>
+
+          <div class="field-block" style="margin-top:20px">
+            <label for="tj-slug"><span class="i18n-ar">١٧ · رابط موقع المدرس</span><span class="i18n-en">17 · Teacher site link</span></label>
+            <input id="tj-slug" type="text" dir="ltr" placeholder="mahmoud-physics" />
+            <span class="tj-slug-preview" id="tj-slug-preview"></span>
+            <p class="tj-note-line"><span class="i18n-ar">ده اللينك اللي هتبعته لطلبته. حروف إنجليزي وأرقام وشرطات، وبنعمله تلقائي من اسمك.</span><span class="i18n-en">This is the link you send to students. English letters, numbers and dashes; we fill it from your name.</span></p>
+          </div>
+        </div>
+
+        <!-- 7 · activate : subscription -->
+        <div class="start-step" data-step="6" hidden>
+          <h2><span class="i18n-ar">٧ · تفعيل الاشتراك</span><span class="i18n-en">7 · Activate the subscription</span></h2>
+          <p class="start-hint">
+            <span class="i18n-ar">راجع اللي كتبته، اختار باقتك، وسجّل بجوجل. أول ما تدوس «فعّل وافتح نظامي» الاشتراك بيتفعّل بأول أسبوع مجاني، ونظامك بيفتح على طول.</span>
+            <span class="i18n-en">Check what you wrote, pick your package and sign in with Google. When you press activate, the subscription starts with the first week free and your system opens.</span>
+          </p>
+
+          <div class="tj-review" id="tj-review" style="margin-top:14px"></div>
+
+          <div class="field-block" style="margin-top:20px">
+            <label><span class="i18n-ar">الباقة *</span><span class="i18n-en">Package *</span></label>
+            <p class="tj-note-line" style="margin:0 0 10px"><span class="i18n-ar">كل المميزات مفتوحة في كل الباقات، والفرق عدد الطلاب بس. أول أسبوع مجاني في كل باقة.</span><span class="i18n-en">Every feature is open on every package; only the number of students changes. The first week is free on all of them.</span></p>
+            <div class="tj-plans" id="tj-plans"></div>
+          </div>
+
+          <div class="field-block" style="margin-top:20px">
+            <label><span class="i18n-ar">حسابك</span><span class="i18n-en">Your account</span></label>
+            <p class="tj-note-line" id="tj-gsi-me" hidden></p>
+            <p class="tj-note-line"><span class="i18n-ar">هتدخل بنفس حساب جوجل من أي جهاز.</span><span class="i18n-en">You will sign in with the same Google account from any device.</span></p>
+          </div>
+        </div>
+
+      </form>
+
+      <div class="start-actions">
+        <button type="button" class="btn btn-glass" id="tj-back" hidden>
+          <span class="i18n-ar">السابق</span><span class="i18n-en">Back</span>
+        </button>
+        <button type="button" class="btn btn-solid" id="tj-next">
+          <span class="i18n-ar">التالي</span><span class="i18n-en">Next</span>
+        </button>
+        <button type="button" class="btn btn-solid" id="tj-send" hidden>
+          <span class="i18n-ar">فعّل وافتح نظامي</span><span class="i18n-en">Activate and open my system</span>
+        </button>
+      </div>
+
+      <div class="setup-summary" id="tj-summary" hidden>
+        <p class="setup-summary-title"><span class="i18n-ar">ملخص اللي كتبته لحد دلوقتي</span><span class="i18n-en">What you have written so far</span></p>
+        <div class="setup-summary-grid" id="tj-summary-grid"></div>
+      </div>
+
+      <div class="start-done" id="tj-done" hidden>
+        <h2><span class="i18n-ar">اشتراكك اتفعّل ونظامك جاهز</span><span class="i18n-en">Your subscription is active and your system is ready</span></h2>
+        <p id="tj-done-body"></p>
+        <div class="start-actions">
+          <a class="btn btn-solid" id="tj-done-open" href="#">
+            <span class="i18n-ar">افتح نظامي</span><span class="i18n-en">Open my system</span>
+          </a>
+          <a class="btn btn-glass" id="tj-done-page" href="#" target="_blank" rel="noopener">
+            <span class="i18n-ar">شوف صفحتي للطلبة</span><span class="i18n-en">See my student page</span>
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<script src="teacher-join.js?v=3"></script>
+</body>
+</html>
