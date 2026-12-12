@@ -386,7 +386,8 @@ function sbPublicTeacher(slug) {
 function sbHydrateTeacher() {
   /* what this device already holds, so a first sync never wipes it */
   var keep = { exams: (db.exams || []).slice(), homeworks: (db.homeworks || []).slice(),
-    subs: (db.subs || []).slice(), attendance: (db.attendance || []).slice() };
+    subs: (db.subs || []).slice(), attendance: (db.attendance || []).slice(),
+    handouts: (db.handouts || []).slice(), files: Object.assign({}, db.files || {}) };
   return sbRest('teachers?select=*&user_id=eq.' + SB.uid).then(function (r) {
     var row = (r.body && r.body[0]) || null;
     if (!row) return null;
@@ -423,9 +424,24 @@ function sbHydrateTeacher() {
         sbRest('homework?select=*&teacher_id=eq.' + row.id),
         sbRest('exam_submissions?select=*'),
         sbRest('homework_submissions?select=*'),
-        sbRest('attendance?select=*')
+        sbRest('attendance?select=*'),
+        sbRest('teacher_files?select=*'),
+        sbRest('handouts?select=*')
       ]).then(function (w) {
         var ex = w[0].body || [], hw = w[1].body || [], sx = w[2].body || [], sh = w[3].body || [], at = w[4].body || [];
+        var fl = w[5].body || [], hd = w[6].body || [];
+        db.files = Object.assign({}, keep.files);
+        fl.forEach(function (r) {
+          db.files[r.id] = Object.assign({}, r.data || {}, { id: r.id, name: r.name, size: r.bytes,
+            type: r.mime, url: r.url, path: r.path, at: r.created_at });
+        });
+        if (hd.length) {
+          db.handouts = hd.map(function (r) {
+            return Object.assign({}, r.data || {}, { id: r.id, teacherId: row.id, title: r.title,
+              groupId: byStage[r.stage_id] || ((r.data && r.data.groupId) || ''),
+              fileId: r.file_id || ((r.data && r.data.fileId) || ''), at: r.created_at });
+          });
+        } else { db.handouts = keep.handouts; }
         if (ex.length) {
           db.exams = ex.map(function (r) {
             return Object.assign({}, r.data || {}, { id: r.id, teacherId: row.id, title: r.title,
@@ -568,6 +584,11 @@ function sbPush() {
       if (subEx.length) jobs.push(sbRest('exam_submissions?on_conflict=id', 'POST', subEx, { Prefer: 'resolution=merge-duplicates' }));
       if (subHw.length) jobs.push(sbRest('homework_submissions?on_conflict=id', 'POST', subHw, { Prefer: 'resolution=merge-duplicates' }));
       if (att.length) jobs.push(sbRest('attendance?on_conflict=id', 'POST', att, { Prefer: 'resolution=merge-duplicates' }));
+      var hd = db.handouts.filter(mine).map(function (h) {
+        return { id: h.id, teacher_id: t.id, stage_id: ids[h.groupId] || null, title: h.title,
+          file_id: isUuid(h.fileId) ? h.fileId : null, data: h };
+      });
+      if (hd.length) jobs.push(sbRest('handouts?on_conflict=id', 'POST', hd, { Prefer: 'resolution=merge-duplicates' }));
       return Promise.all(jobs).then(function (rs) {
         rs.forEach(function (r, i) { (window.__sbLog = window.__sbLog || []).push([i ? 'lessons' : 'students', r.status, JSON.stringify(r.body).slice(0, 200)]); });
       });
@@ -3656,17 +3677,60 @@ function readImageFile(file, max, cb) {
   fr.readAsDataURL(file);
 }
 
+function sbFileUrl(path) { return SB.url + '/storage/v1/object/public/teacher-files/' + path; }
+
+/* the file goes to Storage, its record to teacher_files, and only a small
+   pointer stays on the device. If the upload cannot happen (offline, no
+   session) it falls back to the old on-device copy so nothing is lost. */
 function storeFile(file, cb) {
-  if (file.size > 1.5 * 1024 * 1024) { toast('الملف كبير: الحد 1.5 ميجا في النسخة دي عشان التخزين على الجهاز.'); return; }
-  var fr = new FileReader();
-  fr.onload = function () {
-    var id = uid('f-');
-    db.files[id] = { id: id, name: file.name, size: file.size, type: file.type, dataUrl: fr.result, at: nowISO() };
+  if (file.size > 10 * 1024 * 1024) { toast('الملف كبير: الحد ١٠ ميجا.'); return; }
+  var t = getTeacher(sess.id);
+  var id = uid('f-');
+  var ext = (String(file.name).split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 6) || 'bin';
+  var path = (SB.uid || 'anon') + '/' + id + '.' + ext;
+  var ready = function (blob, type) {
+    if (!(t && SB.tok)) { return Promise.resolve(false); }
+    return fetch(SB.url + '/storage/v1/object/teacher-files/' + path, {
+      method: 'POST',
+      headers: { apikey: SB.key, Authorization: 'Bearer ' + SB.tok,
+        'Content-Type': type || 'application/octet-stream', 'x-upsert': 'false' },
+      body: blob
+    }).then(function (r) { return r.ok; }).catch(function () { return false; });
+  };
+  var keepLocal = function (dataUrl) {
+    db.files[id] = { id: id, name: file.name, size: file.size, type: file.type, dataUrl: dataUrl, at: nowISO() };
     if (!saveDB()) { delete db.files[id]; return; }
+    toast('الملف اتحفظ على الجهاز ده بس — ارفعه تاني لما النت يرجع.');
     cb(id, db.files[id]);
   };
-  fr.onerror = function () { toast('مش قادر أرفع الملف. جرب تاني.'); };
-  fr.readAsDataURL(file);
+  var finish = function (blob, type) {
+    ready(blob, type).then(function (ok) {
+      if (!ok) {
+        var fr0 = new FileReader();
+        fr0.onload = function () { keepLocal(fr0.result); };
+        fr0.readAsDataURL(file);
+        return;
+      }
+      var url = sbFileUrl(path);
+      var rec = { id: id, name: file.name, size: file.size, type: type || file.type, url: url, path: path, at: nowISO() };
+      db.files[id] = rec;
+      if (!saveDB()) { delete db.files[id]; return; }
+      sbRest('teacher_files?on_conflict=id', 'POST', [{ id: id, teacher_id: t.id, name: file.name,
+        mime: type || file.type, bytes: file.size, path: path, url: url, data: rec }],
+        { Prefer: 'resolution=merge-duplicates' });
+      cb(id, rec);
+    });
+  };
+  if (/^image\//.test(file.type)) {
+    /* pictures are shrunk before they leave the device */
+    readImageFile(file, 1600, function (dataUrl) {
+      fetch(dataUrl).then(function (r) { return r.blob(); }).then(function (blob) {
+        finish(blob, 'image/jpeg');
+      }).catch(function () { finish(file, file.type); });
+    });
+  } else {
+    finish(file, file.type);
+  }
 }
 
 /* ---------- notifications ---------- */
