@@ -892,9 +892,7 @@
       [t('العنوان', 'Address'), val('tj-address'), 0],
       [t('مواعيد العمل', 'Working hours'), val('tj-hours'), 0],
       [t('مدرسة أو سنتر', 'School or centre'), val('tj-edu'), 0],
-      [t('اللوجو', 'Logo'), images.logo ? t('اترفع', 'uploaded') : '', 1],
-      [t('الصورة الشخصية', 'Profile photo'), images.photo ? t('اترفعت', 'uploaded') : '', 1],
-      [t('صورة الغلاف', 'Cover photo'), images.cover ? t('اترفعت', 'uploaded') : '', 1],
+      [t('صورتك', 'Your photo'), images.photo ? t('اترفعت', 'uploaded') : '', 1],
       [t('نبذة شخصية', 'Personal bio'), val('tj-bio'), 2],
       [t('سنوات الخبرة', 'Years of experience'), val('tj-years'), 2],
       [t('فرد أو فريق عمل', 'Solo or team'), val('tj-team'), 2],
@@ -926,7 +924,7 @@
 
   var REVIEW_GROUPS = [
     { step: 0, ar: 'بياناتك', en: 'Your details' },
-    { step: 1, ar: 'الصور', en: 'Photos' },
+    { step: 1, ar: 'صورتك', en: 'Your photo' },
     { step: 2, ar: 'عنك', en: 'About you' },
     { step: 3, ar: 'المواد والأسعار', en: 'Subjects and prices' },
     { step: 4, ar: 'الدفع والتواصل', en: 'Payment and contact' },
@@ -996,8 +994,7 @@
       if (!val('tj-edu')) return t('اختار مدرسة أو سنتر.', 'Choose school or centre.');
     }
     if (step === 1) {
-      if (!images.logo) return t('ارفع لوجو المدرس.', 'Upload the teacher logo.');
-      if (!images.photo) return t('ارفع الصورة الشخصية.', 'Upload the profile photo.');
+      if (!images.photo) return fail(t('ارفع صورتك الشخصية — صورة واحدة واضحة لوشك.', 'Upload your profile photo.'), 'tj-photo');
     }
     if (step === 2) {
       if (val('tj-bio').length < 10) return t('اكتب نبذة شخصية (١٠ حروف على الأقل).', 'Write a personal bio (10 characters or more).');
