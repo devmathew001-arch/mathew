@@ -851,6 +851,19 @@
 
   /* ---------- summary + review ---------- */
 
+  /* the service's own name, so the review never calls a restaurant a project */
+  function svcName() {
+    var svc = SERVICES[SERVICE];
+    return (svc && svc.arNum) || 'المشروع';
+  }
+
+  /* the actual links he filled, never a bare count */
+  function socialSummary() {
+    var pairs = [['tj-fb', t('فيسبوك', 'Facebook')], ['tj-ig', t('إنستجرام', 'Instagram')],
+      ['tj-tiktok', t('تيك توك', 'TikTok')], ['tj-wa', t('واتساب', 'WhatsApp')]];
+    return pairs.filter(function (p) { return val(p[0]); }).map(function (p) { return p[1]; }).join(' · ');
+  }
+
   function rows() {
     var payment = [];
     if (val('tj-bank')) payment.push(t('بنكي', 'bank'));
@@ -873,8 +886,8 @@
     return [
       [t('اسمك', 'Your name'), val('tj-owner-name'), 0],
       [t('رقم موبايلك', 'Your mobile'), val('tj-owner-phone'), 0],
-      [t('اسم المشروع', 'Project name'), val('tj-name'), 0],
-      [t('رقم موبايل المشروع', 'Project mobile'), val('tj-phone'), 0],
+      [t('اسم ' + svcName(), 'Name'), val('tj-name'), 0],
+      [t('رقم ' + svcName(), 'Contact mobile'), val('tj-phone'), 0],
       [t('الوصف', 'Description'), val('tj-desc'), 0],
       [t('العنوان', 'Address'), val('tj-address'), 0],
       [t('مواعيد العمل', 'Working hours'), val('tj-hours'), 0],
@@ -892,8 +905,7 @@
       [t('رقم التواصل', 'Contact number'), val('tj-phone'), 4],
       [t('بيانات المساعد', 'Assistant'), [val('tj-asst-name'), val('tj-asst-phone')].filter(Boolean).join(' · '), 4],
       [t('ألوان الموقع', 'Website colours'), val('tj-color-primary') + ' · ' + val('tj-color-accent'), 5],
-      [t('روابط السوشيال', 'Social links'),
-        ['tj-fb', 'tj-ig', 'tj-tiktok', 'tj-wa'].map(val).filter(Boolean).length + ' ' + t('روابط', 'links'), 5],
+      [t('روابط السوشيال', 'Social links'), socialSummary(), 5],
       [t('رابط موقع المدرس', 'Teacher site link'), slugValue(), 5]
     ];
   }
