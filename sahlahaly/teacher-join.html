@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>ابدأ نظامك — سهلهالي</title>
-<meta name="description" content="١٧ خطوة بسيطة وموقعك كمدرس جاهز: اسمك ووصفك وصورك وموادك وأسعارك وطرق دفعك وألوانك وروابطك، وبعدها اشتراكك بيتفعّل ونظامك بيفتح." />
+<meta name="description" content="خطوات بسيطة وموقعك جاهز: اسمك ووصفك وصورك وموادك وأسعارك وطرق دفعك وألوانك وروابطك، وبعدها اشتراكك بيتفعّل ونظامك بيفتح." />
 <meta name="theme-color" content="#04050a" />
 <link rel="icon" type="image/png" href="assets/favicon.png" />
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="styles.css?v=20" />
-<link rel="stylesheet" href="teacher-join.css?v=9" />
+<link rel="stylesheet" href="teacher-join.css?v=10" />
 <script src="site.js?v=4"></script>
 </head>
 <body class="start-page setup-page tj-page">
@@ -98,8 +98,8 @@
         <div class="start-step" data-step="0">
           <h2><span class="i18n-ar">١ · بياناتك وبيانات <span id="tj-svc-step1">المدرس</span></span><span class="i18n-en">1 · You and your <span id="tj-svc-step1-en">teacher</span></span></h2>
           <p class="start-hint">
-            <span class="i18n-ar">دي أول حاجة الطالب بيشوفها في صفحتك.</span>
-            <span class="i18n-en">This is the first thing a student sees on your page.</span>
+            <span class="i18n-ar">دي أول حاجة العميل بيشوفها.</span>
+            <span class="i18n-en">This is the first thing a customer sees.</span>
           </p>
           <div class="form-grid">
             <div class="field-block">
@@ -123,7 +123,7 @@
             <div class="field-block">
               <label for="tj-name"><span class="i18n-ar">٣ · اسم المشروع *</span><span class="i18n-en">3 · Project name *</span></label>
               <input id="tj-name" name="tj-name" type="text" placeholder="أ. محمود عبد الرحمن" />
-              <p class="tj-note-line"><span class="i18n-ar">الاسم اللي الطلبة هيشوفوه على صفحتك.</span><span class="i18n-en">The name students see on your page.</span></p>
+              <p class="tj-note-line"><span class="i18n-ar">الاسم اللي العملاء هيشوفوه.</span><span class="i18n-en">The name customers see.</span></p>
             </div>
             <div class="field-block">
               <label for="tj-phone"><span class="i18n-ar">٤ · رقم <span id="tj-svc-number">المدرس</span> *</span><span class="i18n-en">4 · <span id="tj-svc-number-en">The teacher's</span> number *</span></label>
@@ -135,10 +135,10 @@
             </div>
             <div class="field-block full">
               <label for="tj-desc"><span class="i18n-ar">٥ · وصف <span id="tj-svc-desc">المدرس</span> *</span><span class="i18n-en">5 · <span id="tj-svc-desc-en">Teacher</span> description *</span></label>
-              <textarea id="tj-desc" name="tj-desc" rows="3" placeholder="مدرس فيزياء للثانوية العامة، شرح من الصفر وحل مسائل كل حصة."></textarea>
+              <textarea id="tj-desc" name="tj-desc" rows="3" placeholder="سطرين عن شغلك: بتقدّم إيه، ولمين."></textarea>
               <p class="tj-note-line"><span class="i18n-ar">سطرين عن اللي بتقدّمه، بيظهروا تحت اسمك.</span><span class="i18n-en">A couple of lines about what you offer, shown under your name.</span></p>
             </div>
-            <div class="field-block">
+            <div class="field-block" id="tj-edu-block">
               <label for="tj-edu"><span class="i18n-ar">٣ · مدرسة أو سنتر *</span><span class="i18n-en">3 · School or centre *</span></label>
               <select id="tj-edu" name="tj-edu">
                 <option value=""><span class="i18n-ar">اختار</span><span class="i18n-en">Choose</span></option>
@@ -161,7 +161,7 @@
           <div class="tj-uploads">
 
             <div class="tj-tile" id="tj-tile-logo">
-              <b><span class="i18n-ar">٤ · لوجو المدرس *</span><span class="i18n-en">4 · Teacher logo *</span></b>
+              <b><span class="i18n-ar">٤ · لوجو <span id="tj-svc-logo">المدرس</span> *</span><span class="i18n-en">4 · <span id="tj-svc-logo-en">Teacher</span> logo *</span></b>
               <div class="tj-shot tj-logo" id="tj-logo-preview"><span class="i18n-ar">مربع أو دائري، خلفية شفافة أحسن</span><span class="i18n-en">Square or round, transparent is best</span></div>
               <label class="btn btn-glass btn-sm tj-pick" for="tj-logo"><span class="i18n-ar">ارفع اللوجو</span><span class="i18n-en">Upload the logo</span></label>
               <input type="file" id="tj-logo" accept="image/*" data-img="logo" />
@@ -196,17 +196,17 @@
           <div class="form-grid">
             <div class="field-block full">
               <label for="tj-bio"><span class="i18n-ar">٧ · نبذة شخصية *</span><span class="i18n-en">7 · Personal bio *</span></label>
-              <textarea id="tj-bio" name="tj-bio" rows="4" placeholder="اتخرجت من كلية العلوم، بدرّس فيزياء من ٨ سنين، وبشتغل على فهم الطالب للفكرة قبل الحفظ."></textarea>
+              <textarea id="tj-bio" name="tj-bio" rows="4" placeholder="حاجة قصيرة عن خبرتك وطريقتك في الشغل."></textarea>
             </div>
             <div class="field-block">
               <label for="tj-years"><span class="i18n-ar">٨ · سنوات الخبرة *</span><span class="i18n-en">8 · Years of experience *</span></label>
               <input id="tj-years" name="tj-years" type="number" min="0" max="60" step="1" placeholder="8" />
             </div>
             <div class="field-block">
-              <label for="tj-team"><span class="i18n-ar">٩ · المدرس أو فريق عمل *</span><span class="i18n-en">9 · Teacher or a team *</span></label>
+              <label for="tj-team"><span class="i18n-ar">٩ · <span id="tj-svc-team">المدرس</span> أو فريق عمل *</span><span class="i18n-en">9 · <span id="tj-svc-team-en">Teacher</span> or a team *</span></label>
               <select id="tj-team" name="tj-team">
                 <option value=""><span class="i18n-ar">اختار</span><span class="i18n-en">Choose</span></option>
-                <option value="مدرس">مدرس لوحده</option>
+                <option value="مدرس">لوحدي</option>
                 <option value="فريق عمل">فريق عمل</option>
               </select>
             </div>
@@ -224,15 +224,15 @@
               <button type="button" class="btn btn-solid btn-sm" id="tj-subject-add"><span class="i18n-ar">+ ضيف</span><span class="i18n-en">+ Add</span></button>
             </div>
             <div class="tj-chips" id="tj-subjects"></div>
-            <p class="tj-note-line"><span class="i18n-ar">زوّد كل مادة بتدرّسها، والطالب بيشوفها على صفحتك.</span><span class="i18n-en">Add every subject you teach; students see them on your page.</span></p>
+            <p class="tj-note-line"><span class="i18n-ar">زوّد كل مادة بتدرّسها، والعميل بيشوفها.</span><span class="i18n-en">Add every subject you teach; customers see them.</span></p>
           </div>
 
           <div class="field-block" style="margin-top:20px">
             <label><span class="i18n-ar">١١ · أسعار الاشتراكات *</span><span class="i18n-en">11 · Subscription prices *</span></label>
-            <p class="tj-note-line" style="margin:0 0 10px"><span class="i18n-ar">دي أسعارك لطلبته، مش سعر سهلهالي. اكتب اللي بتاخده فعلاً، وسيب اللي مش بتستخدمه فاضي.</span><span class="i18n-en">These are your prices for your students, not the sahlahaly fee. Write what you actually charge and leave the rest empty.</span></p>
+            <p class="tj-note-line" style="margin:0 0 10px"><span class="i18n-ar">دي أسعارك لعملائك، مش سعر سهلهالي. اكتب اللي بتاخده فعلاً، وسيب اللي مش بتستخدمه فاضي.</span><span class="i18n-en">These are your prices for your students, not the sahlahaly fee. Write what you actually charge and leave the rest empty.</span></p>
             <div class="form-grid">
               <div class="field-block">
-                <label for="tj-price-lesson"><span class="i18n-ar">سعر الحصة (ج.م)</span><span class="i18n-en">Price per lesson (EGP)</span></label>
+                <label for="tj-price-lesson"><span class="i18n-ar">سعر <span id="tj-svc-lesson">الحصة</span> (ج.م)</span><span class="i18n-en">Price per <span id="tj-svc-lesson-en">lesson</span> (EGP)</span></label>
                 <input id="tj-price-lesson" type="number" min="0" step="5" placeholder="100" />
               </div>
               <div class="field-block">
@@ -408,6 +408,6 @@
   </div>
 </main>
 
-<script src="teacher-join.js?v=14"></script>
+<script src="teacher-join.js?v=15"></script>
 </body>
 </html>
