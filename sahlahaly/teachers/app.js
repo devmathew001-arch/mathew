@@ -439,7 +439,10 @@ function passkeyReady() {
 }
 
 function passkeyEnrolled(uid) { try { return localStorage.getItem(PK_FLAG + (uid || 'me')) === '1'; } catch (e) { return false; } }
-function markPasskey(uid) { try { localStorage.setItem(PK_FLAG + (uid || 'me'), '1'); } catch (e) {} }
+function passkeyOnThisDevice() { try { return localStorage.getItem('sahlahaly.passkey.any') === '1'; } catch (e) { return false; } }
+function markPasskey(uid) {
+  try { localStorage.setItem(PK_FLAG + (uid || 'me'), '1'); localStorage.setItem('sahlahaly.passkey.any', '1'); } catch (e) {}
+}
 
 function adoptSession(sess) {
   if (!sess || !sess.access_token) return false;
@@ -490,7 +493,7 @@ function passkeyCard() {
 
 function maybeShowPasskey() {
   var btn = document.getElementById('passkey-btn');
-  if (!btn) return;
+  if (!btn || !passkeyOnThisDevice()) return;
   passkeyReady().then(function (ok) { if (ok) btn.hidden = false; });
 }
 
