@@ -713,6 +713,58 @@
     renderSummary();
   }
 
+  /* ---------- grades (the years he teaches) ---------- */
+  var GRADES_PRESET = ['أولى إعدادي', 'تانية إعدادي', 'ثالثة إعدادي', 'أولى ثانوي', 'تانية ثانوي', 'تالتة ثانوي', 'بكالوريا'];
+  var grades = [];
+
+  function paintGrades() {
+    var presets = $('tj-grade-presets');
+    if (presets) {
+      presets.innerHTML = GRADES_PRESET.map(function (g) {
+        var on = grades.indexOf(g) !== -1;
+        return '<button type="button" class="tj-chip tj-chip-pick' + (on ? ' on' : '') + '" data-grade-pick="' + esc(g) + '">' +
+          (on ? '✓ ' : '+ ') + esc(g) + '</button>';
+      }).join('');
+    }
+    var box = $('tj-grades');
+    if (box) {
+      box.innerHTML = grades.length ? grades.map(function (g, i) {
+        return '<span class="tj-chip">' + esc(g) + '<button type="button" class="tj-chip-x" data-grade-del="' + i + '" aria-label="' + esc(t('احذف', 'Remove')) + '">×</button></span>';
+      }).join('') : '<span class="tj-count">' + esc(t('لسه مختارتش صفوف.', 'No grades picked yet.')) + '</span>';
+    }
+  }
+
+  function addGrade(raw) {
+    var g = String(raw || '').trim();
+    if (!g) return;
+    if (grades.indexOf(g) !== -1) return;
+    if (grades.length >= 12) { showWarn(t('١٢ صف كفاية.', 'Twelve grades is the limit.')); return; }
+    grades.push(g);
+    var typed = document.getElementById('tj-grade-input');
+    if (typed && typed.value.trim() === g) typed.value = '';
+    paintGrades();
+    renderSummary();
+  }
+
+  function toggleGrade(g) {
+    var i = grades.indexOf(g);
+    if (i === -1) addGrade(g); else { grades.splice(i, 1); paintGrades(); renderSummary(); }
+  }
+
+  function initGrades() {
+    paintGrades();
+    var add = $('tj-grade-add');
+    if (add) add.addEventListener('click', function () { addGrade(val('tj-grade-input')); });
+    var input = $('tj-grade-input');
+    if (input) input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addGrade(input.value); } });
+    document.addEventListener('click', function (e) {
+      var pick = e.target.closest('[data-grade-pick]');
+      if (pick) { toggleGrade(pick.getAttribute('data-grade-pick')); return; }
+      var del = e.target.closest('[data-grade-del]');
+      if (del) { grades.splice(Number(del.getAttribute('data-grade-del')), 1); paintGrades(); renderSummary(); }
+    });
+  }
+
   /* ---------- colours ---------- */
 
   function paintSwatches() {
@@ -798,6 +850,7 @@
       [t('نبذة شخصية', 'Personal bio'), val('tj-bio'), 2],
       [t('سنوات الخبرة', 'Years of experience'), val('tj-years'), 2],
       [t('مدرس أو فريق عمل', 'Teacher or team'), val('tj-team'), 2],
+      [t('الصفوف', 'Grades'), grades.join(' · '), 3],
       [t('المواد الدراسية', 'Subjects'), subjects.join(' · '), 3],
       [t('أسعار الاشتراكات', 'Subscription prices'), prices.join(' · '), 3],
       [t('طرق الدفع', 'Payment methods'), payment.join(' · '), 4],
@@ -873,6 +926,8 @@
     }
     if (step === 3) {
       /* what he typed but did not press «+ ضيف» on still counts */
+      var typedGrade = val('tj-grade-input');
+      if (typedGrade && grades.indexOf(typedGrade) === -1) addGrade(typedGrade);
       var typedSubject = val('tj-subject-input');
       if (typedSubject && subjects.indexOf(typedSubject) === -1) addSubject(typedSubject);
       if (!subjects.length) {
@@ -1229,6 +1284,7 @@
       years: val('tj-years'),
       teamRole: val('tj-team'),
       subjects: subjects.slice(),
+      grades: grades.slice(),
       pay: {
         model: billingType === 'month' ? 'monthly' : (billingType === 'term' ? 'term' : 'perLesson'),
         billingType: billingType,
@@ -1346,7 +1402,9 @@
           }
 
           /* one stage, so the dashboard can publish a first lesson right away */
-          return sb('/rest/v1/stages', 'POST', [{ teacher_id: id, name: val('tj-edu'), sort_order: 0 }], tok).then(function () {
+          var stageNames = grades.length ? grades : [val('tj-edu')];
+          var stageRows = stageNames.filter(Boolean).map(function (n, i) { return { teacher_id: id, name: n, sort_order: i }; });
+          return sb('/rest/v1/stages', 'POST', stageRows, tok).then(function () {
             /* the subscription request the owner console reads */
             return sb('/rest/v1/rpc/start_request', 'POST', {
               p_system: 'teachers',
@@ -1489,6 +1547,7 @@
   paintService();
   initCountryPickers();
   initBilling();
+  initGrades();
   ensureGate();
   /* delegated, so it works no matter when the boxes are drawn or redrawn */
   document.addEventListener('click', function (e) {
