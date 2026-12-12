@@ -93,13 +93,16 @@
   }
 
   var EMAIL_CODE_READY = false;  /* the email-code way in switches on when Brevo exists */
-  var TURNSTILE_SITE_KEY = '';   /* his site key goes here when it arrives */
+  var TURNSTILE_SITE_KEY = '0x4AAAAAAGsUzUICZM8Ufoo8';
+  /* verified on the booking app's server, which holds the Cloudflare secret */
+  var TURNSTILE_VERIFY_URL = 'https://sahlahaly-booking.vercel.app/api/public/turnstile/verify';
   var TURNSTILE_TEST_KEY = '1x00000000000000000000AA';  /* Cloudflare's public visible-widget test key */
   function turnstileKey() {
     try { if (new URLSearchParams(location.search).get('turnstile') === 'test') return TURNSTILE_TEST_KEY; } catch (e) {}
     return TURNSTILE_SITE_KEY;
   }
   var turnstileToken = '';
+  var turnstileOkFor = '';
   var gisLoading = false;
   var authTok = null, authRef = null, authUid = null, authEmail = '', authName = '';
   var APP = 'teachers/app.html';
@@ -447,6 +450,30 @@
   }
 
 
+  /* the server, not this page, decides whether the robot check passed */
+  function verifyTurnstile(token) {
+    if (!turnstileKey()) return Promise.resolve({ ok: true, skipped: true });
+    if (!token) return Promise.resolve({ ok: false });
+    return fetch(TURNSTILE_VERIFY_URL, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: token })
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        return { ok: r.ok && j && j.ok === true, status: r.status };
+      });
+    }).catch(function () { return { ok: false, network: true }; });
+  }
+
+  function robotRefused(v) {
+    showWarn(v.network
+      ? t('مش قادرين نتأكد من فحص «أنا مش روبوت» دلوقتي. جرّب تاني.',
+          'We could not confirm the "I am not a robot" check just now. Try again.')
+      : t('فحص «أنا مش روبوت» ما نجحش. علّم عليه تاني وجرّب.',
+          'The "I am not a robot" check did not pass. Tick it again and retry.'));
+    turnstileToken = '';
+    try { if (window.turnstile) window.turnstile.reset(); } catch (e) {}
+  }
+
   /* ---------- sign in with Google, before anything else ---------- */
 
   function loadGis(cb) {
@@ -730,6 +757,21 @@
       if (problem) { show(s); showWarn(problem); return; }
     }
 
+    /* the token is checked on the server before anything is created */
+    if (turnstileKey() && turnstileOkFor !== turnstileToken) {
+      var label0 = sendBtn.textContent;
+      sendBtn.disabled = true;
+      sendBtn.textContent = t('بنتأكد إنك مش روبوت…', 'Checking the robot box…');
+      verifyTurnstile(turnstileToken).then(function (v) {
+        sendBtn.disabled = false;
+        sendBtn.textContent = label0;
+        if (!v.ok) { robotRefused(v); return; }
+        turnstileOkFor = turnstileToken;
+        submit();
+      });
+      return;
+    }
+
     sending = true;
     sendBtn.disabled = true;
     sendBtn.textContent = t('بنجهّز نظامك…', 'Setting your system up…');
@@ -952,6 +994,13 @@
   }
 
   if (turnstileKey()) mountTurnstile();
+  try {
+    if (new URLSearchParams(location.search).get('diag') === '1') {
+      window.__tjRobotCheck = function (token) {
+        return verifyTurnstile(token).then(function (v) { if (!v.ok) robotRefused(v); return v; });
+      };
+    }
+  } catch (e) {}
 
   show(0);
 })();
