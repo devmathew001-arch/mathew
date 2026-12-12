@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="styles.css?v=20" />
-<link rel="stylesheet" href="teacher-join.css?v=3" />
+<link rel="stylesheet" href="teacher-join.css?v=4" />
 <script src="site.js?v=4"></script>
 </head>
 <body class="start-page setup-page tj-page">
@@ -63,7 +63,18 @@
 
       <p class="start-warn" id="tj-warn" hidden></p>
 
-      <form id="tj-form" novalidate>
+      <div class="tj-gate" id="tj-gate">
+        <h2><span class="i18n-ar">ادخل بحساب جوجل</span><span class="i18n-en">Sign in with Google</span></h2>
+        <p class="start-hint">
+          <span class="i18n-ar">جوجل هو الطريقة الوحيدة للدخول. مفيش كلمة سر ولا كود على الموبايل. سجّل الأول، وبعدها بنكمّل بيانات نظامك.</span>
+          <span class="i18n-en">Google is the only way in. No password, no phone code. Sign in first, then we fill in your system's details.</span>
+        </p>
+        <div id="tj-gsi" class="tj-gsi"></div>
+        <p class="tj-note-line" id="tj-gsi-who" hidden></p>
+        <p class="tj-note-line" id="tj-gsi-wait"><span class="i18n-ar">لو زرار جوجل مش ظاهر، الدخول بيتظبط دلوقتي — جرّب تحديث الصفحة بعد شوية.</span><span class="i18n-en">If the Google button is not showing, sign-in is being set up; refresh in a moment.</span></p>
+      </div>
+
+      <form id="tj-form" novalidate hidden>
 
         <!-- 1 · details : fields 1-3 -->
         <div class="start-step" data-step="0">
@@ -230,7 +241,7 @@
             <div class="field-block">
               <label for="tj-phone"><span class="i18n-ar">١٣ · رقم التواصل *</span><span class="i18n-en">13 · Contact number *</span></label>
               <input id="tj-phone" type="tel" dir="ltr" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel" />
-              <p class="tj-note-line"><span class="i18n-ar">رقم مصري ١١ رقم. هو كمان رقم دخولك للنظام مع كلمة السر.</span><span class="i18n-en">An 11-digit Egyptian number. It is also your login, with your password.</span></p>
+              <p class="tj-note-line"><span class="i18n-ar">رقم مصري ١١ رقم، الطلبة بيتواصلوا عليه.</span><span class="i18n-en">An 11-digit Egyptian number your students reach you on.</span></p>
             </div>
           </div>
 
@@ -303,8 +314,8 @@
         <div class="start-step" data-step="6" hidden>
           <h2><span class="i18n-ar">٧ · تفعيل الاشتراك</span><span class="i18n-en">7 · Activate the subscription</span></h2>
           <p class="start-hint">
-            <span class="i18n-ar">راجع اللي كتبته، اختار باقتك، وحط كلمة سر دخولك. أول ما تدوس «فعّل وافتح نظامي» الاشتراك بيتفعّل بأول أسبوع مجاني، ونظامك بيفتح على طول.</span>
-            <span class="i18n-en">Check what you wrote, pick your package and set your login password. When you press activate, the subscription starts with the first week free and your system opens.</span>
+            <span class="i18n-ar">راجع اللي كتبته، اختار باقتك، وسجّل بجوجل. أول ما تدوس «فعّل وافتح نظامي» الاشتراك بيتفعّل بأول أسبوع مجاني، ونظامك بيفتح على طول.</span>
+            <span class="i18n-en">Check what you wrote, pick your package and sign in with Google. When you press activate, the subscription starts with the first week free and your system opens.</span>
           </p>
 
           <div class="tj-review" id="tj-review" style="margin-top:14px"></div>
@@ -315,16 +326,10 @@
             <div class="tj-plans" id="tj-plans"></div>
           </div>
 
-          <div class="form-grid" style="margin-top:20px">
-            <div class="field-block">
-              <label for="tj-pass"><span class="i18n-ar">كلمة سر الدخول *</span><span class="i18n-en">Login password *</span></label>
-              <input id="tj-pass" type="password" dir="ltr" autocomplete="new-password" />
-              <p class="tj-note-line"><span class="i18n-ar">٦ حروف أو أرقام على الأقل. هتدخل بيها مع رقمك من أي جهاز.</span><span class="i18n-en">At least 6 characters. You log in with it and your number, from any device.</span></p>
-            </div>
-            <div class="field-block">
-              <label for="tj-pass2"><span class="i18n-ar">كلمة السر تاني *</span><span class="i18n-en">Password again *</span></label>
-              <input id="tj-pass2" type="password" dir="ltr" autocomplete="new-password" />
-            </div>
+          <div class="field-block" style="margin-top:20px">
+            <label><span class="i18n-ar">حسابك</span><span class="i18n-en">Your account</span></label>
+            <p class="tj-note-line" id="tj-gsi-me" hidden></p>
+            <p class="tj-note-line"><span class="i18n-ar">هتدخل بنفس حساب جوجل من أي جهاز.</span><span class="i18n-en">You will sign in with the same Google account from any device.</span></p>
           </div>
         </div>
 
@@ -364,6 +369,6 @@
   </div>
 </main>
 
-<script src="teacher-join.js?v=3"></script>
+<script src="teacher-join.js?v=4"></script>
 </body>
 </html>
