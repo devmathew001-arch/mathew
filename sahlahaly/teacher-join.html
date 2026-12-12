@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="styles.css?v=20" />
-<link rel="stylesheet" href="teacher-join.css?v=4" />
+<link rel="stylesheet" href="teacher-join.css?v=5" />
 <script src="site.js?v=4"></script>
 </head>
 <body class="start-page setup-page tj-page">
@@ -87,6 +87,12 @@
             <div class="field-block">
               <label for="tj-name"><span class="i18n-ar">١ · اسم المدرس *</span><span class="i18n-en">1 · Teacher name *</span></label>
               <input id="tj-name" name="tj-name" type="text" autocomplete="name" placeholder="أ. محمود عبد الرحمن" />
+              <p class="tj-note-line"><span class="i18n-ar">جبناه من حساب جوجل — عدّله لو الطلبة يعرفوك باسم تاني.</span><span class="i18n-en">Taken from your Google account; change it if students know you by another name.</span></p>
+            </div>
+            <div class="field-block">
+              <label><span class="i18n-ar">الإيميل</span><span class="i18n-en">Email</span></label>
+              <p class="tj-note-line" style="margin:0"><b id="tj-google-email">—</b></p>
+              <p class="tj-note-line"><span class="i18n-ar">الإيميل اللي سجّلت بيه بجوجل، ومش بيتغير.</span><span class="i18n-en">The email you signed in with through Google; it does not change.</span></p>
             </div>
             <div class="field-block full">
               <label for="tj-desc"><span class="i18n-ar">٢ · وصف المدرس *</span><span class="i18n-en">2 · Teacher description *</span></label>
@@ -369,6 +375,6 @@
   </div>
 </main>
 
-<script src="teacher-join.js?v=5"></script>
+<script src="teacher-join.js?v=6"></script>
 </body>
 </html>
