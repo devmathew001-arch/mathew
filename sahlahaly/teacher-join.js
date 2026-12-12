@@ -95,17 +95,33 @@
   }
 
   var EMAIL_CODE_READY = false;  /* the email-code way in switches on when Brevo exists */
-  var TURNSTILE_SITE_KEY = '0x4AAAAAAGsUzUICZM8Ufoo8';
-  /* verified on the booking app's server, which holds the Cloudflare secret */
-  var TURNSTILE_VERIFY_URL = 'https://sahlahaly-booking.vercel.app/api/public/turnstile/verify';
+  /* ---------- the robot check ----------
+     One thin layer over whichever provider is switched on: a reCAPTCHA v2
+     checkbox, or Cloudflare Turnstile while that is still the live one. The
+     booking app's server holds the secret and makes the decision; this page
+     only carries the token there. A provider with no site key renders nothing
+     and never blocks the flow. */
+  var CAPTCHA = {
+    turnstileKey: '0x4AAAAAAGsUzUICZM8Ufoo8',
+    recaptchaKey: '',   /* his reCAPTCHA v2 checkbox site key goes here */
+    verifyUrl: 'https://sahlahaly-booking.vercel.app/api/public/turnstile/verify'
+  };
   var TURNSTILE_TEST_KEY = '1x00000000000000000000AA';  /* Cloudflare's public visible-widget test key */
-  function turnstileKey() {
-    try { if (new URLSearchParams(location.search).get('turnstile') === 'test') return TURNSTILE_TEST_KEY; } catch (e) {}
-    return TURNSTILE_SITE_KEY;
+  function captchaProvider() {
+    if (CAPTCHA.recaptchaKey) return 'recaptcha';
+    if (CAPTCHA.turnstileKey) return 'turnstile';
+    return '';
   }
-  var turnstileToken = '';
-  var turnstileOkFor = '';
-  var turnstileRendered = false;
+  function captchaKey() {
+    var p = captchaProvider();
+    if (!p) return '';
+    try { if (p === 'turnstile' && new URLSearchParams(location.search).get('turnstile') === 'test') return TURNSTILE_TEST_KEY; } catch (e) {}
+    return p === 'recaptcha' ? CAPTCHA.recaptchaKey : CAPTCHA.turnstileKey;
+  }
+  var captchaToken = '';
+  var captchaOkFor = '';
+  var captchaRendered = false;
+  var captchaWidget = null;
   var gisLoading = false;
   var authTok = null, authRef = null, authUid = null, authEmail = '', authName = '';
   var APP = 'teachers/app.html';
@@ -451,19 +467,21 @@
     if (step === 6) {
       if (!planKey) return t('اختار الباقة.', 'Choose a package.');
       if (!authTok) return t('سجّل بجوجل الأول (الخطوة اللي فوق)، وبعدها اضغط فعّل.', 'Sign in with Google first (the step above), then press activate.');
-      if (turnstileRendered && !turnstileToken) return t('علّم على «أنا مش روبوت» الأول.', 'Tick the "I am not a robot" check first.');
+      if (captchaRendered && !captchaToken) return t('علّم على «أنا مش روبوت» الأول.', 'Tick the "I am not a robot" check first.');
     }
     return '';
   }
 
 
   /* the server, not this page, decides whether the robot check passed */
-  function verifyTurnstile(token) {
-    if (!turnstileKey()) return Promise.resolve({ ok: true, skipped: true });
+  function verifyCaptcha(token) {
+    if (!captchaKey()) return Promise.resolve({ ok: true, skipped: true });
     if (!token) return Promise.resolve({ ok: false });
-    return fetch(TURNSTILE_VERIFY_URL, {
+    return fetch(CAPTCHA.verifyUrl, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: token })
+      /* the wrapper takes the token under either name; the site key's own
+         provider decides which one it reads */
+      body: JSON.stringify({ token: token, response: token })
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
         return { ok: r.ok && j && j.ok === true, status: r.status };
@@ -471,14 +489,13 @@
     }).catch(function () { return { ok: false, network: true }; });
   }
 
-  function robotRefused(v) {
+  function captchaRefused(v) {
     showWarn(v.network
       ? t('مش قادرين نتأكد من فحص «أنا مش روبوت» دلوقتي. جرّب تاني.',
           'We could not confirm the "I am not a robot" check just now. Try again.')
       : t('فحص «أنا مش روبوت» ما نجحش. علّم عليه تاني وجرّب.',
           'The "I am not a robot" check did not pass. Tick it again and retry.'));
-    turnstileToken = '';
-    try { if (window.turnstile) window.turnstile.reset(); } catch (e) {}
+    resetCaptcha();
   }
 
   /* ---------- sign in with Google, before anything else ---------- */
@@ -661,25 +678,52 @@
     prefillFromGoogle();
   }
 
-  /* Turnstile sits on the last step, before the account is created. With no site
-     key it renders nothing and never blocks the flow. */
-  function mountTurnstile() {
-    var host = document.getElementById('tj-turnstile');
-    var key = turnstileKey();
-    if (!host || !key || turnstileRendered) return;
+  /* the box sits on the last step, just before the account is created */
+  function captchaHost() { return document.getElementById('tj-captcha'); }
+
+  function loadScript(src, cb) {
+    var sc = document.createElement('script');
+    sc.src = src; sc.async = true; sc.defer = true; sc.onload = cb;
+    document.head.appendChild(sc);
+  }
+
+  function mountCaptcha() {
+    var host = captchaHost();
+    var key = captchaKey();
+    var p = captchaProvider();
+    if (!host || !key || captchaRendered) return;
     host.hidden = false;
-    if (window.turnstile) {
-      turnstileRendered = true;
-      /* appearance always: the checkbox is visible, not the silent managed mode */
-      window.turnstile.render(host, { sitekey: key, hl: 'ar', theme: 'dark',
-        size: 'normal', appearance: 'always', callback: function (tk) { turnstileToken = tk; } });
+    if (p === 'recaptcha') {
+      if (!(window.grecaptcha && window.grecaptcha.render)) {
+        loadScript('https://www.google.com/recaptcha/api.js?render=explicit&hl=ar', mountCaptcha);
+        return;
+      }
+      captchaRendered = true;
+      try {
+        captchaWidget = window.grecaptcha.render(host, {
+          sitekey: key, theme: 'dark', hl: 'ar',
+          callback: function (tk) { captchaToken = tk; },
+          'expired-callback': function () { captchaToken = ''; }
+        });
+      } catch (e) { captchaRendered = false; }
       return;
     }
-    var sc = document.createElement('script');
-    sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-    sc.async = true; sc.defer = true;
-    sc.onload = function () { mountTurnstile(); };
-    document.head.appendChild(sc);
+    /* appearance always: the checkbox is visible, not the silent managed mode */
+    if (window.turnstile) {
+      captchaRendered = true;
+      captchaWidget = window.turnstile.render(host, { sitekey: key, hl: 'ar', theme: 'dark',
+        size: 'normal', appearance: 'always', callback: function (tk) { captchaToken = tk; } });
+      return;
+    }
+    loadScript('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit', mountCaptcha);
+  }
+
+  function resetCaptcha() {
+    captchaToken = '';
+    try {
+      if (captchaProvider() === 'recaptcha' && window.grecaptcha && captchaWidget !== null) window.grecaptcha.reset(captchaWidget);
+      else if (window.turnstile && captchaWidget !== null) window.turnstile.reset(captchaWidget);
+    } catch (e) { /* nothing to reset */ }
   }
 
   function showWarn(message) {
@@ -691,7 +735,7 @@
   function show(index) {
     current = Math.max(0, Math.min(steps.length - 1, index));
     /* the box only renders once its step is on screen */
-    if (current === steps.length - 1) mountTurnstile();
+    if (current === steps.length - 1) mountCaptcha();
     steps.forEach(function (step, i) { step.hidden = i !== current; });
     dots.forEach(function (dot, i) {
       dot.classList.toggle('on', i === current);
@@ -768,15 +812,15 @@
     }
 
     /* the token is checked on the server before anything is created */
-    if (turnstileRendered && turnstileOkFor !== turnstileToken) {
+    if (captchaRendered && captchaOkFor !== captchaToken) {
       var label0 = sendBtn.textContent;
       sendBtn.disabled = true;
       sendBtn.textContent = t('بنتأكد إنك مش روبوت…', 'Checking the robot box…');
-      verifyTurnstile(turnstileToken).then(function (v) {
+      verifyCaptcha(captchaToken).then(function (v) {
         sendBtn.disabled = false;
         sendBtn.textContent = label0;
-        if (!v.ok) { robotRefused(v); return; }
-        turnstileOkFor = turnstileToken;
+        if (!v.ok) { captchaRefused(v); return; }
+        captchaOkFor = captchaToken;
         submit();
       });
       return;
@@ -1003,12 +1047,12 @@
     mountGoogle();
   }
 
-  if (turnstileKey()) mountTurnstile();
+  if (captchaKey()) mountCaptcha();
   try {
     if (new URLSearchParams(location.search).get('diag') === '1') {
-      window.__tjMountTurnstile = mountTurnstile;
+      window.__tjMountCaptcha = mountCaptcha;
       window.__tjRobotCheck = function (token) {
-        return verifyTurnstile(token).then(function (v) { if (!v.ok) robotRefused(v); return v; });
+        return verifyCaptcha(token).then(function (v) { if (!v.ok) captchaRefused(v); return v; });
       };
     }
   } catch (e) {}
