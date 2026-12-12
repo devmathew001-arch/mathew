@@ -275,7 +275,10 @@
     if (num('tj-price-month')) prices.push(t('الشهر ', 'month ') + num('tj-price-month'));
     if (num('tj-price-term')) prices.push(t('الترم ', 'term ') + num('tj-price-term'));
     return [
-      [t('اسم المدرس', 'Teacher name'), val('tj-name'), 0],
+      [t('اسمك', 'Your name'), val('tj-owner-name'), 0],
+      [t('رقم موبايلك', 'Your mobile'), val('tj-owner-phone'), 0],
+      [t('اسم المشروع', 'Project name'), val('tj-name'), 0],
+      [t('رقم موبايل المشروع', 'Project mobile'), val('tj-phone'), 0],
       [t('وصف المدرس', 'Description'), val('tj-desc'), 0],
       [t('مدرسة أو سنتر', 'School or centre'), val('tj-edu'), 0],
       [t('اللوجو', 'Logo'), images.logo ? t('اترفع', 'uploaded') : '', 1],
@@ -325,8 +328,11 @@
 
   function validate(step) {
     if (step === 0) {
-      if (val('tj-name').length < 3) return t('اكتب اسم المدرس زي ما الطلبة تعرفه.', 'Write the teacher name students know.');
-      if (val('tj-desc').length < 10) return t('اكتب وصف قصير للمدرس (١٠ حروف على الأقل).', 'Write a short description (10 characters or more).');
+      if (val('tj-owner-name').length < 3) return t('اكتب اسمك.', 'Write your name.');
+      if (!phoneOk(val('tj-owner-phone'))) return t('رقم موبايلك لازم يكون رقم مصري صحيح: ١١ رقم بيبدأ بـ 010 أو 011 أو 012 أو 015.', 'Your mobile must be a valid Egyptian number: 11 digits starting 010, 011, 012 or 015.');
+      if (val('tj-name').length < 3) return t('اكتب اسم المشروع زي ما الطلبة هتشوفه.', 'Write the project name students will see.');
+      if (!phoneOk(val('tj-phone'))) return t('رقم موبايل المشروع لازم يكون رقم مصري صحيح: ١١ رقم بيبدأ بـ 010 أو 011 أو 012 أو 015.', 'The project mobile must be a valid Egyptian number: 11 digits starting 010, 011, 012 or 015.');
+      if (val('tj-desc').length < 10) return t('اكتب وصف قصير للمشروع (١٠ حروف على الأقل).', 'Write a short description (10 characters or more).');
       if (!val('tj-edu')) return t('اختار مدرسة أو سنتر.', 'Choose school or centre.');
     }
     if (step === 1) {
@@ -351,7 +357,6 @@
       if (!val('tj-bank') && !val('tj-instapay') && !val('tj-wallet') && !val('tj-fawry')) {
         return t('اكتب طريقة دفع واحدة على الأقل عشان طلبتك يحوّلوا عليها.', 'Write at least one payment method your students can use.');
       }
-      if (!phoneOk(val('tj-phone'))) return t('رقم مصري صحيح، ١١ رقم بيبدأ بـ 010 أو 011 أو 012 أو 015.', 'A valid Egyptian number: 11 digits starting 010, 011, 012 or 015.');
       if (val('tj-asst-phone') && !phoneOk(val('tj-asst-phone'))) return t('رقم المساعد مش صحيح، أو سيب الخانة فاضية.', 'The assistant number is not valid, or leave it empty.');
     }
     if (step === 5) {
@@ -440,12 +445,12 @@
       }
     }
     if (emailEl) emailEl.textContent = authEmail || '—';
-    var nameEl = document.getElementById('tj-name');
-    if (nameEl && authName && !nameEl.value.trim()) {
-      nameEl.value = authName;
-      nameEl.dataset.fromGoogle = '1';
-      renderSummary();
+    var ownerEl = document.getElementById('tj-owner-name');
+    if (ownerEl && authName && !ownerEl.value.trim()) {
+      ownerEl.value = authName;
+      ownerEl.dataset.fromGoogle = '1';
     }
+    renderSummary();
   }
 
   /* If the page itself arrived from an old cache, it has no gate in its markup.
@@ -470,6 +475,101 @@
     if (actions) actions.hidden = true;
     var summary = document.getElementById('tj-summary');
     if (summary) summary.hidden = true;
+  }
+
+
+  /* ---------- the way in without Google, and getting a lost password back ---------- */
+
+  function altBox(which) {
+    var su = document.getElementById('tj-signup-box');
+    var rs = document.getElementById('tj-reset-box');
+    if (su) su.hidden = which !== 'signup';
+    if (rs) rs.hidden = which !== 'reset';
+    if (which === 'reset' && rs) {
+      var e = document.getElementById('tj-rs-email');
+      var su2 = document.getElementById('tj-su-email');
+      if (e && su2 && !e.value) e.value = su2.value;
+      e && e.focus();
+    }
+  }
+
+  function say(id, message) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.hidden = !message;
+    el.textContent = message || '';
+  }
+
+  function emailSignUp() {
+    var em = val('tj-su-email'), p1 = val('tj-su-pass'), p2 = val('tj-su-pass2');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { say('tj-su-msg', t('اكتب إيميل صحيح.', 'Write a valid email.')); return; }
+    if (p1.length < 8) { say('tj-su-msg', t('كلمة السر ٨ حروف على الأقل.', 'The password needs at least 8 characters.')); return; }
+    if (p1 !== p2) { say('tj-su-msg', t('كلمتين السر مش زي بعض.', 'The two passwords do not match.')); return; }
+    say('tj-su-msg', t('بنجهّز حسابك…', 'Setting up your account…'));
+    fetch(SB_URL + '/auth/v1/signup', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: em, password: p1 }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, body: j }; }); })
+      .then(function (res) {
+        var msg = String((res.body && (res.body.msg || res.body.message || res.body.error_description)) || '');
+        if (!res.ok || !res.body.access_token) {
+          if (/already|registered|exists/i.test(msg)) {
+            say('tj-su-msg', t('الإيميل ده عليه حساب بالفعل. استخدم «نسيت كلمة المرور» تحت، أو ادخل بجوجل.',
+              'That email already has an account. Use "Forgot password" below, or sign in with Google.'));
+          } else {
+            say('tj-su-msg', t('مقدرناش نعمل الحساب: ' + (msg || 'جرّب تاني.'), 'We could not create the account: ' + (msg || 'try again.')));
+          }
+          return;
+        }
+        if (!takeSession(res.body)) { say('tj-su-msg', t('حصلت مشكلة. جرّب تاني.', 'Something went wrong. Try again.')); return; }
+        altBox('');
+        signedInBox();
+      })
+      .catch(function () { say('tj-su-msg', t('مشكلة في الاتصال. جرّب تاني.', 'Connection problem. Try again.')); });
+  }
+
+  function resetSend() {
+    var em = val('tj-rs-email');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { say('tj-rs-msg', t('اكتب إيميل صحيح.', 'Write a valid email.')); return; }
+    if (!EMAIL_CODE_READY) {
+      say('tj-rs-msg', t('إرسال الكود بالإيميل لسه مش متفعّل عندنا. ادخل بجوجل، أو كلّمنا على واتساب ونظبطها معاك.',
+        'Sending the code by email is not switched on yet. Sign in with Google, or message us on WhatsApp and we will sort it out.'));
+      return;
+    }
+    say('tj-rs-msg', t('بنبعت الكود…', 'Sending the code…'));
+    fetch(SB_URL + '/auth/v1/otp', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: em, create_user: false }) })
+      .then(function (r) { return r.ok; })
+      .then(function (ok) {
+        if (!ok) { say('tj-rs-msg', t('مقدرناش نبعت الكود. اتأكد من الإيميل.', 'We could not send the code. Check the email.')); return; }
+        say('tj-rs-msg', t('بعتنالك كود على ' + em, 'We sent a code to ' + em));
+        var s2 = document.getElementById('tj-rs-step2');
+        if (s2) s2.hidden = false;
+      })
+      .catch(function () { say('tj-rs-msg', t('مشكلة في الاتصال. جرّب تاني.', 'Connection problem. Try again.')); });
+  }
+
+  function resetFinish() {
+    var em = val('tj-rs-email'), code = val('tj-rs-code'), pass = val('tj-rs-pass');
+    if (!code) { say('tj-rs-msg', t('اكتب الكود اللي وصلك.', 'Write the code you received.')); return; }
+    if (pass.length < 8) { say('tj-rs-msg', t('كلمة السر الجديدة ٨ حروف على الأقل.', 'The new password needs at least 8 characters.')); return; }
+    fetch(SB_URL + '/auth/v1/verify', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'email', email: em, token: code }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, body: j }; }); })
+      .then(function (res) {
+        if (!res.ok || !takeSession(res.body)) {
+          say('tj-rs-msg', t('الكود غلط أو خلص وقته.', 'The code is wrong or has expired.')); return;
+        }
+        return fetch(SB_URL + '/auth/v1/user', { method: 'PUT',
+          headers: { apikey: SB_KEY, 'Content-Type': 'application/json', Authorization: 'Bearer ' + authTok },
+          body: JSON.stringify({ password: pass }) })
+          .then(function (r) { return r.ok; })
+          .then(function (ok) {
+            if (!ok) { say('tj-rs-msg', t('الكود صح بس كلمة السر ما اتحفظتش. جرّب تاني.', 'The code worked but the password did not save. Try again.')); return; }
+            altBox('');
+            signedInBox();
+          });
+      })
+      .catch(function () { say('tj-rs-msg', t('مشكلة في الاتصال. جرّب تاني.', 'Connection problem. Try again.')); });
   }
 
   function signedInBox() {
@@ -538,6 +638,8 @@
     return {
       v: 1,
       fromMainSite: true,
+      ownerName: val('tj-owner-name'),
+      ownerPhone: digits(val('tj-owner-phone')),
       name: val('tj-name'),
       desc: val('tj-desc'),
       educationType: edu,
@@ -776,6 +878,15 @@
     }
   } catch (e) { /* nothing pending */ }
   ensureGate();
+  (function wireAlt() {
+    var a = document.getElementById('tj-alt-signup'), b = document.getElementById('tj-alt-reset');
+    var g = document.getElementById('tj-su-go'), h = document.getElementById('tj-rs-send'), k = document.getElementById('tj-rs-go');
+    if (a) a.addEventListener('click', function () { altBox('signup'); });
+    if (b) b.addEventListener('click', function () { altBox('reset'); });
+    if (g) g.addEventListener('click', emailSignUp);
+    if (h) h.addEventListener('click', resetSend);
+    if (k) k.addEventListener('click', resetFinish);
+  })();
   if (authTok) { signedInBox(); } else {
     var f0 = document.getElementById('tj-form');
     if (f0) f0.hidden = true;
