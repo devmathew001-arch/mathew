@@ -122,3 +122,11 @@
   .tj-page #tj-dots span b { display: inline-flex; gap: 8px; align-items: center; }
   .tj-page .start-panel { padding: 30px 34px; }
 }
+
+/* sign in with Google, before the form */
+.tj-gate { max-width: 560px; margin: 0 auto 18px; padding: 22px; border-radius: 18px;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); text-align: center; }
+.tj-gate h2 { margin: 0 0 8px; font-size: 1.25rem; }
+.tj-gate .start-hint { margin: 0 0 16px; }
+.tj-gsi { display: flex; justify-content: center; min-height: 44px; }
+.tj-gate .tj-note-line { margin: 12px 0 0; }
