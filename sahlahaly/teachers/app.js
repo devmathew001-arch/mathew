@@ -5284,7 +5284,12 @@ loadSession();
 applyDbPlans();
 if (sess && sess.tok && sess.role === 'teacher' && !getTeacher(sess.id)) {
   /* first run after the main-site onboarding: the teacher lives on the server only */
-  sbHydrateTeacher().then(function (t) { if (t) render(); });
+  sbHydrateTeacher().then(function (t) {
+    if (!t) { render(); return; }
+    /* the six module tables are read again here, so a device that already had
+       a teacher row still picks up announcements, chat, payments and requests */
+    sbPullModules(t).then(function () { saveLocalOnly(); render(); });
+  });
 } else if (sess && sess.tok && sess.role === 'teacher') {
   /* every load asks the database for the subscription, so a cached copy of the
      row can never stand in for the real one */
