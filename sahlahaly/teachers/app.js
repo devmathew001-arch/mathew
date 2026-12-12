@@ -417,6 +417,83 @@ function mountGoogleButton() {
   });
 }
 
+/* ---------- passkeys: Face ID or fingerprint on the way back in ---------- */
+
+var PK_FLAG = 'sahlahaly.passkey.';
+var sbJsPromise = null;
+
+function loadSupabaseJs() {
+  if (sbJsPromise) return sbJsPromise;
+  sbJsPromise = import('https://esm.sh/@supabase/supabase-js@2').then(function (m) {
+    return m.createClient(SB.url, SB.key, {
+      auth: { experimental: { passkey: true }, persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+    });
+  });
+  return sbJsPromise;
+}
+
+function passkeyReady() {
+  if (!(window.PublicKeyCredential && navigator.credentials)) return Promise.resolve(false);
+  if (!PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) return Promise.resolve(false);
+  return PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function () { return false; });
+}
+
+function passkeyEnrolled(uid) { try { return localStorage.getItem(PK_FLAG + (uid || 'me')) === '1'; } catch (e) { return false; } }
+function markPasskey(uid) { try { localStorage.setItem(PK_FLAG + (uid || 'me'), '1'); } catch (e) {} }
+
+function adoptSession(sess) {
+  if (!sess || !sess.access_token) return false;
+  return keepSession({ access_token: sess.access_token, refresh_token: sess.refresh_token, user: sess.user });
+}
+
+function passkeySignIn() {
+  loadSupabaseJs().then(function (c) {
+    return c.auth.signInWithPasskey().then(function (r) {
+      if (r.error || !r.data || !r.data.session) {
+        ui.err.login = 'الدخول بالبصمة ما نجحش على الجهاز ده. ادخل بجوجل، وبعدها فعّل البصمة تاني.';
+        render(); return;
+      }
+      adoptSession(r.data.session);
+      signedIn();
+    });
+  }).catch(function () {
+    ui.err.login = 'الدخول بالبصمة مش متاح دلوقتي. ادخل بجوجل.';
+    render();
+  });
+}
+
+function passkeyRegister() {
+  loadSupabaseJs().then(function (c) {
+    /* the ceremony needs the signed-in session in this client */
+    return c.auth.setSession({ access_token: SB.tok, refresh_token: SB.ref || '' }).then(function () {
+      return c.auth.registerPasskey();
+    }).then(function (r) {
+      if (r.error) { toast('مقدرناش نفعّل البصمة. جرّب تاني من إعدادات الجهاز.'); return; }
+      markPasskey(SB.uid);
+      toast('تم. المرة الجاية تقدر تدخل ببصمة أو وش من غير جوجل.');
+      render();
+    });
+  }).catch(function () { toast('الجهاز ده مش بيدعم البصمة.'); });
+}
+
+/* one-time nudge to make the way back in a fingerprint instead of a Google redirect */
+function passkeyCard() {
+  if (!sess || sess.role !== 'teacher' || passkeyEnrolled(SB.uid)) return '';
+  if (ui.passkeyAsked === false) return '';
+  return '<section class="t-card" id="passkey-card" style="display:none">' +
+    '<div class="card-head"><h3>خلي الدخول أسرع</h3></div>' +
+    '<p class="muted-line">تقدر تدخل بعد كده ببصمة أو وش من الجهاز ده، من غير ما تفتح جوجل.</p>' +
+    '<div class="form-actions"><button type="button" class="btn btn-solid btn-sm" data-act="passkey-add">فعّل البصمة أو الوجه</button>' +
+    '<button type="button" class="btn btn-glass btn-sm" data-act="passkey-later">مش دلوقتي</button></div>' +
+  '</section>';
+}
+
+function maybeShowPasskey() {
+  var btn = document.getElementById('passkey-btn');
+  if (!btn) return;
+  passkeyReady().then(function (ok) { if (ok) btn.hidden = false; });
+}
+
 function sbAuth(path, body) {
   return fetch(SB.url + '/auth/v1/' + path, { method: 'POST', headers: sbHdr(), body: JSON.stringify(body) })
     .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) {
@@ -1119,7 +1196,7 @@ function render() {
     }
     if (tab === 'student' && p[2]) { drawTeacherShell('students'); app.innerHTML = viewStudentFile(p[2]); afterRender(); return; }
     drawTeacherShell(tab);
-    app.innerHTML = viewTeacher(tab);
+    app.innerHTML = viewTeacher(tab) + (tab === 'overview' ? passkeyCard() : '');
     afterRender(); return;
   }
 
@@ -1457,6 +1534,7 @@ function viewTeacherLogin() {
     '<p style="color:var(--muted);font-size:.86rem;margin:0 0 16px">بجوجل بس — مفيش كلمة سر.</p>' +
     '<div id="gsi-btn" class="gsi-wrap"></div>' +
     '<p class="muted-line" id="gsi-hint" style="margin:10px 0 0">الدخول بجوجل بيتظبط دلوقتي. جرّب بعد شوية.</p>' +
+    '<button type="button" class="btn btn-glass" id="passkey-btn" data-act="passkey-signin" hidden style="margin-top:10px">ادخل بالبصمة أو الوجه</button>' +
     errFor('login') +
     (ui.emailCode ? body : '<button type="button" class="link-btn" data-act="email-code-toggle">ليس لدي حساب على جوجل</button>') +
   '</section>' +
@@ -3993,6 +4071,9 @@ function onClick(e) {
   if (newActs(el, act, id)) return;
 
   switch (act) {
+    case 'passkey-signin': passkeySignIn(); break;
+    case 'passkey-add': passkeyRegister(); break;
+    case 'passkey-later': ui.passkeyAsked = false; render(); break;
     case 'email-code-toggle': ui.emailCode = true; ui.err = {}; render(); break;
     case 'email-code-send':
       var em = (document.getElementById('ec-email') || {}).value || '';
@@ -4889,7 +4970,9 @@ function exportData() {
 
 function afterRender() {
   applyPoweredBy();
-  if (location.hash.indexOf('#/teacher/login') === 0) mountGoogleButton();
+  if (location.hash.indexOf('#/teacher/login') === 0) { mountGoogleButton(); maybeShowPasskey(); }
+  var pkCard = document.getElementById('passkey-card');
+  if (pkCard) passkeyReady().then(function (ok) { if (ok) pkCard.style.display = ''; });
   var th = $('#chat-thread');
   if (th) th.scrollTop = th.scrollHeight;
   var old = document.getElementById('sticky-bar');
