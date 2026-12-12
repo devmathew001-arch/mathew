@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>ابدأ موقعك كمدرس — سهلهالي</title>
+<title>ابدأ نظامك — سهلهالي</title>
 <meta name="description" content="١٧ خطوة بسيطة وموقعك كمدرس جاهز: اسمك ووصفك وصورك وموادك وأسعارك وطرق دفعك وألوانك وروابطك، وبعدها اشتراكك بيتفعّل ونظامك بيفتح." />
 <meta name="theme-color" content="#04050a" />
 <link rel="icon" type="image/png" href="assets/favicon.png" />
@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="styles.css?v=20" />
-<link rel="stylesheet" href="teacher-join.css?v=7" />
+<link rel="stylesheet" href="teacher-join.css?v=8" />
 <script src="site.js?v=4"></script>
 </head>
 <body class="start-page setup-page tj-page">
@@ -34,10 +34,10 @@
   <div class="wrap setup-shell">
 
     <aside class="panel setup-rail">
-      <p class="kicker"><span class="i18n-ar">سهلهالي · موقع المدرس</span><span class="i18n-en">sahlahaly · teacher site</span></p>
+      <p class="kicker"><span class="i18n-ar">سهلهالي · <span id="tj-svc-kicker">موقع المدرس</span></span><span class="i18n-en">sahlahaly · <span id="tj-svc-kicker-en">teacher site</span></span></p>
       <h1 class="setup-rail-title">
-        <span class="i18n-ar">ابدأ موقعك كمدرس</span>
-        <span class="i18n-en">Start your teacher site</span>
+        <span class="i18n-ar">ابدأ <span id="tj-svc-title">موقعك كمدرس</span></span>
+        <span class="i18n-en">Start your <span id="tj-svc-title-en">teacher site</span></span>
       </h1>
       <p class="setup-rail-sub">
         <span class="i18n-ar">١٧ حاجة بنكتبها مع بعض في ٦ خطوات: اسمك ووصفك وصورك وموادك وأسعارك وطرق دفعك وألوانك وروابطك. وبعدها اشتراكك بيتفعّل ونظامك بيفتح على طول.</span>
@@ -109,7 +109,10 @@
             </div>
             <div class="field-block">
               <label for="tj-owner-phone"><span class="i18n-ar">٢ · رقم موبايلك *</span><span class="i18n-en">2 · Your mobile *</span></label>
-              <input id="tj-owner-phone" type="tel" dir="ltr" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel" />
+              <div class="phone-row">
+                <select id="tj-owner-cc" class="cc-pick" aria-label="كود الدولة"></select>
+                <input id="tj-owner-phone" type="tel" dir="ltr" inputmode="numeric" placeholder="1012345678" autocomplete="tel" />
+              </div>
               <p class="tj-note-line"><span class="i18n-ar">رقمك إنت، مش بيظهر للطلبة.</span><span class="i18n-en">Your own number; students do not see it.</span></p>
             </div>
             <div class="field-block">
@@ -123,9 +126,12 @@
               <p class="tj-note-line"><span class="i18n-ar">الاسم اللي الطلبة هيشوفوه على صفحتك.</span><span class="i18n-en">The name students see on your page.</span></p>
             </div>
             <div class="field-block">
-              <label for="tj-phone"><span class="i18n-ar">٤ · رقم موبايل المشروع *</span><span class="i18n-en">4 · Project mobile *</span></label>
-              <input id="tj-phone" type="tel" dir="ltr" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel" />
-              <p class="tj-note-line"><span class="i18n-ar">الرقم اللي الطلبة بيتواصلوا عليه.</span><span class="i18n-en">The number students reach the project on.</span></p>
+              <label for="tj-phone"><span class="i18n-ar">٤ · رقم <span id="tj-svc-number">المدرس</span> *</span><span class="i18n-en">4 · <span id="tj-svc-number-en">The teacher's</span> number *</span></label>
+              <div class="phone-row">
+                <select id="tj-cc" class="cc-pick" aria-label="كود الدولة"></select>
+                <input id="tj-phone" type="tel" dir="ltr" inputmode="numeric" placeholder="1012345678" autocomplete="tel" />
+              </div>
+              <p class="tj-note-line"><span class="i18n-ar">الرقم اللي العملاء بيتواصلوا عليه.</span><span class="i18n-en">The number customers reach the service on.</span></p>
             </div>
             <div class="field-block full">
               <label for="tj-desc"><span class="i18n-ar">٢ · وصف المدرس *</span><span class="i18n-en">2 · Teacher description *</span></label>
@@ -334,7 +340,7 @@
           </div>
 
           <div class="field-block" style="margin-top:20px">
-            <label for="tj-slug"><span class="i18n-ar">١٧ · رابط موقع المدرس</span><span class="i18n-en">17 · Teacher site link</span></label>
+            <label for="tj-slug"><span class="i18n-ar">١٧ · رابط <span id="tj-svc-slug">موقع المدرس</span></span><span class="i18n-en">17 · <span id="tj-svc-slug-en">Teacher site</span> link</span></label>
             <input id="tj-slug" type="text" dir="ltr" placeholder="mahmoud-physics" />
             <span class="tj-slug-preview" id="tj-slug-preview"></span>
             <p class="tj-note-line"><span class="i18n-ar">ده اللينك اللي هتبعته لطلبته. حروف إنجليزي وأرقام وشرطات، وبنعمله تلقائي من اسمك.</span><span class="i18n-en">This is the link you send to students. English letters, numbers and dashes; we fill it from your name.</span></p>
@@ -402,6 +408,6 @@
   </div>
 </main>
 
-<script src="teacher-join.js?v=12"></script>
+<script src="teacher-join.js?v=13"></script>
 </body>
 </html>
