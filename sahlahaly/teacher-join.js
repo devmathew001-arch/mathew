@@ -1510,6 +1510,8 @@
   try {
     if (new URLSearchParams(location.search).get('diag') === '1') {
       window.__tjMountCaptcha = mountCaptcha;
+      window.__tjShow = show;
+      window.__tjState = function () { return { step: current, billing: billingType, subjects: subjects.slice() }; };
       window.__tjRobotCheck = function (token) {
         return verifyCaptcha(token).then(function (v) { if (!v.ok) captchaRefused(v); return v; });
       };
