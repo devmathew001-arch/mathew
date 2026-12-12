@@ -1585,7 +1585,7 @@ function viewStudentSignup() {
   }
 
   return '<section class="t-card teacher-strip">' +
-      '<img class="avatar lg" src="' + esc(teacher.photo || 'img/t-demo.jpg') + '" alt="" />' +
+      '<img class="avatar lg" src="' + esc(teacher.photo || 'img/avatar-blank.svg') + '" alt="" />' +
       '<div class="grow"><b>' + esc(teacher.name) + '</b><p>' + esc(teacher.subject) + ' · ' + esc(teacher.stage) + '</p></div>' +
       '<a class="btn btn-glass btn-sm" href="#/t/' + esc(teacher.slug) + '">صفحته</a>' +
     '</section>' +
@@ -1808,8 +1808,12 @@ function pubProfileBlock(t) {
       out += '<div class="pub-line"><b>مواعيد العمل</b><span>' + esc(t.hours) + '</span></div>';
     }
     if (t.address) {
-      out += '<div class="pub-map"><iframe title="خريطة العنوان" loading="lazy" referrerpolicy="no-referrer-when-downgrade" ' +
-        'src="https://maps.google.com/maps?q=' + encodeURIComponent(t.address) + '&z=15&output=embed"></iframe></div>';
+      /* the address on a real map: geocoded once, cached, then drawn with
+         OpenStreetMap (Google's keyless embed stopped rendering). Until the
+         lookup lands, the block is a plain link so nothing looks broken. */
+      out += '<div class="pub-map" data-pub-map="' + esc(t.address) + '">' +
+        '<a class="btn btn-glass btn-sm" target="_blank" rel="noopener noreferrer" href="' +
+        'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(t.address) + '">افتح العنوان على الخريطة</a></div>';
     }
     out += '</section>';
   }
@@ -1826,6 +1830,44 @@ function pubProfileBlock(t) {
   }
 
   return out;
+}
+
+function osmEmbedUrl(lat, lon) {
+  var dLat = 0.004, dLon = 0.006;
+  var bbox = [lon - dLon, lat - dLat, lon + dLon, lat + dLat].map(function (n) { return n.toFixed(5); }).join(',');
+  return 'https://www.openstreetmap.org/export/embed.html?bbox=' + bbox + '&layer=mapnik&marker=' + lat + ',' + lon;
+}
+
+/* turn every [data-pub-map] address into a real map, once */
+function hydratePubMaps() {
+  var boxes = document.querySelectorAll('[data-pub-map]');
+  Array.prototype.forEach.call(boxes, function (box) {
+    if (box.getAttribute('data-map-done')) return;
+    box.setAttribute('data-map-done', '1');
+    var addr = box.getAttribute('data-pub-map') || '';
+    if (!addr) return;
+    var key = 'sahlahaly.geo.' + addr;
+    var cached = null;
+    try { cached = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+    function paint(lat, lon) {
+      box.innerHTML = '<iframe title="خريطة العنوان" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="' +
+        osmEmbedUrl(lat, lon) + '"></iframe>' +
+        '<a class="pub-map-link" target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/?mlat=' +
+        lat + '&mlon=' + lon + '#map=16/' + lat + '/' + lon + '">افتح الخريطة أكبر</a>';
+    }
+    if (cached && cached.lat) { paint(cached.lat, cached.lon); return; }
+    fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=' + encodeURIComponent(addr))
+      .then(function (r) { return r.json(); })
+      .then(function (list) {
+        var hit = list && list[0];
+        if (!hit) return;
+        var lat = parseFloat(hit.lat), lon = parseFloat(hit.lon);
+        if (!isFinite(lat) || !isFinite(lon)) return;
+        try { localStorage.setItem(key, JSON.stringify({ lat: lat, lon: lon })); } catch (e) {}
+        paint(lat, lon);
+      })
+      .catch(function () {});
+  });
 }
 
 function viewPublicTeacher(slug) {
@@ -1859,7 +1901,7 @@ function viewPublicTeacher(slug) {
   }
 
   var html = pubTheme(t) + ownBanner + '<section class="pub-hero">' +
-    '<img class="pub-photo" src="' + esc(t.photo || 'img/t-demo.jpg') + '" alt="' + esc(t.name) + '" />' +
+    '<img class="pub-photo" src="' + esc(t.photo || 'img/avatar-blank.svg') + '" alt="' + esc(t.name) + '" />' +
     '<div class="pub-id">' +
       '<p class="pub-kicker">' + esc(t.subject) + ' · ' + esc(t.stage) + '</p>' +
       '<h1 class="pub-name">' + esc(t.name) + '</h1>' +
@@ -1937,7 +1979,7 @@ function drawTeacherShell(tab) {
   var t = getTeacher(sess.id);
   setTop(
     '<a class="brand" href="#/teacher/overview" aria-label="سهلهالي"><img class="brand-mark" src="../assets/logo-256.png" alt="" /></a>' +
-    '<div class="who"><img src="' + esc(t.photo || 'img/t-demo.jpg') + '" alt="" /><div class="txt"><b>' + esc(t.name) + '</b><span>' + esc(planLine(t)) + '</span></div></div>' +
+    '<div class="who"><img src="' + esc(t.photo || 'img/avatar-blank.svg') + '" alt="" /><div class="txt"><b>' + esc(t.name) + '</b><span>' + esc(planLine(t)) + '</span></div></div>' +
     '<div class="spacer"></div>' +
     '<button type="button" class="link-chip" data-act="copy-link" title="انسخ لينك صفحتك">' +
       '<svg viewBox="0 0 24 24"><path d="M10 13a4 4 0 0 0 6 .5l2-2a4 4 0 0 0-5.6-5.6l-1 1"/><path d="M14 11a4 4 0 0 0-6-.5l-2 2A4 4 0 0 0 11.6 18l1-1"/></svg>' +
@@ -5028,6 +5070,7 @@ function exportData() {
 
 function afterRender() {
   applyPoweredBy();
+  hydratePubMaps();
   if (location.hash.indexOf('#/teacher/login') === 0) { mountGoogleButton(); maybeShowPasskey(); }
   var pkCard = document.getElementById('passkey-card');
   if (pkCard) passkeyReady().then(function (ok) { if (ok) pkCard.style.display = ''; });
