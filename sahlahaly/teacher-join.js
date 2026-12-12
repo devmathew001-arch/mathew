@@ -906,7 +906,7 @@
       [t('بيانات المساعد', 'Assistant'), [val('tj-asst-name'), val('tj-asst-phone')].filter(Boolean).join(' · '), 4],
       [t('ألوان الموقع', 'Website colours'), val('tj-color-primary') + ' · ' + val('tj-color-accent'), 5],
       [t('روابط السوشيال', 'Social links'), socialSummary(), 5],
-      [t('رابط موقع المدرس', 'Teacher site link'), slugValue(), 5]
+      [t('رابط موقع ' + svcName(), 'Site link'), slugValue(), 5]
     ];
   }
 
@@ -956,7 +956,7 @@
         }).join('') + '</div>' : '';
       }
       var body = mine.map(function (r) {
-        var isLink = g.step === 5 && r[0] === t('رابط موقع المدرس', 'Teacher site link');
+        var isLink = g.step === 5 && r[0].indexOf(t('رابط موقع', 'Site link')) === 0;
         var val = isLink && String(r[1] || '').length
           ? '<b class="rv-link" dir="ltr">' + esc(String(r[1])) + '</b>'
           : '<b>' + reviewValue(r[1]) + '</b>';
