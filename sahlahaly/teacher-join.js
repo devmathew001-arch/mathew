@@ -295,6 +295,7 @@
   }
 
   function renderSummary() {
+    if (!authTok) { summaryBox.hidden = true; return; }
     var grid = $('tj-summary-grid');
     if (!grid) return;
     var filled = rows().filter(function (r) { return String(r[1] || '').length; });
