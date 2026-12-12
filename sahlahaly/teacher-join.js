@@ -23,8 +23,66 @@
   var SESS_KEY = 'sahlahaly.teachers.sess.v1';
   var PEND_KEY = 'sahlahaly.pending.v1';
   var GOOGLE_CLIENT_ID = '549502960824-gmcaqmqh65s0h1bp6p6bhm367jkvntc6.apps.googleusercontent.com';
+  /* the same onboarding serves every service on the site; ?service= names it */
+  var SERVICES = {
+    teachers: { ar: 'موقع المدرس', en: 'teacher site', arTitle: 'موقعك كمدرس', enTitle: 'teacher site', arNum: 'المدرس', enNum: "The teacher's" },
+    bookings: { ar: 'نظام الحجوزات', en: 'booking system', arTitle: 'نظام الحجوزات', enTitle: 'booking system', arNum: 'المطعم', enNum: "The restaurant's" },
+    menu: { ar: 'منيو وطلبات', en: 'menu and orders', arTitle: 'منيو وطلبات', enTitle: 'menu and orders', arNum: 'المطعم', enNum: "The restaurant's" },
+    invitations: { ar: 'الدعوات', en: 'invitations', arTitle: 'الدعوات', enTitle: 'invitations', arNum: 'المناسبة', enNum: "The event's" }
+  };
+  var SERVICE = (function () {
+    try {
+      var k = (new URLSearchParams(location.search).get('service') || 'teachers').toLowerCase();
+      return SERVICES[k] ? k : 'teachers';
+    } catch (e) { return 'teachers'; }
+  })();
+
+  function paintService() {
+    var svc = SERVICES[SERVICE];
+    var set = function (id, text) { var el = document.getElementById(id); if (el) el.textContent = text; };
+    set('tj-svc-kicker', svc.ar);
+    set('tj-svc-kicker-en', svc.en);
+    set('tj-svc-title', svc.arTitle);
+    set('tj-svc-title-en', svc.enTitle);
+    set('tj-svc-slug', svc.ar);
+    set('tj-svc-number', svc.arNum || 'المشروع');
+    set('tj-svc-number-en', svc.enNum || "The service's");
+    set('tj-svc-slug-en', svc.en.charAt(0).toUpperCase() + svc.en.slice(1));
+    document.title = t('ابدأ ' + svc.ar + ' — سهلهالي', 'Start your ' + svc.en + ' — sahlahaly');
+  }
+
+  var COUNTRIES = [
+    { code: 'EG', dial: '+20', flag: '🇪🇬', len: [10], label: 'مصر' },
+    { code: 'SA', dial: '+966', flag: '🇸🇦', len: [9], label: 'السعودية' },
+    { code: 'QA', dial: '+974', flag: '🇶🇦', len: [8], label: 'قطر' },
+    { code: 'BH', dial: '+973', flag: '🇧🇭', len: [8], label: 'البحرين' }
+  ];
+
+  function fillCountries() {
+    ['tj-owner-cc', 'tj-cc'].forEach(function (id) {
+      var sel = document.getElementById(id);
+      if (!sel || sel.options.length) return;
+      sel.innerHTML = COUNTRIES.map(function (c) {
+        return '<option value="' + c.code + '"' + (c.code === 'EG' ? ' selected' : '') + '>' + c.flag + ' ' + c.dial + '</option>';
+      }).join('');
+    });
+  }
+
+  function phoneValue(inputId, ccId) {
+    var raw = digits(val(inputId)).replace(/^0+/, '');
+    var sel = document.getElementById(ccId);
+    var code = (sel && sel.value) || 'EG';
+    var country = COUNTRIES.filter(function (c) { return c.code === code; })[0] || COUNTRIES[0];
+    return raw ? { ok: raw.length >= 7 && raw.length <= 11, e164: country.dial + raw, country: country.code } : { ok: false, e164: '', country: code };
+  }
+
   var EMAIL_CODE_READY = false;  /* the email-code way in switches on when Brevo exists */
-  var TURNSTILE_SITE_KEY = '';   /* the "أنا مش روبوت" check, off until the keys arrive */
+  var TURNSTILE_SITE_KEY = '';   /* his site key goes here when it arrives */
+  var TURNSTILE_TEST_KEY = '1x00000000000000000000AA';  /* Cloudflare's public visible-widget test key */
+  function turnstileKey() {
+    try { if (new URLSearchParams(location.search).get('turnstile') === 'test') return TURNSTILE_TEST_KEY; } catch (e) {}
+    return TURNSTILE_SITE_KEY;
+  }
   var turnstileToken = '';
   var gisLoading = false;
   var authTok = null, authRef = null, authUid = null, authEmail = '', authName = '';
@@ -330,9 +388,9 @@
   function validate(step) {
     if (step === 0) {
       if (val('tj-owner-name').length < 3) return t('اكتب اسمك.', 'Write your name.');
-      if (!phoneOk(val('tj-owner-phone'))) return t('رقم موبايلك لازم يكون رقم مصري صحيح: ١١ رقم بيبدأ بـ 010 أو 011 أو 012 أو 015.', 'Your mobile must be a valid Egyptian number: 11 digits starting 010, 011, 012 or 015.');
+      if (!phoneValue('tj-owner-phone', 'tj-owner-cc').ok) return t('اكتب رقم موبايلك صح، واختار علم بلدك.', 'Write your mobile number correctly and pick your country.');
       if (val('tj-name').length < 3) return t('اكتب اسم المشروع زي ما الطلبة هتشوفه.', 'Write the project name students will see.');
-      if (!phoneOk(val('tj-phone'))) return t('رقم موبايل المشروع لازم يكون رقم مصري صحيح: ١١ رقم بيبدأ بـ 010 أو 011 أو 012 أو 015.', 'The project mobile must be a valid Egyptian number: 11 digits starting 010, 011, 012 or 015.');
+      if (!phoneValue('tj-phone', 'tj-cc').ok) return t('اكتب رقم التواصل صح، واختار علم البلد.', 'Write the contact number correctly and pick the country.');
       if (val('tj-desc').length < 10) return t('اكتب وصف قصير للمشروع (١٠ حروف على الأقل).', 'Write a short description (10 characters or more).');
       if (!val('tj-edu')) return t('اختار مدرسة أو سنتر.', 'Choose school or centre.');
     }
@@ -367,7 +425,7 @@
     if (step === 6) {
       if (!planKey) return t('اختار الباقة.', 'Choose a package.');
       if (!authTok) return t('سجّل بجوجل الأول (الخطوة اللي فوق)، وبعدها اضغط فعّل.', 'Sign in with Google first (the step above), then press activate.');
-      if (TURNSTILE_SITE_KEY && !turnstileToken) return t('علّم على «أنا مش روبوت» الأول.', 'Tick the "I am not a robot" check first.');
+      if (turnstileKey() && !turnstileToken) return t('علّم على «أنا مش روبوت» الأول.', 'Tick the "I am not a robot" check first.');
     }
     return '';
   }
@@ -557,11 +615,13 @@
      key it renders nothing and never blocks the flow. */
   function mountTurnstile() {
     var host = document.getElementById('tj-turnstile');
-    if (!host || !TURNSTILE_SITE_KEY) return;
+    var key = turnstileKey();
+    if (!host || !key) return;
     host.hidden = false;
     if (window.turnstile) {
-      window.turnstile.render(host, { sitekey: TURNSTILE_SITE_KEY, hl: 'ar',
-        callback: function (tk) { turnstileToken = tk; } });
+      /* appearance always: the checkbox is visible, not the silent managed mode */
+      window.turnstile.render(host, { sitekey: key, hl: 'ar', theme: 'dark',
+        size: 'normal', appearance: 'always', callback: function (tk) { turnstileToken = tk; } });
       return;
     }
     var sc = document.createElement('script');
@@ -604,7 +664,8 @@
       v: 1,
       fromMainSite: true,
       ownerName: val('tj-owner-name'),
-      ownerPhone: digits(val('tj-owner-phone')),
+      ownerPhone: phoneValue('tj-owner-phone', 'tj-owner-cc').e164,
+      ownerCountry: phoneValue('tj-owner-phone', 'tj-owner-cc').country,
       name: val('tj-name'),
       desc: val('tj-desc'),
       educationType: edu,
@@ -627,7 +688,8 @@
         wallet: { v: val('tj-wallet'), holder: val('tj-name') },
         fawry: { code: val('tj-fawry'), holder: val('tj-name') }
       },
-      phone: digits(val('tj-phone')),
+      phone: phoneValue('tj-phone', 'tj-cc').e164,
+      phoneCountry: phoneValue('tj-phone', 'tj-cc').country,
       showPhone: false,
       assistant: { name: val('tj-asst-name'), phone: digits(val('tj-asst-phone')) },
       colors: { primary: val('tj-color-primary'), accent: val('tj-color-accent') },
@@ -656,7 +718,8 @@
     sendBtn.disabled = true;
     sendBtn.textContent = t('بنجهّز نظامك…', 'Setting your system up…');
 
-    var phone = digits(val('tj-phone'));
+    var phoneE164 = phoneValue('tj-phone', 'tj-cc').e164;
+    var phone = phoneE164 || digits(val('tj-phone'));
     var plan = plans.filter(function (p) { return p.key === planKey; })[0] || plans[0];
     var slug = slugValue();
     var id = uuid();
@@ -670,7 +733,17 @@
     (function () {
       var tok = authTok;
       var uid = authUid;
-      return sb('/rest/v1/public_teachers?select=slug&slug=eq.' + encodeURIComponent(slug)).then(function (taken) {
+      return sb('/rest/v1/teachers?select=id,slug&user_id=eq.' + uid, 'GET', null, tok).then(function (mine) {
+        if (mine.ok && Array.isArray(mine.body) && mine.body.length) {
+          showWarn(t('الإيميل ده عليه حساب بالفعل، والحساب الواحد بيبقى لنظام واحد. فتحنالك نظامك الموجود بدل ما نعمل واحد تاني.',
+            'That email already has an account, and one account is one system. We opened your existing system instead of making a second one.'));
+          try {
+            localStorage.setItem(SESS_KEY, JSON.stringify({ role: 'teacher', id: mine.body[0].id, tok: tok, uid: uid, ref: authRef || null }));
+            setTimeout(function () { location.href = APP + '#/teacher/overview'; }, 1200);
+          } catch (e) {}
+          return null;
+        }
+        return sb('/rest/v1/public_teachers?select=slug&slug=eq.' + encodeURIComponent(slug)).then(function (taken) {
         if (taken.ok && Array.isArray(taken.body) && taken.body.length) {
           slug = slug + '-' + phone.slice(-4);
         }
@@ -718,6 +791,7 @@
             });
           });
         });
+      });
       });
     })().catch(function (e) {
       showWarn(t('حصلت مشكلة في الاتصال. جرّب تاني.', 'Something went wrong with the connection. Try again.') + ' ' + String(e).slice(0, 80));
@@ -842,6 +916,8 @@
       authEmail = pend.email || ''; authName = pend.name || '';
     }
   } catch (e) { /* nothing pending */ }
+  paintService();
+  fillCountries();
   ensureGate();
   /* delegated, so it works no matter when the boxes are drawn or redrawn */
   document.addEventListener('click', function (e) {
@@ -859,7 +935,7 @@
     mountGoogle();
   }
 
-  if (TURNSTILE_SITE_KEY) mountTurnstile();
+  if (turnstileKey()) mountTurnstile();
 
   show(0);
 })();
