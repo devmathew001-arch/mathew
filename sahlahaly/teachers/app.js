@@ -158,7 +158,10 @@ function migrateDB() {
 function saveDB() {
   try {
     localStorage.setItem(DBKEY, JSON.stringify(db));
-    if (typeof sbPush === 'function' && sess && sess.role === 'teacher' && sess.tok) sbPush();
+    if (typeof sbPush === 'function' && sess && sess.tok) {
+      if (sess.role === 'teacher') sbPush();
+      else if (sess.role === 'student' && typeof sbPushStudent === 'function') sbPushStudent(getStudent(sess.id));
+    }
     return true;
   } catch (e) {
     toast('مساحة التخزين على الجهاز امتلت. امسح ملف كبير من الإعدادات وجرب تاني.');
@@ -550,6 +553,17 @@ function sbOnce(path, method, body, extra) {
 }
 /* a table that is not readable yet must never blank the dashboard */
 function arr(v) { return Array.isArray(v) ? v : []; }
+/* real ids for rows that live in the database; the prefixed local ids stay for
+   the demo data that never leaves the device */
+function isUuid(v) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || '')); }
+function uuidv4() {
+  try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) {}
+  var b = new Uint8Array(16);
+  try { crypto.getRandomValues(b); } catch (e) { for (var k = 0; k < 16; k++) b[k] = Math.floor(Math.random() * 256); }
+  b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+  var h = []; for (var i = 0; i < 16; i++) h.push((b[i] + 256).toString(16).slice(1));
+  return h.slice(0, 4).join('') + '-' + h.slice(4, 6).join('') + '-' + h.slice(6, 8).join('') + '-' + h.slice(8, 10).join('') + '-' + h.slice(10, 16).join('');
+}
 function sbRest(path, method, body, extra) {
   return sbOnce(path, method, body, extra).then(function (r) {
     if (!sbExpired(r)) return r;
@@ -705,8 +719,10 @@ function sbHydrateTeacher() {
             status: r.state, at: r.marked_at });
         });
         db.attendance = att.length ? att : keep.attendance;
-        saveLocalOnly();
-        return sbEntitlement().then(function () { return t; });
+        return sbPullModules(row.id).then(function () {
+          saveLocalOnly();
+          return sbEntitlement().then(function () { return t; });
+        });
       });
     });
   });
@@ -736,8 +752,7 @@ function sbHydrateStudent() {
         return Object.assign({}, l.data || {}, { id: l.id, teacherId: trow.id, groupId: byId[l.stage_id] || '',
           title: l.title, kind: l.kind, startsAt: (l.data && l.data.startsAt) || l.publish_at, duration: l.duration_s || 60 });
       });
-      saveLocalOnly();
-      return db.students[0];
+      return sbPullStudentWork(trow.id, srow.id).then(function () { saveLocalOnly(); return db.students[0]; });
     });
   });
 }
@@ -760,6 +775,7 @@ function sbEnsureStages(t) {
 function sbPush() {
   if (!(sess && sess.role === 'teacher' && SB.tok)) return;
   var t = getTeacher(sess.id); if (!t) return;
+  sbPushModules(t);
   sbRest('teachers?on_conflict=id', 'POST', [{ id: t.id, user_id: SB.uid, name: t.name, phone: t.phone, subject: t.subject,
       slug: t.slug, bio: t.bio || '', years: t.years || '', stage_label: t.stage || '', email: t.email || '',
       contact_phone: (t.showPhone && phoneOk(t.phone)) ? t.phone : null,
@@ -832,6 +848,173 @@ function sbPush() {
       });
     })
     .catch(function (e) { (window.__sbLog = window.__sbLog || []).push(['catch', String(e).slice(0, 200)]); });
+}
+
+/* ---------- the six modules: real tables instead of this device ---------- */
+function grpStage(tid) { return String(tid || '').indexOf('grp:') === 0 ? String(tid).slice(4) : ''; }
+function dmStudent(tid) { var p = String(tid || '').split(':'); return (p[0] === 'dm' && p.length > 2) ? p[2] : ''; }
+function sbStageId(t, name) { db.stageIds = db.stageIds || {}; return db.stageIds[name] || null; }
+function proofOf(fileId) {
+  var f = getFile(fileId); if (!f) return '';
+  var u = f.url || f.dataUrl || '';
+  return u.length < 900000 ? u : '';
+}
+function annFromRow(r) {
+  return Object.assign({}, r.data || {}, { id: r.id, teacherId: r.teacher_id, groupId: r.stage_name || '',
+    title: r.title, body: r.body, at: r.created_at });
+}
+function msgFromRow(m) {
+  return Object.assign({}, m.data || {}, { id: m.id, teacherId: m.teacher_id, studentId: m.student_id || '',
+    threadId: m.thread_id, fromRole: m.from_role, fromId: m.from_id || '', body: m.body, at: m.created_at });
+}
+function payFromRow(r) {
+  var d = r.data || {};
+  return { id: r.id, teacherId: r.teacher_id, studentId: r.student_id, model: r.method || d.model || 'perLesson',
+    amount: Number(r.amount_egp || 0), fileId: r.file_id || '', at: r.created_at,
+    status: r.status || r.state || 'pending', decidedAt: r.decided_at || null, proof: d.proof || '' };
+}
+
+/* teacher side: classrooms, announcements, the registration list, chat, payments */
+function sbPushModules(t) {
+  if (!(sess && sess.tok && t)) return Promise.resolve();
+  var jobs = [];
+  var cls = (db.groups || []).map(function (g) {
+    if (!isUuid(g.id)) g.id = uuidv4();
+    g.teacherId = t.id;
+    return { id: g.id, teacher_id: t.id, name: g.name || '', stage_name: g.name || '', days: g.days || [],
+      from_time: g.from || g.time || '', to_time: g.to || '', duration_min: Number(g.duration || 90),
+      place: g.place || '', capacity: Number(g.capacity || 0), map_url: g.mapUrl || '', data: g };
+  });
+  if (cls.length) jobs.push(sbRest('classrooms?on_conflict=id', 'POST', cls, { Prefer: 'resolution=merge-duplicates' }));
+
+  var anns = (db.announcements || []).filter(function (a) { return a.teacherId === t.id; }).map(function (a) {
+    if (!isUuid(a.id)) a.id = uuidv4();
+    return { id: a.id, teacher_id: t.id, stage_id: sbStageId(t, a.groupId), stage_name: a.groupId || '',
+      title: a.title || '', body: a.body || '', created_at: a.at || nowISO(), data: a };
+  });
+  if (anns.length) jobs.push(sbRest('announcements?on_conflict=id', 'POST', anns, { Prefer: 'resolution=merge-duplicates' }));
+
+  var regs = (db.requests || []).filter(function (r) { return r.teacherId === t.id; }).map(function (r) {
+    if (!isUuid(r.id)) r.id = uuidv4();
+    return { id: r.id, teacher_id: t.id, name: r.name || '', phone: r.phone || '', guardian: r.guardian || '',
+      guardian_phone: r.guardianPhone || '', grade: r.grade || '', photo_url: r.photo || '',
+      status: r.status || 'pending', decided_at: r.decidedAt || null, created_at: r.at || nowISO(),
+      data: { payFrom: r.payFrom || '', payPhone: r.payPhone || '', payTime: r.payTime || '', pkg: r.pkg || '', proof: r.proof || proofOf(r.payShot) } };
+  });
+  if (regs.length) jobs.push(sbRest('teacher_registrations?on_conflict=id', 'POST', regs, { Prefer: 'resolution=merge-duplicates' }));
+
+  var msgs = (db.messages || []).filter(function (m) { return m.teacherId === t.id || !m.teacherId; }).map(function (m) {
+    m.teacherId = t.id;
+    if (!isUuid(m.id)) m.id = uuidv4();
+    var sid = isUuid(m.studentId) ? m.studentId : dmStudent(m.threadId);
+    return { id: m.id, teacher_id: t.id, student_id: isUuid(sid) ? sid : null,
+      stage_name: m.stage || grpStage(m.threadId) || '', thread_id: m.threadId || '',
+      from_role: m.fromRole === 'teacher' ? 'teacher' : 'student',
+      from_id: isUuid(m.fromId) ? m.fromId : null, body: m.body || '', created_at: m.at || nowISO(), data: m };
+  });
+  if (msgs.length) jobs.push(sbRest('chat_messages?on_conflict=id', 'POST', msgs, { Prefer: 'resolution=merge-duplicates' }));
+
+  var prs = (db.payReqs || []).filter(function (r) { return r.teacherId === t.id && isUuid(r.studentId); }).map(function (r) {
+    if (!isUuid(r.id)) r.id = uuidv4();
+    return { id: r.id, teacher_id: t.id, student_id: r.studentId, amount_egp: Number(r.amount || 0),
+      method: r.model || 'perLesson', state: r.status || 'pending', status: r.status || 'pending',
+      decided_at: r.decidedAt || null, created_at: r.at || nowISO(), file_id: isUuid(r.fileId) ? r.fileId : null,
+      data: { model: r.model || 'perLesson', proof: r.proof || proofOf(r.fileId) } };
+  });
+  if (prs.length) jobs.push(sbRest('payment_requests?on_conflict=id', 'POST', prs, { Prefer: 'resolution=merge-duplicates' }));
+
+  return Promise.all(jobs).catch(function () {});
+}
+
+/* student side: what he hands in, what he says, what he pays */
+function sbPushStudent(st) {
+  if (!(sess && sess.tok && st && isUuid(st.id))) return Promise.resolve();
+  var jobs = [], ex = [], hw = [];
+  (db.subs || []).filter(function (s) { return s.studentId === st.id; }).forEach(function (s) {
+    if (!isUuid(s.id)) s.id = uuidv4();
+    var score = (Number(s.autoScore) || 0) + (Number(s.teacherScore) || 0);
+    if (s.kind === 'exam' && isUuid(s.refId)) {
+      ex.push({ id: s.id, exam_id: s.refId, student_id: st.id, answers: s.answers || {}, file_url: '',
+        score: score, state: s.releasedAt ? 'released' : 'submitted', submitted_at: s.submittedAt || nowISO(),
+        released_at: s.releasedAt || null, data: s });
+    } else if (s.kind === 'homework' && isUuid(s.refId)) {
+      hw.push({ id: s.id, homework_id: s.refId, student_id: st.id, answer_text: s.textAnswer || '', file_url: '',
+        score: score, state: s.releasedAt ? 'released' : 'submitted', submitted_at: s.submittedAt || nowISO(),
+        released_at: s.releasedAt || null, data: s });
+    }
+  });
+  if (ex.length) jobs.push(sbRest('exam_submissions?on_conflict=id', 'POST', ex, { Prefer: 'resolution=ignore-duplicates' }));
+  if (hw.length) jobs.push(sbRest('homework_submissions?on_conflict=id', 'POST', hw, { Prefer: 'resolution=ignore-duplicates' }));
+
+  var msgs = (db.messages || []).filter(function (m) { return m.fromRole === 'student' && m.fromId === st.id; }).map(function (m) {
+    if (!isUuid(m.id)) m.id = uuidv4();
+    return { id: m.id, teacher_id: st.teacherId, student_id: st.id, stage_name: grpStage(m.threadId),
+      thread_id: m.threadId || '', from_role: 'student', from_id: st.id, body: m.body || '',
+      created_at: m.at || nowISO(), data: m };
+  });
+  if (msgs.length) jobs.push(sbRest('chat_messages?on_conflict=id', 'POST', msgs, { Prefer: 'resolution=ignore-duplicates' }));
+
+  var prs = (db.payReqs || []).filter(function (r) { return r.studentId === st.id; }).map(function (r) {
+    if (!isUuid(r.id)) r.id = uuidv4();
+    return { id: r.id, teacher_id: st.teacherId, student_id: st.id, amount_egp: Number(r.amount || 0),
+      method: r.model || 'perLesson', state: 'pending', status: 'pending', created_at: r.at || nowISO(),
+      data: { model: r.model || 'perLesson', proof: r.proof || proofOf(r.fileId) } };
+  });
+  if (prs.length) jobs.push(sbRest('payment_requests?on_conflict=id', 'POST', prs, { Prefer: 'resolution=ignore-duplicates' }));
+
+  return Promise.all(jobs).catch(function () {});
+}
+
+function sbPullModules(t) {
+  var tid = t.id;
+  return Promise.all([
+    sbRest('classrooms?select=*&teacher_id=eq.' + tid),
+    sbRest('announcements?select=*&teacher_id=eq.' + tid + '&order=created_at'),
+    sbRest('teacher_registrations?select=*&teacher_id=eq.' + tid + '&order=created_at'),
+    sbRest('chat_messages?select=*&teacher_id=eq.' + tid + '&order=created_at'),
+    sbRest('payment_requests?select=*&teacher_id=eq.' + tid + '&order=created_at')
+  ]).then(function (a) {
+    var cls = arr(a[0].body), anns = arr(a[1].body), regs = arr(a[2].body), msgs = arr(a[3].body), prs = arr(a[4].body);
+    if (cls.length) db.groups = cls.map(function (g) {
+      return Object.assign({}, g.data || {}, { id: g.id, teacherId: g.teacher_id, name: g.name, days: g.days || [],
+        from: g.from_time || '', to: g.to_time || '', time: g.from_time || '', duration: g.duration_min || 90,
+        place: g.place || '', capacity: g.capacity || 0, mapUrl: g.map_url || '' });
+    });
+    if (anns.length) db.announcements = anns.map(annFromRow);
+    if (regs.length) db.requests = regs.map(function (r) {
+      var d = r.data || {};
+      return { id: r.id, teacherId: r.teacher_id, name: r.name, phone: r.phone, photo: r.photo_url || '',
+        grade: r.grade || '', guardian: r.guardian || '', guardianPhone: r.guardian_phone || '',
+        at: r.created_at, status: r.status || 'pending', decidedAt: r.decided_at || null,
+        payFrom: d.payFrom || '', payPhone: d.payPhone || '', payTime: d.payTime || '', pkg: d.pkg || '',
+        proof: d.proof || '' };
+    });
+    if (msgs.length) db.messages = msgs.map(msgFromRow);
+    if (prs.length) db.payReqs = prs.map(payFromRow);
+  }).catch(function () {});
+}
+
+function sbPullStudentWork(tid, sid) {
+  return Promise.all([
+    sbRest('announcements?select=*&teacher_id=eq.' + tid + '&order=created_at'),
+    sbRest('chat_messages?select=*&teacher_id=eq.' + tid + '&order=created_at'),
+    sbRest('payment_requests?select=*&student_id=eq.' + sid + '&order=created_at'),
+    sbRest('exam_submissions?select=*&student_id=eq.' + sid),
+    sbRest('homework_submissions?select=*&student_id=eq.' + sid)
+  ]).then(function (a) {
+    var anns = arr(a[0].body), msgs = arr(a[1].body), prs = arr(a[2].body);
+    var subs = arr(a[3].body).map(function (r) {
+      return Object.assign({}, r.data || {}, { id: r.id, kind: 'exam', refId: r.exam_id, studentId: r.student_id,
+        submittedAt: r.submitted_at, releasedAt: r.released_at });
+    }).concat(arr(a[4].body).map(function (r) {
+      return Object.assign({}, r.data || {}, { id: r.id, kind: 'homework', refId: r.homework_id, studentId: r.student_id,
+        submittedAt: r.submitted_at, releasedAt: r.released_at || null });
+    }));
+    if (anns.length) db.announcements = anns.map(annFromRow);
+    if (msgs.length) db.messages = msgs.map(msgFromRow);
+    if (prs.length) db.payReqs = prs.map(payFromRow);
+    if (subs.length) db.subs = subs;
+  }).catch(function () {});
 }
 
 /* ---------- session ---------- */
@@ -2501,7 +2684,7 @@ function tRequests(t) {
           '<div><span>رقم ولي الأمر</span><b>' + esc(r.guardianPhone || '—') + '</b></div>' +
         '</div>' +
         (r.payShot ? '<div class="pay-proof"><p class="muted-line sm">حوّل من: <b>' + esc(r.payFrom || '—') + '</b>' + (r.payPhone ? ' · ' + esc(r.payPhone) : '') + (r.payTime ? ' · ' + esc(when(r.payTime)) : '') + '</p>' +
-          (getFile(r.payShot) ? '<img class="pay-shot" src="' + esc(getFile(r.payShot).url || getFile(r.payShot).dataUrl) + '" alt="" />' : '') + '</div>' : '') +
+          (r.proof || getFile(r.payShot) ? '<img class="pay-shot" src="' + esc(r.proof || getFile(r.payShot).url || getFile(r.payShot).dataUrl) + '" alt="" />' : '') + '</div>' : '') +
         (function () {
           var gs = myGroups(t.id);
           if (!gs.length) return '<p class="fhint" style="margin:12px 0 0">لسه مفيش مراحل. اكتب مراحلك من الإعدادات الأول، وبعدها اقبل الطالب فيها.</p>';
@@ -3037,7 +3220,7 @@ function tPay(t) {
       '<div class="card-head"><div><b>' + esc(st ? st.name : 'طالب') + '</b>' +
         '<p class="muted-line sm">' + esc(payModelLabel(r.model)) + ' · ' + esc(String(r.amount || 0)) + ' ج.م · ' + esc(when(r.at)) + '</p></div>' +
         '<span class="pill warn">مستني</span></div>' +
-      (r.fileId && getFile(r.fileId) ? '<img class="pay-shot" src="' + esc(getFile(r.fileId).url || getFile(r.fileId).dataUrl) + '" alt="" />' : '<p class="muted-line">مفيش صورة مرفقة.</p>') +
+      (r.proof || (r.fileId && getFile(r.fileId)) ? '<img class="pay-shot" src="' + esc(r.proof || getFile(r.fileId).url || getFile(r.fileId).dataUrl) + '" alt="" />' : '<p class="muted-line">مفيش صورة مرفقة.</p>') +
       '<div class="form-actions"><button type="button" class="btn btn-solid" data-act="pay-confirm" data-id="' + esc(r.id) + '">أكد الدفع</button>' +
       '<button type="button" class="btn btn-glass" data-act="pay-reject" data-id="' + esc(r.id) + '">ارفض</button></div>' +
     '</section>';
@@ -4686,12 +4869,18 @@ function onSubmit(e) {
     if (dup) { ui.err.signup = 'فيه طلب مبعوت بالرقم ده ومستني رد المدرس.'; ui.draft = d; render(); return; }
     hashPass(d.payPhone || d.phone).then(function (hash) {
       db.requests.push({
-        id: uid('rq-'), teacherId: t2.id, name: d.name, phone: d.phone, photo: d['s-photo'] || '',
+        id: uuidv4(), teacherId: t2.id, name: d.name, phone: d.phone, photo: d['s-photo'] || '',
         grade: d.grade, guardian: d.guardian || '', guardianPhone: d.guardianPhone || '',
         pass: '', at: nowISO(), status: 'pending',
         pkg: d.pkg || '', payFrom: d.payFrom || '', payPhone: d.payPhone || '', payTime: d.payTime || '', payShot: d.payShot || ''
       });
       saveDB(); ui.draft = null; ui.swStep = 1;
+      var rq0 = db.requests[db.requests.length - 1];
+      sbRest('teacher_registrations?on_conflict=id', 'POST', [{ id: rq0.id, teacher_id: rq0.teacherId, name: rq0.name,
+        phone: rq0.phone, guardian: rq0.guardian || '', guardian_phone: rq0.guardianPhone || '', grade: rq0.grade || '',
+        photo_url: rq0.photo || '', status: 'pending', created_at: rq0.at,
+        data: { payFrom: rq0.payFrom || '', payPhone: rq0.payPhone || '', payTime: rq0.payTime || '', pkg: rq0.pkg || '' } }],
+        { Prefer: 'resolution=ignore-duplicates' });
       sbAuth('signup', { email: sbEmail('s', d.phone), password: d.password }).then(function (r) {
         if (!r.ok || !r.body.access_token) {
           ui.err.signup = 'مشكلة في إنشاء الحساب: ' + ((r.body && r.body.msg) || 'جرب تاني.');
@@ -4881,7 +5070,7 @@ function onSubmit(e) {
     var sp = getStudent(sess.id);
     var t11 = getTeacher(sp.teacherId);
     if (!d['pay-shot']) { toast('ارفع صورة التحويل الأول'); return; }
-    db.payReqs.push({ id: uid('pr-'), teacherId: sp.teacherId, studentId: sp.id,
+    db.payReqs.push({ id: uuidv4(), teacherId: sp.teacherId, studentId: sp.id,
       model: (t11.pay || {}).model || 'perLesson', amount: Number(d.amount || payAmount(t11)),
       fileId: d['pay-shot'], at: nowISO(), status: 'pending' });
     saveDB(); toast('الصورة وصلت للمدرس، ومستني تأكيده'); render(); return;
@@ -4984,7 +5173,7 @@ function onSubmit(e) {
     if (!d.title) ui.err.title = 'اكتب عنوان الإعلان.';
     if (!d.body) ui.err.body = 'اكتب نص الإعلان.';
     if (Object.keys(ui.err).length) { paintErrors(form); return; }
-    db.announcements.push({ id: uid('an-'), teacherId: t6.id, groupId: d.groupId || '', title: d.title, body: d.body, at: nowISO() });
+    db.announcements.push({ id: uuidv4(), teacherId: t6.id, groupId: d.groupId || '', title: d.title, body: d.body, at: nowISO() });
     saveDB(); ui.compose = null; toast('الإعلان اتنشر'); render();
     return;
   }
@@ -5026,7 +5215,7 @@ function onSubmit(e) {
       if (unanswered.length && !confirm('فيه ' + unanswered.length + ' سؤال موضوعي من غير إجابة. تسلّم كده؟')) return;
     }
     db.subs.push({
-      id: uid('sb-'), kind: isExam ? 'exam' : 'homework', refId: w3.id, studentId: st3.id,
+      id: uuidv4(), kind: isExam ? 'exam' : 'homework', refId: w3.id, studentId: st3.id,
       answers: answers, autoScore: sc.autoScore, maxAuto: sc.maxAuto,
       shortScore: sc.shortScore, shortMax: sc.shortMax, manualPoints: sc.manualPoints,
       pending: sc.pending, essayPending: sc.pending.length > 0,
@@ -5045,7 +5234,7 @@ function onSubmit(e) {
     var threadId = form.getAttribute('data-thread');
     if (!d.msg) return;
     var me = sess.role === 'teacher' ? getTeacher(sess.id) : getStudent(sess.id);
-    db.messages.push({ id: uid('m-'), threadId: threadId, fromRole: sess.role, fromId: me.id, body: d.msg, at: nowISO() });
+    db.messages.push({ id: uuidv4(), threadId: threadId, fromRole: sess.role, fromId: me.id, body: d.msg, at: nowISO() });
     saveDB(); render(); scrollThread();
     var ta = $('#msg'); if (ta) ta.focus();
     return;
