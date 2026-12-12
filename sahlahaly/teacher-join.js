@@ -57,7 +57,11 @@
     set('tj-svc-dot4-en', svc.arNum === 'المدرس' ? 'Subjects & prices' : 'Prices');
     set('tj-svc-caps', svc.arNum === 'المدرس' ? 'الطلاب' : 'العملاء');
     set('tj-svc-caps-en', svc.arNum === 'المدرس' ? 'students' : 'customers');
-    set('tj-svc-lesson', svc.arNum === 'المدرس' ? 'الحصة' : 'الخدمة');
+    var lessonAr = svc.arNum === 'المدرس' ? 'الحصة' : 'الخدمة';
+    var lessonEn = svc.arNum === 'المدرس' ? 'lesson' : 'service';
+    set('tj-svc-lesson', lessonAr);
+    document.querySelectorAll('.i18n-svc-lesson').forEach(function (el) { el.textContent = lessonAr; });
+    document.querySelectorAll('.i18n-svc-lesson-en').forEach(function (el) { el.textContent = lessonEn; });
     set('tj-svc-lesson-en', svc.arNum === 'المدرس' ? 'lesson' : 'service');
     var eduBlock = document.getElementById('tj-edu-block');
     if (eduBlock) eduBlock.style.display = (svc.arNum === 'المدرس') ? '' : 'none';
@@ -623,6 +627,70 @@
     });
   }
 
+  /* ---------- how they charge ---------- */
+  var billingType = 'lesson';
+
+  function pkgRow(name, price) {
+    return '<div class="pkg-row">' +
+      '<input class="pkg-name" type="text" placeholder="' + esc(t('اسم الباقة (٨ حصص)', 'Package name (8 lessons)')) + '" value="' + esc(name || '') + '" />' +
+      '<input class="pkg-price" type="number" min="0" step="5" placeholder="' + esc(t('السعر (ج.م)', 'Price (EGP)')) + '" value="' + esc(price || '') + '" />' +
+      '<button type="button" class="pkg-del" aria-label="' + esc(t('احذف الباقة', 'Remove this package')) + '">' + esc(t('احذف', 'Remove')) + '</button>' +
+    '</div>';
+  }
+
+  function addPkg(listId, name, price) {
+    var list = document.getElementById(listId);
+    if (!list) return;
+    list.insertAdjacentHTML('beforeend', pkgRow(name, price));
+    renderSummary();
+  }
+
+  function readPkgs(listId) {
+    var list = document.getElementById(listId);
+    if (!list) return [];
+    return Array.prototype.map.call(list.querySelectorAll('.pkg-row'), function (row) {
+      var n = row.querySelector('.pkg-name').value.trim();
+      var p = Number(row.querySelector('.pkg-price').value) || 0;
+      return { name: n, price: p };
+    });
+  }
+
+  function paintBilling() {
+    document.querySelectorAll('.bill-type').forEach(function (b) {
+      b.classList.toggle('on', b.getAttribute('data-bill') === billingType);
+    });
+    var panes = { lesson: 'tj-bill-lesson', month: 'tj-bill-month', term: 'tj-bill-term' };
+    Object.keys(panes).forEach(function (k) {
+      var el = document.getElementById(panes[k]);
+      if (el) el.hidden = (k !== billingType);
+    });
+    renderSummary();
+  }
+
+  function initBilling() {
+    var tabs = document.getElementById('tj-bill-types');
+    if (tabs) {
+      tabs.addEventListener('click', function (e) {
+        var b = e.target.closest('.bill-type');
+        if (!b) return;
+        billingType = b.getAttribute('data-bill');
+        paintBilling();
+      });
+    }
+    ['tj-month-add', 'tj-term-add'].forEach(function (id) {
+      var btn = document.getElementById(id);
+      if (btn) btn.addEventListener('click', function () { addPkg(id === 'tj-month-add' ? 'tj-month-pkgs' : 'tj-term-pkgs'); });
+    });
+    ['tj-month-pkgs', 'tj-term-pkgs'].forEach(function (id) {
+      var list = document.getElementById(id);
+      if (list) list.addEventListener('click', function (e) {
+        var del = e.target.closest('.pkg-del');
+        if (del) { del.closest('.pkg-row').remove(); renderSummary(); }
+      });
+    });
+    paintBilling();
+  }
+
   /* ---------- subjects ---------- */
 
   function paintSubjects() {
@@ -639,6 +707,8 @@
     if (subjects.some(function (x) { return x === s; })) return;
     if (subjects.length >= 8) { showWarn(t('٨ مواد كفاية.', 'Eight subjects is the limit.')); return; }
     subjects.push(s);
+    var typed = document.getElementById('tj-subject-input');
+    if (typed && typed.value.trim() === s) typed.value = '';
     paintSubjects();
     renderSummary();
   }
@@ -707,9 +777,14 @@
     if (val('tj-wallet')) payment.push(t('محفظة', 'wallet'));
     if (val('tj-fawry')) payment.push(t('فوري', 'Fawry'));
     var prices = [];
-    if (num('tj-price-lesson')) prices.push(t('الحصة ', 'lesson ') + num('tj-price-lesson'));
-    if (num('tj-price-month')) prices.push(t('الشهر ', 'month ') + num('tj-price-month'));
-    if (num('tj-price-term')) prices.push(t('الترم ', 'term ') + num('tj-price-term'));
+    if (billingType === 'lesson' && num('tj-price-lesson')) {
+      prices.push(t('الحصة ', 'lesson ') + num('tj-price-lesson'));
+    } else if (billingType === 'month') {
+      readPkgs('tj-month-pkgs').forEach(function (p) { if (p.name || p.price) prices.push((p.name || t('باقة', 'package')) + ' ' + p.price); });
+    } else if (billingType === 'term') {
+      if (num('tj-price-term')) prices.push(t('الترم ', 'term ') + num('tj-price-term'));
+      readPkgs('tj-term-pkgs').forEach(function (p) { if (p.name || p.price) prices.push((p.name || t('باقة', 'package')) + ' ' + p.price); });
+    }
     return [
       [t('اسمك', 'Your name'), val('tj-owner-name'), 0],
       [t('رقم موبايلك', 'Your mobile'), val('tj-owner-phone'), 0],
@@ -761,6 +836,21 @@
   }
 
   /* ---------- validation ---------- */
+  var errorField = '';
+
+  /* every message names the exact field, and we take him to it */
+  function fail(msg, fieldId) { errorField = fieldId || ''; return msg; }
+
+  function focusError() {
+    var id = errorField;
+    errorField = '';
+    if (!id) return;
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.classList.add('field-bad');
+    setTimeout(function () { el.classList.remove('field-bad'); }, 4000);
+    try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.focus({ preventScroll: true }); } catch (e) {}
+  }
 
   function validate(step) {
     if (step === 0) {
@@ -782,12 +872,42 @@
       if (!val('tj-team')) return t('اختار مدرس لوحده ولا فريق عمل.', 'Choose teacher alone or a team.');
     }
     if (step === 3) {
-      if (!subjects.length) return t('ضيف مادة واحدة على الأقل.', 'Add at least one subject.');
-      if (!num('tj-price-lesson') && !num('tj-price-month') && !num('tj-price-term')) {
-        return t('اكتب سعر واحد على الأقل: الحصة أو الشهر أو الترم.', 'Write at least one price: per lesson, monthly or per term.');
+      /* what he typed but did not press «+ ضيف» on still counts */
+      var typedSubject = val('tj-subject-input');
+      if (typedSubject && subjects.indexOf(typedSubject) === -1) addSubject(typedSubject);
+      if (!subjects.length) {
+        return fail(t('اكتب اسم المادة في الخانة اللي فوق واضغط «+ ضيف» — محتاج مادة واحدة على الأقل.',
+          'Write the subject in the box above and press "+ Add"; at least one subject is needed.'), 'tj-subject-input');
       }
-      var from = val('tj-term-from'), to = val('tj-term-to');
-      if (from && to && from > to) return t('ميعاد نهاية الترم قبل بدايته.', 'The term ends before it starts.');
+      if (billingType === 'lesson') {
+        if (!num('tj-price-lesson')) {
+          return fail(t('اكتب سعر الحصة بالجنيه، أو غيّر طريقة الحساب لشهري أو بالترم.',
+            'Write the price per lesson in EGP, or switch the way you charge to monthly or per term.'), 'tj-price-lesson');
+        }
+      } else if (billingType === 'month') {
+        var monthPkgs = readPkgs('tj-month-pkgs');
+        if (!monthPkgs.length) {
+          return fail(t('ضيف باقة شهرية واحدة على الأقل: اسمها وسعرها، من زرار «+ ضيف باقة».',
+            'Add at least one monthly package with its name and price.'), 'tj-month-add');
+        }
+        for (var mi = 0; mi < monthPkgs.length; mi += 1) {
+          if (!monthPkgs[mi].name) return fail(t('الباقة رقم ' + (mi + 1) + ' من غير اسم. اكتب اسمها، مثلاً «٨ حصص».',
+            'Package ' + (mi + 1) + ' has no name.'), 'tj-month-pkgs');
+          if (!monthPkgs[mi].price) return fail(t('الباقة «' + monthPkgs[mi].name + '» من غير سعر. اكتب سعرها بالجنيه.',
+            'The package "' + monthPkgs[mi].name + '" has no price.'), 'tj-month-pkgs');
+        }
+      } else {
+        var from = val('tj-term-from'), to = val('tj-term-to');
+        if (!from) return fail(t('اكتب تاريخ بداية الترم.', 'Write when the term starts.'), 'tj-term-from');
+        if (!to) return fail(t('اكتب تاريخ نهاية الترم.', 'Write when the term ends.'), 'tj-term-to');
+        if (from > to) return fail(t('تاريخ نهاية الترم قبل بدايته. ظبط التاريخين.', 'The term ends before it starts.'), 'tj-term-to');
+        if (!num('tj-price-term')) return fail(t('اكتب سعر الترم بالجنيه.', 'Write the price for the term.'), 'tj-price-term');
+        var termPkgs = readPkgs('tj-term-pkgs');
+        for (var ti = 0; ti < termPkgs.length; ti += 1) {
+          if (!termPkgs[ti].name) return fail(t('باقة الترم رقم ' + (ti + 1) + ' من غير اسم.', 'Term package ' + (ti + 1) + ' has no name.'), 'tj-term-pkgs');
+          if (!termPkgs[ti].price) return fail(t('باقة الترم «' + termPkgs[ti].name + '» من غير سعر.', 'Term package "' + termPkgs[ti].name + '" has no price.'), 'tj-term-pkgs');
+        }
+      }
     }
     if (step === 4) {
       if (!val('tj-bank') && !val('tj-instapay') && !val('tj-wallet') && !val('tj-fawry')) {
@@ -1091,7 +1211,8 @@
 
   function buildData(plan, trialEnd) {
     var edu = val('tj-edu');
-    var model = num('tj-price-month') ? 'monthly' : (num('tj-price-lesson') ? 'perLesson' : 'term');
+    var monthPkgs = readPkgs('tj-month-pkgs');
+    var termPkgs = readPkgs('tj-term-pkgs');
     return {
       v: 1,
       fromMainSite: true,
@@ -1109,10 +1230,12 @@
       teamRole: val('tj-team'),
       subjects: subjects.slice(),
       pay: {
-        model: model,
-        perLesson: num('tj-price-lesson'),
-        monthly: num('tj-price-month'),
-        term: { from: val('tj-term-from'), to: val('tj-term-to'), price: num('tj-price-term') }
+        model: billingType === 'month' ? 'monthly' : (billingType === 'term' ? 'term' : 'perLesson'),
+        billingType: billingType,
+        perLesson: billingType === 'lesson' ? num('tj-price-lesson') : 0,
+        packages: billingType === 'month' ? monthPkgs : [],
+        term: { from: val('tj-term-from'), to: val('tj-term-to'),
+          price: num('tj-price-term'), packages: termPkgs }
       },
       collect: {
         bank: { v: val('tj-bank'), holder: val('tj-name') },
@@ -1143,7 +1266,7 @@
     if (sending) return;
     for (var s = 0; s < steps.length; s += 1) {
       var problem = validate(s);
-      if (problem) { show(s); showWarn(problem); return; }
+      if (problem) { show(s); showWarn(problem); focusError(); return; }
     }
 
     /* the token is checked on the server before anything is created */
@@ -1342,7 +1465,7 @@
 
   nextBtn.addEventListener('click', function () {
     var problem = validate(current);
-    if (problem) { showWarn(problem); return; }
+    if (problem) { showWarn(problem); focusError(); return; }
     show(current + 1);
   });
 
@@ -1365,6 +1488,7 @@
   } catch (e) { /* nothing pending */ }
   paintService();
   initCountryPickers();
+  initBilling();
   ensureGate();
   /* delegated, so it works no matter when the boxes are drawn or redrawn */
   document.addEventListener('click', function (e) {
