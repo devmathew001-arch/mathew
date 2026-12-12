@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="styles.css?v=20" />
-<link rel="stylesheet" href="teacher-join.css?v=6" />
+<link rel="stylesheet" href="teacher-join.css?v=7" />
 <script src="site.js?v=4"></script>
 </head>
 <body class="start-page setup-page tj-page">
@@ -71,6 +71,38 @@
         </p>
         <div id="tj-gsi" class="tj-gsi"></div>
         <p class="tj-note-line" id="tj-gsi-who" hidden></p>
+
+        <div class="tj-alt" id="tj-alt">
+          <button type="button" class="tj-alt-link" id="tj-alt-signup">ليس لديك حساب على جوجل؟</button>
+          <button type="button" class="tj-alt-link" id="tj-alt-reset">نسيت كلمة المرور</button>
+        </div>
+
+        <div class="tj-alt-box" id="tj-signup-box" hidden>
+          <h3>حساب بإيميل وكلمة سر</h3>
+          <div class="field-block"><label for="tj-su-email">الإيميل</label>
+            <input id="tj-su-email" type="email" dir="ltr" autocomplete="email" placeholder="you@mail.com" /></div>
+          <div class="field-block"><label for="tj-su-pass">كلمة السر</label>
+            <input id="tj-su-pass" type="password" dir="ltr" autocomplete="new-password" /></div>
+          <div class="field-block"><label for="tj-su-pass2">كلمة السر تاني</label>
+            <input id="tj-su-pass2" type="password" dir="ltr" autocomplete="new-password" /></div>
+          <div class="tj-alt-actions"><button type="button" class="btn btn-solid btn-sm" id="tj-su-go">اعمل الحساب وابدأ</button></div>
+          <p class="tj-note-line" id="tj-su-msg" hidden></p>
+        </div>
+
+        <div class="tj-alt-box" id="tj-reset-box" hidden>
+          <h3>استرجاع كلمة المرور</h3>
+          <div class="field-block"><label for="tj-rs-email">الإيميل</label>
+            <input id="tj-rs-email" type="email" dir="ltr" autocomplete="email" placeholder="you@mail.com" /></div>
+          <div class="tj-alt-actions"><button type="button" class="btn btn-glass btn-sm" id="tj-rs-send">ابعتلي كود</button></div>
+          <div id="tj-rs-step2" hidden>
+            <div class="field-block"><label for="tj-rs-code">الكود اللي وصلك</label>
+              <input id="tj-rs-code" type="text" inputmode="numeric" dir="ltr" placeholder="123456" /></div>
+            <div class="field-block"><label for="tj-rs-pass">كلمة السر الجديدة</label>
+              <input id="tj-rs-pass" type="password" dir="ltr" autocomplete="new-password" /></div>
+            <div class="tj-alt-actions"><button type="button" class="btn btn-solid btn-sm" id="tj-rs-go">احفظ وادخل</button></div>
+          </div>
+          <p class="tj-note-line" id="tj-rs-msg" hidden></p>
+        </div>
         <p class="tj-note-line" id="tj-gsi-wait"><span class="i18n-ar">لو زرار جوجل مش ظاهر، الدخول بيتظبط دلوقتي — جرّب تحديث الصفحة بعد شوية.</span><span class="i18n-en">If the Google button is not showing, sign-in is being set up; refresh in a moment.</span></p>
       </div>
 
@@ -85,14 +117,29 @@
           </p>
           <div class="form-grid">
             <div class="field-block">
-              <label for="tj-name"><span class="i18n-ar">١ · اسم المدرس *</span><span class="i18n-en">1 · Teacher name *</span></label>
-              <input id="tj-name" name="tj-name" type="text" autocomplete="name" placeholder="أ. محمود عبد الرحمن" />
-              <p class="tj-note-line"><span class="i18n-ar">جبناه من حساب جوجل — عدّله لو الطلبة يعرفوك باسم تاني.</span><span class="i18n-en">Taken from your Google account; change it if students know you by another name.</span></p>
+              <label for="tj-owner-name"><span class="i18n-ar">١ · اسمك *</span><span class="i18n-en">1 · Your name *</span></label>
+              <input id="tj-owner-name" name="tj-owner-name" type="text" autocomplete="name" placeholder="أحمد محمود" />
+              <p class="tj-note-line"><span class="i18n-ar">جبناه من حساب جوجل — عدّله لو تحب.</span><span class="i18n-en">Taken from your Google account; change it if you like.</span></p>
+            </div>
+            <div class="field-block">
+              <label for="tj-owner-phone"><span class="i18n-ar">٢ · رقم موبايلك *</span><span class="i18n-en">2 · Your mobile *</span></label>
+              <input id="tj-owner-phone" type="tel" dir="ltr" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel" />
+              <p class="tj-note-line"><span class="i18n-ar">رقمك إنت، مش بيظهر للطلبة.</span><span class="i18n-en">Your own number; students do not see it.</span></p>
             </div>
             <div class="field-block">
               <label><span class="i18n-ar">الإيميل</span><span class="i18n-en">Email</span></label>
               <p class="tj-note-line" style="margin:0"><b id="tj-google-email">—</b></p>
               <p class="tj-note-line"><span class="i18n-ar">الإيميل اللي سجّلت بيه بجوجل، ومش بيتغير.</span><span class="i18n-en">The email you signed in with through Google; it does not change.</span></p>
+            </div>
+            <div class="field-block">
+              <label for="tj-name"><span class="i18n-ar">٣ · اسم المشروع *</span><span class="i18n-en">3 · Project name *</span></label>
+              <input id="tj-name" name="tj-name" type="text" placeholder="أ. محمود عبد الرحمن" />
+              <p class="tj-note-line"><span class="i18n-ar">الاسم اللي الطلبة هيشوفوه على صفحتك.</span><span class="i18n-en">The name students see on your page.</span></p>
+            </div>
+            <div class="field-block">
+              <label for="tj-phone"><span class="i18n-ar">٤ · رقم موبايل المشروع *</span><span class="i18n-en">4 · Project mobile *</span></label>
+              <input id="tj-phone" type="tel" dir="ltr" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel" />
+              <p class="tj-note-line"><span class="i18n-ar">الرقم اللي الطلبة بيتواصلوا عليه.</span><span class="i18n-en">The number students reach the project on.</span></p>
             </div>
             <div class="field-block full">
               <label for="tj-desc"><span class="i18n-ar">٢ · وصف المدرس *</span><span class="i18n-en">2 · Teacher description *</span></label>
@@ -243,14 +290,6 @@
             </div>
           </div>
 
-          <div class="form-grid" style="margin-top:20px">
-            <div class="field-block">
-              <label for="tj-phone"><span class="i18n-ar">١٣ · رقم التواصل *</span><span class="i18n-en">13 · Contact number *</span></label>
-              <input id="tj-phone" type="tel" dir="ltr" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel" />
-              <p class="tj-note-line"><span class="i18n-ar">رقم مصري ١١ رقم، الطلبة بيتواصلوا عليه.</span><span class="i18n-en">An 11-digit Egyptian number your students reach you on.</span></p>
-            </div>
-          </div>
-
           <div class="field-block" style="margin-top:20px">
             <label><span class="i18n-ar">١٤ · بيانات المساعد (اختياري)</span><span class="i18n-en">14 · Assistant details (optional)</span></label>
             <div class="form-grid">
@@ -377,6 +416,6 @@
   </div>
 </main>
 
-<script src="teacher-join.js?v=8"></script>
+<script src="teacher-join.js?v=9"></script>
 </body>
 </html>
