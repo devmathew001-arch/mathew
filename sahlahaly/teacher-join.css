@@ -46,6 +46,9 @@
   border: 0; background: none; color: rgba(255, 255, 255, 0.6);
   font-size: 0.95rem; line-height: 1; cursor: pointer; padding: 0;
 }
+.tj-chip-pick { cursor: pointer; font: inherit; }
+.tj-chip-pick.on { background: rgba(120,170,255,.22); border-color: rgba(140,185,255,.6); }
+.tj-chip-x { cursor: pointer; }
 .tj-add-row { display: flex; gap: 8px; }
 .tj-add-row input { flex: 1 1 auto; min-width: 0; }
 .tj-add-row .btn { flex: 0 0 auto; }
