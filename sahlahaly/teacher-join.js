@@ -426,6 +426,19 @@
   /* what the Google session already proves: his email, and his name as a suggestion */
   function prefillFromGoogle() {
     var emailEl = document.getElementById('tj-google-email');
+    if (!emailEl && authEmail) {
+      var nameEl0 = document.getElementById('tj-name');
+      if (nameEl0 && nameEl0.parentNode) {
+        var box = document.createElement('div');
+        box.className = 'field-block';
+        box.innerHTML = '<label>' + t('الإيميل', 'Email') + '</label>' +
+          '<p class="tj-note-line" style="margin:0"><b id="tj-google-email">' + authEmail + '</b></p>' +
+          '<p class="tj-note-line">' + t('الإيميل اللي سجّلت بيه بجوجل، ومش بيتغير.',
+            'The email you signed in with through Google; it does not change.') + '</p>';
+        nameEl0.parentNode.parentNode.insertBefore(box, nameEl0.parentNode.nextSibling);
+        emailEl = document.getElementById('tj-google-email');
+      }
+    }
     if (emailEl) emailEl.textContent = authEmail || '—';
     var nameEl = document.getElementById('tj-name');
     if (nameEl && authName && !nameEl.value.trim()) {
@@ -433,6 +446,30 @@
       nameEl.dataset.fromGoogle = '1';
       renderSummary();
     }
+  }
+
+  /* If the page itself arrived from an old cache, it has no gate in its markup.
+     Build one, so nobody ever lands on the form without signing in first. */
+  function ensureGate() {
+    if (document.getElementById('tj-gate')) return;
+    var form = document.getElementById('tj-form');
+    if (!form) return;
+    var gate = document.createElement('div');
+    gate.className = 'tj-gate';
+    gate.id = 'tj-gate';
+    gate.innerHTML =
+      '<h2>' + t('ادخل بحساب جوجل', 'Sign in with Google') + '</h2>' +
+      '<p class="start-hint">' + t('جوجل هو الطريقة الوحيدة للدخول. مفيش كلمة سر ولا كود على الموبايل. سجّل الأول، وبعدها بنكمّل بيانات نظامك.',
+        'Google is the only way in. No password, no phone code. Sign in first, then we fill in your system\'s details.') + '</p>' +
+      '<div id="tj-gsi" class="tj-gsi"></div>' +
+      '<p class="tj-note-line" id="tj-gsi-who" hidden></p>' +
+      '<p class="tj-note-line" id="tj-gsi-wait">' + t('لو زرار جوجل مش ظاهر، الدخول بيتظبط دلوقتي — جرّب تحديث الصفحة بعد شوية.',
+        'If the Google button is not showing, sign-in is being set up; refresh in a moment.') + '</p>';
+    form.parentNode.insertBefore(gate, form);
+    var actions = document.querySelector('.start-actions');
+    if (actions) actions.hidden = true;
+    var summary = document.getElementById('tj-summary');
+    if (summary) summary.hidden = true;
   }
 
   function signedInBox() {
@@ -738,6 +775,7 @@
       authEmail = pend.email || ''; authName = pend.name || '';
     }
   } catch (e) { /* nothing pending */ }
+  ensureGate();
   if (authTok) { signedInBox(); } else {
     var f0 = document.getElementById('tj-form');
     if (f0) f0.hidden = true;
