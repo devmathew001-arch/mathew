@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="حساب تجريبي">
+  <rect width="240" height="240" fill="#12324f"/>
+  <text x="120" y="128" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="64" font-weight="800" fill="#9ad9cf" text-anchor="middle">ت.ت</text>
+  <text x="120" y="176" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="26" font-weight="700" fill="rgba(255,255,255,.55)" text-anchor="middle" letter-spacing="3">TEST</text>
+</svg>
