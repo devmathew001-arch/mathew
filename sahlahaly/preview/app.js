@@ -1497,7 +1497,7 @@ function viewStudentSignup() {
     '</section>';
 }
 function authNote() {
-  return '<section class="auth-note"><p>الحساب على السيرفر، فبتدخل برقمك وكلمة السر من أي جهاز. استعادة كلمة السر بالإيميل والدخول بجوجل لسه مش مبنيين. لو نسيت كلمة السر، كلّمنا على واتساب.</p></section>';
+  return '<section class="auth-note"><p>الدخول بجوجل بس، ومفيش كلمة سر تتحفظ أو تتنسي. نفس حساب جوجل بيفتح نظامك من أي جهاز، ولو حصلت مشكلة كلّمنا على واتساب.</p></section>';
 }
 
 function viewRequested() {
