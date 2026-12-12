@@ -316,7 +316,7 @@ function seedDemo() {
 }
 
 /* ---------- cloud (Supabase) ---------- */
-var SB = { url: 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co', key: 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB', tok: null, uid: null };
+var SB = { url: 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co', key: 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB', tok: null, ref: null, uid: null };
 function sbEmail(role, phone) { return (role === 't' ? 't.' : 's.') + String(phone || '').replace(/\D/g, '') + '@example.com'; }
 function sbHdr(extra) {
   var h = { apikey: SB.key, 'Content-Type': 'application/json' };
@@ -326,15 +326,71 @@ function sbHdr(extra) {
 }
 function sbAuth(path, body) {
   return fetch(SB.url + '/auth/v1/' + path, { method: 'POST', headers: sbHdr(), body: JSON.stringify(body) })
-    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, body: j }; }); })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) {
+      if (j && j.access_token) {
+        SB.tok = j.access_token;
+        SB.ref = j.refresh_token || SB.ref;
+        SB.uid = (j.user && j.user.id) || SB.uid;
+      }
+      return { ok: r.ok, status: r.status, body: j };
+    }); })
     .catch(function () { return { ok: false, status: 0, body: {} }; });
 }
-function sbRest(path, method, body, extra) {
+/* The login token lives an hour. Without this, every save after that fails
+   silently and a teacher's work never reaches the server. */
+function sbRefresh() {
+  if (!SB.ref) return Promise.resolve(false);
+  return fetch(SB.url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST',
+    headers: { apikey: SB.key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh_token: SB.ref }) })
+    .then(function (r) { return r.json().catch(function () { return null; }); })
+    .then(function (j) {
+      if (!j || !j.access_token) return false;
+      SB.tok = j.access_token; SB.ref = j.refresh_token || SB.ref;
+      SB.uid = (j.user && j.user.id) || SB.uid;
+      if (sess) {
+        sess.tok = SB.tok; sess.ref = SB.ref; sess.uid = SB.uid;
+        try { localStorage.setItem(SKEY, JSON.stringify(sess)); } catch (e) {}
+      }
+      return true;
+    })
+    .catch(function () { return false; });
+}
+function sbExpired(r) {
+  var b = r && r.body;
+  return r && r.status === 401 && !!b && (b.code === 'PGRST303' || /jwt/i.test(String(b.message || '')));
+}
+function sbSessionGone() {
+  SB.tok = null; SB.ref = null; SB.uid = null;
+  if (!sess) return;
+  sess = null;
+  try { localStorage.removeItem(SKEY); } catch (e) {}
+  ui.expired = true;
+  try { if (location.hash.indexOf('#/teacher/') === 0 && location.hash.indexOf('login') < 0) { location.hash = '#/teacher/login'; } render(); } catch (e) {}
+}
+function sbOnce(path, method, body, extra) {
   var o = { method: method || 'GET', headers: sbHdr(extra) };
   if (body) o.body = JSON.stringify(body);
   return fetch(SB.url + '/rest/v1/' + path, o)
     .then(function (r) { return r.json().catch(function () { return null; }).then(function (j) { return { ok: r.ok, status: r.status, body: j }; }); })
     .catch(function () { return { ok: false, status: 0, body: null }; });
+}
+function sbRest(path, method, body, extra) {
+  return sbOnce(path, method, body, extra).then(function (r) {
+    if (!sbExpired(r)) return r;
+    return sbRefresh().then(function (ok) {
+      if (ok) {
+        return sbOnce(path, method, body, extra).then(function (r2) {
+          if (sbExpired(r2)) sbSessionGone();
+          return r2;
+        });
+      }
+      /* no usable session left: retry as a visitor, so a public teacher page
+         still opens on a phone whose old login has gone stale */
+      sbSessionGone();
+      return sbOnce(path, method, body, extra);
+    });
+  });
 }
 window.waShare = function (text, url) {
   url = url || location.href;
@@ -600,16 +656,18 @@ function sbPush() {
 
 function loadSession() {
   try { sess = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { sess = null; }
-  if (sess && sess.tok) { SB.tok = sess.tok; SB.uid = sess.uid || null; }
+  if (sess && sess.tok) { SB.tok = sess.tok; SB.ref = sess.ref || null; SB.uid = sess.uid || null; }
   /* A session that carries a server token is real even when this device never
      held the row: the teacher onboarding on the main site signs him in there.
      Keep it, and boot pulls the row from the server before the dashboard draws. */
   if (sess && sess.role === 'teacher' && !getTeacher(sess.id) && !sess.tok) sess = null;
   if (sess && sess.role === 'student' && !getStudent(sess.id) && !sess.tok) sess = null;
 }
-function login(role, id, tok, uid) {
+function login(role, id, tok, uid, ref) {
   sess = { role: role, id: id };
+  ui.expired = false;
   if (tok) { SB.tok = tok; SB.uid = uid || null; sess.tok = tok; sess.uid = uid || null; }
+  if (ref || SB.ref) { sess.ref = ref || SB.ref; SB.ref = sess.ref; }
   localStorage.setItem(SKEY, JSON.stringify(sess));
 }
 function logout() {
@@ -1276,6 +1334,7 @@ function autoSlug(name) {
 
 function viewTeacherLogin() {
   return '' +
+  (ui.expired ? '<div class="note"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>انتهت الجلسة، فسجّل الدخول تاني عشان شغلك يتحفظ على السيرفر. اللي على الجهاز ده لسه زي ما هو.</span></div>' : '') +
   '<section class="t-card">' +
     '<a href="#/" style="font-size:.8rem;color:var(--muted)">→ رجوع</a>' +
     '<h2 style="font-size:1.35rem;margin:10px 0 4px">دخول المدرس</h2>' +
