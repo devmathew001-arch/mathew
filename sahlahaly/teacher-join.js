@@ -49,6 +49,14 @@
     set('tj-svc-step1', svc.arNum || 'المشروع');
     set('tj-svc-step1-en', svc.arNum === 'المدرس' ? 'teacher' : 'business');
     set('tj-svc-desc', svc.arNum || 'المشروع');
+    set('tj-svc-logo', svc.arNum || 'المشروع');
+    set('tj-svc-logo-en', svc.arNum === 'المدرس' ? 'Teacher' : 'Business');
+    set('tj-svc-lesson', svc.arNum === 'المدرس' ? 'الحصة' : 'الخدمة');
+    set('tj-svc-lesson-en', svc.arNum === 'المدرس' ? 'lesson' : 'service');
+    var eduBlock = document.getElementById('tj-edu-block');
+    if (eduBlock) eduBlock.style.display = (svc.arNum === 'المدرس') ? '' : 'none';
+    set('tj-svc-team', svc.arNum || 'المشروع');
+    set('tj-svc-team-en', svc.arNum === 'المدرس' ? 'Teacher' : 'Business');
     set('tj-svc-desc-en', svc.arNum === 'المدرس' ? 'Teacher' : 'Business');
     set('tj-svc-number-en', svc.enNum || "The service's");
     set('tj-svc-slug-en', svc.en.charAt(0).toUpperCase() + svc.en.slice(1));
