@@ -142,3 +142,7 @@
 .tj-alt-box .field-block { margin-bottom: 10px; }
 .tj-alt-box input { width: 100%; }
 .tj-alt-actions { margin-top: 10px; }
+
+.phone-row { display: flex; gap: 8px; align-items: center; }
+.phone-row .cc-pick { width: 108px; flex: 0 0 auto; }
+.phone-row input { flex: 1 1 auto; }
