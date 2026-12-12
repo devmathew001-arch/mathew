@@ -627,21 +627,74 @@
     });
   }
 
+  /* ---------- discounts ---------- */
+  /* the price he types is the list price; what gets saved is what the customer pays */
+  function finalPrice(list, pct) {
+    var l = Number(list) || 0;
+    var p = Math.max(0, Math.min(100, Number(pct) || 0));
+    if (!l) return 0;
+    return Math.max(0, Math.round(l * (100 - p) / 100));
+  }
+
+  function paintDiscFinal(kind) {
+    var listEl = document.getElementById(kind === 'lesson' ? 'tj-price-lesson' : 'tj-price-term');
+    var pctEl = document.getElementById('tj-disc-pct-' + kind);
+    var out = document.getElementById('tj-disc-final-' + kind);
+    if (!listEl || !pctEl || !out) return;
+    var pct = Number(pctEl.value) || 0;
+    var fin = finalPrice(listEl.value, pct);
+    out.textContent = fin ? t('العميل بيدفع ' + fin + ' ج.م', 'Customer pays ' + fin + ' EGP') : '';
+  }
+
+  function paintDiscRows() {
+    ['lesson', 'term'].forEach(function (kind) {
+      var box = document.getElementById('tj-disc-' + kind);
+      var row = document.getElementById('tj-disc-row-' + kind);
+      if (box && row) row.hidden = !box.checked;
+      paintDiscFinal(kind);
+    });
+  }
+
+  function discValue(kind) {
+    var box = document.getElementById('tj-disc-' + kind);
+    var pct = document.getElementById('tj-disc-pct-' + kind);
+    if (!box || !box.checked) return 0;
+    return Math.max(0, Math.min(100, Number(pct && pct.value) || 0));
+  }
+
   /* ---------- how they charge ---------- */
   var billingType = 'lesson';
 
-  function pkgRow(name, price) {
+  function pkgRow(name, price, pct) {
     return '<div class="pkg-row">' +
       '<input class="pkg-name" type="text" placeholder="' + esc(t('اسم الباقة (٨ حصص)', 'Package name (8 lessons)')) + '" value="' + esc(name || '') + '" />' +
       '<input class="pkg-price" type="number" min="0" step="5" placeholder="' + esc(t('السعر (ج.م)', 'Price (EGP)')) + '" value="' + esc(price || '') + '" />' +
+      '<label class="disc-toggle pkg-disc"><input type="checkbox" class="pkg-disc-on"' + (Number(pct) ? ' checked' : '') + ' /> ' + esc(t('خصم', 'Discount')) + '</label>' +
+      '<input class="pkg-pct" type="number" min="0" max="100" step="1" placeholder="٪" value="' + esc(pct || '') + '"' + (Number(pct) ? '' : ' hidden') + ' />' +
+      '<span class="disc-final pkg-final"></span>' +
       '<button type="button" class="pkg-del" aria-label="' + esc(t('احذف الباقة', 'Remove this package')) + '">' + esc(t('احذف', 'Remove')) + '</button>' +
     '</div>';
+  }
+
+  /* the final price shown live under a package row */
+  function paintPkgRow(row) {
+    if (!row) return;
+    var on = row.querySelector('.pkg-disc-on');
+    var pct = row.querySelector('.pkg-pct');
+    var price = row.querySelector('.pkg-price');
+    var out = row.querySelector('.pkg-final');
+    if (pct) pct.hidden = !(on && on.checked);
+    if (!out) return;
+    if (!on || !on.checked) { out.textContent = ''; return; }
+    var fin = finalPrice(price && price.value, pct && pct.value);
+    out.textContent = fin ? t('العميل بيدفع ' + fin + ' ج.م', 'Customer pays ' + fin + ' EGP') : '';
   }
 
   function addPkg(listId, name, price) {
     var list = document.getElementById(listId);
     if (!list) return;
     list.insertAdjacentHTML('beforeend', pkgRow(name, price));
+    paintPkgRow(list.lastElementChild);
     renderSummary();
   }
 
@@ -650,8 +703,10 @@
     if (!list) return [];
     return Array.prototype.map.call(list.querySelectorAll('.pkg-row'), function (row) {
       var n = row.querySelector('.pkg-name').value.trim();
-      var p = Number(row.querySelector('.pkg-price').value) || 0;
-      return { name: n, price: p };
+      var listPrice = Number(row.querySelector('.pkg-price').value) || 0;
+      var on = row.querySelector('.pkg-disc-on');
+      var pct = (on && on.checked) ? Math.max(0, Math.min(100, Number(row.querySelector('.pkg-pct').value) || 0)) : 0;
+      return { name: n, price: finalPrice(listPrice, pct), list: listPrice, discount: pct };
     });
   }
 
@@ -689,6 +744,7 @@
       });
     });
     paintBilling();
+    paintDiscRows();
   }
 
   /* ---------- subjects ---------- */
@@ -830,11 +886,15 @@
     if (val('tj-fawry')) payment.push(t('فوري', 'Fawry'));
     var prices = [];
     if (billingType === 'lesson' && num('tj-price-lesson')) {
-      prices.push(t('الحصة ', 'lesson ') + num('tj-price-lesson'));
+      var lp = finalPrice(num('tj-price-lesson'), discValue('lesson'));
+      prices.push(t('الحصة ', 'lesson ') + lp + (discValue('lesson') ? ' (-' + discValue('lesson') + '%)' : ''));
     } else if (billingType === 'month') {
       readPkgs('tj-month-pkgs').forEach(function (p) { if (p.name || p.price) prices.push((p.name || t('باقة', 'package')) + ' ' + p.price); });
     } else if (billingType === 'term') {
-      if (num('tj-price-term')) prices.push(t('الترم ', 'term ') + num('tj-price-term'));
+      if (num('tj-price-term')) {
+        var tp = finalPrice(num('tj-price-term'), discValue('term'));
+        prices.push(t('الترم ', 'term ') + tp + (discValue('term') ? ' (-' + discValue('term') + '%)' : ''));
+      }
       readPkgs('tj-term-pkgs').forEach(function (p) { if (p.name || p.price) prices.push((p.name || t('باقة', 'package')) + ' ' + p.price); });
     }
     return [
@@ -843,6 +903,8 @@
       [t('اسم المشروع', 'Project name'), val('tj-name'), 0],
       [t('رقم موبايل المشروع', 'Project mobile'), val('tj-phone'), 0],
       [t('الوصف', 'Description'), val('tj-desc'), 0],
+      [t('العنوان', 'Address'), val('tj-address'), 0],
+      [t('مواعيد العمل', 'Working hours'), val('tj-hours'), 0],
       [t('مدرسة أو سنتر', 'School or centre'), val('tj-edu'), 0],
       [t('اللوجو', 'Logo'), images.logo ? t('اترفع', 'uploaded') : '', 1],
       [t('الصورة الشخصية', 'Profile photo'), images.photo ? t('اترفعت', 'uploaded') : '', 1],
@@ -969,7 +1031,7 @@
           'Write the subject in the box above and press "+ Add"; at least one subject is needed.'), 'tj-subject-input');
       }
       if (billingType === 'lesson') {
-        if (!num('tj-price-lesson')) {
+        if (!num('tj-price-lesson') || !finalPrice(num('tj-price-lesson'), discValue('lesson'))) {
           return fail(t('اكتب سعر الحصة بالجنيه، أو غيّر طريقة الحساب لشهري أو بالترم.',
             'Write the price per lesson in EGP, or switch the way you charge to monthly or per term.'), 'tj-price-lesson');
         }
@@ -990,7 +1052,7 @@
         if (!from) return fail(t('اكتب تاريخ بداية الترم.', 'Write when the term starts.'), 'tj-term-from');
         if (!to) return fail(t('اكتب تاريخ نهاية الترم.', 'Write when the term ends.'), 'tj-term-to');
         if (from > to) return fail(t('تاريخ نهاية الترم قبل بدايته. ظبط التاريخين.', 'The term ends before it starts.'), 'tj-term-to');
-        if (!num('tj-price-term')) return fail(t('اكتب سعر الترم بالجنيه.', 'Write the price for the term.'), 'tj-price-term');
+        if (!num('tj-price-term') || !finalPrice(num('tj-price-term'), discValue('term'))) return fail(t('اكتب سعر الترم بالجنيه.', 'Write the price for the term.'), 'tj-price-term');
         var termPkgs = readPkgs('tj-term-pkgs');
         for (var ti = 0; ti < termPkgs.length; ti += 1) {
           if (!termPkgs[ti].name) return fail(t('باقة الترم رقم ' + (ti + 1) + ' من غير اسم.', 'Term package ' + (ti + 1) + ' has no name.'), 'tj-term-pkgs');
@@ -1310,6 +1372,8 @@
       ownerCountry: phoneValue('tj-owner-phone', 'tj-owner-cc').country,
       name: val('tj-name'),
       desc: val('tj-desc'),
+      address: val('tj-address'),
+      hours: val('tj-hours'),
       educationType: edu,
       logo: images.logo,
       photo: images.photo,
@@ -1322,10 +1386,13 @@
       pay: {
         model: billingType === 'month' ? 'monthly' : (billingType === 'term' ? 'term' : 'perLesson'),
         billingType: billingType,
-        perLesson: billingType === 'lesson' ? num('tj-price-lesson') : 0,
+        perLesson: billingType === 'lesson' ? finalPrice(num('tj-price-lesson'), discValue('lesson')) : 0,
+        perLessonList: billingType === 'lesson' ? num('tj-price-lesson') : 0,
+        perLessonDiscount: billingType === 'lesson' ? discValue('lesson') : 0,
         packages: billingType === 'month' ? monthPkgs : [],
         term: { from: val('tj-term-from'), to: val('tj-term-to'),
-          price: num('tj-price-term'), packages: termPkgs }
+          price: finalPrice(num('tj-price-term'), discValue('term')),
+          list: num('tj-price-term'), discount: discValue('term'), packages: termPkgs }
       },
       collect: {
         bank: { v: val('tj-bank'), holder: val('tj-name') },
@@ -1549,8 +1616,16 @@
     }
   });
 
+  form.addEventListener('change', function (e) {
+    if (e.target && e.target.getAttribute && e.target.getAttribute('data-disc-toggle')) paintDiscRows();
+    if (e.target && e.target.classList && e.target.classList.contains('pkg-disc-on')) paintPkgRow(e.target.closest('.pkg-row'));
+  });
+
   form.addEventListener('input', function (e) {
     if (e.target && e.target.id === 'tj-slug') { slugTouched = true; paintSlug(); }
+    if (e.target && (e.target.id === 'tj-price-lesson' || e.target.id === 'tj-disc-pct-lesson')) paintDiscFinal('lesson');
+    if (e.target && (e.target.id === 'tj-price-term' || e.target.id === 'tj-disc-pct-term')) paintDiscFinal('term');
+    if (e.target && e.target.closest && e.target.closest('.pkg-row')) paintPkgRow(e.target.closest('.pkg-row'));
     if (e.target && e.target.id === 'tj-name') autoSlug();
     renderSummary();
   });
