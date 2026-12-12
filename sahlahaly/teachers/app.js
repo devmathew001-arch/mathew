@@ -384,6 +384,9 @@ function sbPublicTeacher(slug) {
 }
 
 function sbHydrateTeacher() {
+  /* what this device already holds, so a first sync never wipes it */
+  var keep = { exams: (db.exams || []).slice(), homeworks: (db.homeworks || []).slice(),
+    subs: (db.subs || []).slice(), attendance: (db.attendance || []).slice() };
   return sbRest('teachers?select=*&user_id=eq.' + SB.uid).then(function (r) {
     var row = (r.body && r.body[0]) || null;
     if (!row) return null;
@@ -412,8 +415,45 @@ function sbHydrateTeacher() {
           title: l.title, kind: l.kind, startsAt: (l.data && l.data.startsAt) || l.publish_at, duration: l.duration_s || 60 });
       });
       db.stageIds = {}; st.forEach(function (x) { db.stageIds[x.name] = x.id; });
-      saveLocalOnly();
-      return sbEntitlement().then(function () { return t; });
+      var byStage = {}; st.forEach(function (x) { byStage[x.id] = x.name; });
+
+      /* the work and the records that used to live only on this device */
+      return Promise.all([
+        sbRest('exams?select=*&teacher_id=eq.' + row.id),
+        sbRest('homework?select=*&teacher_id=eq.' + row.id),
+        sbRest('exam_submissions?select=*'),
+        sbRest('homework_submissions?select=*'),
+        sbRest('attendance?select=*')
+      ]).then(function (w) {
+        var ex = w[0].body || [], hw = w[1].body || [], sx = w[2].body || [], sh = w[3].body || [], at = w[4].body || [];
+        if (ex.length) {
+          db.exams = ex.map(function (r) {
+            return Object.assign({}, r.data || {}, { id: r.id, teacherId: row.id, title: r.title,
+              groupId: byStage[r.stage_id] || ((r.data && r.data.groupId) || '') });
+          });
+        } else { db.exams = keep.exams; }
+        if (hw.length) {
+          db.homeworks = hw.map(function (r) {
+            return Object.assign({}, r.data || {}, { id: r.id, teacherId: row.id, title: r.title,
+              groupId: byStage[r.stage_id] || ((r.data && r.data.groupId) || '') });
+          });
+        } else { db.homeworks = keep.homeworks; }
+        var subs = sx.map(function (r) {
+          return Object.assign({}, r.data || {}, { id: r.id, kind: 'exam', refId: r.exam_id,
+            studentId: r.student_id, submittedAt: r.submitted_at, releasedAt: r.released_at });
+        }).concat(sh.map(function (r) {
+          return Object.assign({}, r.data || {}, { id: r.id, kind: 'homework', refId: r.homework_id,
+            studentId: r.student_id, submittedAt: r.submitted_at, releasedAt: r.released_at || null });
+        }));
+        db.subs = subs.length ? subs : keep.subs;
+        var att = at.map(function (r) {
+          return Object.assign({}, r.data || {}, { id: r.id, lessonId: r.lesson_id, studentId: r.student_id,
+            status: r.state, at: r.marked_at });
+        });
+        db.attendance = att.length ? att : keep.attendance;
+        saveLocalOnly();
+        return sbEntitlement().then(function () { return t; });
+      });
     });
   });
 }
@@ -482,9 +522,52 @@ function sbPush() {
           is_trial: !!l.trial, publish_at: l.createdAt || l.startsAt || nowISO(), duration_s: Number(l.duration || 60),
           video_url: l.streamUrl || '', data: l };
       });
+      var isUuid = function (v) { return /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(String(v || '')); };
+      var mine = function (row) { return row.teacherId === t.id && isUuid(row.id); };
+      var stageOf = function (w) { return ids[(w.target && w.target.stage) || w.groupId || ''] || null; };
+      var marksOf = function (w) { return (w.questions || []).reduce(function (a, q) { return a + (Number(q.points) || 1); }, 0); };
+
+      /* the work the teacher authors and the work his students hand in */
+      var ex = db.exams.filter(mine).map(function (e) {
+        return { id: e.id, teacher_id: t.id, stage_id: stageOf(e), title: e.title,
+          mode: e.type || 'electronic', marking: e.release || 'review', total_marks: marksOf(e),
+          publish_at: e.opensAt || e.createdAt || nowISO(), due_at: e.dueAt || null, data: e };
+      });
+      var hw = db.homeworks.filter(mine).map(function (h) {
+        return { id: h.id, teacher_id: t.id, stage_id: stageOf(h), title: h.title, body: h.desc || '',
+          due_at: h.dueAt || null, data: h };
+      });
+      var myStudents = {};
+      db.students.forEach(function (x) { if (x.teacherId === t.id && isUuid(x.id)) myStudents[x.id] = true; });
+      var subEx = [], subHw = [];
+      db.subs.forEach(function (sb) {
+        if (!isUuid(sb.id) || !myStudents[sb.studentId] || !isUuid(sb.refId)) return;
+        var score = (Number(sb.autoScore) || 0) + (Number(sb.teacherScore) || 0);
+        if (sb.kind === 'exam') {
+          subEx.push({ id: sb.id, exam_id: sb.refId, student_id: sb.studentId, answers: sb.answers || {},
+            file_url: '', score: score, state: sb.releasedAt ? 'released' : 'submitted',
+            submitted_at: sb.submittedAt || nowISO(), released_at: sb.releasedAt || null, data: sb });
+        } else {
+          subHw.push({ id: sb.id, homework_id: sb.refId, student_id: sb.studentId, answer_text: sb.textAnswer || '',
+            file_url: '', score: score, state: sb.releasedAt ? 'released' : 'submitted',
+            submitted_at: sb.submittedAt || nowISO(), data: sb });
+        }
+      });
+      var att = db.attendance.filter(function (a) {
+        return isUuid(a.id) && isUuid(a.lessonId) && myStudents[a.studentId];
+      }).map(function (a) {
+        return { id: a.id, lesson_id: a.lessonId, student_id: a.studentId, state: a.status || 'present',
+          marked_at: a.at || nowISO(), data: a };
+      });
+
       var jobs = [];
       if (st.length) jobs.push(sbRest('students?on_conflict=id', 'POST', st, { Prefer: 'resolution=merge-duplicates' }));
       if (ls.length) jobs.push(sbRest('lessons?on_conflict=id', 'POST', ls, { Prefer: 'resolution=merge-duplicates' }));
+      if (ex.length) jobs.push(sbRest('exams?on_conflict=id', 'POST', ex, { Prefer: 'resolution=merge-duplicates' }));
+      if (hw.length) jobs.push(sbRest('homework?on_conflict=id', 'POST', hw, { Prefer: 'resolution=merge-duplicates' }));
+      if (subEx.length) jobs.push(sbRest('exam_submissions?on_conflict=id', 'POST', subEx, { Prefer: 'resolution=merge-duplicates' }));
+      if (subHw.length) jobs.push(sbRest('homework_submissions?on_conflict=id', 'POST', subHw, { Prefer: 'resolution=merge-duplicates' }));
+      if (att.length) jobs.push(sbRest('attendance?on_conflict=id', 'POST', att, { Prefer: 'resolution=merge-duplicates' }));
       return Promise.all(jobs).then(function (rs) {
         rs.forEach(function (r, i) { (window.__sbLog = window.__sbLog || []).push([i ? 'lessons' : 'students', r.status, JSON.stringify(r.body).slice(0, 200)]); });
       });
