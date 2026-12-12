@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="styles.css?v=20" />
-<link rel="stylesheet" href="teacher-join.css?v=11" />
+<link rel="stylesheet" href="teacher-join.css?v=12" />
 <script src="site.js?v=4"></script>
 </head>
 <body class="start-page setup-page tj-page">
@@ -228,29 +228,45 @@
           </div>
 
           <div class="field-block" style="margin-top:20px">
-            <label><span class="i18n-ar">١١ · أسعار الاشتراكات *</span><span class="i18n-en">11 · Subscription prices *</span></label>
-            <p class="tj-note-line" style="margin:0 0 10px"><span class="i18n-ar">دي أسعارك لعملائك، مش سعر سهلهالي. اكتب اللي بتاخده فعلاً، وسيب اللي مش بتستخدمه فاضي.</span><span class="i18n-en">These are your prices for your students, not the sahlahaly fee. Write what you actually charge and leave the rest empty.</span></p>
-            <div class="form-grid">
+            <label><span class="i18n-ar">١١ · إزاي بتحاسب؟ *</span><span class="i18n-en">11 · How do you charge? *</span></label>
+            <p class="tj-note-line" style="margin:0 0 10px"><span class="i18n-ar">اختار طريقة الحساب، والسعر بيتكتب على حسب اختيارك. دي أسعارك لعملائك، مش سعر سهلهالي.</span><span class="i18n-en">Pick how you charge; the price fields follow your choice. These are your prices for your customers, not the sahlahaly fee.</span></p>
+            <div class="bill-types" id="tj-bill-types" role="tablist">
+              <button type="button" class="bill-type on" data-bill="lesson" role="tab"><span class="i18n-ar">لكل <span id="tj-svc-lesson">حصة</span></span><span class="i18n-en">Per <span id="tj-svc-lesson-en">lesson</span></span></button>
+              <button type="button" class="bill-type" data-bill="month" role="tab"><span class="i18n-ar">شهري</span><span class="i18n-en">Monthly</span></button>
+              <button type="button" class="bill-type" data-bill="term" role="tab"><span class="i18n-ar">بالترم</span><span class="i18n-en">Per term</span></button>
+            </div>
+
+            <div class="bill-pane" id="tj-bill-lesson">
               <div class="field-block">
-                <label for="tj-price-lesson"><span class="i18n-ar">سعر <span id="tj-svc-lesson">الحصة</span> (ج.م)</span><span class="i18n-en">Price per <span id="tj-svc-lesson-en">lesson</span> (EGP)</span></label>
+                <label for="tj-price-lesson"><span class="i18n-ar">سعر <span class="i18n-svc-lesson">الحصة</span> (ج.م) *</span><span class="i18n-en">Price per <span class="i18n-svc-lesson-en">lesson</span> (EGP) *</span></label>
                 <input id="tj-price-lesson" type="number" min="0" step="5" placeholder="100" />
               </div>
-              <div class="field-block">
-                <label for="tj-price-month"><span class="i18n-ar">سعر الاشتراك الشهري (ج.م)</span><span class="i18n-en">Monthly subscription (EGP)</span></label>
-                <input id="tj-price-month" type="number" min="0" step="5" placeholder="400" />
+            </div>
+
+            <div class="bill-pane" id="tj-bill-month" hidden>
+              <p class="tj-note-line" style="margin:0 0 8px"><span class="i18n-ar">تقدر تضيف أكتر من باقة، لكل واحدة اسم وسعر. سيب الاسم زي ما تحب: «٨ حصص»، «الشهر كامل»، «مجموعة صغيرة».</span><span class="i18n-en">Add as many packages as you like; each has a name and a price.</span></p>
+              <div class="pkg-list" id="tj-month-pkgs"></div>
+              <button type="button" class="btn btn-sm" id="tj-month-add"><span class="i18n-ar">+ ضيف باقة</span><span class="i18n-en">+ Add a package</span></button>
+            </div>
+
+            <div class="bill-pane" id="tj-bill-term" hidden>
+              <div class="form-grid">
+                <div class="field-block">
+                  <label for="tj-term-from"><span class="i18n-ar">الترم من *</span><span class="i18n-en">Term starts *</span></label>
+                  <input id="tj-term-from" type="date" />
+                </div>
+                <div class="field-block">
+                  <label for="tj-term-to"><span class="i18n-ar">الترم لحد *</span><span class="i18n-en">Term ends *</span></label>
+                  <input id="tj-term-to" type="date" />
+                </div>
+                <div class="field-block">
+                  <label for="tj-price-term"><span class="i18n-ar">سعر الترم (ج.م) *</span><span class="i18n-en">Price per term (EGP) *</span></label>
+                  <input id="tj-price-term" type="number" min="0" step="5" placeholder="1200" />
+                </div>
               </div>
-              <div class="field-block">
-                <label for="tj-price-term"><span class="i18n-ar">سعر الترم (ج.م)</span><span class="i18n-en">Price per term (EGP)</span></label>
-                <input id="tj-price-term" type="number" min="0" step="5" placeholder="1200" />
-              </div>
-              <div class="field-block">
-                <label for="tj-term-from"><span class="i18n-ar">الترم من</span><span class="i18n-en">Term starts</span></label>
-                <input id="tj-term-from" type="date" />
-              </div>
-              <div class="field-block">
-                <label for="tj-term-to"><span class="i18n-ar">الترم لحد</span><span class="i18n-en">Term ends</span></label>
-                <input id="tj-term-to" type="date" />
-              </div>
+              <p class="tj-note-line" style="margin:10px 0 8px"><span class="i18n-ar">وتقدر تضيف باقات بالاسم والسعر جوه الترم كمان (اختياري).</span><span class="i18n-en">You can also add named packages inside the term (optional).</span></p>
+              <div class="pkg-list" id="tj-term-pkgs"></div>
+              <button type="button" class="btn btn-sm" id="tj-term-add"><span class="i18n-ar">+ ضيف باقة</span><span class="i18n-en">+ Add a package</span></button>
             </div>
           </div>
         </div>
@@ -408,6 +424,6 @@
   </div>
 </main>
 
-<script src="teacher-join.js?v=23"></script>
+<script src="teacher-join.js?v=24"></script>
 </body>
 </html>
