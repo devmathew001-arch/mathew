@@ -21,6 +21,10 @@
   var SB_URL = 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co';
   var SB_KEY = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
   var SESS_KEY = 'sahlahaly.teachers.sess.v1';
+  var PEND_KEY = 'sahlahaly.pending.v1';
+  var GOOGLE_CLIENT_ID = '549502960824-gmcaqmqh65s0h1bp6p6bhm367jkvntc6.apps.googleusercontent.com';
+  var gisLoading = false;
+  var authTok = null, authRef = null, authUid = null, authEmail = '';
   var APP = 'teachers/app.html';
 
   /* plans fall back to these if the price list cannot be read */
@@ -353,10 +357,78 @@
     }
     if (step === 6) {
       if (!planKey) return t('اختار الباقة.', 'Choose a package.');
-      if (val('tj-pass').length < 6) return t('كلمة السر ٦ حروف أو أرقام على الأقل.', 'The password needs at least 6 characters.');
-      if (val('tj-pass') !== val('tj-pass2')) return t('كلمتين السر مش زي بعض.', 'The two passwords do not match.');
+      if (!authTok) return t('سجّل بجوجل الأول (الخطوة اللي فوق)، وبعدها اضغط فعّل.', 'Sign in with Google first (the step above), then press activate.');
     }
     return '';
+  }
+
+
+  /* ---------- sign in with Google, before anything else ---------- */
+
+  function loadGis(cb) {
+    if (window.google && google.accounts && google.accounts.id) { cb(); return; }
+    if (gisLoading) return;
+    gisLoading = true;
+    var sc = document.createElement('script');
+    sc.src = 'https://accounts.google.com/gsi/client';
+    sc.async = true; sc.defer = true;
+    sc.onload = cb;
+    document.head.appendChild(sc);
+  }
+
+  function takeSession(j) {
+    if (!j || !j.access_token) return false;
+    authTok = j.access_token;
+    authRef = j.refresh_token || authRef;
+    authUid = (j.user && j.user.id) || authUid;
+    authEmail = (j.user && j.user.email) || authEmail;
+    try { localStorage.setItem(PEND_KEY, JSON.stringify({ tok: authTok, ref: authRef, uid: authUid })); } catch (e) {}
+    return true;
+  }
+
+  function googleCredential(res) {
+    if (!res || !res.credential) { showWarn(t('جوجل ما رجّعش بيانات. جرّب تاني.', 'Google did not return anything. Try again.')); return; }
+    fetch(SB_URL + '/auth/v1/token?grant_type=id_token', {
+      method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ provider: 'google', id_token: res.credential })
+    }).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (j) {
+      if (!takeSession(j)) {
+        showWarn(t('الدخول بجوجل ما نجحش. جرّب تاني.', 'Signing in with Google did not work. Try again.'));
+        return;
+      }
+      signedInBox();
+    }).catch(function () {
+      showWarn(t('مشكلة في الاتصال بجوجل. جرّب تاني.', 'Could not reach Google. Try again.'));
+    });
+  }
+
+  function mountGoogle() {
+    if (!GOOGLE_CLIENT_ID) return;
+    loadGis(function () {
+      var host = document.getElementById('tj-gsi');
+      if (!host || !window.google || !google.accounts || !google.accounts.id) return;
+      google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: googleCredential, ux_mode: 'popup' });
+      host.innerHTML = '';
+      google.accounts.id.renderButton(host, { theme: 'filled_black', size: 'large', shape: 'pill',
+        text: 'continue_with', locale: 'ar', width: 320 });
+      var hint = document.getElementById('tj-gsi-wait');
+      if (hint && host.querySelector('iframe, div[role=button]')) hint.hidden = true;
+    });
+  }
+
+  function signedInBox() {
+    var gate = document.getElementById('tj-gate');
+    var form = document.getElementById('tj-form');
+    var who = document.getElementById('tj-gsi-who');
+    var me = document.getElementById('tj-gsi-me');
+    var label = authEmail ? t('مسجّل بجوجل: ' + authEmail, 'Signed in with Google: ' + authEmail)
+      : t('مسجّل بجوجل.', 'Signed in with Google.');
+    if (who) { who.hidden = false; who.textContent = label; }
+    if (me) { me.hidden = false; me.textContent = label; }
+    var actions = document.querySelector('.start-actions');
+    if (gate) gate.hidden = true;
+    if (form) form.hidden = false;
+    if (actions) actions.hidden = false;
   }
 
   function showWarn(message) {
@@ -443,28 +515,19 @@
     sendBtn.textContent = t('بنجهّز نظامك…', 'Setting your system up…');
 
     var phone = digits(val('tj-phone'));
-    var email = 't.' + phone + '@example.com';
-    var password = val('tj-pass');
     var plan = plans.filter(function (p) { return p.key === planKey; })[0] || plans[0];
     var slug = slugValue();
     var id = uuid();
     var trialEnd = new Date(Date.now() + 7 * 86400000).toISOString();
 
-    sb('/auth/v1/signup', 'POST', { email: email, password: password }).then(function (auth) {
-      if (!auth.ok || !auth.body || !auth.body.access_token) {
-        var msg = String((auth.body && (auth.body.msg || auth.body.message || auth.body.error_description)) || '');
-        if (/already|registered|exists/i.test(msg)) {
-          showWarn(t('الرقم ده معمول له حساب قبل كده. ادخل بحسابك من صفحة الدخول، أو استخدم رقم تاني.',
-            'That number already has an account. Sign in from the login page, or use another number.'));
-        } else {
-          showWarn(t('مش قادرين نعمل الحساب: ' + (msg || 'جرّب تاني.'), 'We could not create the account: ' + (msg || 'try again.')));
-        }
-        resetSend();
-        return null;
-      }
-      var tok = auth.body.access_token;
-      var uid = auth.body.user && auth.body.user.id;
-
+    if (!authTok) {
+      showWarn(t('سجّل بجوجل الأول، وبعدها اضغط فعّل.', 'Sign in with Google first, then press activate.'));
+      resetSend();
+      return;
+    }
+    (function () {
+      var tok = authTok;
+      var uid = authUid;
       return sb('/rest/v1/public_teachers?select=slug&slug=eq.' + encodeURIComponent(slug)).then(function (taken) {
         if (taken.ok && Array.isArray(taken.body) && taken.body.length) {
           slug = slug + '-' + phone.slice(-4);
@@ -514,7 +577,7 @@
           });
         });
       });
-    }).catch(function (e) {
+    })().catch(function (e) {
       showWarn(t('حصلت مشكلة في الاتصال. جرّب تاني.', 'Something went wrong with the connection. Try again.') + ' ' + String(e).slice(0, 80));
       resetSend();
     });
@@ -527,9 +590,10 @@
   }
 
   function finish(id, tok, uid, slug, plan) {
+    try { localStorage.removeItem(PEND_KEY); } catch (e) {}
     try {
       localStorage.setItem(SESS_KEY, JSON.stringify({ role: 'teacher', id: id, tok: tok, uid: uid,
-        ref: (auth.body && auth.body.refresh_token) || null }));
+        ref: authRef || null }));
     } catch (e) { /* private mode: he can still log in with his number and password */ }
 
     /* read the subscription the server just opened for him, not one this page made up */
@@ -627,6 +691,19 @@
     if (list && list.length) plans = list;
     paintPlans();
   });
+
+  /* a session handed over from the teacher app means he already signed in there */
+  try {
+    var pend = JSON.parse(localStorage.getItem(PEND_KEY) || 'null');
+    if (pend && pend.tok) { authTok = pend.tok; authRef = pend.ref || null; authUid = pend.uid || null; }
+  } catch (e) { /* nothing pending */ }
+  if (authTok) { signedInBox(); } else {
+    var f0 = document.getElementById('tj-form');
+    if (f0) f0.hidden = true;
+    var a0 = document.querySelector('.start-actions');
+    if (a0) a0.hidden = true;
+    mountGoogle();
+  }
 
   show(0);
 })();
