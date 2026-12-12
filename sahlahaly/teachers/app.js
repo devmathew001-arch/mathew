@@ -595,18 +595,25 @@ function sbPublicTeacher(slug) {
     if (!row) return null;
     return Promise.all([
       sbRest('public_stages?select=*&teacher_id=eq.' + row.id + '&order=sort_order'),
-      sbRest('public_teacher_contact?select=contact_phone&id=eq.' + row.id)
+      sbRest('public_teacher_contact?select=contact_phone&id=eq.' + row.id),
+      /* the public-safe extras the onboarding writes: colours, socials, payments,
+         address, hours, description, subjects, grades */
+      sbRest('public_teacher_page?select=pub&id=eq.' + row.id).catch(function () { return { body: [] }; })
     ]).then(function (a) {
-      var sr = a[0], cr = a[1];
+      var sr = a[0], cr = a[1], pr = a[2];
       var st = sr.body || [];
       var names = st.map(function (x) { return x.name; });
+      var pub = (pr && pr.body && pr.body[0] && pr.body[0].pub) || {};
       var t = { id: row.id, slug: row.slug, name: row.name, subject: row.subject || '', bio: row.bio || '',
         years: row.years || '', stage: names[0] || row.stage_label || '',
         stages: names.length ? names : (row.stage_label ? [row.stage_label] : []),
         photo: row.photo_url || '', cover: row.cover_url || '', demo: false, email: '', phone: '',
         pubPhone: (cr && cr.body && cr.body[0] && cr.body[0].contact_phone) || '',
-        pay: { model: 'monthly', perLesson: 0, monthly: 0, term: { from: '', to: '', price: 0 } },
-        collect: { bank: {}, instapay: {}, wallet: {}, fawry: {} } };
+        desc: pub.desc || '', subjects: pub.subjects || [], grades: pub.grades || [],
+        address: pub.address || '', hours: pub.hours || '',
+        colors: pub.colors || {}, social: pub.social || {},
+        collect: pub.collect || { bank: {}, instapay: {}, wallet: {}, fawry: {} },
+        pay: pub.pay || { model: 'monthly', perLesson: 0, monthly: 0, term: { from: '', to: '', price: 0 } } };
       var have = teacherBySlug(slug);
       if (have) { Object.assign(have, t); } else { db.teachers.push(t); saveLocalOnly(); }
       return t;
@@ -1709,6 +1716,41 @@ function backHref() {
 }
 
 /* what the main-site onboarding collects, shown on the teacher's own page */
+/* small drawn marks for the payment methods: shape and brand colour, not copied artwork */
+function payMark(kind) {
+  if (kind === 'instapay') {
+    return '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="6" width="36" height="28" rx="8" fill="#6b3fa0"/>' +
+      '<text x="20" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="#fff" font-family="sans-serif">IP</text></svg>';
+  }
+  if (kind === 'wallet') {
+    return '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="9" width="32" height="22" rx="6" fill="#c62828"/>' +
+      '<rect x="24" y="16" width="10" height="8" rx="3" fill="#fff" opacity=".9"/></svg>';
+  }
+  if (kind === 'fawry') {
+    return '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="6" width="36" height="28" rx="8" fill="#ffc107"/>' +
+      '<text x="20" y="27" text-anchor="middle" font-size="16" font-weight="800" fill="#12233d" font-family="sans-serif">F</text></svg>';
+  }
+  return '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="6" width="36" height="28" rx="8" fill="#0d5c63"/>' +
+    '<path d="M8 27h24M12 27v-8m6 8v-8m6 8v-8m6 8v-8M8 17l12-7 12 7z" stroke="#fff" stroke-width="1.6" fill="none" stroke-linejoin="round"/></svg>';
+}
+
+/* his colours, actually applied to his page */
+function pubTheme(t) {
+  var c = t.colors || {};
+  var primary = c.primary || '';
+  var accent = c.accent || '';
+  if (!primary && !accent) return '';
+  var p = primary || '#6ea8ff';
+  var a = accent || '#a78bfa';
+  return '<style>' +
+    '.pub-hero{background:linear-gradient(135deg,' + esc(p) + '26,' + esc(a) + '1f);border:1px solid ' + esc(p) + '33}' +
+    '.pub-kicker{color:' + esc(a) + '}' +
+    '.pub-hero .btn-solid,.pub-block .btn-solid,.pub-reg .btn-solid{background:' + esc(p) + ';border-color:' + esc(p) + ';color:#07101f}' +
+    '.pub-block h2{color:' + esc(p) + '}' +
+    '.pub-block{border-color:' + esc(p) + '26}' +
+  '</style>';
+}
+
 function pubProfileBlock(t) {
   var colors = t.colors || {};
   var social = t.social || {};
@@ -1744,13 +1786,32 @@ function pubProfileBlock(t) {
 
   var collect = t.collect || {};
   var ways = [];
-  if (collect.bank && collect.bank.v) ways.push('تحويل بنكي');
-  if (collect.instapay && collect.instapay.v) ways.push('إنستا باي');
-  if (collect.wallet && collect.wallet.v) ways.push('محفظة إلكترونية');
-  if (collect.fawry && collect.fawry.code) ways.push('فوري');
+  if (collect.bank && collect.bank.v) ways.push(['bank', 'تحويل بنكي', collect.bank.v]);
+  if (collect.instapay && collect.instapay.v) ways.push(['instapay', 'إنستا باي', collect.instapay.v]);
+  if (collect.wallet && collect.wallet.v) ways.push(['wallet', 'محفظة إلكترونية', collect.wallet.v]);
+  if (collect.fawry && collect.fawry.code) ways.push(['fawry', 'فوري', collect.fawry.code]);
   if (ways.length) {
     out += '<section class="pub-block"><h2>الدفع</h2><p class="pub-sub">الدفع بيتم مع المدرس مباشرة، وهو بيأكد التحويل من نظامه.</p>' +
-      '<div class="chip-wrap">' + ways.map(function (w) { return '<span class="pill">' + esc(w) + '</span>'; }).join('') + '</div></section>';
+      '<div class="pay-list">' + ways.map(function (w) {
+        return '<div class="pay-card"><span class="pay-logo">' + payMark(w[0]) + '</span>' +
+          '<div class="pay-txt"><b>' + esc(w[1]) + '</b><span dir="ltr">' + esc(String(w[2])) + '</span></div></div>';
+      }).join('') + '</div></section>';
+  }
+
+  /* place and times, with a map for the address he typed */
+  if (t.address || t.hours) {
+    out += '<section class="pub-block"><h2>المكان والمواعيد</h2>';
+    if (t.address) {
+      out += '<div class="pub-line"><b>العنوان</b><span>' + esc(t.address) + '</span></div>';
+    }
+    if (t.hours) {
+      out += '<div class="pub-line"><b>مواعيد العمل</b><span>' + esc(t.hours) + '</span></div>';
+    }
+    if (t.address) {
+      out += '<div class="pub-map"><iframe title="خريطة العنوان" loading="lazy" referrerpolicy="no-referrer-when-downgrade" ' +
+        'src="https://maps.google.com/maps?q=' + encodeURIComponent(t.address) + '&z=15&output=embed"></iframe></div>';
+    }
+    out += '</section>';
   }
 
   var links = [];
@@ -1762,12 +1823,6 @@ function pubProfileBlock(t) {
     out += '<section class="pub-block"><h2>تابع المدرس</h2><div class="form-actions">' +
       links.map(function (l) { return '<a class="btn btn-glass btn-sm" href="' + esc(l[1]) + '" target="_blank" rel="noopener noreferrer">' + esc(l[0]) + '</a>'; }).join('') +
     '</div></section>';
-  }
-
-  if (colors.primary || colors.accent) {
-    out += '<section class="pub-block pub-brand"><span class="pub-brandbar" style="background:linear-gradient(90deg,' +
-      esc(colors.primary || '#6ea8ff') + ',' + esc(colors.accent || '#a78bfa') + ')"></span>' +
-      '<p class="pub-sub">ألوان صفحة المدرس زي ما اختارها من إعداداته.</p></section>';
   }
 
   return out;
@@ -1803,7 +1858,7 @@ function viewPublicTeacher(slug) {
     '</section>';
   }
 
-  var html = ownBanner + '<section class="pub-hero">' +
+  var html = pubTheme(t) + ownBanner + '<section class="pub-hero">' +
     '<img class="pub-photo" src="' + esc(t.photo || 'img/t-demo.jpg') + '" alt="' + esc(t.name) + '" />' +
     '<div class="pub-id">' +
       '<p class="pub-kicker">' + esc(t.subject) + ' · ' + esc(t.stage) + '</p>' +
