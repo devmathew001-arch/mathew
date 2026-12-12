@@ -46,6 +46,10 @@
     set('tj-svc-title-en', svc.enTitle);
     set('tj-svc-slug', svc.ar);
     set('tj-svc-number', svc.arNum || 'المشروع');
+    set('tj-svc-step1', svc.arNum || 'المشروع');
+    set('tj-svc-step1-en', svc.arNum === 'المدرس' ? 'teacher' : 'business');
+    set('tj-svc-desc', svc.arNum || 'المشروع');
+    set('tj-svc-desc-en', svc.arNum === 'المدرس' ? 'Teacher' : 'Business');
     set('tj-svc-number-en', svc.enNum || "The service's");
     set('tj-svc-slug-en', svc.en.charAt(0).toUpperCase() + svc.en.slice(1));
     document.title = t('ابدأ ' + svc.ar + ' — سهلهالي', 'Start your ' + svc.en + ' — sahlahaly');
