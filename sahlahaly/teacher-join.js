@@ -528,7 +528,8 @@
 
   function finish(id, tok, uid, slug, plan) {
     try {
-      localStorage.setItem(SESS_KEY, JSON.stringify({ role: 'teacher', id: id, tok: tok, uid: uid }));
+      localStorage.setItem(SESS_KEY, JSON.stringify({ role: 'teacher', id: id, tok: tok, uid: uid,
+        ref: (auth.body && auth.body.refresh_token) || null }));
     } catch (e) { /* private mode: he can still log in with his number and password */ }
 
     /* read the subscription the server just opened for him, not one this page made up */
