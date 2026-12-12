@@ -23,6 +23,7 @@
   var SESS_KEY = 'sahlahaly.teachers.sess.v1';
   var PEND_KEY = 'sahlahaly.pending.v1';
   var GOOGLE_CLIENT_ID = '549502960824-gmcaqmqh65s0h1bp6p6bhm367jkvntc6.apps.googleusercontent.com';
+  var EMAIL_CODE_READY = false;  /* the email-code way in switches on when Brevo exists */
   var TURNSTILE_SITE_KEY = '';   /* the "أنا مش روبوت" check, off until the keys arrive */
   var turnstileToken = '';
   var gisLoading = false;
