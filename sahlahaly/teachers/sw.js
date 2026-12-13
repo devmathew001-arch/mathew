@@ -3,12 +3,12 @@
    behind a stale cache (that trap bit us on the main site). Cache first only
    for images. Offline falls back to the last good copy of the shell. */
 
-const CACHE = 'sahlahaly-teachers-v29';
+const CACHE = 'sahlahaly-teachers-v30';
 const SHELL = [
   './index.html',
   './app.html',
   './teachers.css',
-  './app.js',
+  './app.min.js',
   './manifest.webmanifest',
   '../styles.css',
   './img/icon-192.png',
