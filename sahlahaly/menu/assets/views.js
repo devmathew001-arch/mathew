@@ -1,6 +1,6 @@
 /* Sahlahaly Menu — dashboard views (core) */
-import * as L from './lib.js?v=6';
-import { moreViews } from './views2.js?v=6';
+import * as L from './lib.js?v=7';
+import { moreViews } from './views2.js?v=7';
 
 export const state = { rid: null, role: null, rest: null, cur: 'EGP', restaurants: [] };
 const { ic, t, esc, money, num, dt, tm, ago, L: pick } = L;
@@ -317,6 +317,7 @@ function catForm(row) {
   m.el.querySelector('[data-x2]').onclick = m.close;
   m.el.querySelector('[data-save]').onclick = async () => {
     const v = L.readForm(m.body, fields); v.restaurant_id = state.rid;
+    v.sort_order = Number(v.sort_order) || 0;
     if (row) await L.api.upd('categories', { id: `eq.${row.id}` }, v); else await L.api.ins('categories', v);
     m.close(); L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange'));
   };
@@ -349,6 +350,8 @@ function prodForm(row, cats) {
     const img = v.image_url; delete v.image_url;
     v.images = img ? [img] : [];
     v.restaurant_id = state.rid;
+    v.price = Number(v.price) || 0;
+    v.sort_order = Number(v.sort_order) || 0;
     try {
       if (row) await L.api.upd('products', { id: `eq.${row.id}` }, v); else await L.api.ins('products', v);
       m.close(); L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange'));
