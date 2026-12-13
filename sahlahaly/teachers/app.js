@@ -627,7 +627,7 @@ function sbPublicTeacher(slug) {
       var t = { id: row.id, slug: row.slug, name: row.name, subject: row.subject || '', bio: row.bio || '',
         years: row.years || '', stage: names[0] || row.stage_label || '',
         stages: names.length ? names : (row.stage_label ? [row.stage_label] : []),
-        photo: row.photo_url || '', cover: row.cover_url || '', demo: false, email: '', phone: '',
+        photo: row.photo_url || '', cover: row.cover_url || '', logo: row.logo_url || '', demo: false, email: '', phone: '',
         pubPhone: (cr && cr.body && cr.body[0] && cr.body[0].contact_phone) || '',
         desc: pub.desc || '', subjects: pub.subjects || [], grades: pub.grades || [],
         address: pub.address || '', hours: pub.hours || '', mapUrl: pub.mapUrl || '', hoursGrid: pub.hoursGrid || [],
@@ -785,7 +785,7 @@ function sbPush() {
   sbRest('teachers?on_conflict=id', 'POST', [{ id: t.id, user_id: SB.uid, name: t.name, phone: t.phone, subject: t.subject,
       slug: t.slug, bio: t.bio || '', years: t.years || '', stage_label: t.stage || '', email: t.email || '',
       hours: t.hoursGrid || null,
-      photo_url: t.photo || null, cover_url: t.cover || null,
+      photo_url: t.photo || null, cover_url: t.cover || null, logo_url: t.logo || null,
       contact_phone: (t.showPhone && phoneOk(t.phone)) ? t.phone : null,
       powered_by_hidden: (planOf(t).key === 'p1000' && !!(t.plan && t.plan.active)),
       plan: sbPlan(t.plan && t.plan.key), data: t }], { Prefer: 'resolution=merge-duplicates' })
@@ -2092,9 +2092,13 @@ function viewPublicTeacher(slug) {
     '</section>';
   }
 
+  var coverHtml = t.cover ? '<div class="pub-cover"><img src="' + esc(t.cover) + '" alt="" /></div>' : '';
+  var logoHtml = t.logo ? '<img class="pub-logo" src="' + esc(t.logo) + '" alt="" />' : '';
   var html = pubTheme(t) + ownBanner + '<section class="pub-hero">' +
+    coverHtml +
     '<img class="pub-photo" src="' + esc(t.photo || 'img/avatar-blank.svg') + '" alt="' + esc(t.name) + '" />' +
     '<div class="pub-id">' +
+      logoHtml +
       '<p class="pub-kicker">' + esc(t.subject) + ' · ' + esc(t.stage) + '</p>' +
       '<h1 class="pub-name">' + esc(t.name) + '</h1>' +
       (years ? '<p class="pub-years">' + esc(years) + ' سنة خبرة</p>' : '') +
