@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=7';
+import * as L from './lib.js?v=8';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable } = ctx;
@@ -69,6 +69,8 @@ export function moreViews(ctx) {
       m.el.querySelector('[data-x2]').onclick = m.close;
       m.el.querySelector('[data-save]').onclick = async () => {
         const v = L.readForm(m.body, fields);
+        for (const k of ['points_per_currency','welcome_points','birthday_points','min_redeem_points','stamp_goal'])
+          v[k] = Number(v[k]) || 0;
         await L.api.upd('loyalty_settings', { restaurant_id: `eq.${rid()}` }, v);
         m.close(); L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange'));
       };
@@ -83,6 +85,7 @@ export function moreViews(ctx) {
       m.el.querySelector('[data-x2]').onclick = m.close;
       m.el.querySelector('[data-save]').onclick = async () => {
         const v = L.readForm(m.body, fields); v.restaurant_id = rid();
+        v.stamps_required = Number(v.stamps_required) || 1;
         if (row) await L.api.upd('stamp_campaigns', { id: `eq.${row.id}` }, v); else await L.api.ins('stamp_campaigns', v);
         m.close(); L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange'));
       };
@@ -104,6 +107,8 @@ export function moreViews(ctx) {
       m.el.querySelector('[data-x2]').onclick = m.close;
       m.el.querySelector('[data-save]').onclick = async () => {
         const v = L.readForm(m.body, fields); v.restaurant_id = rid();
+        v.points_cost = Number(v.points_cost) || 0; v.value = Number(v.value) || 0;
+        if (v.stock !== null && v.stock !== undefined && v.stock !== '') v.stock = Number(v.stock);
         if (row) await L.api.upd('rewards', { id: `eq.${row.id}` }, v); else await L.api.ins('rewards', v);
         m.close(); L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange'));
       };
@@ -267,6 +272,7 @@ export function moreViews(ctx) {
       m.el.querySelector('[data-x2]').onclick = m.close;
       m.el.querySelector('[data-save]').onclick = async () => {
         const v = L.readForm(m.body, fields); v.restaurant_id = rid();
+        v.value = Number(v.value) || 0; v.min_order = Number(v.min_order) || 0;
         if (row) await L.api.upd('offers', { id: `eq.${row.id}` }, v); else await L.api.ins('offers', v);
         m.close(); L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange'));
       };
