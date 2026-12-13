@@ -78,3 +78,5 @@
 .s-shell .s-stat{display:flex;flex-direction:column-reverse;justify-content:flex-end;align-items:flex-start;gap:6px}
 .s-shell .s-hero .btn-solid{background:linear-gradient(120deg,#3b82f6,#7c3aed);color:#fff}
 .s-shell .s-hero .btn-solid:hover{filter:brightness(1.06)}
+.s-shell .s-hero .s-ring{inset-inline-end:auto;left:18px;right:auto;bottom:18px}
+@media (max-width:599px){.s-shell .s-hero .s-ring{left:auto;right:16px;bottom:14px;width:52px;height:52px}}
