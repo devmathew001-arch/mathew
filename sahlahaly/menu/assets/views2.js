@@ -1,9 +1,9 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=12';
+import * as L from './lib.js?v=13';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable } = ctx;
-  const { ic, t, esc, money, num, dt, tm, ago, L: pick } = L;
+  const { ic, t, tr, esc, money, num, dt, tm, ago, L: pick } = L;
   const rid = () => state.rid;
   const cur = () => state.cur;
 
@@ -481,6 +481,169 @@ export function moreViews(ctx) {
         <td class="mono tiny truncate" style="max-width:280px">${esc(JSON.stringify(r.details || {}))}</td></tr>`).join('') || `<tr><td colspan="4">${emptyBox()}</td></tr>`}</tbody></table></div>`);
   }
 
+  /* ---------------------------------------------------------- publishing */
+  async function publishing(host) {
+    const [rest, tables, sres] = await Promise.all([
+      L.api.one('restaurants', { id: `eq.${rid()}`, select: '*' }),
+      L.api.sel('dining_tables', { restaurant_id: `eq.${rid()}`, select: '*', order: 'label' }),
+      L.api.rpc('publish_stats', { p_restaurant: rid(), p_days: 30 })
+    ]);
+    const st = (sres.ok && sres.body) || {};
+    const url = L.publicSiteURL(rest.slug);
+    const [cats, prods] = await Promise.all([
+      L.api.sel('categories', { restaurant_id: `eq.${rid()}`, select: 'id', limit: 1 }),
+      L.api.sel('products', { restaurant_id: `eq.${rid()}`, select: 'id', limit: 1 })
+    ]);
+    const s = rest.settings || {};
+    const checks = [
+      { ok: !!rest.logo_url, label: tr('لوجو المطعم', 'Restaurant logo') },
+      { ok: !!rest.cover_url, label: tr('صورة الغلاف', 'Cover photo') },
+      { ok: !!rest.phone, label: tr('رقم التليفون', 'Phone number') },
+      { ok: !!(s.hours && Object.keys(s.hours).length), label: tr('مواعيد العمل', 'Opening hours') },
+      { ok: cats.length > 0, label: tr('أقسام المنيو', 'Menu categories') },
+      { ok: prods.length > 0, label: tr('أصناف في المنيو', 'Dishes in the menu') }
+    ];
+    const readyCount = checks.filter(c => c.ok).length;
+
+    host.innerHTML = `
+      <div class="grid g4">
+        ${kpi(t('visits'), num(st.visits || 0), 'eye', tr('آخر ٣٠ يوم', 'Last 30 days'))}
+        ${kpi(t('scans'), num(st.scans || 0), 'qr', tr('مسح من الترابيزات', 'From table QR codes'))}
+        ${kpi(t('product_views'), num(st.product_views || 0), 'book', tr('فتح تفاصيل صنف', 'Dish details opened'))}
+        ${kpi(t('visitors'), num(st.visitors || 0), 'users', tr('زائر مختلف', 'Unique visitors'))}
+      </div>
+
+      <div class="grid g2 mt">
+        ${card(t('public_url'), `<div class="card-pad stack" style="gap:14px">
+          <div class="spread">
+            <span class="badge ${rest.is_active ? 'ok' : 'warn'} dot">${rest.is_active ? t('live_now') : t('paused')}</span>
+            <span class="cell-sub">${t('publish_status')}</span>
+          </div>
+          <div class="pub-url" id="pubUrl">${esc(url)}</div>
+          <div class="row wrap" style="gap:8px">
+            <button class="btn sm" data-copy>${ic('copy')} ${t('copy_link')}</button>
+            <button class="btn sm" data-share>${ic('share')} ${t('share_link')}</button>
+            <a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener">${ic('globe')} ${t('open_live')}</a>
+            <button class="btn sm" data-preview>${ic('eye')} ${t('preview_menu')}</button>
+          </div>
+          <p class="cell-sub" style="margin:0">${t('permanent_note')}</p>
+          <div class="spread" style="border-top:1px solid var(--line);padding-top:12px">
+            <button class="btn sm ${rest.is_active ? '' : 'primary'}" data-toggle-status>${ic(rest.is_active ? 'pause' : 'check')} ${rest.is_active ? t('pause_publish') : t('resume_publish')}</button>
+            <span class="cell-sub">${tr('آخر تحديث', 'Updated')} ${ago(rest.updated_at)}</span>
+          </div>
+        </div>`)}
+
+        ${card(t('qr_preview'), `<div class="card-pad row" style="gap:20px;align-items:flex-start;flex-wrap:wrap">
+          <div class="qr-box" id="pubQr"></div>
+          <div class="stack" style="gap:10px;flex:1;min-width:180px">
+            <b class="small">${esc(pick(rest, 'name'))}</b>
+            <span class="cell-sub">${tr('الكود بيفتح المنيو على الموبايل مباشرة، من غير تسجيل.', 'The code opens the menu on any phone, no signup.')}</span>
+            <div class="row" style="gap:8px">
+              <button class="btn sm" data-dl="png">${ic('download')} PNG</button>
+              <button class="btn sm" data-dl="svg">${ic('download')} SVG</button>
+            </div>
+          </div>
+        </div>`) }
+      </div>
+
+      <div class="grid g2 mt">
+        ${card(t('customize_url'), `<div class="card-pad stack" style="gap:12px">
+          <label class="cell-sub">${t('url_rules')}</label>
+          <div class="row" style="gap:8px">
+            <span class="badge mono tiny">${esc(location.origin + location.pathname.replace(/[^/]*$/, ''))}site.html#/r/</span>
+            <input class="input grow" id="slugInput" value="${esc(rest.slug)}" maxlength="42" spellcheck="false" dir="ltr">
+          </div>
+          <div class="row" style="gap:8px">
+            <button class="btn primary sm" data-save-slug>${ic('save')} ${t('save')}</button>
+            <span class="cell-sub" id="slugMsg"></span>
+          </div>
+          <p class="cell-sub" style="margin:0">${t('slug_note')}</p>
+        </div>`)}
+
+        ${card(t('readiness'), `<div class="card-pad stack" style="gap:10px">
+          <div class="spread"><span class="badge ${readyCount === checks.length ? 'ok' : 'warn'}">${readyCount}/${checks.length}</span>
+            <span class="cell-sub">${t('readiness')}</span></div>
+          ${checks.map(c => `<div class="spread small">
+            <span class="badge ${c.ok ? 'ok' : ''} dot">${c.ok ? t('done') : t('missing')}</span>
+            <span>${esc(c.label)}</span></div>`).join('')}
+        </div>`)}
+      </div>
+
+      <div class="grid g2 mt">
+        ${card(t('popular'), `<div class="t-wrap"><table><thead><tr><th>${t('dish')}</th><th>${t('product_views')}</th><th></th></tr></thead>
+          <tbody>${(st.top_products || []).map(p => `<tr><td class="cell-main">${esc(pick(p, 'name'))}</td>
+            <td class="num">${num(p.views)}</td><td class="cell-sub">${money(p.price, rest.currency)}</td></tr>`).join('')
+            || `<tr><td colspan="3">${emptyBox(tr('لسه مفيش مشاهدات', 'No views yet'))}</td></tr>`}</tbody></table></div>`)}
+        ${card(t('table_scans'), `<div class="t-wrap"><table><thead><tr><th>${t('table')}</th><th>${t('scans')}</th></tr></thead>
+          <tbody>${(st.top_tables || []).map(x => `<tr><td class="cell-main">${esc(x.label || '—')}</td><td class="num">${num(x.scans)}</td></tr>`).join('')
+            || `<tr><td colspan="2">${emptyBox(tr('لسه مفيش مسح', 'No scans yet'))}</td></tr>`}</tbody></table></div>`)}
+      </div>
+
+      ${card(t('table_qr'), `<div class="card-pad grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px">
+        ${tables.map(tb => `<div class="stack" style="gap:8px;align-items:center" data-tb="${esc(tb.qr_token)}">
+          <div class="qr-box" data-tq="${esc(tb.qr_token)}"></div>
+          <b class="small">${esc(tb.label)}</b>
+          <div class="row" style="gap:6px">
+            <button class="btn sm tiny" data-tdl="png" data-token="${esc(tb.qr_token)}">PNG</button>
+            <button class="btn sm tiny" data-tdl="svg" data-token="${esc(tb.qr_token)}">SVG</button>
+          </div></div>`).join('') || emptyBox(t('table_qr'), tr('ضيف ترابيزات الأول', 'Add tables first'))}</div>`)}
+
+      ${card(t('menu_preview'), `<div class="preview-shell">
+        <div class="preview-bar"><span class="dotrow"><i></i><i></i><i></i></span>
+          <code class="mono tiny grow truncate">${esc(url)}</code>
+          <a class="btn sm tiny" href="${esc(url)}" target="_blank" rel="noopener">${ic('globe')} ${t('open_live')}</a></div>
+        <iframe id="pubFrame" src="${esc(url)}" title="menu preview" loading="lazy"></iframe>
+      </div>`) }
+    `;
+
+    L.makeQR(host.querySelector('#pubQr'), url, 190);
+    host.querySelectorAll('[data-tq]').forEach(node => L.makeQR(node, `${url}?t=${node.dataset.tq}`, 120));
+
+    const dl = (name, href) => { const a = document.createElement('a'); a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove(); };
+    const qrCanvas = () => host.querySelector('#pubQr canvas');
+    host.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => {
+      const kind = b.dataset.dl;
+      if (kind === 'png') {
+        const cv = qrCanvas();
+        if (cv) dl(`${rest.slug}-menu-qr.png`, cv.toDataURL('image/png'));
+      } else dl(`${rest.slug}-menu-qr.svg`, 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(L.qrSVG(url, 512)));
+    });
+    host.querySelectorAll('[data-tdl]').forEach(b => b.onclick = () => {
+      const tk = b.dataset.token, turl = `${url}?t=${tk}`;
+      const label = (tables.find(x => x.qr_token === tk) || {}).label || 'table';
+      if (b.dataset.tdl === 'png') {
+        const cv = host.querySelector(`[data-tb="${tk}"] canvas`);
+        if (cv) dl(`${rest.slug}-${label}-qr.png`, cv.toDataURL('image/png'));
+      } else dl(`${rest.slug}-${label}-qr.svg`, 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(L.qrSVG(turl, 512)));
+    });
+
+    host.querySelector('[data-copy]').onclick = () => L.copyText(url);
+    host.querySelector('[data-share]').onclick = async () => {
+      const data = { title: pick(rest, 'name') || 'Menu', text: tr('منيو ', 'Menu: ') + (pick(rest, 'name') || ''), url };
+      if (navigator.share) { try { await navigator.share(data); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      L.copyText(url);
+    };
+    host.querySelector('[data-preview]').onclick = () => host.querySelector('#pubFrame').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    host.querySelector('[data-toggle-status]').onclick = async () => {
+      const r = await L.api.rpc('set_publish_status', { p_restaurant: rid(), p_active: !rest.is_active });
+      if (r.ok && r.body && r.body.ok) { L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange')); }
+      else L.toast(t('error'));
+    };
+    host.querySelector('[data-save-slug]').onclick = async () => {
+      const val = host.querySelector('#slugInput').value.trim().toLowerCase();
+      const msg = host.querySelector('#slugMsg');
+      const r = await L.api.rpc('set_slug', { p_restaurant: rid(), p_slug: val });
+      const b = (r.ok && r.body) || {};
+      if (b.ok) {
+        L.toast(t('url_saved'));
+        setTimeout(() => window.dispatchEvent(new HashChangeEvent('hashchange')), 500);
+      } else {
+        const map = { taken: 'url_taken', bad_format: 'url_bad', reserved: 'url_reserved', forbidden: 'error' };
+        msg.innerHTML = `<span class="badge bad">${t(map[b.error] || 'error')}</span>`;
+      }
+    };
+  }
+
   return {
     loyalty: { group: 'grow', render: loyalty },
     customers: { group: 'grow', render: customers },
@@ -488,6 +651,7 @@ export function moreViews(ctx) {
     offers: { group: 'manage', render: offers },
     reviews: { group: 'grow', render: reviews },
     qrcodes: { group: 'manage', render: qrcodes },
+    publishing: { group: 'manage', render: publishing },
     notifications: { group: 'account', render: notifications },
     team: { group: 'account', render: team },
     settings: { group: 'account', render: settings },

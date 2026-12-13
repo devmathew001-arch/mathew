@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — public restaurant site + digital menu */
-import * as L from './lib.js?v=12';
+import * as L from './lib.js?v=13';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');
@@ -51,7 +51,7 @@ async function boot() {
   document.documentElement.style.setProperty('--accent', rest.primary_color || '#8b5cf6');
   document.documentElement.style.setProperty('--accent-2', rest.accent_color || '#22d3ee');
   document.title = `${pick(rest, 'name')} — ${pick(rest, 'tagline') || ''}`;
-  L.api.rpc('track', { p_slug: st.slug, p_kind: st.table ? 'qr_scan' : 'menu_view', p_session: st.session });
+  L.api.rpc('track', { p_slug: st.slug, p_kind: st.table ? 'qr_scan' : 'menu_view', p_entity: st.table || null, p_session: st.session, p_meta: st.table ? { table: st.table } : {} });
   render();
 }
 
@@ -216,6 +216,7 @@ function cartTotal() { return st.cart.reduce((a, i) => a + i.price * i.qty, 0); 
 
 function openDish(id, groups, items) {
   const p = st.data.products.find(x => x.id === id);
+  L.api.rpc('track', { p_slug: st.slug, p_kind: 'product_view', p_entity: id, p_session: st.session });
   const gs = groups.filter(g => g.product_id === id);
   const chosen = {};
   const body = `<div class="stack" style="gap:16px">

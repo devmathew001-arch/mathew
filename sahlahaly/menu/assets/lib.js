@@ -188,6 +188,18 @@ const DICT = {
     last_visit: 'آخر زيارة', joined: 'تاريخ الانضمام', adjust: 'تعديل النقاط', history: 'السجل',
     logout: 'تسجيل خروج', theme: 'الوضع', language: 'اللغة', public_site: 'الموقع العام',
     view_site: 'شوف الموقع', copy_link: 'نسخ الرابط', copied: 'تم النسخ',
+    publishing: 'نشر المنيو', public_url: 'رابط المنيو العام', qr_preview: 'كود المنيو', share_link: 'مشاركة',
+    customize_url: 'تخصيص الرابط', publish_status: 'حالة النشر', live_now: 'منشور', paused: 'موقوف',
+    pause_publish: 'إيقاف النشر', resume_publish: 'تشغيل النشر', visits: 'زيارات', scans: 'مسحات QR',
+    product_views: 'مشاهدات الأصناف', visitors: 'زوار', popular: 'الأصناف الأكثر مشاهدة', table_scans: 'أكثر ترابيزات بتتمسح',
+    table_qr: 'أكواد الترابيزات', menu_preview: 'معاينة حية للمنيو', preview_menu: 'معاينة المنيو',
+    open_live: 'افتح المنيو', url_rules: 'الرابط: حروف إنجليزي صغيرة وأرقام وشُرَط، من ٣ لـ ٤٢ حرف.',
+    url_taken: 'الرابط ده محجوز لمطعم تاني', url_bad: 'صيغة الرابط غير مسموحة', url_reserved: 'الرابط ده محجوز للنظام',
+    url_saved: 'تم تحديث الرابط', readiness: 'جاهزية المنيو', done: 'تم', missing: 'ناقص',
+    permanent_note: 'الرابط ثابت. تغيير الأسعار أو الصور أو الأصناف مابيغيّرش الرابط ولا الكود.',
+    slug_note: 'لو غيّرت الرابط، الكود القديم المطبوع بيوقف. اطبع الأكواد الجديدة بعد التغيير.',
+    share_failed: 'المشاركة مش متاحة هنا',
+
     publish: 'نشر', active: 'مفعّل', inactive: 'موقوف', pending: 'بانتظار المراجعة',
     approve: 'قبول', reject: 'رفض', rating: 'التقييم', comment: 'التعليق',
     st_approved: 'معتمد', st_rejected: 'مرفوض',
@@ -253,6 +265,18 @@ const DICT = {
     last_visit: 'Last visit', joined: 'Joined', adjust: 'Adjust points', history: 'History',
     logout: 'Sign out', theme: 'Theme', language: 'Language', public_site: 'Public site',
     view_site: 'View site', copy_link: 'Copy link', copied: 'Copied',
+    publishing: 'Menu publishing', public_url: 'Public menu URL', qr_preview: 'Menu QR', share_link: 'Share',
+    customize_url: 'Customize URL', publish_status: 'Publishing status', live_now: 'Live', paused: 'Paused',
+    pause_publish: 'Pause publishing', resume_publish: 'Publish again', visits: 'Visits', scans: 'QR scans',
+    product_views: 'Dish views', visitors: 'Visitors', popular: 'Most viewed dishes', table_scans: 'Most scanned tables',
+    table_qr: 'Table QR codes', menu_preview: 'Live menu preview', preview_menu: 'Preview menu',
+    open_live: 'Open menu', url_rules: 'URL: lowercase letters, numbers and dashes, 3 to 42 characters.',
+    url_taken: 'That URL belongs to another restaurant', url_bad: 'That URL format is not allowed', url_reserved: 'That URL is reserved',
+    url_saved: 'URL updated', readiness: 'Menu readiness', done: 'Done', missing: 'Missing',
+    permanent_note: 'The link is permanent. Changing prices, photos or dishes never changes the link or the code.',
+    slug_note: 'If you change the link, printed codes stop working. Reprint them after the change.',
+    share_failed: 'Sharing is not available here',
+
     publish: 'Publish', active: 'Active', inactive: 'Inactive', pending: 'Pending',
     approve: 'Approve', reject: 'Reject', rating: 'Rating', comment: 'Comment',
     st_approved: 'Approved', st_rejected: 'Rejected',
@@ -296,6 +320,7 @@ let lang = LS.get('lang', 'ar');
 export function getLang() { return lang; }
 export function setLang(l) { lang = l; LS.set('lang', l); document.documentElement.lang = l; document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr'; }
 export function t(key) { return (DICT[lang] && DICT[lang][key]) || (DICT.ar[key]) || key; }
+export function tr(ar, en) { return lang === 'en' ? en : ar; }
 export function L(obj, base) {
   if (!obj) return '';
   const v = lang === 'ar' ? obj[base + '_ar'] : obj[base + '_en'];
@@ -387,6 +412,9 @@ const P = {
   upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>',
   copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5 15.4 17.5"/><path d="M15.4 6.5 8.6 10.5"/>',
+  pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
   menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
   refresh: '<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/>',
   bike: '<circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 17.5 12 9H8"/><path d="M12 9h4l3 8"/>',
@@ -572,6 +600,26 @@ export function barList(items, { currency } = {}) {
 }
 
 /* -------------------------------------------------------------------- QR */
+export function qrSVG(text, size = 512) {
+  if (typeof window.QRCode === 'undefined') return '';
+  const tmp = document.createElement('div');
+  tmp.style.cssText = 'position:fixed;left:-9999px;top:0';
+  document.body.appendChild(tmp);
+  let svg = '';
+  try {
+    const inst = new window.QRCode(tmp, { text, width: 256, height: 256, correctLevel: window.QRCode.CorrectLevel.M, colorDark: '#000000', colorLight: '#ffffff' });
+    const model = inst._oQRCode;
+    const n = model.getModuleCount(), q = 4, total = n + q * 2;
+    let cells = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      if (model.isDark(r, c)) cells += 'M' + (c + q) + ' ' + (r + q) + 'h1v1h-1z';
+    }
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '" viewBox="0 0 ' + total + ' ' + total + '" shape-rendering="crispEdges">'
+      + '<rect width="' + total + '" height="' + total + '" fill="#ffffff"/><path d="' + cells + '" fill="#000000"/></svg>';
+  } finally { tmp.remove(); }
+  return svg;
+}
+
 export function makeQR(node, text, size = 220) {
   node.innerHTML = '';
   if (typeof window.QRCode === 'undefined') { node.textContent = text; return; }
