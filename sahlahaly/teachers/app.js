@@ -784,7 +784,7 @@ function sbPush() {
   sbPushModules(t);
   sbRest('teachers?on_conflict=id', 'POST', [{ id: t.id, user_id: SB.uid, name: t.name, phone: t.phone, subject: t.subject,
       slug: t.slug, bio: t.bio || '', years: t.years || '', stage_label: t.stage || '', email: t.email || '',
-      address: t.address || '', map_url: t.mapUrl || '', hours: t.hoursGrid || null,
+      hours: t.hoursGrid || null,
       photo_url: t.photo || null, cover_url: t.cover || null,
       contact_phone: (t.showPhone && phoneOk(t.phone)) ? t.phone : null,
       powered_by_hidden: (planOf(t).key === 'p1000' && !!(t.plan && t.plan.active)),
@@ -1994,12 +1994,9 @@ function pubProfileBlock(t) {
       }).join('') + '</div></section>';
   }
 
-  /* place and times, with a map for the address he typed */
-  if (t.address || t.hours) {
-    out += '<section class="pub-block"><h2>المكان والمواعيد</h2>';
-    if (t.address) {
-      out += '<div class="pub-line"><b>العنوان</b><span>' + esc(t.address) + '</span></div>';
-    }
+  /* when he works */
+  if (t.hours) {
+    out += '<section class="pub-block"><h2>المواعيد</h2>';
     var DAY_AR = { sat: 'السبت', sun: 'الأحد', mon: 'الاثنين', tue: 'الثلاثاء', wed: 'الأربعاء', thu: 'الخميس', fri: 'الجمعة' };
     var openDays = (t.hoursGrid || []).filter(function (d) { return d && d.on && d.from && d.to; });
     if (openDays.length) {
@@ -2009,13 +2006,6 @@ function pubProfileBlock(t) {
       }).join('<br>') + '</span></div>';
     } else if (t.hours) {
       out += '<div class="pub-line"><b>مواعيد العمل</b><span>' + esc(t.hours) + '</span></div>';
-    }
-    if (t.address) {
-      /* his own place link wins; without one the address is geocoded and
-         turned into a maps search, so the button always opens somewhere */
-      var mapHref = t.mapUrl || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(t.address));
-      out += '<div class="pub-map" data-pub-map="' + esc(t.address) + '">' +
-        '<a class="btn btn-glass btn-sm" target="_blank" rel="noopener noreferrer" href="' + esc(mapHref) + '">افتح العنوان على الخريطة</a></div>';
     }
     out += '</section>';
   }
@@ -3704,8 +3694,6 @@ function tSettings(t) {
         field({ name: 'years', label: 'سنين الخبرة', type: 'number', value: t.years || '', hint: 'بتظهر على صفحتك للطلبة.' }) +
       '</div>' +
       field({ name: 'bio', label: 'النبذة', textarea: true, value: t.bio || '' }) +
-      field({ name: 'address', label: 'العنوان', value: t.address || '', hint: 'بيظهر على صفحتك، والخريطة بتفتح عليه.' }) +
-      field({ name: 'mapUrl', label: 'لينك المكان على الخريطة', value: t.mapUrl || '', attrs: 'dir="ltr"', hint: 'لو سيبته فاضي، بنعمل لينك بحث بالعنوان.' }) +
       '<div class="field-block" style="margin-top:12px"><label>أيام العمل</label>' + hoursGridHtml(t.hoursGrid) + '</div>' +
       field({ name: 'stream', label: 'لينك البث الافتراضي', value: t.stream || '', hint: 'بيتكتب تلقائي في أي حصة أونلاين جديدة.' }) +
       '<div class="form-actions"><button class="btn btn-solid" type="submit">احفظ</button></div>' +
@@ -5345,7 +5333,6 @@ function onSubmit(e) {
     t7.name = d.name; t7.subject = d.subject || t7.subject; t7.stage = d.stage || t7.stage;
     t7.phone = d.phone || t7.phone; t7.bio = d.bio || ''; t7.stream = d.stream || '';
     t7.years = d.years || '';
-    t7.address = d.address || ''; t7.mapUrl = d.mapUrl || '';
     if (document.getElementById('hg')) t7.hoursGrid = readHoursGrid();
     if (d['te-photo']) t7.photo = d['te-photo'];
     if (d['te-logo']) t7.logo = d['te-logo'];
