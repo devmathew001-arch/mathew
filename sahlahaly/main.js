@@ -274,6 +274,7 @@ function initSystems() {
           <a class="btn btn-solid" href="${d.system === 'bookings' ? '/setup' : (d.system === 'invites' ? '/invite-setup' : (d.system === 'teachers' ? '/teacher-join' : '/start?system=' + encodeURIComponent(d.system || '')))}">
             <span class="i18n-ar">ابدأ</span><span class="i18n-en">Start</span>
           </a>
+          ${d.system === 'teachers' ? `<a class="btn btn-glass" href="/teachers/app"><span class="i18n-ar">ادخل نظامي</span><span class="i18n-en">Open my system</span></a>` : ''}
           ${demo ? `<a class="btn btn-glass" href="${demo}" target="_blank" rel="noopener"><span class="i18n-ar">${demoLabel.ar}</span><span class="i18n-en">${demoLabel.en}</span></a>` : ''}
           <button class="btn btn-glass" type="button" id="system-back">
             <span class="i18n-ar">رجوع</span><span class="i18n-en">Back</span>

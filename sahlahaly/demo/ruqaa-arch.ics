@@ -10,10 +10,9 @@ DTSTART:20270612T170000Z
 DTEND:20270612T210000Z
 SUMMARY:طارق و ياسمين
 LOCATION:The Grand Pearl Banquet\, الإسكندرية
-DESCRIPTION:دعوة زفاف\nThe Grand Pearl Banquet\nhttps://devmathew00
- 1-arch.github.io/mathew/sahlahaly/demo/ruqaa-arch.html
-URL:https://devmathew001-arch.github.io/mathew/sahlahaly/demo/ruqaa-arch.ht
- ml
+DESCRIPTION:دعوة زفاف\nThe Grand Pearl Banquet\nhttps://sahlahaly.c
+ om/demo/ruqaa-arch.html
+URL:https://sahlahaly.com/demo/ruqaa-arch.html
 BEGIN:VALARM
 TRIGGER:-P1D
 ACTION:DISPLAY

@@ -49,6 +49,8 @@
     set('tj-svc-step1', svc.arNum || 'المشروع');
     set('tj-svc-step1-en', svc.arNum === 'المدرس' ? 'teacher' : 'business');
     set('tj-svc-desc', svc.arNum || 'المشروع');
+    set('tj-svc-name', svc.arNum || 'المشروع');
+    set('tj-svc-name-en', svc.arNum === 'المدرس' ? 'Teacher' : 'Business');
     set('tj-svc-logo', svc.arNum || 'المشروع');
     set('tj-svc-logo-en', svc.arNum === 'المدرس' ? 'Teacher' : 'Business');
     set('tj-svc-step4', svc.arNum === 'المدرس' ? 'المواد والأسعار' : 'الأسعار');
@@ -988,7 +990,7 @@
     if (step === 0) {
       if (val('tj-owner-name').length < 3) return t('اكتب اسمك.', 'Write your name.');
       if (!phoneValue('tj-owner-phone', 'tj-owner-cc').ok) return t('اكتب رقم موبايلك صح، واختار علم بلدك.', 'Write your mobile number correctly and pick your country.');
-      if (val('tj-name').length < 3) return t('اكتب اسم المشروع زي ما العملاء هيشوفوه.', 'Write the project name customers will see.');
+      if (val('tj-name').length < 3) return t('اكتب الاسم زي ما الناس هيشوفوه.', 'Write the name as people will see it.');
       if (!phoneValue('tj-phone', 'tj-cc').ok) return t('اكتب رقم التواصل صح، واختار علم البلد.', 'Write the contact number correctly and pick the country.');
       if (val('tj-desc').length < 10) return t('اكتب وصف قصير للمشروع (١٠ حروف على الأقل).', 'Write a short description (10 characters or more).');
       if (!val('tj-edu')) return t('اختار مدرسة أو سنتر.', 'Choose school or centre.');
