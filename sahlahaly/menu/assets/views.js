@@ -1,6 +1,6 @@
 /* Sahlahaly Menu — dashboard views (core) */
-import * as L from './lib.js?v=10';
-import { moreViews } from './views2.js?v=10';
+import * as L from './lib.js?v=11';
+import { moreViews } from './views2.js?v=11';
 
 export const state = { rid: null, role: null, rest: null, cur: 'EGP', restaurants: [] };
 const { ic, t, esc, money, num, dt, tm, ago, L: pick } = L;
@@ -253,10 +253,10 @@ async function menuView(host) {
           <button class="btn sm ghost" data-delcat="${c.id}">${ic('trash')}</button>
         </div>
         <div class="card-pad">
-          ${byCat(c).length ? `<div class="grid g3">${byCat(c).map(p => dishCard(p)).join('')}</div>` : emptyBox(t('empty_title'), t('empty_body'))}
+          ${byCat(c).length ? `<div class="menu-grid">${byCat(c).map(p => dishCard(p)).join('')}</div>` : emptyBox(t('empty_title'), t('empty_body'))}
         </div>
       </section>`).join('') : emptyBox(t('empty_title'), 'أضف أول قسم في المنيو', `<button class="btn primary" data-addcat>${ic('plus')} ${t('category')}</button>`)}
-    ${prods.filter(p => !p.category_id).length ? card('بدون قسم', `<div class="card-pad"><div class="grid g3">${prods.filter(p => !p.category_id).map(dishCard).join('')}</div></div>`) : ''}`;
+    ${prods.filter(p => !p.category_id).length ? card('بدون قسم', `<div class="card-pad"><div class="menu-grid">${prods.filter(p => !p.category_id).map(dishCard).join('')}</div></div>`) : ''}`;
 
   host.querySelectorAll('[data-addcat]').forEach(b => b.onclick = () => catForm());
   host.querySelectorAll('[data-editcat]').forEach(b => b.onclick = () => catForm(cats.find(c => c.id === b.dataset.editcat)));

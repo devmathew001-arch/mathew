@@ -353,7 +353,7 @@ footer.site-foot{border-top:1px solid var(--line);margin-top:60px;padding-block:
 .rest-hero h1{color:#fff}
 .rest-hero .lead{color:rgba(255,255,255,.78)}
 .cat-bar{position:sticky;top:0;z-index:20;display:flex;gap:8px;overflow-x:auto;padding:12px 0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-.menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:clamp(14px,1.6vw,22px);align-items:start}
+.menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),330px));gap:clamp(14px,1.6vw,22px);align-items:start}
 .dish{display:flex;flex-direction:column;overflow:hidden;cursor:pointer;transition:transform .2s var(--ease),border-color .2s}
 .dish:hover{transform:translateY(-3px);border-color:var(--line-2)}
 .dish .tile{aspect-ratio:16/10;max-height:190px}
