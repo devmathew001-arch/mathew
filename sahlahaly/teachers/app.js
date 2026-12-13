@@ -2355,6 +2355,61 @@ function tOverview(t) {
   var pending = subs.filter(function (s) { return s.essayPending && s.teacherScore === null; });
 
   var html = '';
+
+  /* the numbers first, the way any working admin shows them */
+  var attended = db.att && db.att.filter ? 0 : 0;
+  html += '<section class="adm-kpis">' +
+    '<div class="adm-kpi"><div class="k">الطلبة المسجلين</div><div class="v">' + studs.length + ' <small>طالب</small></div><div class="d">' + groups.length + ' مرحلة</div></div>' +
+    '<div class="adm-kpi"><div class="k">الحصص</div><div class="v">' + lessons.length + ' <small>حصة</small></div><div class="d">' + upcoming.length + ' حصة جاية</div></div>' +
+    '<div class="adm-kpi"><div class="k">الامتحانات والواجبات</div><div class="v">' + (myExams(t.id).length + myHws(t.id).length) + ' <small>عنصر</small></div><div class="d">' + myExams(t.id).length + ' امتحان · ' + myHws(t.id).length + ' واجب</div></div>' +
+    '<div class="adm-kpi"><div class="k">مستنّي تصحيح</div><div class="v">' + pending.length + ' <small>تسليم</small></div><div class="d">' + (pending.length ? 'افتح التصحيح' : 'مفيش حاجة مستنية') + '</div></div>' +
+  '</section>';
+
+  /* lessons per week, drawn from the lessons he actually has */
+  var weeks = [0, 0, 0, 0, 0, 0];
+  var nowMs = Date.now();
+  lessons.forEach(function (l) {
+    var d = new Date(l.startsAt).getTime();
+    if (isNaN(d)) return;
+    var w = 5 - Math.floor((nowMs - d) / (7 * 24 * 3600 * 1000));
+    if (w >= 0 && w < 6) weeks[w]++;
+  });
+  var maxW = Math.max.apply(null, weeks.concat([1]));
+  var bars = weeks.map(function (n, i) {
+    var h = Math.round((n / maxW) * 96);
+    return '<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px">' +
+      '<span style="font-size:.7rem;color:#6b7280">' + (n || '') + '</span>' +
+      '<div style="width:100%;max-width:38px;height:' + Math.max(h, 3) + 'px;background:' + (i === 5 ? '#2563eb' : '#c7d2fe') + ';border-radius:4px 4px 0 0"></div>' +
+      '<span style="font-size:.68rem;color:#9ca3af">أ' + (i + 1) + '</span>' +
+    '</div>';
+  }).join('');
+
+  html += '<section class="adm-grid">' +
+    '<div class="adm-card"><h3>الحصص آخر ٦ أسابيع</h3><p class="sub">عدد الحصص المسجلة على النظام</p>' +
+      '<div style="display:flex;gap:8px;align-items:flex-end;height:130px">' + bars + '</div></div>' +
+    '<div class="adm-card"><h3>الحصة الجاية</h3><p class="sub">' + (next ? 'أقرب حصة مسجلة' : 'مفيش حصة مسجلة') + '</p>' +
+      (next
+        ? '<div style="font-size:.9rem;font-weight:600;color:#111827">' + esc(next.title) + '</div>' +
+          '<div style="font-size:.78rem;color:#6b7280;margin-top:4px">' + when(next.startsAt) + ' · ' + esc(String(next.duration || 60)) + ' دقيقة</div>' +
+          '<div class="form-actions" style="margin-top:12px">' +
+            (next.kind === 'live' && next.streamUrl ? '<a class="btn btn-solid btn-sm" href="' + esc(next.streamUrl) + '" target="_blank" rel="noopener noreferrer">افتح البث</a>' : '') +
+            '<a class="btn btn-glass btn-sm" href="#/teacher/lessons">كل الحصص</a></div>'
+        : '<a class="btn btn-solid btn-sm" href="#/teacher/lessons">اعمل حصة</a>') +
+    '</div>' +
+  '</section>';
+
+  /* the students table, plain and readable */
+  html += '<section class="adm-card" style="margin-bottom:14px"><h3>الطلبة</h3><p class="sub">' + (studs.length ? studs.length + ' طالب مسجل' : 'مفيش طلبة لسه') + '</p>' +
+    (studs.length
+      ? '<table class="adm-table"><thead><tr><th>الاسم</th><th>المرحلة</th><th>الموبايل</th><th>الحالة</th></tr></thead><tbody>' +
+        studs.map(function (s) {
+          return '<tr><td>' + esc(s.name || '') + '</td><td>' + esc(s.grade || '—') + '</td>' +
+            '<td dir="ltr" style="text-align:end">' + esc(s.phone || '—') + '</td>' +
+            '<td><span class="adm-pill">مسجل</span></td></tr>';
+        }).join('') + '</tbody></table>'
+      : emptyBox('مفيش طلبة لسه', 'ابعت لينك صفحتك، والطلبة يسجلوا، وهتلاقيهم هنا.')) +
+  '</section>';
+
   html += '<section class="t-card">' +
     '<div class="card-head"><h3>لينك صفحتك</h3><a class="btn btn-glass btn-sm" href="#/t/' + esc(t.slug) + '">شوفها</a></div>' +
     '<div class="link-chip" style="max-width:100%;cursor:default;white-space:normal;word-break:break-all;display:block;text-align:start">' + esc(linkFor(t)) + '</div>' +
@@ -2367,14 +2422,8 @@ function tOverview(t) {
   html += tProfileCard(t);
 
   if (!studs.length && !lessons.length) html += firstStepsCard(t);
-  html += '<section class="stat-grid">' +
-    statCell(studs.length, 'طالب مسجل', '#/teacher/students') +
-    statCell(groups.length, 'مرحلة', '#/teacher/settings') +
-    statCell(myExams(t.id).length, 'امتحان', '#/teacher/exams') +
-    statCell(myHws(t.id).length, 'واجب', '#/teacher/homework') +
-  '</section>';
 
-  if (next) {
+  if (false) {
     html += '<section class="t-card"><div class="card-head"><h3>الحصة الجاية</h3><span class="pill ' + (next.kind === 'live' ? 'live' : '') + '">' + (next.kind === 'live' ? 'أونلاين' : next.kind === 'centre' ? 'في المركز' : 'مسجلة') + '</span></div>' +
       '<h4 style="margin:0 0 4px;font-size:1rem">' + esc(next.title) + '</h4>' +
       '<p style="color:var(--muted);font-size:.84rem;margin:0 0 10px">' + when(next.startsAt) + ' · ' + (next.groupId ? esc((getGroup(next.groupId) || {}).name || '') : 'كل الطلبة') + ' · ' + esc(String(next.duration || 60)) + ' دقيقة</p>' +
@@ -2383,9 +2432,6 @@ function tOverview(t) {
         '<a class="btn btn-glass btn-sm" href="#/teacher/attendance">سجل الحضور</a>' +
         '<a class="btn btn-glass btn-sm" href="#/teacher/lessons">كل الحصص</a>' +
       '</div></section>';
-  } else {
-    html += '<section class="t-card"><h3>الحصة الجاية</h3>' + emptyBox('مفيش حصة جاية', 'اعمل حصة وحدد وقتها، وهتظهر هنا.') +
-      '<div class="form-actions"><a class="btn btn-solid btn-sm" href="#/teacher/lessons">اعمل حصة</a></div></section>';
   }
 
   html += '<section class="t-card"><div class="card-head"><h3>مستلم جديد</h3><a class="btn btn-glass btn-sm" href="#/teacher/grades">الدرجات</a></div>';

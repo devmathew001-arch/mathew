@@ -106,3 +106,51 @@
 .acct{display:flex;align-items:center;gap:8px;min-width:0}
 .acct-mail{font-size:.72rem;color:var(--muted);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:700px){.acct-mail{display:none}}
+
+/* ---------- normal admin skin: light, sidebar, plain cards ---------- */
+.app-body:not(.s-shell){background:#f5f6f8;color:#111827}
+.app-body:not(.s-shell) .app-top{background:#fff;border-bottom:1px solid #e5e7eb;padding:10px 20px;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+.app-body:not(.s-shell) .app-top .who b{color:#111827}
+.app-body:not(.s-shell) .app-top .who span{color:#6b7280}
+.app-body:not(.s-shell) .link-chip{background:#eef2ff;border-color:#c7d2fe;color:#3730a3}
+.app-body:not(.s-shell) .btn-glass{background:#fff;border-color:#d1d5db;color:#111827}
+.app-body:not(.s-shell) .btn-solid{background:#2563eb;border-color:#2563eb;color:#fff}
+.app-body:not(.s-shell) .tabs{position:fixed;top:0;inset-inline-end:0;bottom:0;width:232px;height:100vh;background:#fff;border-inline-start:1px solid #e5e7eb;display:flex;flex-direction:column;gap:2px;padding:72px 10px 16px;overflow-y:auto;z-index:25}
+.app-body:not(.s-shell) .tabs .tab{display:flex;align-items:center;gap:10px;width:100%;text-align:start;border:0;background:transparent;color:#374151;font-size:.86rem;padding:9px 12px;border-radius:8px;cursor:pointer}
+.app-body:not(.s-shell) .tabs .tab:hover{background:#f3f4f6}
+.app-body:not(.s-shell) .tabs .tab.on{background:#eef2ff;color:#1d4ed8;font-weight:600}
+.app-body:not(.s-shell) .tabs .tab-badge{background:#2563eb;color:#fff;border-radius:999px;font-size:.68rem;padding:1px 6px;margin-inline-start:auto}
+.app-body:not(.s-shell) .app-main{margin-inline-end:232px;max-width:none;padding:20px 24px 40px;display:block}
+.app-body:not(.s-shell) .t-card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;box-shadow:0 1px 2px rgba(16,24,40,.05);padding:18px;margin-bottom:14px}
+.app-body:not(.s-shell) .t-card h3{color:#111827;font-size:.95rem}
+.app-body:not(.s-shell) .muted-line{color:#6b7280}
+.app-body:not(.s-shell) .note{background:#f9fafb;border:1px solid #e5e7eb;color:#4b5563}
+.app-body:not(.s-shell) .pill{background:#f3f4f6;border-color:#e5e7eb;color:#374151}
+.app-body:not(.s-shell) .t-footer{background:#fff;border-top:1px solid #e5e7eb;color:#6b7280;margin-inline-end:232px}
+.app-body:not(.s-shell) .row-item{border-color:#eef0f3}
+.adm-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.adm-kpi{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.adm-kpi .k{font-size:.76rem;color:#6b7280}
+.adm-kpi .v{font-size:1.7rem;font-weight:700;color:#111827;margin-top:6px}
+.adm-kpi .v small{font-size:.8rem;font-weight:400;color:#6b7280}
+.adm-kpi .d{font-size:.72rem;color:#059669;margin-top:4px}
+.adm-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;margin-bottom:14px}
+.adm-card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px 18px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.adm-card h3{margin:0 0 2px;font-size:.9rem;color:#111827}
+.adm-card .sub{font-size:.75rem;color:#6b7280;margin:0 0 12px}
+.adm-table{width:100%;border-collapse:collapse}
+.adm-table th{font-size:.72rem;color:#6b7280;text-align:start;padding:8px 10px;border-bottom:1px solid #e5e7eb;font-weight:600}
+.adm-table td{font-size:.82rem;padding:10px;border-bottom:1px solid #f1f2f4;color:#111827}
+.adm-table tr:last-child td{border-bottom:0}
+.adm-bar{height:6px;background:#eef0f3;border-radius:99px;width:90px;overflow:hidden;display:inline-block;vertical-align:middle;margin-inline-end:8px}
+.adm-bar i{display:block;height:100%;background:#2563eb}
+.adm-pill{font-size:.7rem;border-radius:999px;padding:2px 9px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+.adm-pill.warn{background:#fffbeb;color:#b45309;border-color:#fde68a}
+@media (max-width:900px){
+  .app-body:not(.s-shell) .tabs{position:static;width:auto;height:auto;flex-direction:row;overflow-x:auto;padding:8px 10px;border:0;border-bottom:1px solid #e5e7eb;gap:6px}
+  .app-body:not(.s-shell) .tabs .tab{width:auto;white-space:nowrap}
+  .app-body:not(.s-shell) .app-main{margin:0;padding:14px}
+  .app-body:not(.s-shell) .t-footer{margin:0}
+  .adm-kpis{grid-template-columns:1fr 1fr}
+  .adm-grid{grid-template-columns:1fr}
+}
