@@ -778,6 +778,7 @@ function sbPush() {
   sbPushModules(t);
   sbRest('teachers?on_conflict=id', 'POST', [{ id: t.id, user_id: SB.uid, name: t.name, phone: t.phone, subject: t.subject,
       slug: t.slug, bio: t.bio || '', years: t.years || '', stage_label: t.stage || '', email: t.email || '',
+      address: t.address || '', map_url: t.mapUrl || '', hours: t.hoursGrid || null,
       contact_phone: (t.showPhone && phoneOk(t.phone)) ? t.phone : null,
       powered_by_hidden: (planOf(t).key === 'p1000' && !!(t.plan && t.plan.active)),
       plan: sbPlan(t.plan && t.plan.key), data: t }], { Prefer: 'resolution=merge-duplicates' })
