@@ -2083,6 +2083,11 @@ function viewPublicTeacher(slug) {
       t.pubPhone = (r.body && r.body[0] && r.body[0].contact_phone) || ''; render();
     });
   }
+  if (t.whatsapp === undefined) {
+    sbRest('public_teachers?select=whatsapp&slug=eq.' + encodeURIComponent(t.slug)).then(function (r) {
+      t.whatsapp = (r.body && r.body[0] && r.body[0].whatsapp) || ''; render();
+    });
+  }
   var pubPhone = t.pubPhone || (own && t.showPhone ? t.phone : '');
   var wa = 'https://wa.me/20' + String(pubPhone || '').replace(/^0+/, '');
   var ownBanner = '';
