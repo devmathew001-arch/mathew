@@ -1192,6 +1192,28 @@
       ownerEl.dataset.fromGoogle = '1';
     }
     renderSummary();
+    syncAcctChip();
+  }
+
+  /* who is signed in, at the top of the page, with the way to change him */
+  function syncAcctChip() {
+    var box = document.getElementById('tj-acct');
+    if (!box) return;
+    if (!authEmail) { box.hidden = true; return; }
+    var m = document.getElementById('tj-acct-mail');
+    if (m) m.textContent = authEmail;
+    box.hidden = false;
+  }
+
+  /* sign out for real: the pending session and the app session both go, and the
+     next Google sign-in asks which account instead of reusing this one */
+  function switchAccount() {
+    try { localStorage.removeItem(PEND_KEY); } catch (e) {}
+    try { localStorage.removeItem(SESS_KEY); } catch (e) {}
+    try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch (e) {}
+    authTok = null; authRef = null; authUid = null; authEmail = ''; authName = '';
+    location.hash = '#signin';
+    location.reload();
   }
 
   /* If the page itself arrived from an old cache, it has no gate in its markup.
@@ -1638,13 +1660,14 @@
   ensureGate();
   /* delegated, so it works no matter when the boxes are drawn or redrawn */
   document.addEventListener('click', function (e) {
-    var el = e.target && e.target.closest ? e.target.closest('#tj-alt-email, #tj-ec-send, #tj-ec-go') : null;
+    var el = e.target && e.target.closest ? e.target.closest('#tj-alt-email, #tj-ec-send, #tj-ec-go, #tj-acct-switch') : null;
     if (!el) return;
     if (el.id === 'tj-alt-email') altBox('email');
     else if (el.id === 'tj-ec-send') emailCodeSend();
     else if (el.id === 'tj-ec-go') emailCodeVerify();
+    else if (el.id === 'tj-acct-switch') switchAccount();
   });
-  if (authTok) { signedInBox(); } else {
+  if (authTok) { signedInBox(); syncAcctChip(); } else {
     var f0 = document.getElementById('tj-form');
     if (f0) f0.hidden = true;
     var a0 = document.querySelector('.start-actions');

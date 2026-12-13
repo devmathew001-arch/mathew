@@ -1044,15 +1044,33 @@ function login(role, id, tok, uid, ref) {
   if (ref || SB.ref) { sess.ref = ref || SB.ref; SB.ref = sess.ref; }
   localStorage.setItem(SKEY, JSON.stringify(sess));
 }
-function logout() {
+function logout(target) {
   var wasStudent = !!(sess && sess.role === 'student');
-  SB.tok = null; SB.uid = null;
+  SB.tok = null; SB.uid = null; SB.ref = null; SB.email = ''; SB.gname = '';
   sess = null; localStorage.removeItem(SKEY);
+  /* a half-finished sign-in must not bring the old account back */
+  try { localStorage.removeItem(PENDKEY); } catch (e) {}
   ui = { tab: 'overview', compose: null, editId: null, err: {}, flash: '', step: 1, draft: null };
   /* the next Google sign-in has to ask which account, not reuse the one he just left */
   try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch (e) {}
-  location.hash = wasStudent ? backHref() : '#/teacher/login';
+  location.hash = target || (wasStudent ? backHref() : '#/teacher/login');
   render();
+}
+
+/* "change account": sign out completely and land on the login screen, so the next
+   Google sign-in asks which account instead of reusing the one he just left */
+function switchAccount() {
+  var wasStudent = !!(sess && sess.role === 'student');
+  logout(wasStudent ? '#/student/login' : '#/teacher/login');
+}
+
+/* the signed-in email plus the change-account button, at the far edge of the header */
+function accountChip(t) {
+  var mail = (SB && SB.email) || (t && t.email) || '';
+  return '<div class="acct">' +
+    (mail ? '<span class="acct-mail" dir="ltr" title="' + esc(mail) + '">' + esc(mail) + '</span>' : '') +
+    '<button type="button" class="btn btn-glass btn-sm" data-act="switch-account">تغيير الحساب</button>' +
+  '</div>';
 }
 
 /* ---------- lookups ---------- */
@@ -2189,7 +2207,7 @@ function drawTeacherShell(tab) {
       '<svg viewBox="0 0 24 24"><path d="M10 13a4 4 0 0 0 6 .5l2-2a4 4 0 0 0-5.6-5.6l-1 1"/><path d="M14 11a4 4 0 0 0-6-.5l-2 2A4 4 0 0 0 11.6 18l1-1"/></svg>' +
       'لينكي' +
     '</button>' +
-    '<button type="button" class="btn btn-glass btn-sm" data-act="logout">خروج</button>'
+    accountChip(t)
   );
   setTabs(T_TABS.map(function (x) {
     var n = 0;
@@ -3840,7 +3858,7 @@ function drawStudentShell(tab) {
     '<a class="brand" href="#/student/home" aria-label="سهلها لي"><img class="brand-mark" src="../assets/logo-256.png" alt="" /></a>' +
     '<div class="who"><img src="' + esc(s.photo || '') + '" alt="" /><div class="txt"><b>' + esc(s.name) + '</b><span>طالب' + (t ? ' · ' + esc(t.subject) : '') + '</span></div></div>' +
     '<div class="spacer"></div>' +
-    '<button type="button" class="btn btn-glass btn-sm" data-act="logout">خروج</button>'
+    accountChip(s)
   );
   setTabs(S_TABS.map(function (x) { return { label: x[1], icon: x[2], href: '#/student/' + x[0], on: x[0] === tab }; }));
 }
@@ -4566,6 +4584,7 @@ function onClick(e) {
       });
       break;
     case 'logout': logout(); break;
+    case 'switch-account': switchAccount(); break;
     case 'copy-link': copyText(linkFor(getTeacher(sess.id))); break;
     case 'push-server': sbPush(); toast('بنحاول نرفع بياناتك تاني…'); break;
     case 'phone-toggle': break;

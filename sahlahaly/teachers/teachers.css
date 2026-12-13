@@ -101,3 +101,8 @@
 @media (min-width:1400px){
 .s-shell .app-main{grid-template-columns:1fr 1fr}
 }
+
+/* the signed-in account at the far edge of the header, with the way out */
+.acct{display:flex;align-items:center;gap:8px;min-width:0}
+.acct-mail{font-size:.72rem;color:var(--muted);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:700px){.acct-mail{display:none}}
