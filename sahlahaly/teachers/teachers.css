@@ -47,3 +47,6 @@
 .s-shell #app-tabs .tab-ic{width:20px;height:20px;display:block}
 .s-shell #app-tabs .tab.has-ic.on{background:rgba(91,124,255,.22);border-color:rgba(91,124,255,.45);color:#eaf0ff}
 .s-shell #app-tabs .tab.has-ic:not(.on){color:rgba(214,224,244,.6)}
+
+.s-shell .s-ring{right:20px;left:auto;inset-inline-end:auto}
+@media (max-width:760px){.s-shell .s-ring{right:16px}}

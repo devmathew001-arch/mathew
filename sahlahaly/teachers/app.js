@@ -1185,6 +1185,10 @@ function setTabs(items) {
     return '<button type="button" class="tab' + (t.on ? ' on' : '') + (t.icon ? ' has-ic' : '') + '" data-go="' + esc(t.href) + '">' + ic + '<span>' + esc(t.label) + '</span>' +
       (t.n ? '<i class="tab-badge">' + t.n + '</i>' : '') + '</button>';
   }).join('');
+  var onTab = nav.querySelector('.tab.on');
+  if (onTab && nav.scrollWidth > nav.clientWidth + 4) {
+    try { onTab.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {}
+  }
 }
 
 function copyText(text) {
