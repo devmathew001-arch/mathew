@@ -4,7 +4,7 @@
 (function () {
   var BASE = '/sahlahaly/';
   var i = location.pathname.indexOf(BASE);
-  var home = i > -1 ? location.pathname.slice(0, i + BASE.length) + 'index.html' : '/';
+  var home = i > -1 ? location.pathname.slice(0, i + BASE.length) + '/' : '/';
 
   var CSS = '.sz-powered{display:block;text-align:center;padding:16px 12px calc(14px + env(safe-area-inset-bottom));' +
     'font-size:11px;letter-spacing:.03em;color:currentColor;opacity:.45;text-decoration:none;line-height:1.7;' +

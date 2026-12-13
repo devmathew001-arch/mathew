@@ -502,9 +502,9 @@ async function send() {
       $('done-body').innerHTML += '<br><br>خطوة أخيرة: اضبط نظام الحجوزات من المعالج — الخدمات والمواعيد — ' +
         'وهو بيعمل النظام وبيدخلك على لوحتك على طول.';
       $('done-actions').innerHTML =
-        '<a class="btn btn-solid" href="setup.html">' +
+        '<a class="btn btn-solid" href="/setup">' +
         '<span class="i18n-ar">اضبط نظام الحجوزات</span><span class="i18n-en">Set up my booking system</span></a>' +
-        '<a class="btn btn-glass" href="index.html"><span class="i18n-ar">رجوع للموقع</span><span class="i18n-en">Back to the site</span></a>';
+        '<a class="btn btn-glass" href="/"><span class="i18n-ar">رجوع للموقع</span><span class="i18n-en">Back to the site</span></a>';
     } else if (prov) {
       const until = prov.trial_ends_at ? new Date(prov.trial_ends_at) : null;
       const when = until ? until.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }) : '';
@@ -515,11 +515,11 @@ async function send() {
         'أسبوع مجاني لحد <b>' + esc(when) + '</b>' + (file ? '، وطلب الدفع اللي بعتّه مستني تأكيد التحويل.' : '، وطلب الدفع محفوظ عندنا وهنرتب معاك التحويل.') +
         ' من لوحة نظامك تقدر تضيف الأصناف والصور والأسعار وتستقبل الطلبات.';
       $('done-actions').innerHTML =
-        '<a class="btn btn-solid" href="demo/dashboard.html">' +
+        '<a class="btn btn-solid" href="/demo/dashboard">' +
         '<span class="i18n-ar">افتح نظامي</span><span class="i18n-en">Open my system</span></a>' +
-        '<a class="btn btn-glass" href="demo/menu.html?v=' + encodeURIComponent(prov.slug || '') + '">' +
+        '<a class="btn btn-glass" href="/demo/menu?v=' + encodeURIComponent(prov.slug || '') + '">' +
         '<span class="i18n-ar">شوف المنيو</span><span class="i18n-en">See my menu</span></a>' +
-        '<a class="btn btn-glass" href="index.html"><span class="i18n-ar">رجوع للموقع</span><span class="i18n-en">Back to the site</span></a>';
+        '<a class="btn btn-glass" href="/"><span class="i18n-ar">رجوع للموقع</span><span class="i18n-en">Back to the site</span></a>';
     }
     $('done').hidden = false;
     $('done').scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -634,12 +634,12 @@ function boot() {
   const system = (params.get('system') || '').toLowerCase();
 
   if (system === 'teachers') {
-    location.replace('teachers/app.html#/teacher/signup');
+    location.replace('/teachers/app#/teacher/signup');
     return;
   }
   /* an invitation is bought first and built after the transfer is accepted */
   if (system === 'invites') {
-    location.replace('invite-setup.html');
+    location.replace('/invite-setup');
     return;
   }
   if (!SYS[system]) {

@@ -436,7 +436,7 @@
   var EMAIL_CODE_READY = false;  /* the email-code way in switches on when Brevo exists */
   var gisLoading = false;
   var authTok = null, authRef = null, authUid = null, authEmail = '', authName = '';
-  var APP = 'teachers/app.html';
+  var APP = '/teachers/app';
 
   /* plans fall back to these if the price list cannot be read */
   var PLANS = [
@@ -817,7 +817,7 @@
 
   function paintSlug() {
     var slug = slugValue() || 'teacher';
-    var link = baseUrl() + APP + '#/t/' + slug;
+    var link = location.origin + APP + '#/t/' + slug;
     $('tj-slug-preview').innerHTML = '<b>' + esc(link) + '</b>';
     return slug;
   }
@@ -1316,7 +1316,7 @@
         tiktok: val('tj-tiktok'), whatsapp: digits(val('tj-wa'))
       },
       slug: slugValue(),
-      websiteUrl: baseUrl() + APP + '#/t/' + slugValue(),
+      websiteUrl: location.origin + APP + '#/t/' + slugValue(),
       /* which package he asked for, for display only. Whether the subscription
          is active, and until when, is decided by the database
          (rpc teacher_entitlement / v_subscriptions) and never by this page. */
@@ -1367,7 +1367,7 @@
         }
         var data = buildData(plan, trialEnd);
         data.slug = slug;
-        data.websiteUrl = baseUrl() + APP + '#/t/' + slug;
+        data.websiteUrl = location.origin + APP + '#/t/' + slug;
 
         var row = {
           id: id, user_id: uid,

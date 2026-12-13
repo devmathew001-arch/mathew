@@ -384,7 +384,7 @@ function signedIn() {
     if (!t) {
       try { localStorage.setItem(PENDKEY, JSON.stringify({ tok: SB.tok, ref: SB.ref, uid: SB.uid,
         email: SB.email || '', name: SB.gname || '' })); } catch (e) {}
-      location.href = '../teacher-join.html#signin';
+      location.href = '/teacher-join#signin';
       return;
     }
     login('teacher', t.id, SB.tok, SB.uid, SB.ref);
@@ -1188,8 +1188,8 @@ function linkFor(teacher) {
   /* the address a teacher sends to students has to open the app, not the
      marketing page that sits at the same folder root */
   var base = location.href.split('#')[0].split('?')[0];
-  if (!/app\.html$/.test(base)) base = base.replace(/index\.html$/, 'app.html');
-  if (!/app\.html$/.test(base)) base = base.replace(/\/?$/, '/app.html');
+  if (!/app\.html$/.test(base)) base = base.replace(/index\.html$/, '/app');
+  if (!/app\.html$/.test(base)) base = base.replace(/\/?$/, '/app');
   return base + '#/t/' + teacher.slug;
 }
 
@@ -1307,7 +1307,7 @@ function render() {
   if (!p.length) {
     if (sess && sess.role === 'teacher') { location.replace('#/teacher/overview'); return; }
     if (sess && sess.role === 'student') { location.replace('#/student/home'); return; }
-    location.href = '../teacher-join.html'; return;
+    location.href = '/teacher-join'; return;
   }
 
   // public teacher page
@@ -1337,7 +1337,7 @@ function render() {
 
   if (p[0] === 'teacher' && p[1] === 'signup') {
     /* one onboarding: the Google-gated page on the main site */
-    location.replace('../teacher-join.html');
+    location.replace('/teacher-join');
     return;
   }
   if (p[0] === 'teacher' && p[1] === 'login') {
