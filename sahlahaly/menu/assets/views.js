@@ -1,6 +1,6 @@
 /* Sahlahaly Menu — dashboard views (core) */
-import * as L from './lib.js?v=5';
-import { moreViews } from './views2.js?v=5';
+import * as L from './lib.js?v=6';
+import { moreViews } from './views2.js?v=6';
 
 export const state = { rid: null, role: null, rest: null, cur: 'EGP', restaurants: [] };
 const { ic, t, esc, money, num, dt, tm, ago, L: pick } = L;
@@ -39,6 +39,8 @@ async function analytics(days = 30) {
 /* --------------------------------------------------------------- overview */
 async function overview(host) {
   const a = await analytics(30);
+  const cats = await L.api.sel('categories', { restaurant_id: `eq.${state.rid}`, select: 'id' });
+  const setup = !cats || cats.length === 0;
   const daily = (a.daily || []).map(d => ({ label: dt(d.day, { month: 'numeric', day: 'numeric' }), value: d.revenue }));
   const top = (a.top_products || []).map(p => ({ label: p.name, value: p.revenue }));
   const types = [
@@ -46,7 +48,22 @@ async function overview(host) {
     { label: t('takeaway'), value: a.by_type?.takeaway || 0 },
     { label: t('delivery'), value: a.by_type?.delivery || 0 }
   ];
+  const onboard = setup ? `<section class="card card-pad" style="border-color:var(--accent-line);background:linear-gradient(120deg,var(--accent-soft),transparent 60%);margin-bottom:18px">
+    <div class="spread" style="align-items:flex-start;gap:16px">
+      <div>
+        <span class="badge accent">${ic('sparkle')} ${t('get_started')}</span>
+        <h2 style="margin-top:10px">${t('empty_title')}</h2>
+        <p class="muted small" style="margin-top:6px">${t('empty_body')}</p>
+        <div class="row" style="gap:10px;margin-top:14px">
+          <a class="btn primary sm" href="#/menu">${ic('layers')} ${t('category')}</a>
+          <a class="btn sm" href="#/settings">${ic('cog')} ${t('settings')}</a>
+          <a class="btn sm" href="#/qrcodes">${ic('qr')} ${t('qrcodes')}</a>
+        </div>
+      </div>
+      <span class="avatar" style="width:56px;height:56px;border-radius:18px">${ic('sparkle')}</span>
+    </div></section>` : '';
   host.innerHTML = `
+  ${onboard}
   <div class="grid g4">
     ${kpi(t('revenue'), money(a.period?.today || 0, state.cur), 'trend', `${t('month')}: ${money(a.period?.month || 0, state.cur)}`)}
     ${kpi(t('order_count'), num(a.period?.today_orders || 0), 'bag', `${t('week')}: ${num(a.totals?.orders || 0)}`)}
