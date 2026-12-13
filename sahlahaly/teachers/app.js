@@ -624,7 +624,7 @@ function sbPublicTeacher(slug) {
         photo: row.photo_url || '', cover: row.cover_url || '', demo: false, email: '', phone: '',
         pubPhone: (cr && cr.body && cr.body[0] && cr.body[0].contact_phone) || '',
         desc: pub.desc || '', subjects: pub.subjects || [], grades: pub.grades || [],
-        address: pub.address || '', hours: pub.hours || '', mapUrl: pub.mapUrl || '',
+        address: pub.address || '', hours: pub.hours || '', mapUrl: pub.mapUrl || '', hoursGrid: pub.hoursGrid || [],
         colors: pub.colors || {}, social: pub.social || {},
         collect: pub.collect || { bank: {}, instapay: {}, wallet: {}, fawry: {} },
         pay: pub.pay || { model: 'monthly', perLesson: 0, monthly: 0, term: { from: '', to: '', price: 0 } } };
@@ -1991,7 +1991,14 @@ function pubProfileBlock(t) {
     if (t.address) {
       out += '<div class="pub-line"><b>العنوان</b><span>' + esc(t.address) + '</span></div>';
     }
-    if (t.hours) {
+    var DAY_AR = { sat: 'السبت', sun: 'الأحد', mon: 'الاثنين', tue: 'الثلاثاء', wed: 'الأربعاء', thu: 'الخميس', fri: 'الجمعة' };
+    var openDays = (t.hoursGrid || []).filter(function (d) { return d && d.on && d.from && d.to; });
+    if (openDays.length) {
+      out += '<div class="pub-line"><b>مواعيد العمل</b><span>' + openDays.map(function (d) {
+        var br = (d.breakFrom && d.breakTo) ? ' · بريك ' + esc(d.breakFrom) + ' - ' + esc(d.breakTo) : '';
+        return esc(DAY_AR[d.day] || d.day) + ': ' + esc(d.from) + ' - ' + esc(d.to) + br;
+      }).join('<br>') + '</span></div>';
+    } else if (t.hours) {
       out += '<div class="pub-line"><b>مواعيد العمل</b><span>' + esc(t.hours) + '</span></div>';
     }
     if (t.address) {
