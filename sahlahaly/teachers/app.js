@@ -779,6 +779,7 @@ function sbPush() {
   sbRest('teachers?on_conflict=id', 'POST', [{ id: t.id, user_id: SB.uid, name: t.name, phone: t.phone, subject: t.subject,
       slug: t.slug, bio: t.bio || '', years: t.years || '', stage_label: t.stage || '', email: t.email || '',
       address: t.address || '', map_url: t.mapUrl || '', hours: t.hoursGrid || null,
+      photo_url: t.photo || null, cover_url: t.cover || null,
       contact_phone: (t.showPhone && phoneOk(t.phone)) ? t.phone : null,
       powered_by_hidden: (planOf(t).key === 'p1000' && !!(t.plan && t.plan.active)),
       plan: sbPlan(t.plan && t.plan.key), data: t }], { Prefer: 'resolution=merge-duplicates' })
@@ -3675,6 +3676,8 @@ function tSettings(t) {
   '<section class="t-card"><h3>بياناتك</h3>' +
     '<form data-form="teacher-edit" novalidate>' +
       photoPicker('te-photo', t.photo || '', 'صورتك') +
+      photoPicker('te-logo', t.logo || '', 'اللوجو') +
+      photoPicker('te-cover', t.cover || '', 'صورة الكفر') +
       '<div class="form-grid2" style="margin-top:12px">' +
         field({ name: 'name', label: 'الاسم', value: t.name, required: true }) +
         field({ name: 'subject', label: 'المادة', value: t.subject, required: true }) +
@@ -5326,6 +5329,8 @@ function onSubmit(e) {
     t7.address = d.address || ''; t7.mapUrl = d.mapUrl || '';
     if (document.getElementById('hg')) t7.hoursGrid = readHoursGrid();
     if (d['te-photo']) t7.photo = d['te-photo'];
+    if (d['te-logo']) t7.logo = d['te-logo'];
+    if (d['te-cover']) t7.cover = d['te-cover'];
     saveDB(); toast('اتحفظ'); render();
     return;
   }
