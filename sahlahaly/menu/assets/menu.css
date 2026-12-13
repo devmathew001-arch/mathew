@@ -210,12 +210,12 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);border-ra
 .badge.info{color:var(--info);border-color:color-mix(in srgb,var(--info) 34%,transparent);background:color-mix(in srgb,var(--info) 12%,transparent)}
 .badge.accent{color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft)}
 
-.kpi{padding:20px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden}
+.kpi{padding:24px 22px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden}
 .kpi .k-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .kpi .k-ico{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--panel-2);border:1px solid var(--line)}
 .kpi .k-ico svg{width:17px;height:17px;color:var(--accent)}
-.kpi .k-val{font-size:clamp(24px,2.4vw,31px);font-weight:800;letter-spacing:-.02em;font-family:var(--font-en);font-variant-numeric:tabular-nums}
-.kpi .k-lab{font-size:12.5px;color:var(--muted);font-weight:600}
+.kpi .k-val{font-size:clamp(28px,3vw,40px);font-weight:800;letter-spacing:-.02em;font-family:var(--font-en);font-variant-numeric:tabular-nums}
+.kpi .k-lab{font-size:13px;color:var(--muted);font-weight:600}
 .kpi .k-delta{font-size:12px;font-weight:700}
 .kpi::after{content:"";position:absolute;inset:0;background:var(--glow);opacity:.55;pointer-events:none}
 

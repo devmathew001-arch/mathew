@@ -555,11 +555,11 @@ export function donutChart(items, { size = 190 } = {}) {
 
 export function barList(items, { currency } = {}) {
   const max = Math.max(...items.map(i => +i.value || 0), 1);
-  return `<div class="stack" style="gap:14px">${items.map(i => `
+  return `<div class="stack" style="gap:20px;padding-block:6px">${items.map(i => `
     <div class="stack" style="gap:6px">
       <div class="spread"><span class="truncate" style="font-size:13.5px">${esc(i.label)}</span>
         <b class="num" style="font-size:13px">${currency ? money(i.value, currency) : nf.format(i.value)}</b></div>
-      <div class="bar-track"><div class="bar-fill" style="width:${(i.value / max * 100).toFixed(1)}%"></div></div>
+      <div class="bar-track" style="height:11px"><div class="bar-fill" style="width:${(i.value / max * 100).toFixed(1)}%"></div></div>
     </div>`).join('')}</div>`;
 }
 

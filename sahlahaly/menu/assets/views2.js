@@ -26,7 +26,7 @@ export function moreViews(ctx) {
       <div class="grid g2 mt">
         ${card(t('loyalty'), `<div class="card-pad stack" style="gap:12px">
           ${fieldRow(t('mode'), `<span class="badge accent">${s?.mode || 'both'}</span>`)}
-          ${fieldRow(t('points_per'), num(s?.points_per_currency || 0))}
+          ${fieldRow(t('points_per'), `${s?.points_per_currency || 0} × ${cur()}`)}
           ${fieldRow(t('welcome'), num(s?.welcome_points || 0))}
           ${fieldRow(t('birthday'), num(s?.birthday_points || 0))}
           ${fieldRow(t('min_redeem'), num(s?.min_redeem_points || 0))}
