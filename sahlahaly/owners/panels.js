@@ -394,7 +394,7 @@ async function site(el) {
     const channel = document.getElementById('bc-ch').value;
     const configured = channel === 'email' ? broadcastCfg.email_configured : broadcastCfg.whatsapp_configured;
     const body = val('bc-body');
-    const subject = val('bc-subj') || 'سهلهالي';
+    const subject = val('bc-subj') || 'سهلها لي';
     if (configured) { box.innerHTML = ''; return; }
     if (!body) {
       box.innerHTML = '<p class="note">اكتب الرسالة فوق، وهنجهزلك نسخة جاهزة تبعتها بنفسك — مفيش إرسال تلقائي لسه.</p>';

@@ -649,7 +649,7 @@ function boot() {
   }
 
   state.system = system;
-  document.title = 'ابدأ ' + SYS[system].ar + ' — سهلهالي';
+  document.title = 'ابدأ ' + SYS[system].ar + ' — سهلها لي';
   $('start-sub').textContent = SYS[system].subAr;
   renderFields();
   accWire();

@@ -178,7 +178,7 @@
 const U = 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co';
 const KEY = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
 const sb = supabase.createClient(U, KEY);
-let TRIAL_TEXT = 'اشتراك سهلهالي';
+let TRIAL_TEXT = 'اشتراك سهلها لي';
 /* ---------- المخازن: the pro feature, gated by the plan ---------- */
 let stock = [];
 
@@ -266,7 +266,7 @@ async function loadTrialChip() {
   try {
     const { data } = await sb.from('v_my_trial').select('status,trial_ends_at,on_trial,plan_id,venue_id').eq('venue_id', VID).limit(1);
     const t = data && data[0];
-    if (!t) { chip.textContent = 'اشتراك سهلهالي'; return; }
+    if (!t) { chip.textContent = 'اشتراك سهلها لي'; return; }
     if (/pro/i.test(String(t.plan_id || ''))) {
       const nav = document.getElementById('navStock');
       if (nav) nav.hidden = false;
@@ -278,7 +278,7 @@ async function loadTrialChip() {
       TRIAL_TEXT = t.status === 'active' ? 'مشترك' : 'الاشتراك متوقف';
     }
     chip.textContent = TRIAL_TEXT;
-  } catch (e) { chip.textContent = 'اشتراك سهلهالي'; }
+  } catch (e) { chip.textContent = 'اشتراك سهلها لي'; }
 }
 const fmt = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 const money = n => fmt(Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }));

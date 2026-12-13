@@ -1,4 +1,4 @@
-/* سهلهالي · نظام المدرسين — service worker
+/* سهلها لي · نظام المدرسين — service worker
    Network first for pages, scripts and styles so a new push is never hidden
    behind a stale cache (that trap bit us on the main site). Cache first only
    for images. Offline falls back to the last good copy of the shell. */

@@ -1,4 +1,4 @@
-# سهلهالي — sahlahaly site
+# سهلها لي — sahlahaly site
 
 A static site: real 3D background (three.js / WebGL), Arabic-first RTL with an English
 switch, liquid-glass surfaces, a device that morphs phone → tablet → laptop, and a

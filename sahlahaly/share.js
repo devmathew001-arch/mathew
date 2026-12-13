@@ -1,4 +1,4 @@
-/* سهلهالي — مشاركة واتساب. wa.me بدون أي API مدفوع. */
+/* سهلها لي — مشاركة واتساب. wa.me بدون أي API مدفوع. */
 (function () {
   window.waShare = function (text, url) {
     url = url || location.href;

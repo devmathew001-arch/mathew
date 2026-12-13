@@ -1,5 +1,5 @@
 /* ==========================================================================
-   سهلهالي · نظام المدرسين — app.js
+   سهلها لي · نظام المدرسين — app.js
    Stage 1: everything runs in the browser and is saved on this device.
    No server, no network calls, no fake data behind a button.
    ========================================================================== */
@@ -1582,7 +1582,7 @@ function viewGate() {
   var t = teacherBySlug('mahmoud-physics');
   return '' +
   '<section class="t-card" style="text-align:center;padding:26px 18px">' +
-    '<p class="kicker" style="justify-content:center">سهلهالي · نظام المدرسين</p>' +
+    '<p class="kicker" style="justify-content:center">سهلها لي · نظام المدرسين</p>' +
     '<h2 style="font-size:clamp(1.5rem,5vw,2rem);margin:10px 0 8px;line-height:1.35">نظامك كمدرس، <span style="background:linear-gradient(100deg,#6ea8ff,#a78bfa 50%,#f0a6d0);-webkit-background-clip:text;background-clip:text;color:transparent">جاهز من أول حصة</span></h2>' +
     '<p style="color:var(--muted);font-size:.92rem;max-width:44ch;margin:0 auto 18px">صفحة باسمك، حصص وملفات، امتحانات وواجبات، طلبة وحضور ودرجات، وشات. كله من الموبايل.</p>' +
     '<div class="hero-cta" style="justify-content:center">' +
@@ -2121,7 +2121,7 @@ function viewPublicTeacher(slug) {
 
   html += '<section class="tp-foot">' +
       (waLink ? '<a class="btn btn-solid tp-wa" href="' + esc(waLink) + '" target="_blank" rel="noopener noreferrer">واتساب · ' + esc(t.whatsapp) + '</a>' : '') +
-      '<button type="button" class="btn btn-glass tp-share" onclick=\'return waShare(' + JSON.stringify('صفحة ' + (t.name || '') + ' على سهلهالي').replace(/'/g, '&#39;') + ')\'>شارك لينك الصفحة</button>' +
+      '<button type="button" class="btn btn-glass tp-share" onclick=\'return waShare(' + JSON.stringify('صفحة ' + (t.name || '') + ' على سهلها لي').replace(/'/g, '&#39;') + ')\'>شارك لينك الصفحة</button>' +
     '</section>';
 
 
@@ -2182,7 +2182,7 @@ function drawTeacherShell(tab) {
   document.body.classList.remove('s-shell');
   var t = getTeacher(sess.id);
   setTop(
-    '<a class="brand" href="#/teacher/overview" aria-label="سهلهالي"><img class="brand-mark" src="../assets/logo-256.png" alt="" /></a>' +
+    '<a class="brand" href="#/teacher/overview" aria-label="سهلها لي"><img class="brand-mark" src="../assets/logo-256.png" alt="" /></a>' +
     '<div class="who"><img src="' + esc(t.photo || 'img/avatar-blank.svg') + '" alt="" /><div class="txt"><b>' + esc(t.name) + '</b><span>' + esc(planLine(t)) + '</span></div></div>' +
     '<div class="spacer"></div>' +
     '<button type="button" class="link-chip" data-act="copy-link" title="انسخ لينك صفحتك">' +
@@ -2493,7 +2493,7 @@ function viewTeacherPending(t) {
     return '<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed rgba(255,255,255,.08)"><span style="color:var(--muted);font-size:.78rem">' + label + '</span><b style="font-size:.88rem;font-weight:500;text-align:end">' + value + '</b></div>';
   }
   return '<section class="t-card" style="padding:20px">' +
-    '<p class="kicker">سهلهالي · نظام المدرسين</p>' +
+    '<p class="kicker">سهلها لي · نظام المدرسين</p>' +
     '<h2 style="margin:10px 0 6px;font-size:1.28rem;line-height:1.5">' +
       (p.server === 'trial_ended' ? 'التجربة المجانية خلصت، جدّد عشان تنشر من جديد'
         : p.server === 'past_due' ? 'الاشتراك محتاج تجديد عشان تنشر من جديد'
@@ -3783,11 +3783,11 @@ function tSettings(t) {
   '</section>' +
 
   '<section class="t-card"><h3>الباقة</h3>' +
-    '<p style="font-size:.86rem;color:var(--muted);margin:0 0 10px">الباقة الحالية: <b style="color:#fff">' + esc(packName(t.package)) + '</b>. الأسعار بتتفق عليها مع سهلهالي على واتساب.</p>' +
+    '<p style="font-size:.86rem;color:var(--muted);margin:0 0 10px">الباقة الحالية: <b style="color:#fff">' + esc(packName(t.package)) + '</b>. الأسعار بتتفق عليها مع سهلها لي على واتساب.</p>' +
     '<div class="pick-grid">' + PACKS.map(function (p) {
       return '<label class="pick-card"><input type="radio" name="pkg" value="' + p.id + '"' + (t.package === p.id ? ' checked' : '') + ' data-act="set-pack" /><b>' + esc(p.name) + '</b><ul>' + p.items.slice(0, 2).map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul></label>';
     }).join('') + '</div>' +
-    '<div class="form-actions"><a class="btn btn-glass btn-sm" href="https://wa.me/201289301046" target="_blank" rel="noopener noreferrer">كلم سهلهالي على واتساب</a></div>' +
+    '<div class="form-actions"><a class="btn btn-glass btn-sm" href="https://wa.me/201289301046" target="_blank" rel="noopener noreferrer">كلم سهلها لي على واتساب</a></div>' +
   '</section>' +
 
   '<section class="t-card"><h3>الإشعارات</h3>' +
@@ -3837,7 +3837,7 @@ function drawStudentShell(tab) {
   var t = getTeacher(s.teacherId);
   document.body.classList.add('s-shell');
   setTop(
-    '<a class="brand" href="#/student/home" aria-label="سهلهالي"><img class="brand-mark" src="../assets/logo-256.png" alt="" /></a>' +
+    '<a class="brand" href="#/student/home" aria-label="سهلها لي"><img class="brand-mark" src="../assets/logo-256.png" alt="" /></a>' +
     '<div class="who"><img src="' + esc(s.photo || '') + '" alt="" /><div class="txt"><b>' + esc(s.name) + '</b><span>طالب' + (t ? ' · ' + esc(t.subject) : '') + '</span></div></div>' +
     '<div class="spacer"></div>' +
     '<button type="button" class="btn btn-glass btn-sm" data-act="logout">خروج</button>'
@@ -4454,7 +4454,7 @@ function askNotify() {
 function testNotify() {
   if (!canNotify()) { toast('المتصفح ده مش بيدعم الإشعارات.'); return; }
   if (Notification.permission !== 'granted') { toast('لازم تفعّل الإشعارات الأول.'); return; }
-  try { new Notification('سهلهالي · نظام المدرسين', { body: 'الإشعارات شغالة على الجهاز ده.', icon: 'img/icon-192.png' }); toast('اتبعت إشعار تجربة'); }
+  try { new Notification('سهلها لي · نظام المدرسين', { body: 'الإشعارات شغالة على الجهاز ده.', icon: 'img/icon-192.png' }); toast('اتبعت إشعار تجربة'); }
   catch (e) { toast('الإشعارات مش شغالة على المتصفح ده.'); }
 }
 
@@ -4489,7 +4489,7 @@ function checkReminders() {
     var k = it.key + '@' + dayKey();
     if (db.fired[k]) return;
     db.fired[k] = true;
-    try { new Notification('سهلهالي · ' + it.title, { body: it.body, icon: 'img/icon-192.png' }); } catch (e) {}
+    try { new Notification('سهلها لي · ' + it.title, { body: it.body, icon: 'img/icon-192.png' }); } catch (e) {}
   });
   saveDB();
 }

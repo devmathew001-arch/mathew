@@ -101,7 +101,7 @@ function loginView(message) {
   root.innerHTML =
     '<div class="gate">' +
       '<div class="gate-card">' +
-        '<div class="gate-mark">سهلهالي</div>' +
+        '<div class="gate-mark">سهلها لي</div>' +
         '<h1>لوحة المالك</h1>' +
         '<p class="muted">دخول المالك بس. لينك على الإيميل. مفيش كلمة سر بتتكتب هنا.</p>' +
         '<label for="em">إيميل المالك</label>' +
@@ -109,7 +109,7 @@ function loginView(message) {
         '<button id="go" class="btn wide">ابعتلي لينك الدخول</button>' +
         '<p class="hint" id="note" ' + (message ? '' : 'hidden') + '>' + esc(message || '') + '</p>' +
       '</div>' +
-      '<p class="gate-foot">لوحة المالك · سهلهالي</p>' +
+      '<p class="gate-foot">لوحة المالك · سهلها لي</p>' +
     '</div>';
 
   const input = document.getElementById('em');
@@ -170,7 +170,7 @@ function shell() {
   root.innerHTML =
     '<div class="shell">' +
       '<aside class="side">' +
-        '<div class="side-brand"><b>سهلهالي</b><span>لوحة المالك</span></div>' +
+        '<div class="side-brand"><b>سهلها لي</b><span>لوحة المالك</span></div>' +
         '<nav class="tabs" id="tabs">' + PANELS.map(p =>
           '<a class="tab" data-tab="' + p.id + '" href="#' + p.id + '">' +
             '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="' + p.icon + '"/></svg>' +

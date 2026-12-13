@@ -336,7 +336,7 @@ function initForm() {
     /* one readable line per fact, so the message reads like an order and not a wall */
     const lines = isBulk
       ? [
-          'طلب عرض سعر — دعوات بالجملة — سهلهالي',
+          'طلب عرض سعر — دعوات بالجملة — سهلها لي',
           '',
           `عدد الدعوات: ${guests}`,
           eventDate ? `تاريخ المناسبة: ${eventDate}` : null,
@@ -347,10 +347,10 @@ function initForm() {
           data.notes ? `ملاحظات: ${data.notes}` : null,
           '',
           'السعر بيتحدد حسب العدد، فمحتاج عرض سعر.',
-          'الطلب جاي من صفحة الشراء على موقع سهلهالي.'
+          'الطلب جاي من صفحة الشراء على موقع سهلها لي.'
         ].filter(line => line !== null)
       : [
-          'طلب شراء نظام — سهلهالي',
+          'طلب شراء نظام — سهلها لي',
           '',
           `النظام: ${systemLabel(data.system)}`,
           pack ? `الباقة: ${pack.ar} — ${onOffer ? pack.launch : pack.price} ج.م${onOffer ? ` (عرض الافتتاح، بدل ${pack.price})` : ''}` : null,
@@ -360,11 +360,11 @@ function initForm() {
           data.email ? `الإيميل: ${data.email}` : null,
           data.notes ? `ملاحظات: ${data.notes}` : null,
           '',
-          'الطلب جاي من صفحة الشراء على موقع سهلهالي.'
+          'الطلب جاي من صفحة الشراء على موقع سهلها لي.'
         ].filter(line => line !== null);
 
     const text = lines.join('\n');
-    const subject = `${isBulk ? 'طلب عرض سعر' : 'طلب شراء نظام'} — سهلهالي`;
+    const subject = `${isBulk ? 'طلب عرض سعر' : 'طلب شراء نظام'} — سهلها لي`;
     const waUrl = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
     const mailUrl = `mailto:${MAIL_TO}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
 
