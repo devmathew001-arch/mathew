@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=11';
+import * as L from './lib.js?v=12';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable } = ctx;
@@ -25,7 +25,7 @@ export function moreViews(ctx) {
       </div>
       <div class="grid g2 mt">
         ${card(t('loyalty'), `<div class="card-pad stack" style="gap:12px">
-          ${fieldRow(t('mode'), `<span class="badge accent">${s?.mode || 'both'}</span>`)}
+          ${fieldRow(t('mode'), `<span class="badge accent">${t('mode_' + (s?.mode || 'both'))}</span>`)}
           ${fieldRow(t('points_per'), `${s?.points_per_currency || 0} × ${cur()}`)}
           ${fieldRow(t('welcome'), num(s?.welcome_points || 0))}
           ${fieldRow(t('birthday'), num(s?.birthday_points || 0))}
@@ -44,7 +44,7 @@ export function moreViews(ctx) {
       ${card(t('reward'), `<div class="t-wrap">
         <table><thead><tr><th>${t('name_ar')}</th><th>${t('type')}</th><th>${t('cost_points')}</th><th>${t('stock')}</th><th>${t('active')}</th><th></th></tr></thead>
         <tbody>${rewards.map(r => `<tr><td class="cell-main">${esc(pick(r, 'name'))}<div class="cell-sub">${esc(pick(r, 'description') || '')}</div></td>
-          <td><span class="badge">${esc(r.kind)}</span></td><td class="num">${num(r.points_cost)}</td><td class="num">${r.stock ?? '∞'}</td>
+          <td><span class="badge">${esc(t('k_' + r.kind) || r.kind)}</span></td><td class="num">${num(r.points_cost)}</td><td class="num">${r.stock ?? '∞'}</td>
           <td>${r.is_active ? '<span class="badge ok">' + t('active') + '</span>' : '<span class="badge">' + t('inactive') + '</span>'}</td>
           <td><button class="btn sm ghost" data-reward="${r.id}">${ic('edit')}</button>
               <button class="btn sm ghost" data-delreward="${r.id}">${ic('trash')}</button></td></tr>`).join('') || `<tr><td colspan="6">${emptyBox()}</td></tr>`}</tbody></table></div>`,
@@ -289,7 +289,7 @@ export function moreViews(ctx) {
   async function reviews(host) {
     const rows = await L.api.sel('reviews', { restaurant_id: `eq.${rid()}`, select: '*', order: 'created_at.desc' });
     host.innerHTML = `<div class="grid g3">${rows.map(r => `<div class="card card-pad stack" style="gap:8px">
-      <div class="spread"><b>${esc(r.customer_name)}</b><span class="badge ${r.status === 'approved' ? 'ok' : r.status === 'pending' ? 'warn' : 'bad'}">${t(r.status === 'approved' ? 'approve' : r.status === 'pending' ? 'pending' : 'reject')}</span></div>
+      <div class="spread"><b>${esc(r.customer_name)}</b><span class="badge ${r.status === 'approved' ? 'ok' : r.status === 'pending' ? 'warn' : 'bad'}">${t('st_' + r.status)}</span></div>
       <div class="row" style="gap:2px;color:var(--warn)">${'★'.repeat(r.rating)}<span class="muted">${'★'.repeat(5 - r.rating)}</span></div>
       <div class="small">${esc(r.comment || '')}</div>
       <div class="cell-sub">${ago(r.created_at)}</div>
