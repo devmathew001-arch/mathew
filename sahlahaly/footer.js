@@ -21,12 +21,24 @@
     st.textContent = CSS;
     document.head.appendChild(st);
 
+    var bar = document.createElement('div');
+    bar.className = 'sz-powered';
+    bar.style.cssText = 'display:block;text-align:center;padding:16px 12px calc(14px + env(safe-area-inset-bottom));font-size:11px;letter-spacing:.03em;opacity:.45;line-height:1.7';
+    var sup = document.createElement('a');
+    sup.href = '/support';
+    sup.textContent = 'الدعم الفني';
+    sup.style.cssText = 'color:inherit;text-decoration:none;margin-inline-end:10px';
+    var dot = document.createElement('span');
+    dot.textContent = '·';
+    dot.style.cssText = 'margin-inline-end:10px';
     el = document.createElement('a');
     el.className = 'sz-powered';
     el.href = home;
     el.textContent = 'Powered by Sahlahaly';
     el.setAttribute('aria-label', 'Powered by Sahlahaly');
-    document.body.appendChild(el);
+    el.style.cssText = 'color:inherit;text-decoration:none';
+    bar.appendChild(sup); bar.appendChild(dot); bar.appendChild(el);
+    document.body.appendChild(bar);
 
     /* a fixed bar at the bottom of the screen would sit on top of the line */
     var bottomBar = Array.prototype.some.call(document.body.children, function (c) {
