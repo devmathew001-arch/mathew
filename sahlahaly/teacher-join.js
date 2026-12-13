@@ -1464,6 +1464,7 @@
           stage_label: val('tj-edu'),
           email: authEmail || '',
           hours: readHours(),
+          whatsapp: digits(val('tj-whatsapp')),
           contact_phone: null,
           powered_by_hidden: false,
           plan: String(plan.price),

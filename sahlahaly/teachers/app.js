@@ -627,7 +627,7 @@ function sbPublicTeacher(slug) {
       var t = { id: row.id, slug: row.slug, name: row.name, subject: row.subject || '', bio: row.bio || '',
         years: row.years || '', stage: names[0] || row.stage_label || '',
         stages: names.length ? names : (row.stage_label ? [row.stage_label] : []),
-        photo: row.photo_url || '', cover: row.cover_url || '', logo: row.logo_url || '', demo: false, email: '', phone: '',
+        photo: row.photo_url || '', cover: row.cover_url || '', logo: row.logo_url || '', whatsapp: row.whatsapp || '', demo: false, email: '', phone: '',
         pubPhone: (cr && cr.body && cr.body[0] && cr.body[0].contact_phone) || '',
         desc: pub.desc || '', subjects: pub.subjects || [], grades: pub.grades || [],
         address: pub.address || '', hours: pub.hours || '', mapUrl: pub.mapUrl || '', hoursGrid: pub.hoursGrid || [],
@@ -786,6 +786,7 @@ function sbPush() {
       slug: t.slug, bio: t.bio || '', years: t.years || '', stage_label: t.stage || '', email: t.email || '',
       hours: t.hoursGrid || null,
       photo_url: t.photo || null, cover_url: t.cover || null, logo_url: t.logo || null,
+      whatsapp: t.whatsapp || null,
       contact_phone: (t.showPhone && phoneOk(t.phone)) ? t.phone : null,
       powered_by_hidden: (planOf(t).key === 'p1000' && !!(t.plan && t.plan.active)),
       plan: sbPlan(t.plan && t.plan.key), data: t }], { Prefer: 'resolution=merge-duplicates' })
@@ -2094,31 +2095,29 @@ function viewPublicTeacher(slug) {
     '</section>';
   }
 
-  var coverHtml = t.cover ? '<div class="pub-cover"><img src="' + esc(t.cover) + '" alt="" /></div>' : '';
-  var logoHtml = t.logo ? '<img class="pub-logo" src="' + esc(t.logo) + '" alt="" />' : '';
-  var html = pubTheme(t) + ownBanner + '<section class="pub-hero">' +
-    coverHtml +
-    '<img class="pub-photo" src="' + esc(t.photo || 'img/avatar-blank.svg') + '" alt="' + esc(t.name) + '" />' +
-    '<div class="pub-id">' +
-      logoHtml +
-      '<p class="pub-kicker">' + esc(t.subject) + ' · ' + esc(t.stage) + '</p>' +
-      '<h1 class="pub-name">' + esc(t.name) + '</h1>' +
-      (years ? '<p class="pub-years">' + esc(years) + ' سنة خبرة</p>' : '') +
-      (t.bio ? '<p class="pub-bio">' + esc(t.bio) + '</p>' : '') +
-      '<div class="pub-stats">' +
-        '<div><b>' + lessons.length + '</b><span>حصة على النظام</span></div>' +
-        '<div><b>' + groups.length + '</b><span>مرحلة</span></div>' +
-      '</div>' +
-      '<div class="hero-cta">' +
+  var DEFAULT_LOGO = '../assets/logo-256.png';
+  var waDigits = String(t.whatsapp || '').replace(/[^0-9]/g, '');
+  var waLink = waDigits ? 'https://wa.me/' + (waDigits.indexOf('20') === 0 ? waDigits : '20' + waDigits.replace(/^0/, '')) : '';
+  var html = pubTheme(t) + ownBanner +
+    '<section class="tp-head">' +
+      '<div class="tp-cover">' + (t.cover ? '<img src="' + esc(t.cover) + '" alt="" />' : '') + '</div>' +
+      '<img class="tp-logo" src="' + esc(t.logo || DEFAULT_LOGO) + '" alt="' + esc(t.name) + '" />' +
+      '<h1 class="tp-name">' + esc(t.name) + '</h1>' +
+      '<p class="tp-tag">SAHLAHALY <span>|</span> سهله لي</p>' +
+      '<p class="tp-sub">' + esc(t.subject || '') + (t.stage ? ' · ' + esc(t.stage) : '') + (years ? ' · ' + esc(years) + ' سنة خبرة' : '') + '</p>' +
+      '<div class="tp-cta">' +
         '<button type="button" class="btn btn-solid" data-act="scroll-reg">سجّل معايا</button>' +
-        '<button type="button" class="btn btn-glass" onclick=\'return waShare(' + JSON.stringify('صفحة ' + (t.name || '') + ' على سهلهالي — سجّل معايا').replace(/'/g, '&#39;') + ')\'>شارك الصفحة واتساب</button>' +
         '<a class="btn btn-glass" href="#/student/login">عندي حساب، ادخل</a>' +
-        (pubPhone ? '<a class="btn btn-solid" href="' + esc(wa) + '" target="_blank" rel="noopener noreferrer">كلّم المدرس</a>' : '') +
       '</div>' +
-    '</div>' +
-  '</section>';
+    '</section>';
 
   html += pubProfileBlock(t);
+
+  html += '<section class="tp-foot">' +
+      (waLink ? '<a class="btn btn-solid tp-wa" href="' + esc(waLink) + '" target="_blank" rel="noopener noreferrer">واتساب · ' + esc(t.whatsapp) + '</a>' : '') +
+      '<button type="button" class="btn btn-glass tp-share" onclick=\'return waShare(' + JSON.stringify('صفحة ' + (t.name || '') + ' على سهلهالي').replace(/'/g, '&#39;') + ')\'>شارك لينك الصفحة</button>' +
+    '</section>';
+
 
   if (t.demo) {
     html += '<section class="pub-block"><p class="demo-line">الصفحة دي تجريبية: الأسماء والأرقام والصور فيها أمثلة للعرض. صفحة المدرس الحقيقية بتعرض بياناته هو ومحتواه.</p></section>';
@@ -3703,6 +3702,7 @@ function tSettings(t) {
       field({ name: 'bio', label: 'النبذة', textarea: true, value: t.bio || '' }) +
       '<div class="field-block" style="margin-top:12px"><label>أيام العمل</label>' + hoursGridHtml(t.hoursGrid) + '</div>' +
       field({ name: 'stream', label: 'لينك البث الافتراضي', value: t.stream || '', hint: 'بيتكتب تلقائي في أي حصة أونلاين جديدة.' }) +
+      field({ name: 'whatsapp', label: 'رقم واتساب', value: t.whatsapp || '', attrs: 'dir="ltr" inputmode="numeric"', hint: 'بيظهر في آخر صفحتك كزرار واتساب.' }) +
       '<div class="form-actions"><button class="btn btn-solid" type="submit">احفظ</button></div>' +
     '</form>' +
   '</section>' +
@@ -5373,6 +5373,7 @@ function onSubmit(e) {
     t7.years = d.years || '';
     if (document.getElementById('hg')) t7.hoursGrid = readHoursGrid();
     if (d['te-photo']) t7.photo = d['te-photo'];
+    if (d.whatsapp) t7.whatsapp = String(d.whatsapp).replace(/[^0-9]/g, '');
     if (d['te-logo']) t7.logo = d['te-logo'];
     if (d['te-cover']) t7.cover = d['te-cover'];
     saveDB(); toast('اتحفظ'); render();
