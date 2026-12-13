@@ -1341,6 +1341,8 @@ function render() {
     return;
   }
   if (p[0] === 'teacher' && p[1] === 'login') {
+    /* a device that already signed in goes straight in, no login screen */
+    if (sess && sess.role === 'teacher' && sess.tok) { location.replace('#/teacher/overview'); return; }
     setTop(''); setTabs(null);
     app.innerHTML = (p[1] === 'signup' ? viewTeacherSignup() : viewTeacherLogin()) + authNote();
     afterRender(); return;
