@@ -529,7 +529,7 @@ export function moreViews(ctx) {
           <p class="cell-sub" style="margin:0">${t('permanent_note')}</p>
           <div class="spread" style="border-top:1px solid var(--line);padding-top:12px">
             <button class="btn sm ${rest.is_active ? '' : 'primary'}" data-toggle-status>${ic(rest.is_active ? 'pause' : 'check')} ${rest.is_active ? t('pause_publish') : t('resume_publish')}</button>
-            <span class="cell-sub">${tr('آخر تحديث', 'Updated')} ${ago(rest.updated_at)}</span>
+            <span class="cell-sub">${tr('آخر تحديث', 'Updated')} ${dt(rest.updated_at)} · ${tm(rest.updated_at)}</span>
           </div>
         </div>`)}
 

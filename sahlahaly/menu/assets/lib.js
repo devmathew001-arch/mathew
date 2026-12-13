@@ -196,7 +196,7 @@ const DICT = {
     table_qr: 'أكواد الترابيزات', menu_preview: 'معاينة حية للمنيو', preview_menu: 'معاينة المنيو',
     open_live: 'افتح المنيو', url_rules: 'الرابط: حروف إنجليزي صغيرة وأرقام وشُرَط، من ٣ لـ ٤٢ حرف.',
     url_taken: 'الرابط ده محجوز لمطعم تاني', url_bad: 'صيغة الرابط غير مسموحة', url_reserved: 'الرابط ده محجوز للنظام',
-    url_saved: 'تم تحديث الرابط', readiness: 'جاهزية المنيو', done: 'تم', missing: 'ناقص',
+    url_saved: 'تم تحديث الرابط', copy_failed: 'مقدرتش أنسخ تلقائيًا، حدد الرابط وانسخه بإيدك', readiness: 'جاهزية المنيو', done: 'تم', missing: 'ناقص',
     permanent_note: 'الرابط ثابت. تغيير الأسعار أو الصور أو الأصناف مابيغيّرش الرابط ولا الكود.',
     slug_note: 'لو غيّرت الرابط، الكود القديم المطبوع بيوقف. اطبع الأكواد الجديدة بعد التغيير.',
     share_failed: 'المشاركة مش متاحة هنا',
@@ -274,7 +274,7 @@ const DICT = {
     table_qr: 'Table QR codes', menu_preview: 'Live menu preview', preview_menu: 'Preview menu',
     open_live: 'Open menu', url_rules: 'URL: lowercase letters, numbers and dashes, 3 to 42 characters.',
     url_taken: 'That URL belongs to another restaurant', url_bad: 'That URL format is not allowed', url_reserved: 'That URL is reserved',
-    url_saved: 'URL updated', readiness: 'Menu readiness', done: 'Done', missing: 'Missing',
+    url_saved: 'URL updated', copy_failed: 'Could not copy automatically, select the link and copy it', readiness: 'Menu readiness', done: 'Done', missing: 'Missing',
     permanent_note: 'The link is permanent. Changing prices, photos or dishes never changes the link or the code.',
     slug_note: 'If you change the link, printed codes stop working. Reprint them after the change.',
     share_failed: 'Sharing is not available here',
@@ -629,8 +629,24 @@ export function makeQR(node, text, size = 220) {
 }
 
 export async function copyText(s) {
-  try { await navigator.clipboard.writeText(s); toast(t('copied')); }
-  catch { const ta = document.createElement('textarea'); ta.value = s; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast(t('copied')); }
+  let ok = false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await Promise.race([
+        navigator.clipboard.writeText(s).then(() => { ok = true; }),
+        new Promise(r => setTimeout(r, 700))
+      ]);
+    }
+  } catch { ok = false; }
+  if (!ok) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = s; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove();
+    } catch { ok = false; }
+  }
+  toast(t(ok ? 'copied' : 'copy_failed'));
+  return ok;
 }
 
 function siteBase() {
