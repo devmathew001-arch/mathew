@@ -1181,7 +1181,8 @@ function setTabs(items) {
   if (!items || !items.length) { nav.hidden = true; nav.innerHTML = ''; return; }
   nav.hidden = false;
   nav.innerHTML = items.map(function (t) {
-    return '<button type="button" class="tab' + (t.on ? ' on' : '') + '" data-go="' + esc(t.href) + '">' + esc(t.label) +
+    var ic = t.icon ? '<svg class="tab-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="' + t.icon + '"/></svg>' : '';
+    return '<button type="button" class="tab' + (t.on ? ' on' : '') + (t.icon ? ' has-ic' : '') + '" data-go="' + esc(t.href) + '">' + ic + '<span>' + esc(t.label) + '</span>' +
       (t.n ? '<i class="tab-badge">' + t.n + '</i>' : '') + '</button>';
   }).join('');
 }
@@ -3810,7 +3811,16 @@ function tSettings(t) {
 
 /* ---------- student shell ---------- */
 
-var S_TABS = [['home', 'الرئيسية'], ['lessons', 'الحصص'], ['handouts', 'الملازم'], ['work', 'الامتحانات والواجبات'], ['grades', 'درجاتي'], ['pay', 'الدفع'], ['chat', 'الشات'], ['profile', 'بياناتي']];
+var S_TABS = [
+  ['home', 'نظرة عامة', 'M3 10.5 12 3l9 7.5M5 9.5V21h14V9.5'],
+  ['lessons', 'دروسي', 'M4 5h16v11H4zM8 20h8'],
+  ['handouts', 'الملازم', 'M6 3h9l3 3v15H6zM9 9h6M9 13h6'],
+  ['work', 'الامتحانات', 'M7 3h10v18H7zM10 8h4M10 12h4M10 16h2'],
+  ['grades', 'درجاتي', 'M4 20V10M10 20V4M16 20v-7M22 20H2'],
+  ['pay', 'الدفع', 'M3 7h18v10H3zM3 11h18'],
+  ['chat', 'الشات', 'M4 5h16v10H9l-5 4z'],
+  ['profile', 'بياناتي', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.6-4 4.4-6 8-6s6.4 2 8 6']
+];
 
 function drawStudentShell(tab) {
   var s = getStudent(sess.id);
@@ -3822,7 +3832,7 @@ function drawStudentShell(tab) {
     '<div class="spacer"></div>' +
     '<button type="button" class="btn btn-glass btn-sm" data-act="logout">خروج</button>'
   );
-  setTabs(S_TABS.map(function (x) { return { label: x[1], href: '#/student/' + x[0], on: x[0] === tab }; }));
+  setTabs(S_TABS.map(function (x) { return { label: x[1], icon: x[2], href: '#/student/' + x[0], on: x[0] === tab }; }));
 }
 
 function viewStudent(tab) {
@@ -3868,7 +3878,28 @@ function sHome(s) {
   openExams.forEach(function (e) { if (!subFor('exam', e.id, s.id)) todo++; });
   openHws.forEach(function (h) { if (!subFor('homework', h.id, s.id)) todo++; });
 
-  var html = '<section class="t-card teacher-strip">' +
+  var doneLessons = lessons.filter(function (l) { return new Date(l.startsAt) < new Date(); }).length;
+  var pctDone = lessons.length ? Math.round(doneLessons / lessons.length * 100) : 0;
+  var firstName = String(s.name || '').trim().split(' ')[0] || '';
+  var ring = Math.round(pctDone * 1.13);
+  var html = '<section class="s-hero">' +
+      '<p class="s-hero-kicker">' + esc(t ? t.subject : '') + '</p>' +
+      '<h1 class="s-hero-title">أهلاً ' + esc(firstName) + '، جاهز تكمل؟</h1>' +
+      '<p class="s-hero-sub">' + (todo ? 'فاضلك ' + todo + ' حاجة مستنية التسليم.' : 'مفيش حاجة مستنياك دلوقتي.') + '</p>' +
+      '<div class="s-hero-chips">' +
+        '<span class="s-chip">خلصت ' + doneLessons + ' من ' + lessons.length + ' درس</span>' +
+        (groups.length ? '<span class="s-chip">' + esc(s.grade || '—') + '</span>' : '') +
+      '</div>' +
+      '<div class="s-hero-actions">' +
+        '<a class="btn btn-solid" href="#/student/lessons">كمّل مذاكرة</a>' +
+        (todo ? '<a class="btn btn-glass" href="#/student/work">الامتحانات</a>' : '') +
+      '</div>' +
+      '<div class="s-ring" aria-hidden="true"><svg viewBox="0 0 44 44">' +
+        '<circle class="s-ring-bg" cx="22" cy="22" r="18" />' +
+        '<circle class="s-ring-fg" cx="22" cy="22" r="18" stroke-dasharray="' + ring + ' 113" />' +
+      '</svg><b>' + pctDone + '%</b></div>' +
+    '</section>' +
+    '<section class="t-card teacher-strip">' +
     '<img class="avatar lg" src="' + esc(t ? t.photo : '') + '" alt="" />' +
     '<div class="grow"><b>' + esc(t ? t.name : '') + '</b>' +
     '<p>' + esc(t ? t.subject + ' · ' + t.stage : '') + '</p></div>' +
