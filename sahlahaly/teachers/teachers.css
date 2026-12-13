@@ -154,3 +154,6 @@
   .adm-kpis{grid-template-columns:1fr 1fr}
   .adm-grid{grid-template-columns:1fr}
 }
+html:has(body.app-body){background:#f5f6f8}
+body.app-body:not(.s-shell){background:#f5f6f8!important;background-image:none!important}
+body.app-body:not(.s-shell) #liquid,body.app-body:not(.s-shell) .veil{display:none!important}
