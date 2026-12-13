@@ -53,7 +53,7 @@ async function boot() {
 
   <div class="grid g2 mt">
     <div class="card card-pad">
-      <div class="spread"><h3>${tr('الأختام', 'Stamps')}</h3><span class="badge accent">${esc((s.stamp_reward_ar || '').trim() || tr(`${goal} أختام = مكافأة`, `${goal} stamps = reward`))}</span></div>
+      <div class="spread"><h3>${tr('الأختام', 'Stamps')}</h3></div>
       <div class="stamp-grid mt">
         ${Array.from({ length: goal }).map((_, i) => `<div class="stamp ${i < stamps ? 'on' : ''}">${ic('flame')}</div>`).join('')}
       </div>
