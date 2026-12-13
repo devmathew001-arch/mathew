@@ -80,7 +80,7 @@ function ordersTable(rows, compact = false) {
   </tr></thead><tbody>${rows.map(o => `<tr data-order="${o.id}" style="cursor:pointer">
     <td class="mono">#${o.number}</td>
     <td><div class="cell-main">${esc(o.customer_name || '—')}</div>
-      <div class="cell-sub">${o.table_label ? esc(o.table_label) : (o.items || '') + ' ' + (compact ? '' : 'items')}</div></td>
+      <div class="cell-sub">${o.table_label ? esc(o.table_label) : o.customer_phone ? esc(o.customer_phone) : (compact && o.items ? o.items + ' · ' + t('menu') : '')}</div></td>
     <td><span class="badge">${typeLabel(o.type)}</span></td>
     <td class="num">${money(o.total, state.cur)}</td>
     <td>${orderBadge(o.status)}</td>
