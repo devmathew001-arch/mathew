@@ -75,3 +75,6 @@
 .s-shell .s-stat{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:14px 16px}
 .s-shell .s-stat b{display:block;font-size:1.75rem;line-height:1.05;font-weight:700;color:#fff;letter-spacing:-.02em}
 .s-shell .s-stat span{display:block;margin-top:5px;font-size:.76rem;color:rgba(214,224,244,.66)}
+.s-shell .s-stat{display:flex;flex-direction:column-reverse;justify-content:flex-end;align-items:flex-start;gap:6px}
+.s-shell .s-hero .btn-solid{background:linear-gradient(120deg,#3b82f6,#7c3aed);color:#fff}
+.s-shell .s-hero .btn-solid:hover{filter:brightness(1.06)}
