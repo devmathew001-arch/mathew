@@ -369,6 +369,14 @@ export function ago(v) {
   if (s < 86400) return lang === 'ar' ? `${Math.floor(s / 3600)} س` : `${Math.floor(s / 3600)}h`;
   return lang === 'ar' ? `${Math.floor(s / 86400)} ي` : `${Math.floor(s / 86400)}d`;
 }
+export function selectText(node) {
+  if (!node) return;
+  try {
+    const r = document.createRange(); r.selectNodeContents(node);
+    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+  } catch (e) { /* ignore */ }
+}
+
 export function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }

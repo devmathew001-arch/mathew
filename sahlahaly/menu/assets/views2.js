@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=14';
+import * as L from './lib.js?v=15';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable } = ctx;
@@ -617,11 +617,15 @@ export function moreViews(ctx) {
       } else dl(`${rest.slug}-${label}-qr.svg`, 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(L.qrSVG(turl, 512)));
     });
 
-    host.querySelector('[data-copy]').onclick = () => L.copyText(url);
+    host.querySelector('[data-copy]').onclick = async () => {
+      const ok = await L.copyText(url);
+      if (!ok) L.selectText(host.querySelector('#pubUrl'));
+    };
     host.querySelector('[data-share]').onclick = async () => {
       const data = { title: pick(rest, 'name') || 'Menu', text: tr('منيو ', 'Menu: ') + (pick(rest, 'name') || ''), url };
       if (navigator.share) { try { await navigator.share(data); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-      L.copyText(url);
+      const ok = await L.copyText(url);
+      if (!ok) L.selectText(host.querySelector('#pubUrl'));
     };
     host.querySelector('[data-preview]').onclick = () => host.querySelector('#pubFrame').scrollIntoView({ behavior: 'smooth', block: 'center' });
     host.querySelector('[data-toggle-status]').onclick = async () => {
