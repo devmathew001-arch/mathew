@@ -624,7 +624,7 @@ function sbPublicTeacher(slug) {
         photo: row.photo_url || '', cover: row.cover_url || '', demo: false, email: '', phone: '',
         pubPhone: (cr && cr.body && cr.body[0] && cr.body[0].contact_phone) || '',
         desc: pub.desc || '', subjects: pub.subjects || [], grades: pub.grades || [],
-        address: pub.address || '', hours: pub.hours || '',
+        address: pub.address || '', hours: pub.hours || '', mapUrl: pub.mapUrl || '',
         colors: pub.colors || {}, social: pub.social || {},
         collect: pub.collect || { bank: {}, instapay: {}, wallet: {}, fawry: {} },
         pay: pub.pay || { model: 'monthly', perLesson: 0, monthly: 0, term: { from: '', to: '', price: 0 } } };
@@ -1995,12 +1995,11 @@ function pubProfileBlock(t) {
       out += '<div class="pub-line"><b>مواعيد العمل</b><span>' + esc(t.hours) + '</span></div>';
     }
     if (t.address) {
-      /* the address on a real map: geocoded once, cached, then drawn with
-         OpenStreetMap (Google's keyless embed stopped rendering). Until the
-         lookup lands, the block is a plain link so nothing looks broken. */
+      /* his own place link wins; without one the address is geocoded and
+         turned into a maps search, so the button always opens somewhere */
+      var mapHref = t.mapUrl || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(t.address));
       out += '<div class="pub-map" data-pub-map="' + esc(t.address) + '">' +
-        '<a class="btn btn-glass btn-sm" target="_blank" rel="noopener noreferrer" href="' +
-        'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(t.address) + '">افتح العنوان على الخريطة</a></div>';
+        '<a class="btn btn-glass btn-sm" target="_blank" rel="noopener noreferrer" href="' + esc(mapHref) + '">افتح العنوان على الخريطة</a></div>';
     }
     out += '</section>';
   }
