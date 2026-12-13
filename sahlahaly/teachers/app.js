@@ -3875,6 +3875,27 @@ function lessonJoinOpen(l) {
   return Date.now() <= end + 30 * 60000;
 }
 
+function sStats(){
+  var s = getStudent(sess.id);
+  if (!s) return '';
+  var lessons = sLessonsVisible(s);
+  var past = lessons.filter(function(l){ return new Date(l.startsAt) < new Date(); });
+  var upcoming = lessons.filter(function(l){ return new Date(l.startsAt) > new Date(); });
+  var openExams = db.exams.filter(function(e){ return e.teacherId===s.teacherId && e.published && workVisibleTo(e,s) && new Date(e.dueAt) > new Date(); });
+  var openHws = db.homeworks.filter(function(h){ return h.teacherId===s.teacherId && h.published && workVisibleTo(h,s) && new Date(h.dueAt) > new Date(); });
+  var todo = 0;
+  openExams.forEach(function(e){ if(!subFor('exam',e.id,s.id)) todo++; });
+  openHws.forEach(function(h){ if(!subFor('homework',h.id,s.id)) todo++; });
+  var attended = past.filter(function(l){ return !!attendanceFor(l.id, s.id); }).length;
+  var attPct = past.length ? Math.round(attended/past.length*100) : 0;
+  return '<section class="s-stats">' +
+    '<div class="s-stat"><b>' + past.length + '</b><span>دروس خلصتها</span></div>' +
+    '<div class="s-stat"><b>' + upcoming.length + '</b><span>حصص جاية</span></div>' +
+    '<div class="s-stat"><b>' + todo + '</b><span>مستني منك</span></div>' +
+    '<div class="s-stat"><b>' + attPct + '%</b><span>الحضور</span></div>' +
+  '</section>';
+}
+
 function sHome(s) {
   var t = getTeacher(s.teacherId);
   var lessons = sLessonsVisible(s);
@@ -3908,7 +3929,7 @@ function sHome(s) {
         '<circle class="s-ring-bg" cx="22" cy="22" r="18" />' +
         '<circle class="s-ring-fg" cx="22" cy="22" r="18" stroke-dasharray="' + ring + ' 113" />' +
       '</svg><b>' + pctDone + '%</b></div>' +
-    '</section>' +
+    '</section>' + sStats() +
     '<section class="t-card teacher-strip">' +
     '<img class="avatar lg" src="' + esc(t ? t.photo : '') + '" alt="" />' +
     '<div class="grow"><b>' + esc(t ? t.name : '') + '</b>' +
@@ -3932,7 +3953,7 @@ function sHome(s) {
   if (todo) {
     html += '<section class="t-card"><div class="card-head"><h3>مستني منك</h3><span class="pill warn">' + todo + ' حاجة</span></div>' +
       '<p class="muted-line">عندك امتحانات أو واجبات مفتوحة لسه ماسلمتهاش.</p>' +
-      '<div class="form-actions"><a class="btn btn-solid btn-sm" href="#/student/work">افتح</a></div></section>';
+      '<div class="form-actions"><a class="btn btn-glass btn-sm" href="#/student/work">افتح</a></div></section>';
   }
 
   html += '<section class="t-card"><h3>إعلانات المدرس</h3>';
