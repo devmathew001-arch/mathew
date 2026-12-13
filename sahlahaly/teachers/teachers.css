@@ -89,3 +89,8 @@
 }
 .s-shell .s-hero .s-ring{position:absolute!important;inset:16px auto auto 16px!important;right:auto!important;bottom:auto!important;width:58px!important;height:58px!important}
 @media (max-width:599px){.s-shell .s-hero .s-ring{width:50px!important;height:50px!important;inset:14px auto auto 14px!important}}
+@media (min-width:900px){
+.s-shell #app-tabs{position:fixed;top:64px;right:0;bottom:0;left:auto;width:196px;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:16px 12px;background:rgba(9,11,20,.94);border-top:0;border-left:1px solid rgba(255,255,255,.07);overflow-y:auto}
+.s-shell #app-tabs .tab.has-ic{flex-direction:row;justify-content:flex-start;min-width:0;width:100%;padding:11px 14px;border-radius:12px;font-size:.86rem;gap:10px}
+.s-shell .app-main{margin-right:212px}
+}
