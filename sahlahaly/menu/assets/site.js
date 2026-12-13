@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — public restaurant site + digital menu */
-import * as L from './lib.js?v=9';
+import * as L from './lib.js?v=10';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');
