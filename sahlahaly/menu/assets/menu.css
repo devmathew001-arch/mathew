@@ -370,8 +370,10 @@ footer.site-foot{border-top:1px solid var(--line);margin-top:60px;padding-block:
 
 /* ============================ loyalty card ========================= */
 .lcard{width:min(430px,100%);aspect-ratio:1.586;border-radius:24px;position:relative;overflow:hidden;padding:22px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;box-shadow:0 30px 70px -30px rgba(0,0,0,.8)}
-.lcard::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 120% at 80% 0%,rgba(255,255,255,.28),transparent 55%)}
+.lcard::before{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(6,6,12,.42),rgba(6,6,12,.22) 45%,rgba(6,6,12,.5));z-index:1}
+.lcard::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 120% at 80% 0%,rgba(255,255,255,.22),transparent 55%);z-index:1}
 .lcard .l-top{display:flex;align-items:center;gap:10px;position:relative;z-index:2}
+.lcard>*{position:relative;z-index:2}
 .lcard .l-num{font-family:var(--font-en);letter-spacing:.16em;font-size:14px;opacity:.9;position:relative;z-index:2}
 .stamp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));gap:10px}
 .stamp{aspect-ratio:1;border-radius:14px;border:1px dashed var(--line-2);display:grid;place-items:center;color:var(--muted);background:var(--panel);transition:all .3s var(--ease)}
