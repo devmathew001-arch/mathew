@@ -13,7 +13,7 @@ const SB_URL = 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co';
 const SB_KEY = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
 
 const root = document.documentElement;
-const MAIL_TO = 'sahlahaly@zohomail.com';
+const MAIL_TO = 'support@sahlahaly.com';
 const WA_NUMBER = '201289301046';
 const DRAFT_KEY = 'sahlahaly-order-draft';
 

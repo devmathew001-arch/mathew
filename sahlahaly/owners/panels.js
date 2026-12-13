@@ -216,7 +216,7 @@ async function site(el) {
         '<div class="card-head"><h2>اللينكات والتواصل</h2></div>' +
         '<div class="form">' +
           field('wa', 'رقم واتساب (بصيغة دولية)', links.whatsapp || '', 'ltr', '201289301046') +
-          field('em', 'إيميل التواصل', links.email || '', 'ltr', 'sahlahaly@zohomail.com') +
+          field('em', 'إيميل التواصل', links.email || '', 'ltr', 'support@sahlahaly.com') +
           field('ig', 'إنستجرام', links.instagram || '', 'ltr', 'https://instagram.com/…') +
           field('fb', 'فيسبوك', links.facebook || '', 'ltr', 'https://facebook.com/…') +
           field('tk', 'تيك توك', links.tiktok || '', 'ltr', 'https://tiktok.com/@…') +

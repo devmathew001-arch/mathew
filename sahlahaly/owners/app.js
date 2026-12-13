@@ -105,7 +105,7 @@ function loginView(message) {
         '<h1>لوحة المالك</h1>' +
         '<p class="muted">دخول المالك بس. لينك على الإيميل. مفيش كلمة سر بتتكتب هنا.</p>' +
         '<label for="em">إيميل المالك</label>' +
-        '<input id="em" type="email" inputmode="email" autocomplete="email" placeholder="dev.mathew001@gmail.com" />' +
+        '<input id="em" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" />' +
         '<button id="go" class="btn wide">ابعتلي لينك الدخول</button>' +
         '<p class="hint" id="note" ' + (message ? '' : 'hidden') + '>' + esc(message || '') + '</p>' +
       '</div>' +
