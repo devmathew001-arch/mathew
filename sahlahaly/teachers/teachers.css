@@ -157,3 +157,8 @@
 html:has(body.app-body){background:#f5f6f8}
 body.app-body:not(.s-shell){background:#f5f6f8!important;background-image:none!important}
 body.app-body:not(.s-shell) #liquid,body.app-body:not(.s-shell) .veil{display:none!important}
+.acct{flex:0 0 auto}
+.acct-mail{flex:0 0 auto;max-width:220px}
+.app-body:not(.s-shell) .acct{max-width:none!important;overflow:visible!important;flex-wrap:nowrap}
+.app-body:not(.s-shell) .acct-mail{max-width:220px!important}
+.app-body:not(.s-shell) .acct-mail{display:none}
