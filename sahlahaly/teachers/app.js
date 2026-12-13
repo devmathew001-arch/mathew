@@ -750,7 +750,7 @@ function sbHydrateStudent() {
       var t = Object.assign({}, trow.data || {}, { id: trow.id, name: trow.name, phone: trow.phone || '', subject: trow.subject,
         slug: trow.slug || '', bio: trow.bio || '', years: trow.years || '', stage: names[0] || trow.stage_label || '',
         stages: names.length ? names : [], email: trow.email || '', demo: false,
-        photo: trow.photo_url || (trow.data && trow.data.photo) || '', cover: trow.cover_url || '' });
+        photo: trow.photo_url || (trow.data && trow.data.photo) || '', cover: trow.cover_url || '', logo: trow.logo_url || (trow.data && trow.data.logo) || '' });
       db = blankDB(); db.seeded = true; db.teachers = [t];
       db.students = [Object.assign({}, srow.data || {}, { id: srow.id, teacherId: trow.id, name: srow.name, phone: srow.phone,
         guardianPhone: srow.guardian_phone || '', grade: byId[srow.stage_id] || '', pass: '', state: srow.subscription_state })];
