@@ -80,3 +80,10 @@
 .s-shell .s-hero .btn-solid:hover{filter:brightness(1.06)}
 .s-shell .s-hero .s-ring{inset-inline-end:auto;left:18px;right:auto;bottom:18px}
 @media (max-width:599px){.s-shell .s-hero .s-ring{left:auto;right:16px;bottom:14px;width:52px;height:52px}}
+.s-shell .s-stat{flex-direction:column;justify-content:flex-start;gap:4px}
+.s-shell .s-stat i{font-style:normal;font-size:.72rem;color:rgba(214,224,244,.5);margin-top:2px}
+.s-shell .t-card{background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:20px 22px;box-shadow:0 20px 50px -40px rgba(0,0,0,.9)}
+@media (min-width:900px){
+.s-shell .app-main{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;max-width:980px}
+.s-shell .s-hero,.s-shell .s-stats,.s-shell .note,.s-shell .teacher-strip{grid-column:1/-1}
+}

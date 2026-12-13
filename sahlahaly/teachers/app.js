@@ -3889,10 +3889,10 @@ function sStats(){
   var attended = past.filter(function(l){ return !!attendanceFor(l.id, s.id); }).length;
   var attPct = past.length ? Math.round(attended/past.length*100) : 0;
   return '<section class="s-stats">' +
-    '<div class="s-stat"><b>' + past.length + '</b><span>دروس خلصتها</span></div>' +
-    '<div class="s-stat"><b>' + upcoming.length + '</b><span>حصص جاية</span></div>' +
-    '<div class="s-stat"><b>' + todo + '</b><span>مستني منك</span></div>' +
-    '<div class="s-stat"><b>' + attPct + '%</b><span>الحضور</span></div>' +
+    '<div class="s-stat"><span>دروس خلصتها</span><b>' + past.length + '</b><i>من ' + lessons.length + ' درس</i></div>' +
+    '<div class="s-stat"><span>حصص جاية</span><b>' + upcoming.length + '</b><i>في جدولك</i></div>' +
+    '<div class="s-stat"><span>مستني منك</span><b>' + todo + '</b><i>سلّم قبل الموعد</i></div>' +
+    '<div class="s-stat"><span>نسبة الحضور</span><b>' + attPct + '%</b><i>' + attended + ' من ' + past.length + ' حصة</i></div>' +
   '</section>';
 }
 
