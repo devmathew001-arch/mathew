@@ -1278,6 +1278,25 @@
       .catch(function () { say('tj-ec-msg', t('مشكلة في الاتصال. جرّب تاني.', 'Connection problem. Try again.')); });
   }
 
+  /* the way out of the wrong account: drop the session, keep what he typed,
+     and put the chooser back in front of him */
+  function switchAccount() {
+    authTok = null; authUid = null; authRef = null; authEmail = ''; authName = '';
+    try { localStorage.removeItem(PEND_KEY); } catch (e) {}
+    try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch (e) {}
+    var gate = document.getElementById('tj-gate');
+    var form = document.getElementById('tj-form');
+    var actions = document.querySelector('.start-actions');
+    var sw = document.getElementById('tj-switch-line');
+    if (sw) sw.remove();
+    if (gate) gate.hidden = false;
+    if (form) form.hidden = true;
+    if (actions) actions.hidden = true;
+    mountGoogle();
+    var g = document.getElementById('tj-gate');
+    if (g) g.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+
   function signedInBox() {
     var gate = document.getElementById('tj-gate');
     var form = document.getElementById('tj-form');
@@ -1286,6 +1305,18 @@
     var label = authEmail ? t('مسجّل بجوجل: ' + authEmail, 'Signed in with Google: ' + authEmail)
       : t('مسجّل بجوجل.', 'Signed in with Google.');
     if (who) { who.hidden = false; who.textContent = label; }
+    if (who && !document.getElementById('tj-switch-line')) {
+      var line = document.createElement('p');
+      line.className = 'tj-note-line';
+      line.id = 'tj-switch-line';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = t('مش الحساب ده؟ غيّر الحساب', 'Not this account? Use another one');
+      btn.style.cssText = 'background:none;border:0;padding:0;font:inherit;color:#9fb2d6;text-decoration:underline;text-underline-offset:3px;cursor:pointer';
+      btn.addEventListener('click', switchAccount);
+      line.appendChild(btn);
+      who.parentNode.insertBefore(line, who.nextSibling);
+    }
     if (me) { me.hidden = false; me.textContent = label; }
     var actions = document.querySelector('.start-actions');
     if (gate) gate.hidden = true;

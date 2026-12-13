@@ -1048,6 +1048,8 @@ function logout() {
   SB.tok = null; SB.uid = null;
   sess = null; localStorage.removeItem(SKEY);
   ui = { tab: 'overview', compose: null, editId: null, err: {}, flash: '', step: 1, draft: null };
+  /* the next Google sign-in has to ask which account, not reuse the one he just left */
+  try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch (e) {}
   location.hash = wasStudent ? backHref() : '#/teacher/login';
   render();
 }
