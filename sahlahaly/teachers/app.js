@@ -1195,12 +1195,9 @@ function copyText(text) {
 }
 
 function linkFor(teacher) {
-  /* the address a teacher sends to students has to open the app, not the
-     marketing page that sits at the same folder root */
-  var base = location.href.split('#')[0].split('?')[0];
-  if (!/app\.html$/.test(base)) base = base.replace(/index\.html$/, '/app');
-  if (!/app\.html$/.test(base)) base = base.replace(/\/?$/, '/app');
-  return base + '#/t/' + teacher.slug;
+  /* the short link a teacher puts on a card or sends a parent: /t/<slug>.
+     The 404 handler on the host turns it into the app's teacher page. */
+  return location.origin + '/t/' + encodeURIComponent(teacher.slug);
 }
 
 /* ---------- link code: generated from the name, editable ---------- */
