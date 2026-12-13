@@ -94,3 +94,10 @@
 .s-shell #app-tabs .tab.has-ic{flex-direction:row;justify-content:flex-start;min-width:0;width:100%;padding:11px 14px;border-radius:12px;font-size:.86rem;gap:10px}
 .s-shell .app-main{margin-right:212px}
 }
+@media (min-width:900px){
+.s-shell .app-main{max-width:1280px;margin:0 auto;padding:26px 224px 48px 28px;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.s-shell #app-tabs{right:max(0px,calc((100vw - 1280px)/2));left:auto;width:196px;top:64px;bottom:0}
+}
+@media (min-width:1400px){
+.s-shell .app-main{grid-template-columns:1fr 1fr}
+}
