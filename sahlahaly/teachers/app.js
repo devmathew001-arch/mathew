@@ -2101,14 +2101,15 @@ function viewPublicTeacher(slug) {
   }
 
   var DEFAULT_LOGO = '../assets/logo-256.png';
+  var DEFAULT_COVER = '../assets/mail/cover.jpg';
   var waDigits = String(t.whatsapp || '').replace(/[^0-9]/g, '');
   var waLink = waDigits ? 'https://wa.me/' + (waDigits.indexOf('20') === 0 ? waDigits : '20' + waDigits.replace(/^0/, '')) : '';
   var html = pubTheme(t) + ownBanner +
     '<section class="tp-head">' +
-      '<div class="tp-cover">' + (t.cover ? '<img src="' + esc(t.cover) + '" alt="" />' : '') + '</div>' +
+      '<div class="tp-cover"><img src="' + esc(t.cover || DEFAULT_COVER) + '" alt="" /></div>' +
       '<img class="tp-logo" src="' + esc(t.logo || DEFAULT_LOGO) + '" alt="' + esc(t.name) + '" />' +
       '<h1 class="tp-name">' + esc(t.name) + '</h1>' +
-      '<p class="tp-tag">SAHLAHALY <span>|</span> سهله لي</p>' +
+      '<p class="tp-tag">SAHLAHALY <span>|</span> سهلها لي</p>' +
       '<p class="tp-sub">' + esc(t.subject || '') + (t.stage ? ' · ' + esc(t.stage) : '') + (years ? ' · ' + esc(years) + ' سنة خبرة' : '') + '</p>' +
       '<div class="tp-cta">' +
         '<button type="button" class="btn btn-solid" data-act="scroll-reg">سجّل معايا</button>' +
