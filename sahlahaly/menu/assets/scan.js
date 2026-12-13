@@ -110,9 +110,9 @@ async function openRedeem(token, query) {
     const res = await L.api.rpc('redeem_reward', { p_token: token, p_reward: b.dataset.r, p_idempotency: key });
     if (!res.ok || res.body?.ok === false) return L.toast(res.body?.error || t('error'), 'bad');
     m.close();
-    L.modal({ title: t('redeem'), body: `<div class="empty">${ic('check')}<b>${esc(res.body.code)}</b>
-      <p>${esc(res.body.reward || '')}</p></div>`, footer: `<button class="btn primary" data-ok>${t('ok')}</button>` })
-      .el.querySelector('[data-ok]').onclick = () => { document.querySelector('.scrim')?.remove(); find(query); };
+    const done = L.modal({ title: t('redeem'), body: `<div class="empty">${ic('check')}<b>${esc(res.body.code)}</b>
+      <p>${esc(res.body.reward || '')}</p></div>`, footer: `<button class="btn primary" data-ok>${t('ok')}</button>` });
+    done.el.querySelector('[data-ok]').onclick = () => { done.close(); find(query); };
   });
 }
 

@@ -317,7 +317,7 @@ function openCart() {
     if (!r.ok || r.body?.ok === false) return L.toast(r.body?.error || t('error'), 'bad');
     st.cart = [];
     m.close();
-    L.modal({
+    const done = L.modal({
       title: tr('تم استلام طلبك', 'Order received'),
       body: `<div class="stack" style="align-items:center;gap:12px;text-align:center;padding:10px 0">
         <div class="avatar" style="width:64px;height:64px;border-radius:20px;background:var(--accent-soft)">${ic('check')}</div>
@@ -326,7 +326,8 @@ function openCart() {
         <p class="small muted">${tr('هيتواصلوا معاك لو محتاجين حاجة.', 'We will reach out if anything is needed.')}</p>
       </div>`,
       footer: `<button class="btn primary block" data-ok>${tr('تمام', 'Done')}</button>`
-    }).el.querySelector('[data-ok]').onclick = () => { document.querySelector('.scrim')?.remove(); render(); };
+    });
+    done.el.querySelector('[data-ok]').onclick = () => { done.close(); render(); };
     render();
   };
 }
