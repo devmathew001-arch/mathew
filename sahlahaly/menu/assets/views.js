@@ -161,7 +161,7 @@ async function tables(host) {
       const o = busy.get(r.id);
       return `<div class="card card-pad stack" style="gap:8px">
         <div class="spread"><b>${esc(r.label)}</b>${o ? '<span class="badge warn dot">' + t('st_new') + '</span>' : '<span class="badge ok dot">' + t('available') + '</span>'}</div>
-        <div class="cell-sub">${esc(r.zone || '')} · ${r.seats} ${t('customer')}</div>
+        <div class="cell-sub">${esc(r.zone || '')} · ${r.seats} ${t('seats')}</div>
         ${o ? `<div class="mono small">#${o.number} · ${money(o.total, state.cur)}</div>` : ''}
         <div class="row" style="gap:6px;margin-top:4px">
           <button class="btn sm" data-qr="${r.id}">${ic('qr')}</button>
@@ -191,7 +191,7 @@ async function tables(host) {
 function tableForm(row) {
   const fields = [
     { name: 'label', label: t('table'), placeholder: 'ترابيزة ١' },
-    { name: 'seats', label: t('customer'), type: 'number', min: 1 },
+    { name: 'seats', label: t('seats'), type: 'number', min: 1 },
     { name: 'zone', label: 'المنطقة', placeholder: 'الصالة' }
   ];
   const m = L.modal({

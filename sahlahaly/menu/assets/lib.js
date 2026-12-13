@@ -184,7 +184,7 @@ const DICT = {
     customer: 'العميل', phone: 'الموبايل', time: 'الوقت', actions: 'إجراءات',
     dine_in: 'صالة', takeaway: 'تيك أواي', delivery: 'دليفري',
     st_new: 'جديد', st_preparing: 'بيتحضر', st_ready: 'جاهز', st_completed: 'مكتمل', st_cancelled: 'ملغي',
-    points: 'نقاط', stamps: 'أختام', level: 'المستوى', visits: 'زيارات', spent: 'إجمالي الشراء',
+    seats: 'كرسي', points: 'نقاط', stamps: 'أختام', level: 'المستوى', visits: 'زيارات', spent: 'إجمالي الشراء',
     last_visit: 'آخر زيارة', joined: 'تاريخ الانضمام', adjust: 'تعديل النقاط', history: 'السجل',
     logout: 'تسجيل خروج', theme: 'الوضع', language: 'اللغة', public_site: 'الموقع العام',
     view_site: 'شوف الموقع', copy_link: 'نسخ الرابط', copied: 'تم النسخ',
@@ -245,7 +245,7 @@ const DICT = {
     customer: 'Customer', phone: 'Phone', time: 'Time', actions: 'Actions',
     dine_in: 'Dine-in', takeaway: 'Takeaway', delivery: 'Delivery',
     st_new: 'New', st_preparing: 'Preparing', st_ready: 'Ready', st_completed: 'Completed', st_cancelled: 'Cancelled',
-    points: 'Points', stamps: 'Stamps', level: 'Level', visits: 'Visits', spent: 'Spent',
+    seats: 'Seats', points: 'Points', stamps: 'Stamps', level: 'Level', visits: 'Visits', spent: 'Spent',
     last_visit: 'Last visit', joined: 'Joined', adjust: 'Adjust points', history: 'History',
     logout: 'Sign out', theme: 'Theme', language: 'Language', public_site: 'Public site',
     view_site: 'View site', copy_link: 'Copy link', copied: 'Copied',
@@ -575,11 +575,12 @@ export async function copyText(s) {
   catch { const ta = document.createElement('textarea'); ta.value = s; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast(t('copied')); }
 }
 
+function siteBase() {
+  return location.origin + location.pathname.replace(/[^/]*$/, '');
+}
 export function publicSiteURL(slug) {
-  const base = location.href.replace(/[^/]*$/, '');
-  return `${base}site.html#/r/${slug}`;
+  return `${siteBase()}site.html#/r/${slug}`;
 }
 export function cardURL(token) {
-  const base = location.href.replace(/[^/]*$/, '');
-  return `${base}card.html#/c/${token}`;
+  return `${siteBase()}card.html#/c/${token}`;
 }
