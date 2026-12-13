@@ -2107,7 +2107,7 @@ function viewPublicTeacher(slug) {
   var html = pubTheme(t) + ownBanner +
     '<section class="tp-head">' +
       '<div class="tp-cover"><img src="' + esc(t.cover || DEFAULT_COVER) + '" alt="" /></div>' +
-      '<img class="tp-logo" src="' + esc(t.logo || DEFAULT_LOGO) + '" alt="' + esc(t.name) + '" />' +
+      (t.logo || t.cover ? '<img class="tp-logo" src="' + esc(t.logo || DEFAULT_LOGO) + '" alt="' + esc(t.name) + '" />' : '') +
       '<h1 class="tp-name">' + esc(t.name) + '</h1>' +
       '<p class="tp-tag">SAHLAHALY <span>|</span> سهلها لي</p>' +
       '<p class="tp-sub">' + esc(t.subject || '') + (t.stage ? ' · ' + esc(t.stage) : '') + (years ? ' · ' + esc(years) + ' سنة خبرة' : '') + '</p>' +
