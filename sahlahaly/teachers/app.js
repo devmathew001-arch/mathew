@@ -3634,6 +3634,38 @@ function tPlans(t) {
   return html;
 }
 
+var HDAYS = [['sat','السبت'],['sun','الأحد'],['mon','الاثنين'],['tue','الثلاثاء'],['wed','الأربعاء'],['thu','الخميس'],['fri','الجمعة']];
+
+function hoursGridHtml(grid) {
+  var map = {};
+  (grid || []).forEach(function (x) { if (x && x.day) map[x.day] = x; });
+  return '<div class="tj-hours" id="hg">' + HDAYS.map(function (dd) {
+    var r = map[dd[0]] || {};
+    return '<div class="tj-hrow' + (r.on ? ' on' : '') + '" data-day="' + dd[0] + '">' +
+      '<label class="tj-hhead"><input type="checkbox" class="tj-hon"' + (r.on ? ' checked' : '') +
+        ' onchange="this.closest(\'.tj-hrow\').classList.toggle(\'on\',this.checked)" /> <b>' + dd[1] + '</b></label>' +
+      '<div class="tj-htimes">' +
+        '<div class="field-block"><label>من</label><input type="time" class="tj-hfrom" value="' + esc(r.from || '16:00') + '" /></div>' +
+        '<div class="field-block"><label>لـ</label><input type="time" class="tj-hto" value="' + esc(r.to || '22:00') + '" /></div>' +
+        '<div class="field-block"><label>بريك من</label><input type="time" class="tj-hbfrom" value="' + esc(r.breakFrom || '') + '" /></div>' +
+        '<div class="field-block"><label>بريك لـ</label><input type="time" class="tj-hbto" value="' + esc(r.breakTo || '') + '" /></div>' +
+      '</div></div>';
+  }).join('') + '</div>';
+}
+
+function readHoursGrid() {
+  var out = [];
+  Array.prototype.forEach.call(document.querySelectorAll('#hg .tj-hrow'), function (row) {
+    var on = row.querySelector('.tj-hon').checked;
+    out.push({ day: row.getAttribute('data-day'), on: on,
+      from: on ? row.querySelector('.tj-hfrom').value : '',
+      to: on ? row.querySelector('.tj-hto').value : '',
+      breakFrom: on ? row.querySelector('.tj-hbfrom').value : '',
+      breakTo: on ? row.querySelector('.tj-hbto').value : '' });
+  });
+  return out;
+}
+
 function tSettings(t) {
   var groups = myGroups(t.id);
   var used = dbSize();
@@ -3651,6 +3683,9 @@ function tSettings(t) {
         field({ name: 'years', label: 'سنين الخبرة', type: 'number', value: t.years || '', hint: 'بتظهر على صفحتك للطلبة.' }) +
       '</div>' +
       field({ name: 'bio', label: 'النبذة', textarea: true, value: t.bio || '' }) +
+      field({ name: 'address', label: 'العنوان', value: t.address || '', hint: 'بيظهر على صفحتك، والخريطة بتفتح عليه.' }) +
+      field({ name: 'mapUrl', label: 'لينك المكان على الخريطة', value: t.mapUrl || '', attrs: 'dir="ltr"', hint: 'لو سيبته فاضي، بنعمل لينك بحث بالعنوان.' }) +
+      '<div class="field-block" style="margin-top:12px"><label>أيام العمل</label>' + hoursGridHtml(t.hoursGrid) + '</div>' +
       field({ name: 'stream', label: 'لينك البث الافتراضي', value: t.stream || '', hint: 'بيتكتب تلقائي في أي حصة أونلاين جديدة.' }) +
       '<div class="form-actions"><button class="btn btn-solid" type="submit">احفظ</button></div>' +
     '</form>' +
@@ -5288,6 +5323,8 @@ function onSubmit(e) {
     t7.name = d.name; t7.subject = d.subject || t7.subject; t7.stage = d.stage || t7.stage;
     t7.phone = d.phone || t7.phone; t7.bio = d.bio || ''; t7.stream = d.stream || '';
     t7.years = d.years || '';
+    t7.address = d.address || ''; t7.mapUrl = d.mapUrl || '';
+    if (document.getElementById('hg')) t7.hoursGrid = readHoursGrid();
     if (d['te-photo']) t7.photo = d['te-photo'];
     saveDB(); toast('اتحفظ'); render();
     return;
