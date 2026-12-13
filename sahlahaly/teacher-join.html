@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
   <link rel="stylesheet" href="assets/fonts.css" />
 <link rel="stylesheet" href="styles.css?v=23" />
-<link rel="stylesheet" href="teacher-join.css?v=19" />
+<link rel="stylesheet" href="teacher-join.css?v=20" />
 <script src="site.js?v=4"></script>
 </head>
 <body class="start-page setup-page tj-page">
@@ -136,8 +136,14 @@
               <p class="tj-note-line"><span class="i18n-ar">بيكتب اللي هيظهر على صفحتك، والخريطة بتدور عليه.</span><span class="i18n-en">Whatever you write here shows on your page; the map looks it up.</span></p>
             </div>
             <div class="field-block">
-              <label for="tj-hours"><span class="i18n-ar">٦ · مواعيد العمل</span><span class="i18n-en">Working hours</span></label>
-              <input id="tj-hours" type="text" placeholder="السبت للخميس، ٤ العصر لـ ١٠ بالليل" />
+              <label for="tj-map"><span class="i18n-ar">لينك المكان على الخريطة</span><span class="i18n-en">Map link</span></label>
+              <input id="tj-map" type="url" dir="ltr" placeholder="https://maps.google.com/…" />
+              <p class="tj-note-line"><span class="i18n-ar">افتح مكانك على خرائط جوجل، دوس مشاركة، والصق اللينك هنا. الطالب بيدوس عليه فيوصل لمكانك على طول.</span><span class="i18n-en">Open your place in Google Maps, press Share, paste the link here. Students press it and land on your place.</span></p>
+            </div>
+            <div class="field-block full">
+              <label><span class="i18n-ar">٦ · أيام العمل</span><span class="i18n-en">6 · Working days</span></label>
+              <p class="tj-note-line" style="margin:0 0 4px"><span class="i18n-ar">كل يوم بيبدأ مقفول. شغّل الأيام اللي بتشتغل فيها، وحط لكل يوم من كام لكام، وبريك لو عندك. الأيام المفتوحة بس هي اللي تظهر للطلبة.</span><span class="i18n-en">Every day starts closed. Switch on the days you work, set a from and to time for each, and a break if you take one. Only the days you open show to students.</span></p>
+              <div class="tj-hours" id="tj-hours-grid"></div>
             </div>
             <div class="field-block full">
               <label for="tj-desc"><span class="i18n-ar">٥ · وصف <span id="tj-svc-desc">المدرس</span> *</span><span class="i18n-en">5 · <span id="tj-svc-desc-en">Teacher</span> description *</span></label>
@@ -159,15 +165,33 @@
 
         <!-- 2 · photos : fields 4-6 -->
         <div class="start-step" data-step="1" hidden>
-          <h2><span class="i18n-ar">٢ · صورتك</span><span class="i18n-en">2 · Your photo</span></h2>
+          <h2><span class="i18n-ar">٢ · صورتك واللوجو والكفر</span><span class="i18n-en">2 · Your photo, logo and cover</span></h2>
           <p class="start-hint">
-            <span class="i18n-ar">صورة واحدة واضحة لوشك، بنصغّرها تلقائي عشان صفحتك تفتح بسرعة.</span>
-            <span class="i18n-en">One clear photo of you; we shrink it so your page opens fast.</span>
+            <span class="i18n-ar">صورة واضحة لوشك، ولوجو موقعك، وصورة كفر تفتح بيها صفحتك. بنصغّرها تلقائي عشان صفحتك تفتح بسرعة، وبتشوفها هنا قبل ما تحفظ، وتقدر تغيّرها في أي وقت.</span>
+            <span class="i18n-en">A clear photo of you, your site logo, and a cover image for your page header. We shrink them so your page opens fast; you see each one here before saving and can change it any time.</span>
           </p>
           <div class="tj-uploads">
 
+            <div class="tj-tile" id="tj-tile-logo">
+              <b><span class="i18n-ar">٧ · اللوجو</span><span class="i18n-en">7 · Logo</span></b>
+              <div class="tj-shot tj-logo" id="tj-logo-preview"><span class="i18n-ar">لوجو مربّع</span><span class="i18n-en">Square logo</span></div>
+              <label class="btn btn-glass btn-sm tj-pick" for="tj-logo"><span class="i18n-ar">ارفع اللوجو</span><span class="i18n-en">Upload logo</span></label>
+              <input type="file" id="tj-logo" accept="image/*" data-img="logo" />
+              <span class="tj-file-name" id="tj-logo-name"></span>
+              <input type="hidden" id="tj-logo-val" value="" />
+            </div>
+
+            <div class="tj-tile" id="tj-tile-cover">
+              <b><span class="i18n-ar">٨ · صورة الكفر</span><span class="i18n-en">8 · Cover image</span></b>
+              <div class="tj-shot tj-cover" id="tj-cover-preview"><span class="i18n-ar">صورة عريضة تفتح بيها صفحتك</span><span class="i18n-en">A wide image for your page header</span></div>
+              <label class="btn btn-glass btn-sm tj-pick" for="tj-cover"><span class="i18n-ar">ارفع الكفر</span><span class="i18n-en">Upload cover</span></label>
+              <input type="file" id="tj-cover" accept="image/*" data-img="cover" />
+              <span class="tj-file-name" id="tj-cover-name"></span>
+              <input type="hidden" id="tj-cover-val" value="" />
+            </div>
+
             <div class="tj-tile" id="tj-tile-photo">
-              <b><span class="i18n-ar">٧ · صورتك الشخصية *</span><span class="i18n-en">7 · Your photo *</span></b>
+              <b><span class="i18n-ar">٩ · صورتك الشخصية *</span><span class="i18n-en">7 · Your photo *</span></b>
               <div class="tj-shot tj-photo" id="tj-photo-preview"><span class="i18n-ar">صورة واضحة لوشك</span><span class="i18n-en">A clear photo of your face</span></div>
               <label class="btn btn-glass btn-sm tj-pick" for="tj-photo"><span class="i18n-ar">ارفع صورتك</span><span class="i18n-en">Upload your photo</span></label>
               <input type="file" id="tj-photo" accept="image/*" data-img="photo" />
@@ -431,7 +455,7 @@
   </div>
 </main>
 
-<script src="teacher-join.js?v=36"></script>
+<script src="teacher-join.js?v=37"></script>
 <script src="footer.js" defer></script>
 </body>
 </html>

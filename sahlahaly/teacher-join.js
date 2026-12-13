@@ -602,6 +602,58 @@
     });
   }
 
+  /* ---------- working days ---------- */
+  var DAYS = [['sat','السبت','Saturday'],['sun','الأحد','Sunday'],['mon','الاثنين','Monday'],['tue','الثلاثاء','Tuesday'],['wed','الأربعاء','Wednesday'],['thu','الخميس','Thursday'],['fri','الجمعة','Friday']];
+
+  function paintHoursGrid() {
+    var host = document.getElementById('tj-hours-grid');
+    if (!host || host.getAttribute('data-built') === '1') return;
+    host.innerHTML = DAYS.map(function (d) {
+      return '<div class="tj-hrow" data-day="' + d[0] + '">' +
+        '<label class="tj-hhead"><input type="checkbox" class="tj-hon" /> <b>' + t(d[1], d[2]) + '</b></label>' +
+        '<div class="tj-htimes">' +
+          '<div class="field-block"><label>' + t('من', 'From') + '</label><input type="time" class="tj-hfrom" value="16:00" /></div>' +
+          '<div class="field-block"><label>' + t('لـ', 'To') + '</label><input type="time" class="tj-hto" value="22:00" /></div>' +
+          '<div class="field-block"><label>' + t('بريك من', 'Break from') + '</label><input type="time" class="tj-hbfrom" /></div>' +
+          '<div class="field-block"><label>' + t('بريك لـ', 'Break to') + '</label><input type="time" class="tj-hbto" /></div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    host.setAttribute('data-built', '1');
+    host.addEventListener('change', function (e) {
+      var row = e.target.closest ? e.target.closest('.tj-hrow') : null;
+      if (!row) return;
+      if (e.target.classList && e.target.classList.contains('tj-hon')) row.classList.toggle('on', e.target.checked);
+      renderSummary();
+    });
+  }
+
+  function readHours() {
+    var out = [];
+    Array.prototype.forEach.call(document.querySelectorAll('#tj-hours-grid .tj-hrow'), function (row) {
+      var on = row.querySelector('.tj-hon').checked;
+      out.push({
+        day: row.getAttribute('data-day'),
+        on: on,
+        from: on ? row.querySelector('.tj-hfrom').value : '',
+        to: on ? row.querySelector('.tj-hto').value : '',
+        breakFrom: on ? row.querySelector('.tj-hbfrom').value : '',
+        breakTo: on ? row.querySelector('.tj-hbto').value : ''
+      });
+    });
+    return out;
+  }
+
+  function hoursSummary() {
+    var open = readHours().filter(function (d) { return d.on && d.from && d.to; });
+    if (!open.length) return '';
+    var names = open.map(function (d) {
+      var hit = DAYS.filter(function (x) { return x[0] === d.day; })[0];
+      return hit ? t(hit[1], hit[2]) : d.day;
+    });
+    return names.join(' · ') + ' — ' + open[0].from + ' - ' + open[0].to;
+  }
+
   /* ---------- discounts ---------- */
   /* the price he types is the list price; what gets saved is what the customer pays */
   function finalPrice(list, pct) {
@@ -892,7 +944,7 @@
       [t('رقم ' + svcName(), 'Contact mobile'), val('tj-phone'), 0],
       [t('الوصف', 'Description'), val('tj-desc'), 0],
       [t('العنوان', 'Address'), val('tj-address'), 0],
-      [t('مواعيد العمل', 'Working hours'), val('tj-hours'), 0],
+      [t('أيام العمل', 'Working days'), hoursSummary(), 0],
       [t('مدرسة أو سنتر', 'School or centre'), val('tj-edu'), 0],
       [t('صورتك', 'Your photo'), images.photo ? t('اترفعت', 'uploaded') : '', 1],
       [t('نبذة شخصية', 'Personal bio'), val('tj-bio'), 2],
@@ -1281,7 +1333,9 @@
       name: val('tj-name'),
       desc: val('tj-desc'),
       address: val('tj-address'),
-      hours: val('tj-hours'),
+      mapUrl: val('tj-map'),
+      hours: hoursSummary(),
+      hoursGrid: readHours(),
       educationType: edu,
       logo: images.logo,
       photo: images.photo,
@@ -1466,6 +1520,7 @@
 
   /* ---------- wiring ---------- */
 
+  paintHoursGrid();
   wireImage('tj-logo', 'logo', 320, 320, true);
   wireImage('tj-photo', 'photo', 560, 560, false);
   wireImage('tj-cover', 'cover', 1200, 675, false);
