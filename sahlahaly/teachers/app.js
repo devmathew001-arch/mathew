@@ -370,6 +370,12 @@ function sbSendCode(email) {
     .catch(function () { return { ok: false, body: {} }; });
 }
 
+function sbChangeEmail(newEmail) {
+  return fetch(SB.url + '/auth/v1/user', { method: 'PUT', headers: sbHdr(), body: JSON.stringify({ email: newEmail }) })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, body: j }; }); })
+    .catch(function () { return { ok: false, status: 0, body: {} }; });
+}
+
 function sbCheckCode(email, token) {
   return fetch(SB.url + '/auth/v1/verify', { method: 'POST', headers: sbHdr(),
     body: JSON.stringify({ type: 'email', email: email, token: token }) })
@@ -3673,6 +3679,16 @@ function tSettings(t) {
   var pct = Math.min(100, Math.round((used / 5e6) * 100));
   return '' +
   '<section class="t-card">' + tPlans(t) + '</section>' +
+  '<section class="t-card"><h3>الإيميل</h3>' +
+    '<p class="muted-line" style="margin:0 0 8px">إيميلك الحالي: <b dir="ltr">' + esc(t.email || '—') + '</b></p>' +
+    (ui.emailPending
+      ? '<div class="note"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16.4" r=".9" fill="currentColor"/></svg><span>بعتنالك تأكيد على ' + esc(ui.emailPending) + '. افتح الرسالة واضغط التأكيد، وبعدها بس بيتغيّر إيميلك. إيميلك الحالي شغال لحد اللحظة دي.</span></div>' +
+        '<div class="form-actions"><button type="button" class="btn btn-glass btn-sm" data-act="email-pending-reset">غيّرت رأيي</button></div>'
+      : '<form data-form="email-change" novalidate>' +
+          field({ name: 'newEmail', label: 'الإيميل الجديد', type: 'email', attrs: 'dir="ltr" placeholder="you@mail.com"', hint: 'بنبعت تأكيد على الإيميل الجديد، والإيميل القديم بيفضل شغال لحد ما تأكد.' }) +
+          '<div class="form-actions"><button class="btn btn-glass btn-sm" type="submit">تغيير الإيميل</button></div>' +
+        '</form>') +
+  '</section>' +
   '<section class="t-card"><h3>بياناتك</h3>' +
     '<form data-form="teacher-edit" novalidate>' +
       photoPicker('te-photo', t.photo || '', 'صورتك') +
@@ -4475,6 +4491,7 @@ function onClick(e) {
     case 'passkey-add': passkeyRegister(); break;
     case 'passkey-later': ui.passkeyAsked = false; render(); break;
     case 'email-code-toggle': ui.emailCode = true; ui.err = {}; render(); break;
+    case 'email-pending-reset': ui.emailPending = ''; render(); break;
     case 'email-code-send':
       var em = (document.getElementById('ec-email') || {}).value || '';
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { ui.err.emailcode = 'اكتب إيميل صحيح.'; render(); return; }
@@ -5332,6 +5349,23 @@ function onSubmit(e) {
     if (d['te-logo']) t7.logo = d['te-logo'];
     if (d['te-cover']) t7.cover = d['te-cover'];
     saveDB(); toast('اتحفظ'); render();
+    return;
+  }
+
+  if (kind === 'email-change') {
+    var ne = String(d.newEmail || '').trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(ne)) { ui.err.newEmail = 'اكتب إيميل صحيح.'; paintErrors(form); return; }
+    sbChangeEmail(ne).then(function (r) {
+      if (!r.ok) {
+        var msg = String((r.body && (r.body.msg || r.body.message || r.body.error_description)) || '');
+        ui.err.newEmail = /already|registered|exists|duplicate/i.test(msg)
+          ? 'الإيميل ده مستخدم في حساب تاني عندنا. جرّب إيميل مختلف.'
+          : 'التغيير ما تمش دلوقتي. جرّب تاني، ولو حصل تاني كلّمنا على واتساب.';
+        render(); return;
+      }
+      ui.emailPending = ne; ui.err = {}; render();
+      toast('بعتنالك تأكيد على ' + ne);
+    });
     return;
   }
 
