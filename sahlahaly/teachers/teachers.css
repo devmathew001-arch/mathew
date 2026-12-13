@@ -87,3 +87,5 @@
 .s-shell .app-main{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;max-width:980px}
 .s-shell .s-hero,.s-shell .s-stats,.s-shell .note,.s-shell .teacher-strip{grid-column:1/-1}
 }
+.s-shell .s-hero .s-ring{position:absolute!important;inset:16px auto auto 16px!important;right:auto!important;bottom:auto!important;width:58px!important;height:58px!important}
+@media (max-width:599px){.s-shell .s-hero .s-ring{width:50px!important;height:50px!important;inset:14px auto auto 14px!important}}
