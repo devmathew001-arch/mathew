@@ -3,3 +3,22 @@
 
 .tj-hours{display:grid;gap:10px;margin-top:8px}.tj-hrow{display:grid;gap:10px;padding:12px 14px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:rgba(255,255,255,.03)}.tj-hrow.on{border-color:rgba(150,190,255,.5);background:rgba(110,168,255,.07)}.tj-hhead{display:flex;align-items:center;gap:9px;font-size:.88rem;color:#eef3ff;cursor:pointer}.tj-hhead input{width:18px;height:18px;accent-color:#6ea8ff}.tj-htimes{display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tj-hrow.on .tj-htimes{display:grid}@media (min-width:720px){.tj-hrow{grid-template-columns:160px 1fr;align-items:center}.tj-htimes{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .pub-cover{grid-column:1/-1;border-radius:18px;overflow:hidden;aspect-ratio:16/6;background:rgba(255,255,255,.05)}.pub-cover img{width:100%;height:100%;object-fit:cover;display:block}.pub-logo{width:46px;height:46px;border-radius:12px;object-fit:contain;background:rgba(255,255,255,.08);padding:4px;margin-bottom:10px}
+/* ---------- student side: one idea per screen, room to breathe ---------- */
+.s-shell .app-main{max-width:660px;margin:0 auto;padding:26px 22px 110px}
+.s-shell h1,.s-shell h2{font-size:clamp(1.6rem,6.4vw,2.1rem);line-height:1.18;letter-spacing:-.01em;margin:0 0 12px}
+.s-shell h3{font-size:1.16rem;line-height:1.35;margin:0 0 10px;font-weight:600}
+.s-shell p,.s-shell .muted-line,.s-shell .fhint{font-size:.95rem;line-height:1.8}
+.s-shell .t-card{background:transparent;border:0;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:30px 0;border-top:1px solid rgba(255,255,255,.07)}
+.s-shell .t-card:first-child{border-top:0;padding-top:8px}
+.s-shell .app-top{background:rgba(8,10,18,.88);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.06)}
+.s-shell .app-top .btn{background:transparent;border:0;color:rgba(214,224,244,.62);font-size:.84rem;padding:6px 8px}
+.s-shell .pill{font-size:.72rem;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:rgba(214,224,244,.72)}
+.s-shell .btn-solid{background:#eef3ff;color:#07101f;border-color:transparent;padding:13px 26px;border-radius:999px;font-size:.95rem}
+.s-shell .btn-glass{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);padding:12px 22px;border-radius:999px;font-size:.92rem}
+@media (max-width:760px){
+  .s-shell #app-tabs{position:fixed;inset-inline:0;bottom:0;z-index:60;display:flex;gap:8px;overflow-x:auto;padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:rgba(7,9,16,.95);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid rgba(255,255,255,.08);scrollbar-width:none}
+  .s-shell #app-tabs::-webkit-scrollbar{display:none}
+  .s-shell #app-tabs .tab{flex:0 0 auto;padding:9px 15px;font-size:.84rem;border-radius:999px;border:1px solid transparent;background:transparent;color:rgba(214,224,244,.6)}
+  .s-shell #app-tabs .tab.on{color:#07101f;background:#eef3ff;border-color:transparent}
+  .s-shell .app-main{padding:22px 18px 104px}
+}

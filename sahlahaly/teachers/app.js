@@ -2169,6 +2169,7 @@ var T_TABS = [
 ];
 
 function drawTeacherShell(tab) {
+  document.body.classList.remove('s-shell');
   var t = getTeacher(sess.id);
   setTop(
     '<a class="brand" href="#/teacher/overview" aria-label="سهلهالي"><img class="brand-mark" src="../assets/logo-256.png" alt="" /></a>' +
@@ -3814,6 +3815,7 @@ var S_TABS = [['home', 'الرئيسية'], ['lessons', 'الحصص'], ['handout
 function drawStudentShell(tab) {
   var s = getStudent(sess.id);
   var t = getTeacher(s.teacherId);
+  document.body.classList.add('s-shell');
   setTop(
     '<a class="brand" href="#/student/home" aria-label="سهلهالي"><img class="brand-mark" src="../assets/logo-256.png" alt="" /></a>' +
     '<div class="who"><img src="' + esc(s.photo || '') + '" alt="" /><div class="txt"><b>' + esc(s.name) + '</b><span>طالب' + (t ? ' · ' + esc(t.subject) : '') + '</span></div></div>' +
