@@ -1,6 +1,6 @@
 /* Sahlahaly Menu — dashboard views (core) */
-import * as L from './lib.js?v=8';
-import { moreViews } from './views2.js?v=8';
+import * as L from './lib.js?v=9';
+import { moreViews } from './views2.js?v=9';
 
 export const state = { rid: null, role: null, rest: null, cur: 'EGP', restaurants: [] };
 const { ic, t, esc, money, num, dt, tm, ago, L: pick } = L;
@@ -196,7 +196,7 @@ async function tables(host) {
   });
   host.querySelectorAll('[data-qr]').forEach(b => b.onclick = async () => {
     const tb = rows.find(r => r.id === b.dataset.qr);
-    const url = `${location.href.replace(/[^/]*$/, '')}site.html#/r/${state.rest.slug}?t=${tb.qr_token}`;
+    const url = `${L.publicSiteURL(state.rest.slug)}?t=${tb.qr_token}`;
     const m = L.modal({ title: `${t('qrcodes')} · ${tb.label}`, body: `<div class="stack" style="align-items:center;gap:14px">
       <div class="qr-box" id="qrbox"></div><code class="mono small">${esc(url)}</code>
       <button class="btn sm" data-copy>${ic('copy')} ${t('copy_link')}</button></div>` });

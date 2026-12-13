@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=8';
+import * as L from './lib.js?v=9';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable } = ctx;
@@ -334,7 +334,7 @@ export function moreViews(ctx) {
       </div>`;
     L.makeQR(host.querySelector('#qr-menu'), menuURL, 200);
     host.querySelectorAll('[data-qr]').forEach(node => {
-      const url = `${location.href.replace(/[^/]*$/, '')}site.html#/r/${rest.slug}?t=${node.dataset.qr}`;
+      const url = `${L.publicSiteURL(rest.slug)}?t=${node.dataset.qr}`;
       L.makeQR(node, url, 140);
     });
     host.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => L.copyText(b.dataset.copy));
