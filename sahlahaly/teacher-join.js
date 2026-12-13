@@ -1161,7 +1161,7 @@
     loadGis(function () {
       var host = document.getElementById('tj-gsi');
       if (!host || !window.google || !google.accounts || !google.accounts.id) return;
-      google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: googleCredential, ux_mode: 'popup' });
+      google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: googleCredential, ux_mode: 'popup', auto_select: false, prompt: 'select_account' });
       host.innerHTML = '';
       google.accounts.id.renderButton(host, { theme: 'filled_black', size: 'large', shape: 'pill',
         text: 'continue_with', locale: 'ar', width: 320 });

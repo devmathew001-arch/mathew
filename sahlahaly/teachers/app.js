@@ -411,7 +411,7 @@ function mountGoogleButton() {
   loadGis(function () {
     var host = document.getElementById('gsi-btn');
     if (!host || !window.google || !google.accounts || !google.accounts.id) return;
-    google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogleCredential, ux_mode: 'popup' });
+    google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogleCredential, ux_mode: 'popup', auto_select: false, prompt: 'select_account' });
     host.innerHTML = '';
     google.accounts.id.renderButton(host, { theme: 'filled_black', size: 'large', shape: 'pill',
       text: 'continue_with', locale: 'ar', width: 320 });
@@ -1729,6 +1729,7 @@ function viewTeacherLogin() {
     '<p style="color:var(--muted);font-size:.86rem;margin:0 0 16px">بجوجل بس — مفيش كلمة سر.</p>' +
     '<div id="gsi-btn" class="gsi-wrap"></div>' +
     '<p class="muted-line" id="gsi-hint" style="margin:10px 0 0">الدخول بجوجل بيتظبط دلوقتي. جرّب بعد شوية.</p>' +
+    '<p style="margin:12px 0 0"><button type="button" data-act="email-code-toggle" style="background:none;border:0;padding:0;font:inherit;font-size:.84rem;color:#9fb2d6;text-decoration:underline;text-underline-offset:3px;cursor:pointer">استخدام إيميل تاني</button></p>' +
     '<button type="button" class="btn btn-glass" id="passkey-btn" data-act="passkey-signin" hidden style="margin-top:10px">ادخل بالبصمة أو الوجه</button>' +
     errFor('login') +
     (ui.emailCode ? body : '') +
