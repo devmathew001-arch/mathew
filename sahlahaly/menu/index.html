@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sahlahaly Menu — منيو رقمي وولاء للمطاعم</title>
+<meta name="description" content="منيو رقمي بصور، أوردر بكود QR، كارت ولاء بالنقاط والأختام، وتحليلات حقيقية لكل مطعم.">
+<meta name="theme-color" content="#07070b">
+<link rel="stylesheet" href="./assets/menu.css">
+<link rel="icon" href="https://devmathew001-arch.github.io/mathew/sahlahaly/assets/logo.png">
+</head>
+<body class="land">
+<div class="wrap">
+  <nav class="navbar">
+    <a class="brand" href="./index.html">
+      <img src="https://devmathew001-arch.github.io/mathew/sahlahaly/assets/logo.png" alt="">
+      <span>Sahlahaly <span class="grad">Menu</span></span>
+    </a>
+    <nav>
+      <a href="#features" data-i="why">ليه سهلهالي</a>
+      <a href="#pricing" data-i="pricing">الباقات</a>
+      <a href="./site.html#/r/elnakhla" target="_blank">منيو تجريبي</a>
+    </nav>
+    <span class="grow"></span>
+    <button class="btn sm" id="langBtn">EN</button>
+    <button class="btn sm primary" id="loginBtn">تسجيل الدخول</button>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <span class="badge accent" id="kicker">منيو رقمي + ولاء + أوردرات</span>
+      <h1 class="display" style="margin:14px 0 16px" id="heroTitle">منيو مطعمك يبقى تجربة،<br><span class="grad">مش صورة PDF</span></h1>
+      <p class="lead" id="heroSub">منيو رقمي بصور، طلب أونلاين بكود QR على الترابيزة، كارت ولاء بالنقاط والأختام، وتحليلات من داتا حقيقية — كل ده من لوحة واحدة.</p>
+      <div class="row" style="gap:10px;margin-top:26px">
+        <button class="btn primary lg" id="ctaSignup">ابدأ دلوقتي</button>
+        <a class="btn lg" href="./site.html#/r/elnakhla" target="_blank">شوف منيو تجريبي</a>
+      </div>
+      <div class="row" style="gap:16px;margin-top:26px" class="muted">
+        <span class="small muted">✓ عربي وإنجليزي</span>
+        <span class="small muted">✓ RTL كامل</span>
+        <span class="small muted">✓ موبايل أولاً</span>
+      </div>
+    </div>
+    <div class="hero-shot">
+      <div class="bar"><i></i><i></i><i></i></div>
+      <div style="padding:18px;display:grid;gap:12px">
+        <div class="row" style="gap:10px">
+          <span class="avatar" id="shotIco">🔥</span>
+          <div class="grow"><b style="font-size:14px">مطعم النخلة</b><div class="cell-sub">مشاوي على الفحم</div></div>
+          <span class="badge ok dot">مفتوح</span>
+        </div>
+        <div class="grid g3" style="gap:10px">
+          <div class="card flat card-pad"><div class="k-lab">الإيراد النهاردة</div><div class="k-val" style="font-size:20px">4,280</div></div>
+          <div class="card flat card-pad"><div class="k-lab">أوردرات</div><div class="k-val" style="font-size:20px">37</div></div>
+          <div class="card flat card-pad"><div class="k-lab">أعضاء الولاء</div><div class="k-val" style="font-size:20px">128</div></div>
+        </div>
+        <div class="card flat card-pad">
+          <div class="spread"><b style="font-size:13px">الإيراد اليومي</b><span class="badge">30 يوم</span></div>
+          <div id="miniChart" style="margin-top:8px"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section id="features" style="margin-top:40px">
+    <h2 id="whyTitle">ليه سهلهالي منيو</h2>
+    <div class="grid g3 mt" id="featGrid"></div>
+  </section>
+
+  <section id="pricing" style="margin-top:56px">
+    <h2 id="priceTitle">الباقات</h2>
+    <div class="grid g3 mt" id="priceGrid"></div>
+  </section>
+
+  <footer class="site-foot">
+    <span>Sahlahaly Menu · منصة المنيو الرقمي</span>
+    <span><a href="./app.html">لوحة المطعم</a> · <a href="./scan.html">سكانر الولاء</a></span>
+  </footer>
+</div>
+
+<div class="scrim hide" id="authScrim">
+  <div class="modal" style="width:min(460px,100%)">
+    <div class="modal-head"><h3 id="authTitle">تسجيل الدخول</h3><button class="btn ghost icon" id="authClose">✕</button></div>
+    <div class="modal-body" id="authBody"></div>
+  </div>
+</div>
+
+<script type="module" src="./assets/landing.js"></script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sahlahaly Menu — لوحة المطعم</title>
+<meta name="theme-color" content="#07070b">
+<link rel="stylesheet" href="./assets/menu.css">
+<link rel="icon" href="https://devmathew001-arch.github.io/mathew/sahlahaly/assets/logo.png">
+</head>
+<body>
+<div class="shell">
+  <aside class="side" id="side">
+    <div class="side-brand">
+      <img id="brandLogo" src="https://devmathew001-arch.github.io/mathew/sahlahaly/assets/logo.png" alt="">
+      <div><b id="brandName">سهلهالي</b><span id="brandSub">منيو المطاعم</span></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot">
+      <button class="btn ghost sm" id="viewSite"></button>
+      <div class="row" style="gap:6px">
+        <button class="btn ghost icon" id="btnTheme" title="theme"></button>
+        <button class="btn ghost icon" id="btnLang" title="language"><span class="tiny" style="font-weight:800">EN</span></button>
+        <button class="btn ghost icon" id="btnLogout" title="logout"></button>
+      </div>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="top">
+      <button class="btn ghost icon menu-btn" id="menuBtn"></button>
+      <div class="grow">
+        <h1 id="pageTitle">—</h1>
+        <div class="crumb" id="pageCrumb"></div>
+      </div>
+      <div class="top-actions">
+        <span class="badge accent hide" id="demoBadge"></span>
+        <button class="btn icon" id="btnScan" title="scan"></button>
+        <button class="btn primary sm" id="btnNewOrder"></button>
+      </div>
+    </header>
+    <section class="view" id="view"><div class="grid g4"><div class="skel" style="height:96px"></div><div class="skel" style="height:96px"></div><div class="skel" style="height:96px"></div><div class="skel" style="height:96px"></div></div></section>
+  </main>
+</div>
+<script src="./assets/vendor/qrcode.min.js"></script>
+<script type="module" src="./assets/app.js"></script>
+</body>
+</html>

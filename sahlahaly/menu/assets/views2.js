@@ -1,0 +1,490 @@
+/* Sahlahaly Menu — dashboard views (growth + account) */
+import * as L from './lib.js';
+
+export function moreViews(ctx) {
+  const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable } = ctx;
+  const { ic, t, esc, money, num, dt, tm, ago, L: pick } = L;
+  const rid = () => state.rid;
+  const cur = () => state.cur;
+
+  /* ------------------------------------------------------------- loyalty */
+  async function loyalty(host) {
+    const [s, camps, rewards, levels, stats] = await Promise.all([
+      L.api.one('loyalty_settings', { restaurant_id: `eq.${rid()}`, select: '*' }),
+      L.api.sel('stamp_campaigns', { restaurant_id: `eq.${rid()}`, select: '*', order: 'created_at.desc' }),
+      L.api.sel('rewards', { restaurant_id: `eq.${rid()}`, select: '*', order: 'points_cost' }),
+      L.api.sel('levels', { restaurant_id: `eq.${rid()}`, select: '*', order: 'min_points' }),
+      analytics(30)
+    ]);
+    host.innerHTML = `
+      <div class="grid g4">
+        ${kpi(t('members'), num(stats.loyalty?.members || 0), 'users')}
+        ${kpi(t('points_issued'), num(stats.points_issued || 0), 'sparkle')}
+        ${kpi(t('points_redeemed'), num(stats.points_redeemed || 0), 'gift')}
+        ${kpi(t('rewards_redeemed'), num(stats.rewards_redeemed || 0), 'star')}
+      </div>
+      <div class="grid g2 mt">
+        ${card(t('loyalty'), `<div class="card-pad stack" style="gap:12px">
+          ${fieldRow(t('mode'), `<span class="badge accent">${s?.mode || 'both'}</span>`)}
+          ${fieldRow(t('points_per'), num(s?.points_per_currency || 0))}
+          ${fieldRow(t('welcome'), num(s?.welcome_points || 0))}
+          ${fieldRow(t('birthday'), num(s?.birthday_points || 0))}
+          ${fieldRow(t('min_redeem'), num(s?.min_redeem_points || 0))}
+          ${fieldRow(t('stamp_goal'), num(s?.stamp_goal || 0))}
+          <button class="btn primary sm" data-settings>${ic('edit')} ${t('edit')}</button>
+        </div>`)}
+        ${card(t('level_dist'), `<div class="card-pad">${L.donutChart((stats.level_distribution || []).map(l => ({ label: l.name, value: l.count })))}</div>`)}
+      </div>
+      ${card(t('loyalty') + ' · ' + t('stamp_goal'), `<div class="t-wrap">
+        <table><thead><tr><th>${t('name_ar')}</th><th>${t('stamp_goal')}</th><th>${t('reward')}</th><th>${t('active')}</th><th></th></tr></thead>
+        <tbody>${camps.map(c => `<tr><td class="cell-main">${esc(pick(c, 'name'))}</td><td class="num">${c.stamps_required}</td>
+          <td>${esc(pick(c, 'reward'))}</td><td>${c.is_active ? '<span class="badge ok">' + t('active') + '</span>' : '<span class="badge">' + t('inactive') + '</span>'}</td>
+          <td><button class="btn sm ghost" data-camp="${c.id}">${ic('edit')}</button></td></tr>`).join('') || `<tr><td colspan="5">${emptyBox()}</td></tr>`}</tbody></table></div>`,
+        `<button class="btn sm" data-addcamp>${ic('plus')} ${t('add')}</button>`)}
+      ${card(t('reward'), `<div class="t-wrap">
+        <table><thead><tr><th>${t('name_ar')}</th><th>${t('type')}</th><th>${t('cost_points')}</th><th>${t('stock')}</th><th>${t('active')}</th><th></th></tr></thead>
+        <tbody>${rewards.map(r => `<tr><td class="cell-main">${esc(pick(r, 'name'))}<div class="cell-sub">${esc(pick(r, 'description') || '')}</div></td>
+          <td><span class="badge">${esc(r.kind)}</span></td><td class="num">${num(r.points_cost)}</td><td class="num">${r.stock ?? '∞'}</td>
+          <td>${r.is_active ? '<span class="badge ok">' + t('active') + '</span>' : '<span class="badge">' + t('inactive') + '</span>'}</td>
+          <td><button class="btn sm ghost" data-reward="${r.id}">${ic('edit')}</button>
+              <button class="btn sm ghost" data-delreward="${r.id}">${ic('trash')}</button></td></tr>`).join('') || `<tr><td colspan="6">${emptyBox()}</td></tr>`}</tbody></table></div>`,
+        `<button class="btn sm" data-addreward>${ic('plus')} ${t('add')}</button>`)}
+      ${card(t('level'), `<div class="t-wrap"><table><thead><tr><th>${t('level')}</th><th>${t('points')}</th><th>${t('reward')}</th></tr></thead>
+        <tbody>${levels.map(l => `<tr><td class="cell-main"><span class="badge" style="border-color:${esc(l.color)};color:${esc(l.color)}">${esc(pick(l, 'name'))}</span></td>
+          <td class="num">${num(l.min_points)}+</td><td class="small">${esc(pick(l, 'benefits') || '')}</td></tr>`).join('')}</tbody></table></div>`)}`;
+
+    host.querySelector('[data-settings]').onclick = () => {
+      const fields = [
+        { name: 'mode', label: t('mode'), type: 'select', options: [{ value: 'points', label: 'Points' }, { value: 'stamps', label: 'Stamps' }, { value: 'both', label: 'Both' }] },
+        { name: 'points_per_currency', label: t('points_per'), type: 'number', step: '0.01' },
+        { name: 'welcome_points', label: t('welcome'), type: 'number' },
+        { name: 'birthday_points', label: t('birthday'), type: 'number' },
+        { name: 'min_redeem_points', label: t('min_redeem'), type: 'number' },
+        { name: 'stamp_goal', label: t('stamp_goal'), type: 'number' },
+        { name: 'stamp_reward_ar', label: t('reward'), full: true },
+        { name: 'is_active', label: t('active'), type: 'switch' }
+      ];
+      const m = L.modal({ title: t('loyalty'), body: `<div class="f2">${L.buildForm(fields, s || {})}</div>`,
+        footer: `<button class="btn" data-x2>${t('cancel')}</button><button class="btn primary" data-save>${t('save')}</button>` });
+      m.el.querySelector('[data-x2]').onclick = m.close;
+      m.el.querySelector('[data-save]').onclick = async () => {
+        const v = L.readForm(m.body, fields);
+        await L.api.upd('loyalty_settings', { restaurant_id: `eq.${rid()}` }, v);
+        m.close(); L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange'));
+      };
+    };
+    const campForm = row => {
+      const fields = [
+        { name: 'name_ar', label: t('name_ar') }, { name: 'stamps_required', label: t('stamp_goal'), type: 'number' },
+        { name: 'reward_ar', label: t('reward'), full: true }, { name: 'is_active', label: t('active'), type: 'switch' }
+      ];
+      const m = L.modal({ title: t('add'), body: `<div class="f2">${L.buildForm(fields, row || { is_active: true, stamps_required: 8 })}</div>`,
+        footer: `<button class="btn" data-x2>${t('cancel')}</button><button class="btn primary" data-save>${t('save')}</button>` });
+      m.el.querySelector('[data-x2]').onclick = m.close;
+      m.el.querySelector('[data-save]').onclick = async () => {
+        const v = L.readForm(m.body, fields); v.restaurant_id = rid();
+        if (row) await L.api.upd('stamp_campaigns', { id: `eq.${row.id}` }, v); else await L.api.ins('stamp_campaigns', v);
+        m.close(); L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange'));
+      };
+    };
+    const rewardForm = row => {
+      const fields = [
+        { name: 'name_ar', label: t('name_ar') }, { name: 'name_en', label: t('name_en') },
+        { name: 'kind', label: t('type'), type: 'select', options: [
+          { value: 'free_item', label: 'Free item' }, { value: 'percent', label: 'Percent' },
+          { value: 'fixed', label: 'Fixed' }, { value: 'free_product', label: 'Free product' }] },
+        { name: 'points_cost', label: t('cost_points'), type: 'number' },
+        { name: 'value', label: t('discount'), type: 'number', step: '0.01' },
+        { name: 'stock', label: t('stock'), type: 'number' },
+        { name: 'description_ar', label: t('description'), type: 'textarea', full: true },
+        { name: 'is_active', label: t('active'), type: 'switch' }
+      ];
+      const m = L.modal({ title: t('add'), body: `<div class="f2">${L.buildForm(fields, row || { is_active: true, kind: 'free_item', points_cost: 100 })}</div>`,
+        footer: `<button class="btn" data-x2>${t('cancel')}</button><button class="btn primary" data-save>${t('save')}</button>` });
+      m.el.querySelector('[data-x2]').onclick = m.close;
+      m.el.querySelector('[data-save]').onclick = async () => {
+        const v = L.readForm(m.body, fields); v.restaurant_id = rid();
+        if (row) await L.api.upd('rewards', { id: `eq.${row.id}` }, v); else await L.api.ins('rewards', v);
+        m.close(); L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange'));
+      };
+    };
+    host.querySelector('[data-addcamp]').onclick = () => campForm(null);
+    host.querySelectorAll('[data-camp]').forEach(b => b.onclick = () => campForm(camps.find(c => c.id === b.dataset.camp)));
+    host.querySelector('[data-addreward]').onclick = () => rewardForm(null);
+    host.querySelectorAll('[data-reward]').forEach(b => b.onclick = () => rewardForm(rewards.find(r => r.id === b.dataset.reward)));
+    host.querySelectorAll('[data-delreward]').forEach(b => b.onclick = async () => {
+      if (!await L.confirmDialog()) return;
+      await L.api.del('rewards', { id: `eq.${b.dataset.delreward}` });
+      L.toast(t('deleted')); window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+  }
+
+  /* ----------------------------------------------------------- customers */
+  async function customers(host) {
+    const rows = await L.api.sel('customers', { restaurant_id: `eq.${rid()}`, select: '*', order: 'created_at.desc', limit: 300 });
+    const levels = await L.api.sel('levels', { restaurant_id: `eq.${rid()}`, select: '*' });
+    const lvl = id => levels.find(l => l.id === id);
+    host.innerHTML = `
+      <div class="spread" style="margin-bottom:16px">
+        <div class="search">${ic('search')}<input id="cq" placeholder="${t('search')}…"></div>
+        <span class="badge">${rows.length}</span>
+      </div>
+      ${card('', `<div class="t-wrap"><table id="ctab"><thead><tr>
+        <th>${t('customer')}</th><th>${t('phone')}</th><th>${t('points')}</th><th>${t('stamps')}</th>
+        <th>${t('level')}</th><th>${t('visits')}</th><th>${t('spent')}</th><th>${t('last_visit')}</th></tr></thead>
+        <tbody>${rows.map(c => `<tr data-c="${c.id}" style="cursor:pointer">
+          <td><div class="cell-main">${esc(c.name)}</div><div class="cell-sub mono">${esc(c.membership_no)}</div></td>
+          <td class="mono">${esc(c.phone)}</td>
+          <td class="num">${num(c.points)}</td><td class="num">${num(c.stamps)}</td>
+          <td>${lvl(c.level_id) ? `<span class="badge" style="border-color:${esc(lvl(c.level_id).color)};color:${esc(lvl(c.level_id).color)}">${esc(pick(lvl(c.level_id), 'name'))}</span>` : '—'}</td>
+          <td class="num">${c.visits}</td><td class="num">${money(c.total_spent, cur())}</td>
+          <td class="cell-sub">${c.last_visit_at ? ago(c.last_visit_at) : '—'}</td></tr>`).join('') || `<tr><td colspan="8">${emptyBox()}</td></tr>`}</tbody></table></div>`)}`;
+    host.querySelector('#cq').oninput = e => {
+      const q = e.target.value.toLowerCase();
+      host.querySelectorAll('#ctab tbody tr').forEach(tr => tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none');
+    };
+    host.querySelectorAll('[data-c]').forEach(tr => tr.onclick = () => openCustomer(tr.dataset.c));
+  }
+
+  async function openCustomer(id) {
+    const c = await L.api.one('customers', { id: `eq.${id}`, select: '*' });
+    const [hist, orders, cardRow] = await Promise.all([
+      L.api.sel('point_transactions', { customer_id: `eq.${id}`, select: '*', order: 'created_at.desc', limit: 15 }),
+      L.api.sel('orders', { customer_id: `eq.${id}`, select: 'id,number,total,created_at,status', order: 'created_at.desc', limit: 8 }),
+      L.api.one('loyalty_cards', { customer_id: `eq.${id}`, select: '*' })
+    ]);
+    const m = L.modal({
+      title: c.name, wide: true,
+      body: `<div class="grid g2" style="gap:16px">
+        <div class="stack" style="gap:2px">
+          ${fieldRow(t('phone'), esc(c.phone))}
+          ${fieldRow(t('points'), num(c.points))}
+          ${fieldRow(t('stamps'), num(c.stamps))}
+          ${fieldRow(t('visits'), c.visits)}
+          ${fieldRow(t('spent'), money(c.total_spent, cur()))}
+          ${fieldRow(t('joined'), dt(c.created_at))}
+          <div class="row" style="gap:8px;margin-top:12px">
+            <button class="btn sm" data-adj>${ic('edit')} ${t('adjust')}</button>
+            ${cardRow ? `<button class="btn sm" data-card>${ic('card')} ${t('loyalty')}</button>` : ''}
+          </div>
+        </div>
+        <div>
+          <h3 style="font-size:14px;margin-bottom:8px">${t('history')}</h3>
+          <div class="t-wrap" style="max-height:260px"><table><tbody>
+            ${hist.map(h => `<tr><td class="mono">${h.delta > 0 ? '+' : ''}${h.delta}</td><td class="small">${esc(h.reason || h.kind)}</td><td class="cell-sub">${ago(h.created_at)}</td></tr>`).join('') || `<tr><td>${emptyBox()}</td></tr>`}
+          </tbody></table></div>
+          <h3 style="font-size:14px;margin:16px 0 8px">${t('orders')}</h3>
+          <div class="t-wrap" style="max-height:200px"><table><tbody>
+            ${orders.map(o => `<tr><td class="mono">#${o.number}</td><td class="num">${money(o.total, cur())}</td><td class="cell-sub">${ago(o.created_at)}</td></tr>`).join('') || `<tr><td>${emptyBox()}</td></tr>`}
+          </tbody></table></div>
+        </div></div>`,
+      footer: `<button class="btn" data-close>${t('close')}</button>`
+    });
+    m.el.querySelector('[data-close]').onclick = m.close;
+    m.el.querySelector('[data-adj]').onclick = () => {
+      const fields = [{ name: 'delta', label: t('points'), type: 'number' }, { name: 'reason', label: t('comment') }];
+      const m2 = L.modal({ title: t('adjust'), body: `<div class="f2">${L.buildForm(fields)}</div>`,
+        footer: `<button class="btn" data-x3>${t('cancel')}</button><button class="btn primary" data-ok>${t('save')}</button>` });
+      m2.el.querySelector('[data-x3]').onclick = m2.close;
+      m2.el.querySelector('[data-ok]').onclick = async () => {
+        const v = L.readForm(m2.body, fields);
+        const r = await L.api.rpc('adjust_points', { p_customer: id, p_delta: Number(v.delta), p_reason: v.reason });
+        if (!r.ok || r.body?.ok === false) return L.toast(r.body?.error || t('error'), 'bad');
+        m2.close(); m.close(); L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange'));
+      };
+    };
+    if (cardRow) m.el.querySelector('[data-card]').onclick = () => window.open(L.cardURL(cardRow.token), '_blank');
+  }
+
+  /* ----------------------------------------------------------- analytics */
+  async function analyticsView(host) {
+    let days = 30;
+    const draw = async () => {
+      const a = await analytics(days);
+      const daily = (a.daily || []).map(d => ({ label: dt(d.day, { month: 'numeric', day: 'numeric' }), value: d.revenue }));
+      host.innerHTML = `
+        <div class="row" style="gap:8px;margin-bottom:16px">
+          ${[7, 30, 90].map(d => `<button class="chip ${days === d ? 'on' : ''}" data-d="${d}">${d} ${t('today')}</button>`).join('')}
+        </div>
+        <div class="grid g4">
+          ${kpi(t('revenue'), money(a.totals?.revenue || 0, cur()), 'trend')}
+          ${kpi(t('order_count'), num(a.totals?.orders || 0), 'bag')}
+          ${kpi(t('aov'), money(a.totals?.aov || 0, cur()), 'percent')}
+          ${kpi(t('customers_total'), num(a.customers?.total || 0), 'users', `${t('active_members')}: ${num(a.customers?.active || 0)}`)}
+        </div>
+        <div class="mt">${card(t('daily_revenue'), `<div class="card-pad">${L.areaChart(daily, { height: 260 })}</div>`)}</div>
+        <div class="grid g2 mt">
+          ${card(t('top_products'), `<div class="card-pad">${L.barList((a.top_products || []).map(p => ({ label: p.name, value: p.revenue })), { currency: cur() })}</div>`)}
+          ${card(t('top_categories'), `<div class="card-pad">${L.barList((a.top_categories || []).map(p => ({ label: p.name, value: p.revenue })), { currency: cur() })}</div>`)}
+        </div>
+        <div class="grid g3 mt">
+          ${card(t('traffic'), `<div class="card-pad stack" style="gap:6px">
+            ${fieldRow(t('menu_views'), num(a.traffic?.menu_views || 0))}
+            ${fieldRow(t('qr_scans'), num(a.traffic?.qr_scans || 0))}
+            ${fieldRow('Site views', num(a.traffic?.site_views || 0))}
+          </div>`)}
+          ${card(t('by_type'), `<div class="card-pad">${L.donutChart([
+            { label: t('dine_in'), value: a.by_type?.dine_in || 0 },
+            { label: t('takeaway'), value: a.by_type?.takeaway || 0 },
+            { label: t('delivery'), value: a.by_type?.delivery || 0 }], { size: 150 })}</div>`)}
+          ${card(t('loyalty_stats'), `<div class="card-pad stack" style="gap:6px">
+            ${fieldRow(t('members'), num(a.loyalty?.members || 0))}
+            ${fieldRow(t('points_issued'), num(a.points_issued || 0))}
+            ${fieldRow(t('points_redeemed'), num(a.points_redeemed || 0))}
+            ${fieldRow(t('stamps'), num(a.stamps_earned || 0))}
+          </div>`)}
+        </div>`;
+      host.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { days = +b.dataset.d; draw(); });
+    };
+    await draw();
+  }
+
+  /* -------------------------------------------------------------- offers */
+  async function offers(host) {
+    const rows = await L.api.sel('offers', { restaurant_id: `eq.${rid()}`, select: '*', order: 'created_at.desc' });
+    host.innerHTML = `<div class="spread" style="margin-bottom:16px"><span class="badge">${rows.length}</span>
+      <button class="btn primary sm" data-add>${ic('plus')} ${t('add')}</button></div>
+      <div class="grid g3">${rows.map(o => `<div class="card card-pad stack" style="gap:8px">
+        <div class="spread"><b>${esc(pick(o, 'title'))}</b>${o.is_active ? '<span class="badge ok">' + t('active') + '</span>' : '<span class="badge">' + t('inactive') + '</span>'}</div>
+        <div class="small muted">${esc(pick(o, 'description') || '')}</div>
+        <div class="row" style="gap:6px"><span class="badge accent">${o.kind === 'percent' ? o.value + '%' : money(o.value, cur())}</span>
+          ${o.code ? `<span class="mono small">${esc(o.code)}</span>` : ''}</div>
+        <div class="row" style="gap:6px;margin-top:4px">
+          <button class="btn sm" data-e="${o.id}">${ic('edit')}</button>
+          <button class="btn sm ghost" data-d="${o.id}">${ic('trash')}</button></div>
+      </div>`).join('') || emptyBox()}</div>`;
+    const form = row => {
+      const fields = [
+        { name: 'title_ar', label: t('name_ar') }, { name: 'title_en', label: t('name_en') },
+        { name: 'kind', label: t('type'), type: 'select', options: [{ value: 'percent', label: '%' }, { value: 'fixed', label: 'Fixed' }, { value: 'free_item', label: 'Free item' }, { value: 'bogo', label: 'BOGO' }] },
+        { name: 'value', label: t('discount'), type: 'number', step: '0.01' },
+        { name: 'code', label: t('code') }, { name: 'min_order', label: t('min_order'), type: 'number' },
+        { name: 'description_ar', label: t('description'), type: 'textarea', full: true },
+        { name: 'is_active', label: t('active'), type: 'switch' }
+      ];
+      const m = L.modal({ title: row ? t('edit') : t('add'), body: `<div class="f2">${L.buildForm(fields, row || { is_active: true, kind: 'percent' })}</div>`,
+        footer: `<button class="btn" data-x2>${t('cancel')}</button><button class="btn primary" data-save>${t('save')}</button>` });
+      m.el.querySelector('[data-x2]').onclick = m.close;
+      m.el.querySelector('[data-save]').onclick = async () => {
+        const v = L.readForm(m.body, fields); v.restaurant_id = rid();
+        if (row) await L.api.upd('offers', { id: `eq.${row.id}` }, v); else await L.api.ins('offers', v);
+        m.close(); L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange'));
+      };
+    };
+    host.querySelector('[data-add]').onclick = () => form(null);
+    host.querySelectorAll('[data-e]').forEach(b => b.onclick = () => form(rows.find(r => r.id === b.dataset.e)));
+    host.querySelectorAll('[data-d]').forEach(b => b.onclick = async () => {
+      if (!await L.confirmDialog()) return;
+      await L.api.del('offers', { id: `eq.${b.dataset.d}` }); L.toast(t('deleted')); window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+  }
+
+  /* ------------------------------------------------------------- reviews */
+  async function reviews(host) {
+    const rows = await L.api.sel('reviews', { restaurant_id: `eq.${rid()}`, select: '*', order: 'created_at.desc' });
+    host.innerHTML = `<div class="grid g3">${rows.map(r => `<div class="card card-pad stack" style="gap:8px">
+      <div class="spread"><b>${esc(r.customer_name)}</b><span class="badge ${r.status === 'approved' ? 'ok' : r.status === 'pending' ? 'warn' : 'bad'}">${t(r.status === 'approved' ? 'approve' : r.status === 'pending' ? 'pending' : 'reject')}</span></div>
+      <div class="row" style="gap:2px;color:var(--warn)">${'★'.repeat(r.rating)}<span class="muted">${'★'.repeat(5 - r.rating)}</span></div>
+      <div class="small">${esc(r.comment || '')}</div>
+      <div class="cell-sub">${ago(r.created_at)}</div>
+      <div class="row" style="gap:6px">
+        <button class="btn sm" data-a="${r.id}">${ic('check')} ${t('approve')}</button>
+        <button class="btn sm ghost" data-r="${r.id}">${ic('x')} ${t('reject')}</button>
+        <button class="btn sm ghost" data-dd="${r.id}">${ic('trash')}</button>
+      </div></div>`).join('') || emptyBox()}</div>`;
+    const set = async (id, status) => { await L.api.upd('reviews', { id: `eq.${id}` }, { status }); L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange')); };
+    host.querySelectorAll('[data-a]').forEach(b => b.onclick = () => set(b.dataset.a, 'approved'));
+    host.querySelectorAll('[data-r]').forEach(b => b.onclick = () => set(b.dataset.r, 'rejected'));
+    host.querySelectorAll('[data-dd]').forEach(b => b.onclick = async () => {
+      if (!await L.confirmDialog()) return;
+      await L.api.del('reviews', { id: `eq.${b.dataset.dd}` }); L.toast(t('deleted')); window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+  }
+
+  /* ------------------------------------------------------------ qr codes */
+  async function qrcodes(host) {
+    const [tables, rest] = await Promise.all([
+      L.api.sel('dining_tables', { restaurant_id: `eq.${rid()}`, select: '*', order: 'label' }),
+      L.api.one('restaurants', { id: `eq.${rid()}`, select: 'slug,name_ar' })
+    ]);
+    const menuURL = L.publicSiteURL(rest.slug);
+    host.innerHTML = `
+      <div class="grid g2">
+        ${card(t('menu') + ' · QR', `<div class="card-pad row" style="gap:20px;align-items:flex-start">
+          <div class="qr-box" id="qr-menu"></div>
+          <div class="stack" style="gap:10px">
+            <b>${t('public_site')}</b>
+            <code class="mono small">${esc(menuURL)}</code>
+            <div class="row" style="gap:8px">
+              <button class="btn sm" data-copy="${esc(menuURL)}">${ic('copy')} ${t('copy_link')}</button>
+              <a class="btn sm" href="${esc(menuURL)}" target="_blank">${ic('globe')} ${t('view_site')}</a>
+              <button class="btn sm" onclick="window.print()">${ic('download')} PDF</button>
+            </div>
+          </div></div>`)}
+        ${card(t('tables'), `<div class="card-pad grid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))">
+          ${tables.map(tb => `<div class="stack" style="gap:6px;align-items:center">
+            <div class="qr-box" data-qr="${tb.qr_token}"></div>
+            <b class="small">${esc(tb.label)}</b></div>`).join('') || emptyBox()}</div>`)}
+      </div>`;
+    L.makeQR(host.querySelector('#qr-menu'), menuURL, 200);
+    host.querySelectorAll('[data-qr]').forEach(node => {
+      const url = `${location.href.replace(/[^/]*$/, '')}site.html#/r/${rest.slug}?t=${node.dataset.qr}`;
+      L.makeQR(node, url, 140);
+    });
+    host.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => L.copyText(b.dataset.copy));
+  }
+
+  /* -------------------------------------------------------- notifications */
+  async function notifications(host) {
+    const rows = await L.api.sel('notifications', { restaurant_id: `eq.${rid()}`, select: '*', order: 'created_at.desc', limit: 100 });
+    host.innerHTML = `<div class="spread" style="margin-bottom:16px"><span class="badge">${rows.filter(r => !r.is_read).length} ${t('pending')}</span>
+      <button class="btn sm" data-read>${ic('check')} ${t('all')}</button></div>
+      <div class="stack">${rows.map(n => `<div class="card card-pad row" style="gap:14px;align-items:flex-start">
+        <span class="avatar">${ic(n.kind === 'order' ? 'bag' : n.kind === 'review' ? 'star' : n.kind === 'loyalty_join' ? 'users' : 'bell')}</span>
+        <div class="grow"><div class="spread"><b>${esc(n.title)}</b><span class="cell-sub">${ago(n.created_at)}</span></div>
+          <div class="small muted">${esc(n.body || '')}</div></div>
+        ${n.is_read ? '' : '<span class="badge accent dot">new</span>'}</div>`).join('') || emptyBox()}</div>`;
+    host.querySelector('[data-read]').onclick = async () => {
+      await L.api.upd('notifications', { restaurant_id: `eq.${rid()}`, is_read: 'eq.false' }, { is_read: true });
+      L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange'));
+    };
+  }
+
+  /* ----------------------------------------------------------------- team */
+  async function team(host) {
+    const rows = await L.api.sel('members', { restaurant_id: `eq.${rid()}`, select: '*', order: 'created_at' });
+    host.innerHTML = `<div class="spread" style="margin-bottom:16px"><span class="badge">${rows.length}</span>
+      <button class="btn primary sm" data-add>${ic('plus')} ${t('add_staff')}</button></div>
+      ${card('', `<div class="t-wrap"><table><thead><tr><th>${t('full_name')}</th><th>${t('email')}</th><th>${t('role')}</th><th>${t('status')}</th><th></th></tr></thead>
+        <tbody>${rows.map(m => `<tr><td class="cell-main">${esc(m.display_name || '—')}</td><td class="mono small">${esc(m.email || '')}</td>
+          <td><span class="badge ${m.role === 'owner' ? 'accent' : ''}">${t(m.role)}</span></td>
+          <td>${m.status === 'active' ? '<span class="badge ok">' + t('active') + '</span>' : '<span class="badge">' + t('inactive') + '</span>'}</td>
+          <td>${m.role === 'owner' ? '' : `<button class="btn sm ghost" data-del="${m.id}">${ic('trash')}</button>`}</td></tr>`).join('')}</tbody></table></div>`)}`;
+    host.querySelector('[data-add]').onclick = () => {
+      const fields = [
+        { name: 'email', label: t('email'), type: 'email' },
+        { name: 'name', label: t('full_name') },
+        { name: 'password', label: t('password'), hint: '6+ characters' },
+        { name: 'role', label: t('role'), type: 'select', options: [
+          { value: 'manager', label: t('manager') }, { value: 'cashier', label: t('cashier') },
+          { value: 'staff', label: t('staff') }, { value: 'viewer', label: t('viewer') }] }
+      ];
+      const m = L.modal({ title: t('add_staff'), body: `<div class="f2">${L.buildForm(fields, { role: 'staff' })}</div>`,
+        footer: `<button class="btn" data-x2>${t('cancel')}</button><button class="btn primary" data-save>${t('save')}</button>` });
+      m.el.querySelector('[data-x2]').onclick = m.close;
+      m.el.querySelector('[data-save]').onclick = async () => {
+        const v = L.readForm(m.body, fields);
+        const r = await L.api.rpc('add_staff', { p_restaurant: rid(), p_email: v.email, p_password: v.password, p_role: v.role, p_name: v.name });
+        if (!r.ok || r.body?.ok === false) return L.toast(r.body?.error || t('error'), 'bad');
+        m.close(); L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange'));
+      };
+    };
+    host.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+      if (!await L.confirmDialog()) return;
+      await L.api.del('members', { id: `eq.${b.dataset.del}` }); L.toast(t('deleted')); window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+  }
+
+  /* ------------------------------------------------------------- settings */
+  async function settings(host) {
+    const r = await L.api.one('restaurants', { id: `eq.${rid()}`, select: '*' });
+    const s = r.settings || {};
+    host.innerHTML = `<div class="grid g2">
+      ${card(t('settings'), `<div class="card-pad stack" style="gap:14px">
+        <div class="f2">
+          <div class="field"><label>${t('restaurant_name')}</label><input id="s_name" value="${esc(r.name_ar || '')}"></div>
+          <div class="field"><label>${t('name_en')}</label><input id="s_name_en" value="${esc(r.name_en || '')}"></div>
+          <div class="field"><label>${t('tagline')}</label><input id="s_tag" value="${esc(r.tagline_ar || '')}"></div>
+          <div class="field"><label>${t('phone2')}</label><input id="s_phone" value="${esc(r.phone || '')}"></div>
+          <div class="field"><label>${t('address')}</label><input id="s_addr" value="${esc(r.address_ar || '')}"></div>
+          <div class="field"><label>${t('maps')}</label><input id="s_maps" value="${esc(r.maps_url || '')}"></div>
+          <div class="field"><label>Instagram</label><input id="s_ig" value="${esc(r.instagram || '')}"></div>
+          <div class="field"><label>${t('tax')}</label><input id="s_tax" type="number" value="${esc(s.tax_rate || 0)}"></div>
+          <div class="field"><label>${t('delivery_fee')}</label><input id="s_fee" type="number" value="${esc(s.delivery?.fee || 0)}"></div>
+          <div class="field"><label>${t('min_order')}</label><input id="s_min" type="number" value="${esc(s.delivery?.min_order || 0)}"></div>
+        </div>
+        <div class="field"><label>${t('about')}</label><textarea id="s_about">${esc(r.about_ar || '')}</textarea></div>
+        <div class="f2">
+          <div class="field"><label>${t('logo')}</label><div class="row"><input id="s_logo" value="${esc(r.logo_url || '')}" placeholder="https://"><label class="btn sm">${ic('upload')}<input type="file" id="s_logo_f" hidden accept="image/*"></label></div></div>
+          <div class="field"><label>${t('cover')}</label><div class="row"><input id="s_cover" value="${esc(r.cover_url || '')}" placeholder="https://"><label class="btn sm">${ic('upload')}<input type="file" id="s_cover_f" hidden accept="image/*"></label></div></div>
+        </div>
+        <div class="row" style="gap:14px">
+          <div class="field"><label>${t('colors')}</label><input id="s_c1" type="color" value="${esc(r.primary_color || '#8b5cf6')}"></div>
+          <div class="field"><label>&nbsp;</label><input id="s_c2" type="color" value="${esc(r.accent_color || '#22d3ee')}"></div>
+          <div class="field"><label>${t('mode')}</label><select id="s_theme">
+            <option value="dark" ${r.theme === 'dark' ? 'selected' : ''}>Dark</option>
+            <option value="light" ${r.theme === 'light' ? 'selected' : ''}>Light</option></select></div>
+          <div class="field"><label>${t('language')}</label><select id="s_loc">
+            <option value="ar" ${r.default_locale === 'ar' ? 'selected' : ''}>العربية</option>
+            <option value="en" ${r.default_locale === 'en' ? 'selected' : ''}>English</option></select></div>
+        </div>
+        <button class="btn primary" id="s_save">${ic('check')} ${t('save')}</button>
+      </div>`)}
+      ${card(t('public_site'), `<div class="card-pad stack" style="gap:12px">
+        <div class="field"><label>اللينك</label><code class="mono small">${esc(L.publicSiteURL(r.slug))}</code></div>
+        <div class="row" style="gap:8px">
+          <a class="btn sm" href="${esc(L.publicSiteURL(r.slug))}" target="_blank">${ic('globe')} ${t('view_site')}</a>
+          <button class="btn sm" data-copy>${ic('copy')} ${t('copy_link')}</button>
+        </div>
+        <div class="divider"></div>
+        <div class="field"><label>${t('hours')}</label>
+          <div class="stack" style="gap:8px">${['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'].map(d => {
+            const h = (s.hours || {})[d] || { open: '12:00', close: '23:59' };
+            return `<div class="row nowrap" style="gap:8px"><span class="small" style="width:44px">${d}</span>
+              <input type="time" data-h="${d}" data-k="open" value="${esc(h.open)}" style="flex:1">
+              <input type="time" data-h="${d}" data-k="close" value="${esc(h.close)}" style="flex:1">
+              <label class="switch"><input type="checkbox" data-h="${d}" data-k="closed" ${h.closed ? 'checked' : ''}><i></i></label></div>`;
+          }).join('')}</div>
+        </div>
+      </div>`)}
+    </div>`;
+    const up = async (f, field) => { const url = await L.api.upload(f, 'brand'); await L.api.upd('restaurants', { id: `eq.${rid()}` }, { [field]: url }); L.toast(t('saved')); };
+    host.querySelector('#s_logo_f').onchange = e => e.target.files[0] && up(e.target.files[0], 'logo_url').then(() => location.reload());
+    host.querySelector('#s_cover_f').onchange = e => e.target.files[0] && up(e.target.files[0], 'cover_url').then(() => location.reload());
+    host.querySelector('[data-copy]').onclick = () => L.copyText(L.publicSiteURL(r.slug));
+    host.querySelector('#s_save').onclick = async () => {
+      const hours = { ...(s.hours || {}) };
+      host.querySelectorAll('[data-h]').forEach(el => {
+        const d = el.dataset.h, k = el.dataset.k;
+        hours[d] = hours[d] || {};
+        hours[d][k] = k === 'closed' ? el.checked : el.value;
+      });
+      const patch = {
+        name_ar: host.querySelector('#s_name').value, name_en: host.querySelector('#s_name_en').value,
+        tagline_ar: host.querySelector('#s_tag').value, phone: host.querySelector('#s_phone').value,
+        address_ar: host.querySelector('#s_addr').value, maps_url: host.querySelector('#s_maps').value,
+        instagram: host.querySelector('#s_ig').value, about_ar: host.querySelector('#s_about').value,
+        logo_url: host.querySelector('#s_logo').value || null, cover_url: host.querySelector('#s_cover').value || null,
+        primary_color: host.querySelector('#s_c1').value, accent_color: host.querySelector('#s_c2').value,
+        theme: host.querySelector('#s_theme').value, default_locale: host.querySelector('#s_loc').value,
+        settings: { ...s, hours, tax_rate: Number(host.querySelector('#s_tax').value) || 0,
+          delivery: { ...(s.delivery || {}), fee: Number(host.querySelector('#s_fee').value) || 0, min_order: Number(host.querySelector('#s_min').value) || 0 } }
+      };
+      await L.api.upd('restaurants', { id: `eq.${rid()}` }, patch);
+      L.toast(t('saved')); setTimeout(() => location.reload(), 600);
+    };
+  }
+
+  /* ---------------------------------------------------------------- audit */
+  async function audit(host) {
+    const rows = await L.api.sel('audit_logs', { restaurant_id: `eq.${rid()}`, select: '*', order: 'created_at.desc', limit: 200 });
+    host.innerHTML = card(t('audit'), `<div class="t-wrap"><table><thead><tr>
+      <th>${t('time')}</th><th>${t('staff')}</th><th>${t('actions')}</th><th></th></tr></thead>
+      <tbody>${rows.map(r => `<tr><td class="cell-sub">${dt(r.created_at)} ${tm(r.created_at)}</td>
+        <td class="cell-main">${esc(r.actor_name || '—')}</td><td><span class="badge">${esc(r.action)}</span></td>
+        <td class="mono tiny truncate" style="max-width:280px">${esc(JSON.stringify(r.details || {}))}</td></tr>`).join('') || `<tr><td colspan="4">${emptyBox()}</td></tr>`}</tbody></table></div>`);
+  }
+
+  return {
+    loyalty: { group: 'grow', render: loyalty },
+    customers: { group: 'grow', render: customers },
+    analytics: { group: 'grow', render: analyticsView },
+    offers: { group: 'manage', render: offers },
+    reviews: { group: 'grow', render: reviews },
+    qrcodes: { group: 'manage', render: qrcodes },
+    notifications: { group: 'account', render: notifications },
+    team: { group: 'account', render: team },
+    settings: { group: 'account', render: settings },
+    audit: { group: 'account', render: audit }
+  };
+}
