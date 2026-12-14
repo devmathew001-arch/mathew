@@ -2207,7 +2207,7 @@ function viewParentHome() {
   var examCard = '<section class="t-card"><h3>الامتحانات وإجاباته</h3>' +
     (examBlocks || emptyBox('لسه مفيش امتحانات مسلّمة', 'لما يسلّم امتحان، إجاباته ودرجته هيظهروا هنا.')) + '</section>';
 
-  return head + overall + lastCard + attCard + sGrades(s) + examCard +
+  return head + overall + lastCard + attCard + sGrades(s, 'الدرجات', 'درجاته') + examCard +
     noteBox('دي شاشة عرض لولي الأمر: بتشوف كل حاجة عن ابنك، ومفيش أي تعديل من هنا. لو في حاجة غلط، كلّم المدرس.');
 }
 
@@ -5746,9 +5746,10 @@ function sWork(s) {
          '<section class="t-card"><h3>الواجبات</h3>' + (hws.length ? hws.map(function (h) { return card(h, 'homework'); }).join('') : emptyBox('مفيش واجبات', '')) + '</section>';
 }
 
-function sGrades(s) {
+function sGrades(s, heading, whoWord) {
   var subs = db.subs.filter(function (x) { return x.studentId === s.id; });
-  var html = '<section class="t-card"><h3>درجاتي</h3>';
+  var word = whoWord || 'درجاتك';
+  var html = '<section class="t-card"><h3>' + esc(heading || 'درجاتي') + '</h3>';
   if (!subs.length) html += emptyBox('مفيش درجات لسه', 'لما تسلّم امتحان أو واجب، درجتك تظهر هنا.');
   else {
     var got = 0, max = 0;
@@ -5756,16 +5757,21 @@ function sGrades(s) {
     subs.forEach(function (x) {
       var w = x.kind === 'exam' ? getExam(x.refId) : getHw(x.refId);
       if (!w) return;
-      var total = (w.questions || []).reduce(function (a, q) { return a + (q.points || 1); }, 0);
-      var essayPoints = (w.questions || []).filter(function (q) { return q.type === 'essay'; }).reduce(function (a, q) { return a + (q.points || 1); }, 0);
-      got += x.autoScore + (x.teacherScore || 0); max += total;
-      html += '<tr><td class="wrap-cell">' + esc(w.title) + '</td><td>' + fmtShort(x.submittedAt) + '</td>' +
-        '<td>' + x.autoScore + ' / ' + x.maxAuto + '</td>' +
-        '<td>' + (essayPoints ? (x.teacherScore === null ? '<span class="pill warn">مستني</span>' : x.teacherScore + ' / ' + essayPoints) : '—') + '</td>' +
-        '<td><b>' + (x.autoScore + (x.teacherScore || 0)) + ' / ' + total + '</b></td></tr>';
+      /* a submission can arrive without a score or a max: those must read as
+         dashes, never as "undefined" or NaN in a total */
+      var auto = Number(x.autoScore) || 0;
+      var teach = (x.teacherScore === null || x.teacherScore === undefined || x.teacherScore === '') ? null : (Number(x.teacherScore) || 0);
+      var maxAuto = Number(x.maxAuto);
+      var total = (w.questions || []).reduce(function (a, q) { return a + (Number(q.points) || 1); }, 0);
+      var essayPoints = (w.questions || []).filter(function (q) { return q.type === 'essay'; }).reduce(function (a, q) { return a + (Number(q.points) || 1); }, 0);
+      got += auto + (teach || 0); max += total;
+      html += '<tr><td class="wrap-cell">' + esc(w.title) + '</td><td>' + esc(fmtShort(x.submittedAt)) + '</td>' +
+        '<td>' + auto + ' / ' + (isNaN(maxAuto) || !maxAuto ? '—' : maxAuto) + '</td>' +
+        '<td>' + (essayPoints ? (teach === null ? '<span class="pill warn">مستني</span>' : teach + ' / ' + essayPoints) : '—') + '</td>' +
+        '<td><b>' + (auto + (teach || 0)) + ' / ' + total + '</b></td></tr>';
     });
     html += '</tbody></table></div>';
-    if (max) html += '<p style="font-size:.84rem;color:var(--muted);margin:10px 0 0">إجمالي درجاتك: <b style="color:#fff">' + got + ' من ' + max + '</b></p>';
+    if (max) html += '<p style="font-size:.84rem;color:var(--muted);margin:10px 0 0">إجمالي ' + esc(word) + ': <b style="color:#fff">' + got + ' من ' + max + '</b></p>';
   }
   html += '</section>' + noteBox('الدرجة بتيجي من المدرس: الموضوعي بيتصحح لوحده، والمقالي المدرس بيحطه.');
   return html;
