@@ -5699,7 +5699,7 @@ function resultBlock(work, sub, kind) {
   var total = workMax(work);
   var released = !!sub.releasedAt;
   var got = (sub.autoScore || 0) + (sub.shortScore || 0) + (sub.teacherScore || 0);
-  var waiting = (sub.pending || []).length;
+  var waiting = (sub.pending || []).length || (work.questions || []).filter(function (q) { return q && isManual(q); }).length;
 
   var html = '<section class="t-card">' +
     (released
@@ -5712,7 +5712,7 @@ function resultBlock(work, sub, kind) {
         ? '<div class="pending-mark"><span class="pill ok">الموضوعي ظاهر على طول</span>' +
           '<p class="muted-line">سلّمت ' + esc(when(sub.submittedAt)) + '. الموضوعي ' + ((sub.autoScore || 0) + (sub.shortScore || 0)) + ' من ' + ((sub.maxAuto || 0) + (sub.shortMax || 0)) + '، وفيه ' + waiting + ' إجابة مكتوبة المدرس بيصححها ودرجتها تتضاف لما يعتمدها.</p></div>'
         : '<div class="pending-mark"><span class="pill warn">مستني تصحيح المدرس</span>' +
-          '<p class="muted-line">سلّمت ' + esc(when(sub.submittedAt)) + '. الدرجة بتظهر لما المدرس يعتمدها، وفيه ' + waiting + ' سؤال مكتوب محتاج تصحيح.</p></div>')) +
+          '<p class="muted-line">سلّمت ' + esc(when(sub.submittedAt)) + '. الدرجة بتظهر لما المدرس يراجع تصحيحك ويعتمده.</p></div>')) +
     (sub.comment ? '<div class="teacher-comment"><b>تعليق المدرس:</b> ' + esc(sub.comment) + '</div>' : '') +
   '</section>';
 
@@ -5729,7 +5729,7 @@ function resultBlock(work, sub, kind) {
                 : (a || '—');
       var qs = sub.qscores && sub.qscores[q.id];
       var state;
-      if (ok === null) state = '<span class="pill ' + (qs === undefined ? 'warn' : 'ok') + '">' + (qs === undefined ? 'مستني تصحيح' : qs + ' / ' + (q.points || 1)) + '</span>';
+      if (ok === null) state = '<span class="pill ' + (qs === undefined || !sub.releasedAt ? 'warn' : 'ok') + '">' + (qs === undefined || !sub.releasedAt ? 'مستني اعتماد المدرس' : qs + ' / ' + (q.points || 1)) + '</span>';
       else state = '<span class="pill ' + (ok ? 'ok' : 'bad') + '">' + (ok ? '+' + (q.points || 1) : '0') + '</span>';
       return '<div class="q-block"><div class="q-head"><span>سؤال ' + (i + 1) + ' · ' + qTypeLabel(q) + '</span>' + state + '</div>' +
         '<div class="q-text">' + esc(q.text) + '</div>' +
