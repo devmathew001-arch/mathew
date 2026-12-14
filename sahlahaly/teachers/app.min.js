@@ -739,7 +739,7 @@ function sbPublicTeacher(slug) {
       var st = sr.body || [];
       var names = st.map(function (x) { return x.name; });
       var pub = (pr && pr.body && pr.body[0] && pr.body[0].pub) || {};
-      var t = { id: row.id, slug: row.slug, name: row.name, subject: row.subject || '', bio: row.bio || '', packages: (pub.packages || []),
+      var t = { id: row.id, slug: row.slug, name: row.name, subject: row.subject || '', bio: row.bio || '', packages: (pub.packages || []), faq: Array.isArray(pub.faq) ? pub.faq : undefined,
         years: row.years || '', stage: names[0] || row.stage_label || '',
         stages: names.length ? names : (row.stage_label ? [row.stage_label] : []),
         photo: row.photo_url || '', cover: row.cover_url || '', logo: row.logo_url || '', whatsapp: row.whatsapp || '', demo: false, email: '', phone: '',
@@ -750,6 +750,7 @@ function sbPublicTeacher(slug) {
         colors: pub.colors || {}, social: pub.social || {},
         collect: pub.collect || { bank: {}, instapay: {}, wallet: {}, fawry: {} },
         pay: pub.pay || { model: 'monthly', perLesson: 0, monthly: 0, term: { from: '', to: '', price: 0 } } };
+      if (t.faq === undefined) delete t.faq;
       var have = teacherBySlug(slug);
       if (have) { Object.assign(have, t); } else { db.teachers.push(t); saveLocalOnly(); }
       return t;
@@ -2550,11 +2551,10 @@ function viewPublicTeacher(slug) {
 
   var waDigits = String(t.whatsapp || '').replace(/[^0-9]/g, '');
   var waLink = waDigits ? 'https://wa.me/' + (waDigits.indexOf('20') === 0 ? waDigits : '20' + waDigits.replace(/^0/, '')) : '';
-  var faqBlock = '<section class="tp-faq pv-a-faq"><h3>أسئلة قبل ما تبدأ</h3>' +
-    '<details><summary>إزاي أشترك مع المدرس؟</summary><p>اختار مرحلتك من الفورم اللي تحت، اكتب اسمك ورقمك، حوّل على طريقة الدفع اللي المدرس حاططها، وارفع صورة التحويل. الطلب بيوصل للمدرس وهو بيقبله.</p></details>' +
-    '<details><summary>إزاي أدفع؟</summary><p>الطرق اللي المدرس بيقبلها مكتوبة في صفحته (انستاباي أو محفظة أو فوري أو تحويل بنكي). بتحوّل وتصوّر إيصال التحويل وترفعه مع الطلب.</p></details>' +
-    '<details><summary>بعد ما أتشترك، أشوف إيه؟</summary><p>بتدخل بحسابك برقم موبايلك، وتلاقي حصص مرحلتك، الملازم، الامتحانات والواجبات، درجاتك، وحضورك. كل ده في مكان واحد.</p></details>' +
-  '</section>';
+  var faqRows = faqOf(t);
+  var faqBlock = faqRows.length ? '<section class="tp-faq pv-a-faq"><h3>أسئلة قبل ما تبدأ</h3>' +
+    faqRows.map(function (f) { return '<details><summary>' + esc(f.q) + '</summary><p>' + esc(f.a) + '</p></details>'; }).join('') +
+  '</section>' : '';
   var shareBlock = '<div class="pv-a-share">' +
     (waLink ? '<a class="pv-btn pv-btn-ghost" href="' + esc(waLink) + '" target="_blank" rel="noopener noreferrer">واتساب · ' + esc(t.whatsapp) + '</a>' : '') +
     '<button type="button" class="pv-btn pv-btn-ghost" onclick=\'return waShare(' + JSON.stringify('صفحة ' + (t.name || '') + ' على سهلها لي').replace(/'/g, '&#39;') + ')\'>شارك لينك الصفحة</button>' +
@@ -5011,9 +5011,32 @@ function readHoursGrid() {
   return out;
 }
 
+/* his FAQ: what he wrote, or the three answers every page starts with until he edits */
+var FAQ_DEFAULT = [["إزاي أشترك مع المدرس؟", "اختار مرحلتك من الفورم اللي تحت، اكتب اسمك ورقمك، حوّل على طريقة الدفع اللي المدرس حاططها، وارفع صورة التحويل. الطلب بيوصل للمدرس وهو بيقبله."], ["إزاي أدفع؟", "الطرق اللي المدرس بيقبلها مكتوبة في صفحته (انستاباي أو محفظة أو فوري أو تحويل بنكي). بتحوّل وتصوّر إيصال التحويل وترفعه مع الطلب."], ["بعد ما أتشترك، أشوف إيه؟", "بتدخل بحسابك برقم موبايلك، وتلاقي حصص مرحلتك، الملازم، الامتحانات والواجبات، درجاتك، وحضورك. كل ده في مكان واحد."]].map(function (x, i) { return { id: 'faq-d' + i, q: x[0], a: x[1] }; });
+function faqOf(t) {
+  if (t && Array.isArray(t.faq)) return t.faq.filter(function (f) { return f && f.q; });
+  return FAQ_DEFAULT.slice();
+}
+function faqCard(t) {
+  var rows = faqOf(t);
+  var edit = ui.editFaq && ui.editFaq !== 'new' ? rows.filter(function (f) { return f.id === ui.editFaq; })[0] : null;
+  var form = ui.editFaq ? '<form data-form="faq-save" novalidate style="margin-top:14px">' +
+      field({ name: 'fq_q', label: 'السؤال', value: edit ? edit.q : '', required: true }) +
+      field({ name: 'fq_a', label: 'الإجابة', textarea: true, value: edit ? edit.a : '', required: true }) +
+      '<div class="form-actions"><button class="btn btn-solid btn-sm" type="submit">احفظ</button>' +
+      '<button type="button" class="btn btn-glass btn-sm" data-act="faq-cancel">إلغاء</button></div></form>' : '';
+  return '<section class="t-card"><div class="card-head"><h3>الأسئلة الشائعة في صفحتك</h3>' +
+    '<button type="button" class="btn btn-glass btn-sm" data-act="faq-new">سؤال جديد</button></div>' +
+    '<p class="muted-line">دي الأسئلة اللي الزوار بيشوفوها في صفحتك العامة. عدّل أو امسح أو ضيف.</p>' +
+    (rows.length ? rows.map(function (f) {
+      return '<div class="att-row"><div class="grow"><b>' + esc(f.q) + '</b><p>' + esc(f.a) + '</p></div>' +
+        '<button type="button" class="btn btn-glass btn-sm" data-act="faq-edit" data-id="' + esc(f.id) + '">عدّل</button>' +
+        '<button type="button" class="btn btn-glass btn-sm" data-act="faq-del" data-id="' + esc(f.id) + '">امسح</button></div>';
+    }).join('') : '<p class="muted-line">مفيش أسئلة. الصفحة مش هتعرض الجزء ده.</p>') + form + '</section>';
+}
 function tSettings(t) {
   return '<section class="pg-head"><div class="pg-head-t"><h1>الإعدادات</h1><p>بياناتك، طرق التحصيل، وإيميلك</p></div></section>' +
-    '<div class="set-stack">' + tSettingsBody(t) + '<section class="t-card">' + planCardVisa(t) + '</section></div>';
+    '<div class="set-stack">' + tSettingsBody(t) + faqCard(t) + '<section class="t-card">' + planCardVisa(t) + '</section></div>';
 }
 
 /* the subscription as a card he carries, not a table row */
@@ -6211,6 +6234,14 @@ function newActs(el, act, id) {
     if (we) { we.type = 'electronic'; saveDB(); toast('بقى إلكتروني — ضيف أسئلتك'); render(); }
     return true;
   }
+  if (act === 'faq-new') { ui.editFaq = 'new'; render(); return true; }
+  if (act === 'faq-cancel') { ui.editFaq = null; render(); return true; }
+  if (act === 'faq-edit') { ui.editFaq = id; render(); return true; }
+  if (act === 'faq-del') {
+    var tf = getTeacher(sess.id);
+    tf.faq = faqOf(tf).filter(function (x) { return x.id !== id; });
+    saveDB(); toast('السؤال اتمسح'); render(); return true;
+  }
   if (act === 'pkg-new') { ui.compose = 'pkg'; ui.editPkg = null; render(); return true; }
   if (act === 'pkg-cancel') { ui.compose = null; ui.editPkg = null; render(); return true; }
   if (act === 'pkg-edit') { ui.compose = 'pkg'; ui.editPkg = id; render(); return true; }
@@ -6933,6 +6964,17 @@ function onSubmit(e) {
       });
     });
     return;
+  }
+
+  if (kind === 'faq-save') {
+    var tq = getTeacher(sess.id);
+    var q1 = String(d.fq_q || '').trim(), a1 = String(d.fq_a || '').trim();
+    if (!q1 || !a1) { toast('اكتب السؤال والإجابة'); return; }
+    var rowsq = faqOf(tq).map(function (x) { return { id: x.id, q: x.q, a: x.a }; });
+    var hit = ui.editFaq && ui.editFaq !== 'new' ? rowsq.filter(function (x) { return x.id === ui.editFaq; })[0] : null;
+    if (hit) { hit.q = q1; hit.a = a1; } else { rowsq.push({ id: uuidv4(), q: q1, a: a1 }); }
+    tq.faq = rowsq; ui.editFaq = null;
+    saveDB(); toast('اتحفظ'); render(); return;
   }
 
   if (kind === 'pkg-add') {
