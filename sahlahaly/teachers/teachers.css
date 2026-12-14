@@ -843,3 +843,10 @@ details.faq p{margin:8px 0 0;font-size:.84rem;color:#475569;line-height:1.75}
 .tp-faq details[open] summary::before{content:'−'}
 .tp-faq p{margin:8px 0 0;font-size:.86rem;line-height:1.75;opacity:.85}
 .tp-faq-cta{margin-top:12px}
+
+/* payments: record-a-payment form on a phone */
+@media (max-width:560px){
+  .pg-head{align-items:flex-start;flex-wrap:wrap;gap:10px}
+  .pg-head .btn{width:100%;justify-content:center}
+  .row-inline{display:grid;grid-template-columns:1fr;gap:10px}
+}

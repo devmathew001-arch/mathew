@@ -4267,12 +4267,25 @@ function tStudents(t) {
 function payMethodLabel(m) {
   return m === 'cash' ? 'كاش' : (m === 'transfer' ? 'تحويل' : (m === 'wallet' ? 'محفظة' : ''));
 }
+var AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+function arDigits(x) {
+  return String(x).replace(/[0-9]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'[Number(c)]; });
+}
 function payPeriodLabel(p) {
   if (!p) return '';
   var m = String(p).match(/^(\d{4})-(\d{2})$/);
   if (!m) return String(p);
-  var months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-  return months[Number(m[2]) - 1] + ' ' + m[1];
+  return AR_MONTHS[Number(m[2]) - 1] + ' ' + arDigits(m[1]);
+}
+function payMonthOptions(back, fwd) {
+  var out = [], d = new Date(), y = d.getFullYear(), mo = d.getMonth() + 1;
+  for (var i = -back; i <= fwd; i++) {
+    var yy = y, mm = mo + i;
+    while (mm < 1) { mm += 12; yy -= 1; }
+    while (mm > 12) { mm -= 12; yy += 1; }
+    out.push({ value: yy + '-' + (mm < 10 ? '0' + mm : '' + mm), label: AR_MONTHS[mm - 1] + ' ' + arDigits(yy) });
+  }
+  return out.reverse();
 }
 
 function tPay(t) {
@@ -4307,7 +4320,9 @@ function tPay(t) {
           options: studs.map(function (x) { return { value: x.id, label: x.name + (x.grade ? ' · ' + x.grade : '') }; }) }) +
         '<div class="row-inline" style="gap:10px">' +
           field({ name: 'pm_amount', label: 'المبلغ (ج.م)', placeholder: '350' }) +
-          field({ name: 'pm_period', label: 'عن شهر', placeholder: '2026-12', type: 'month' }) +
+          selectField({ name: 'pm_period', label: 'عن شهر', empty: 'مش محدد',
+            value: (function () { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1 < 10 ? '0' : '') + (d.getMonth() + 1); })(),
+            options: payMonthOptions(6, 1) }) +
         '</div>' +
         selectField({ name: 'pm_method', label: 'طريقة الدفع', value: 'cash', options: [
           { value: 'cash', label: 'كاش' }, { value: 'transfer', label: 'تحويل بنكي أو انستاباي' }, { value: 'wallet', label: 'محفظة موبايل' }] }) +
