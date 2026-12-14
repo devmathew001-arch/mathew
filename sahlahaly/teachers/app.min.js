@@ -6403,8 +6403,31 @@ function onSubmit(e) {
       published: false, paperFileId: d.paperFileId || '', questions: [], createdAt: nowISO()
     };
     if (wk === 'exam') db.exams.push(item); else db.homeworks.push(item);
-    saveDB(); ui.compose = null;
-    go('#/teacher/' + (wk === 'exam' ? 'exams' : 'homework') + '/' + item.id);
+    saveLocalOnly();
+    var prevCompose = ui.compose;
+    ui.compose = null; render();
+    var stageName = (item.target && item.target.stage) || '';
+    var rowWk = wk === 'exam'
+      ? { id: item.id, teacher_id: t4.id, stage_id: sbStageId(t4, stageName), title: item.title,
+          mode: item.type || 'electronic', marking: item.release || 'review', total_marks: 0,
+          publish_at: item.opensAt || item.createdAt || nowISO(), due_at: item.dueAt || null, data: item }
+      : { id: item.id, teacher_id: t4.id, stage_id: sbStageId(t4, stageName), title: item.title,
+          body: item.desc || '', due_at: item.dueAt || null, data: item };
+    /* the exam only exists once the database has it */
+    sbRest((wk === 'exam' ? 'exams' : 'homework') + '?on_conflict=id', 'POST', [rowWk], { Prefer: 'resolution=merge-duplicates' })
+      .then(function (res) {
+        if (res && res.ok) {
+          saveDB();
+          go('#/teacher/' + (wk === 'exam' ? 'exams' : 'homework') + '/' + item.id);
+          return;
+        }
+        if (wk === 'exam') db.exams = db.exams.filter(function (x) { return x.id !== item.id; });
+        else db.homeworks = db.homeworks.filter(function (x) { return x.id !== item.id; });
+        ui.compose = prevCompose;
+        ui.err = { title: 'مش اتحفظ على السيرفر' + (res && res.status ? ' (خطأ ' + res.status + ')' : '') + '. اكتبه تاني وجرب.' };
+        saveLocalOnly(); render();
+        toast('ال' + (wk === 'exam' ? 'امتحان' : 'واجب') + ' مش اتحفظ على السيرفر — جرب تاني');
+      });
     return;
   }
 

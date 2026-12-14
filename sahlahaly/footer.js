@@ -26,7 +26,9 @@
     '.sz-powered a{color:inherit;text-decoration:none;transition:opacity .2s;white-space:nowrap}' +
     '.sz-powered a:hover,.sz-powered a:focus-visible{opacity:.85;text-decoration:underline}' +
     '.sz-powered .sz-sep{opacity:.45;user-select:none}' +
-    '.sz-powered.sz-clear{margin-bottom:70px}';
+    '.sz-powered.sz-clear{margin-bottom:70px}' +
+    /* on a phone the line wraps; drop the dots so a line never starts with one */
+    '@media (max-width:480px){.sz-powered{gap:6px 14px}.sz-powered .sz-sep{display:none}}';
 
   var bar = null;
 
