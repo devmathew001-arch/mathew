@@ -1616,9 +1616,9 @@ function render() {
   if (p[0] === 'student' && p[1] === 'requested') {
     setTop(''); setTabs(null); app.innerHTML = viewRequested(); afterRender(); return;
   }
-  if (p[0] === 'student' && (p[1] === 'signup' || p[1] === 'login')) {
+  if (p[0] === 'student' && (p[1] === 'signup' || p[1] === 'login' || p[1] === 'set-pass')) {
     setTop(''); setTabs(null);
-    app.innerHTML = (p[1] === 'signup' ? viewStudentSignup() : viewStudentLogin()) + authNote();
+    app.innerHTML = (p[1] === 'signup' ? viewStudentSignup() : p[1] === 'set-pass' ? viewStudentSetPass() : viewStudentLogin()) + authNote();
     afterRender(); return;
   }
 
@@ -2071,7 +2071,23 @@ function viewRequested() {
     '<h2 class="view-title" style="text-align:center">طلبك اتبعت للمدرس</h2>' +
     '<p class="muted-line" style="text-align:center">المدرس هيراجع طلبك، ولما يقبله هتقدر تدخل برقمك وكلمة السر اللي كتبتها.</p>' +
     noteBox('الطلب اترفع على السيرفر، فالمدرس هيشوفه من أي جهاز.') +
-    '<div class="form-actions" style="justify-content:center"><a class="btn btn-glass btn-sm" href="' + backHref() + '">رجوع لصفحة المدرس</a></div>' +
+    '<div class="form-actions" style="justify-content:center">' +
+      '<a class="btn btn-solid btn-sm" href="#/student/login">تسجيل الدخول</a>' +
+      '<a class="btn btn-glass btn-sm" href="' + backHref() + '">رجوع لصفحة المدرس</a></div>' +
+  '</section>';
+}
+
+function viewStudentSetPass() {
+  return '<section class="t-card">' +
+    '<a href="#/student/login" style="font-size:.8rem;color:var(--muted)">→ دخول الطالب</a>' +
+    '<h2 style="font-size:1.35rem;margin:10px 0 4px">اختار كلمة السر بتاعتك</h2>' +
+    '<p style="color:var(--muted);font-size:.86rem;margin:0 0 16px">لو المدرس ضافك بنفسه، اكتب رقمك اللي عنده وحدد كلمة سر من عندك. مش بنبعت باسورد جاهز، انت اللي بتختارها.</p>' +
+    '<form data-form="student-setpass" novalidate>' +
+      field({ name: 'sp_phone', label: 'رقم الموبايل اللي سجلت بيه', placeholder: '01xxxxxxxxx', required: true }) +
+      field({ name: 'sp_pass', label: 'كلمة السر اللي عايزها', type: 'password', required: true, min: 6, hint: '6 حروف أو أرقام على الأقل.' }) +
+      field({ name: 'sp_pass2', label: 'تأكيد كلمة السر', type: 'password', required: true, min: 6 }) +
+      '<div class="form-actions"><button class="btn btn-solid" type="submit">احفظ وادخل</button></div>' +
+    '</form>' +
   '</section>';
 }
 
@@ -2085,6 +2101,7 @@ function viewStudentLogin() {
       field({ name: 'phone', label: 'رقم الموبايل', placeholder: '01xxxxxxxxx', required: true }) +
       field({ name: 'password', label: 'كلمة السر', type: 'password', required: true }) +
       errFor('login') +
+      '<p class="fhint">لو المدرس ضافك بنفسه ومفيش عندك كلمة سر، <a href="#/student/set-pass" style="font-weight:700">اختار كلمة السر بتاعتك من هنا</a>.</p>' +
       '<div class="form-actions"><button class="btn btn-solid" type="submit">دخول</button><a class="btn btn-glass" href="' + (backHref() === '#/' ? '#/student/signup' : backHref() + '" data-go-reg="1') + '">حساب جديد</a></div>' +
     '</form>' +
   '</section>' +
@@ -3809,12 +3826,22 @@ function acceptRequest(id, gid) {
     return;
   }
   gid = gid || who.grade || '';
-  var pin = String(Math.floor(100000 + Math.random() * 900000));
   console.log('[accept] path=by-phone phone=' + who.phone + ' teacher=' + tid);
-  sbRest('students?teacher_id=eq.' + tid + '&phone=eq.' + encodeURIComponent(who.phone), 'PATCH',
-    { subscription_state: 'active' }, { Prefer: 'return=minimal' }).then(function (pr) {
+  sbRest('students?teacher_id=eq.' + tid + '&phone=eq.' + encodeURIComponent(who.phone) + '&select=id,user_id', 'PATCH',
+    { subscription_state: 'active' }, { Prefer: 'return=representation' }).then(function (pr) {
     console.log('[accept] patch=' + (pr && pr.status) + ' ok=' + !!(pr && pr.ok));
     if (!pr || !pr.ok) { toast('مقدرناش نقبل الطالب، جرّب تاني'); return; }
+    var hitRows = (pr.body && pr.body.length) ? pr.body : null;
+    if (!hitRows) {
+      /* a false success is worse than an error: without a row on the server the
+         student stays pending no matter what this screen says */
+      toast('مفيش طالب مسجل بالرقم ده على السيرفر — الطلب مش مكتمل');
+      ui.flash = 'الطلب مش مقبول: مفيش صف للطالب بالرقم <b>' + esc(who.phone) + '</b> على السيرفر. ' +
+        'يعني التسجيل وقف قبل ما يتسجل. قوله يسجل تاني من صفحتك، أو ضيفه انت من «إضافة طالب».';
+      render();
+      return;
+    }
+    var hasLogin = hitRows.some(function (x) { return !!x.user_id; });
     db.students.forEach(function (x) {
       if (x.teacherId === tid && x.phone === who.phone) { x.state = 'active'; if (gid) x.grade = gid; }
     });
@@ -3823,25 +3850,11 @@ function acceptRequest(id, gid) {
     toast('تم القبول — ' + who.name + ' بقى طالب عندك');
     var stRow = null;
     db.students.forEach(function (x) { if (x.teacherId === tid && x.phone === who.phone) stRow = x; });
-    if (stRow) {
-      ui.flash = 'تم القبول — ' + esc(who.name) + ' بقى طالب عندك. ' +
-        '<a class="btn btn-solid btn-sm" style="margin-inline-start:10px" href="#/teacher/student/' + esc(stRow.id) + '">افتح ملف الطالب</a>';
-      render();
-    }
-    return sbEnsureStudentAuth(who.phone, pin).then(function (uidv) {
-      console.log('[accept] auth=' + (uidv || 'none'));
-      if (!uidv) {
-        ui.flash = 'تم القبول — ' + esc(who.name) + ' بقى طالب عندك. الحساب موجود بالفعل، وهو داخل بكلمة السر اللي اختارها وقت التسجيل.';
-        render();
-        return;
-      }
-      sbLinkStudent(tid, who.phone, uidv);
-      var srow = null;
-      db.students.forEach(function (x) { if (x.teacherId === tid && x.phone === who.phone) srow = x; });
-      ui.flash = 'تم القبول — ' + esc(who.name) + ' بقى طالب عندك. كلمة السر بتاعته: <b>' + pin + '</b> — قولهاله يدخل بيها من موبايله.' +
-        (srow ? ' <a class="btn btn-solid btn-sm" style="margin-inline-start:10px" href="#/teacher/student/' + esc(srow.id) + '">افتح ملف الطالب</a>' : '');
-      render();
-    });
+    var openBtn = stRow ? ' <a class="btn btn-solid btn-sm" style="margin-inline-start:10px" href="#/teacher/student/' + esc(stRow.id) + '">افتح ملف الطالب</a>' : '';
+    ui.flash = hasLogin
+      ? 'تم القبول — ' + esc(who.name) + ' بقى طالب عندك. يدخل من «تسجيل الدخول» برقم موبايله وكلمة السر اللي كتبها بنفسه وقت التسجيل — مفيش باسورد تبعتهوله.' + openBtn
+      : 'تم القبول — ' + esc(who.name) + ' بقى طالب عندك، بس لسه ماعملش كلمة سر. قوله يفتح صفحة الدخول ويختار «اختار كلمة السر بتاعتك» ويكتب رقمه ويحددها بنفسه.' + openBtn;
+    render();
   });
 }
 
@@ -6763,6 +6776,34 @@ function onSubmit(e) {
     return;
   }
 
+  if (kind === 'student-setpass') {
+    if (!phoneOk(d.sp_phone)) ui.err.sp_phone = 'رقم مصري صحيح، 11 رقم.';
+    if (!d.sp_pass || String(d.sp_pass).length < 6) ui.err.sp_pass = 'كلمة السر 6 حروف أو أرقام على الأقل.';
+    if (d.sp_pass !== d.sp_pass2) ui.err.sp_pass2 = 'كلمتين السر مش زي بعض.';
+    if (Object.keys(ui.err).length) { paintErrors(form); return; }
+    var sph = String(d.sp_phone).replace(/\D/g, '');
+    sbRest('rpc/student_claim_check', 'POST', { p_phone: sph }).then(function (ck) {
+      var cj = (ck && ck.body) || null;
+      if (!ck || !ck.ok) { ui.err.sp_phone = 'مش قادرين نتأكد من الرقم دلوقتي، جرّب تاني.'; paintErrors(form); return; }
+      if (!cj || cj.ok !== true) { ui.err.sp_phone = 'الرقم ده مفيش عليه طالب مقبول مستني كلمة سر. لو سجلت بنفسك قبل كده، ادخل بكلمة السر اللي كتبتها وقت التسجيل.'; paintErrors(form); return; }
+      sbAuth('signup', { email: sbEmail('s', sph), password: d.sp_pass }).then(function (r) {
+        if (!r.ok || !r.body.access_token) {
+          ui.err.sp_pass = 'الرقم ده معمول له حساب قبل كده. جرّب تدخل بكلمة السر اللي كتبتها، ولو نسيتها كلّم المدرس.';
+          paintErrors(form); return;
+        }
+        SB.tok = r.body.access_token; SB.uid = r.body.user.id;
+        sbRest('rpc/student_claim', 'POST', { p_phone: sph, p_uid: SB.uid }).then(function (cr) {
+          if (!cr || !cr.ok || cr.body !== true) { ui.err.sp_pass = 'مقدرناش نربط الحساب بالرقم. جرّب تاني أو كلّم المدرس.'; paintErrors(form); return; }
+          sbHydrateStudent().then(function (st) {
+            if (!st) { ui.err.sp_pass = 'الحساب اتعمل، بس مش لاقيين بيانات الطالب. جرّب تدخل من صفحة الدخول.'; paintErrors(form); return; }
+            login('student', st.id, SB.tok, SB.uid); go('#/student/home');
+          });
+        });
+      });
+    });
+    return;
+  }
+
   if (kind === 'student-login') {
     var st2 = null;
     db.students.forEach(function (s) { if (s.phone === d.phone) st2 = s; });
@@ -6987,21 +7028,14 @@ function onSubmit(e) {
     if (!d.grade || !getGroup(d.grade)) ui.err.grade = 'اختار المرحلة.';
     db.students.forEach(function (s) { if (s.phone === d.phone && s.teacherId === t5.id) ui.err.phone = 'الرقم مسجل قبل كده.'; });
     if (Object.keys(ui.err).length) { render(); toast('راجع الحقول'); return; }
-    var pin = String(Math.floor(100000 + Math.random() * 900000));
-    hashPass(pin).then(function (hash) {
-      db.students.push({
-        id: uid('s-'), teacherId: t5.id, name: d.name, phone: d.phone, photo: d['ns-photo'] || '',
-        grade: d.grade || '', pass: hash,
-        guardian: d.guardian || '', guardianPhone: d.guardianPhone || '', createdAt: nowISO()
-      });
-      saveDB(); ui.compose = null;
-      ui.flash = 'الطالب اتضاف. كلمة السر بتاعته: <b>' + pin + '</b> — قولهاله عشان يقدر يدخل من موبايله.';
-      render();
-      sbEnsureStudentAuth(d.phone, pin).then(function (uidv) {
-        if (!uidv) return;
-        sbLinkStudent(t5.id, d.phone, uidv);
-      });
+    db.students.push({
+      id: uid('s-'), teacherId: t5.id, name: d.name, phone: d.phone, photo: d['ns-photo'] || '',
+      grade: d.grade || '', pass: '',
+      guardian: d.guardian || '', guardianPhone: d.guardianPhone || '', createdAt: nowISO()
     });
+    saveDB(); ui.compose = null;
+    ui.flash = 'الطالب اتضاف. مفيش باسورد بنعمله: قوله يفتح صفحة دخول الطلاب ويختار «اختار كلمة السر بتاعتك»، يكتب رقمه ويحدد كلمة سر بنفسه.';
+    render();
     return;
   }
 
