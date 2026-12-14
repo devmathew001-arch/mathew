@@ -1394,3 +1394,16 @@ body.s-shell .auth-note, body.s-shell .req-line { color: #7a8698 !important; }
   }
   body.s-shell #app-tabs .tab.on .tab-ic { filter: none !important; }
 }
+
+/* the pill icons: the dark rule outranks a plain .tab.on, so name it fully */
+@media (max-width: 560px) {
+  body.s-shell #app-tabs .tab.has-ic,
+  body.s-shell #app-tabs .tab.has-ic:not(.on) { color: rgba(27, 36, 49, .45) !important; }
+  body.s-shell #app-tabs .tab.has-ic.on {
+    color: #1b4fd8 !important;
+    background: rgba(75, 123, 253, .16) !important;
+    border-color: rgba(75, 123, 253, .3) !important;
+    box-shadow: 0 6px 16px rgba(75, 123, 253, .2) !important;
+  }
+  body.s-shell #app-tabs .tab.on .tab-ic { filter: none !important; stroke: currentColor; }
+}
