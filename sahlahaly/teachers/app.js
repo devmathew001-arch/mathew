@@ -1067,9 +1067,9 @@ function sbPushModules(t) {
   var prs = (db.payReqs || []).filter(function (r) { return r.teacherId === t.id && isUuid(r.studentId); }).map(function (r) {
     if (!isUuid(r.id)) r.id = uuidv4();
     return { id: r.id, teacher_id: t.id, student_id: r.studentId, amount_egp: Number(r.amount || 0),
-      method: r.model || 'perLesson', state: r.status || 'pending', status: r.status || 'pending',
+      method: r.method || r.model || 'perLesson', state: r.status || 'pending', status: r.status || 'pending',
       decided_at: r.decidedAt || null, created_at: r.at || nowISO(), file_id: isUuid(r.fileId) ? r.fileId : null,
-      data: { model: r.model || 'perLesson', proof: r.proof || proofOf(r.fileId) } };
+      data: { model: r.model || 'perLesson', proof: r.proof || proofOf(r.fileId), method: r.method || '', period: r.period || '', note: r.note || '' } };
   });
   if (prs.length) push('payment_requests', sbRest('payment_requests?on_conflict=id', 'POST', prs, { Prefer: 'resolution=merge-duplicates' }));
 
@@ -3287,7 +3287,7 @@ function planAtCap(t) { return planUsed(t) >= planOf(t).cap; }
 
 function stageList(t) { return (t && t.stages && t.stages.length) ? t.stages : (t && t.stage ? [t.stage] : []); }
 function payModelLabel(m) {
-  return m === 'monthly' ? 'بالشهر' : m === 'term' ? 'بالترم' : 'بالحصة';
+  return m === 'monthly' ? 'بالشهر' : m === 'term' ? 'بالترم' : m === 'manual' ? 'دفعة يدوية' : 'بالحصة';
 }
 function payAmount(t) {
   var p = (t && t.pay) || {};
@@ -4264,6 +4264,17 @@ function tStudents(t) {
   '</section>';
   return html;
 }
+function payMethodLabel(m) {
+  return m === 'cash' ? 'كاش' : (m === 'transfer' ? 'تحويل' : (m === 'wallet' ? 'محفظة' : ''));
+}
+function payPeriodLabel(p) {
+  if (!p) return '';
+  var m = String(p).match(/^(\d{4})-(\d{2})$/);
+  if (!m) return String(p);
+  var months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  return months[Number(m[2]) - 1] + ' ' + m[1];
+}
+
 function tPay(t) {
   var reqs = (db.payReqs || []).filter(function (r) { return r.teacherId === t.id; })
     .sort(function (a, b) { return byDate(b.at, a.at); });
@@ -4284,7 +4295,28 @@ function tPay(t) {
   }
 
   var html = '<section class="pg-head"><div class="pg-head-t"><h1>المدفوعات</h1>' +
-    '<p>' + reqs.length + ' عملية على النظام · ' + pending.length + ' مستنية تأكيد</p></div></section>';
+    '<p>' + reqs.length + ' عملية على النظام · ' + pending.length + ' مستنية تأكيد</p></div>' +
+    '<button type="button" class="btn btn-solid btn-sm" data-act="pay-new">سجّل دفعة</button></section>';
+
+  if (ui.compose === 'pay') {
+    var studs = myStudents(t.id);
+    html += '<section class="card"><div class="card-h"><div><h3>دفعة جديدة</h3>' +
+      '<p class="card-sub">للدفعات اللي بتاخدها بنفسك: كاش في السنتر، تحويل، أو محفظة.</p></div></div>' +
+      (studs.length ? '<form data-form="pay-manual" novalidate>' +
+        selectField({ name: 'pm_student', label: 'الطالب', required: true, value: '', empty: 'اختار الطالب',
+          options: studs.map(function (x) { return { value: x.id, label: x.name + (x.grade ? ' · ' + x.grade : '') }; }) }) +
+        '<div class="row-inline" style="gap:10px">' +
+          field({ name: 'pm_amount', label: 'المبلغ (ج.م)', placeholder: '350' }) +
+          field({ name: 'pm_period', label: 'عن شهر', placeholder: '2026-12', type: 'month' }) +
+        '</div>' +
+        selectField({ name: 'pm_method', label: 'طريقة الدفع', value: 'cash', options: [
+          { value: 'cash', label: 'كاش' }, { value: 'transfer', label: 'تحويل بنكي أو انستاباي' }, { value: 'wallet', label: 'محفظة موبايل' }] }) +
+        field({ name: 'pm_note', label: 'ملاحظة (اختياري)', placeholder: 'دفعة شهر ديسمبر' }) +
+        '<div class="form-actions"><button class="btn btn-solid btn-sm" type="submit">احفظ الدفعة</button>' +
+        '<button class="btn btn-glass btn-sm" type="button" data-act="pay-cancel">إلغاء</button></div>' +
+      '</form>' : '<p class="muted-line">ضيف طالب الأول، وبعدها تقدر تسجل له دفعة.</p>') +
+    '</section>';
+  }
 
   html += '<section class="stats" style="grid-template-columns:repeat(3,1fr)">' +
     kpi('إجمالي المتحصل', total.toLocaleString('en-US'), 'ج.م', done.filter(function (r) { return r.status === 'confirmed'; }).length + ' دفعة مؤكدة', 'g', 'M3 7h18v10H3zM3 11h18') +
@@ -4319,7 +4351,9 @@ function tPay(t) {
       done.map(function (r) {
         var st = getStudent(r.studentId) || {};
         return '<tr data-row data-text="' + esc(st.name || '') + '"><td><div class="cell-u"><img src="' + esc(st.photo || 'img/avatar-blank.svg') + '" alt=""><span>' + esc(st.name || '—') + '</span></div></td>' +
-          '<td class="muted">' + esc(payModelLabel(r.model)) + '</td>' +
+          '<td class="muted">' + esc(payModelLabel(r.model)) +
+            (r.method ? ' · ' + esc(payMethodLabel(r.method)) : '') +
+            (r.period ? ' · ' + esc(payPeriodLabel(r.period)) : '') + '</td>' +
           '<td>' + Number(r.amount || 0).toLocaleString('en-US') + ' ج.م</td>' +
           '<td class="muted">' + esc(parseTS(r.at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })) + '</td>' +
           '<td><span class="pill-s ' + (r.status === 'confirmed' ? 'ok' : '') + '">' + (r.status === 'confirmed' ? 'متأكد' : 'مرفوض') + '</span></td></tr>';
@@ -5803,6 +5837,8 @@ function updateAttCounts(lessonId) {
 
 function newActs(el, act, id) {
   if (act === 'ics') { downloadIcs(id); return true; }
+  if (act === 'pay-new') { ui.compose = 'pay'; render(); return true; }
+  if (act === 'pay-cancel') { ui.compose = null; render(); return true; }
   if (act === 'proof-open') {
     var src = el.getAttribute('data-src');
     if (src) {
@@ -6458,6 +6494,21 @@ function onSubmit(e) {
       });
     });
     return;
+  }
+
+  if (kind === 'pay-manual') {
+    var tpm = getTeacher(sess.id);
+    var stm = d.pm_student ? getStudent(d.pm_student) : null;
+    if (!stm) ui.err.pm_student = 'اختار الطالب.';
+    var amt = Number(d.pm_amount);
+    if (!amt || amt <= 0) ui.err.pm_amount = 'اكتب المبلغ.';
+    if (Object.keys(ui.err).length) { render(); return; }
+    db.payReqs.push({ id: uuidv4(), teacherId: tpm.id, studentId: stm.id, model: 'manual',
+      method: d.pm_method || 'cash', period: d.pm_period || '', note: d.pm_note || '',
+      amount: amt, at: nowISO(), status: 'confirmed', decidedAt: nowISO(), by: 'teacher' });
+    saveDB(); ui.compose = null;
+    toast('الدفعة اتسجلت — ' + stm.name + ' · ' + amt + ' ج.م');
+    render(); return;
   }
 
   if (kind === 'comment-add') {
