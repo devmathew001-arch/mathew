@@ -4339,7 +4339,7 @@ function tPay(t) {
     '</section>';
   }
 
-  html += '<section class="stats" style="grid-template-columns:repeat(3,1fr)">' +
+  html += '<section class="stats pay-stats">' +
     kpi('إجمالي المتحصل', total.toLocaleString('en-US'), 'ج.م', done.filter(function (r) { return r.status === 'confirmed'; }).length + ' دفعة مؤكدة', 'g', 'M3 7h18v10H3zM3 11h18') +
     kpi('الشهر ده', thisMonth.toLocaleString('en-US'), 'ج.م', 'من أول الشهر لحد النهاردة', 'b', 'M4 20V10M10 20V4M16 20v-7M22 20H2') +
     kpi('مستني تأكيد', pending.length, 'طلب', pending.length ? 'محتاج مراجعتك' : 'مفيش حاجة مستنية', 'a', 'M12 8v5M12 16.4v.2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z') +
