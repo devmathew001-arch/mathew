@@ -1567,3 +1567,32 @@ html.pub-page .pv-a-photo{position:static !important;width:260px;height:260px;ob
 }
 /* the scrim that sat over the old cover is gone */
 html.pub-page .pv-a-in, html.pub-page .pv-a-hero::before, html.pub-page .pv-a-hero::after{background:none !important}
+
+/* a package's balance: what is left, how long it runs, and the two buttons that move it */
+.pkg-bal .pill-s { font-size: .72rem; }
+.pkg-bal b { font-weight: 800; }
+.pkg-bar { margin-top: 10px; display: grid; gap: 7px; }
+.pkg-bar > b { font-size: .92rem; color: #0f172a; }
+.pkg-track { height: 8px; border-radius: 99px; background: rgba(15, 23, 42, .08); overflow: hidden; }
+.pkg-track > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #14b8a6, #0ea5e9); }
+.pkg-bar .muted { font-size: .76rem; }
+
+/* one thread per stage: announcements sit at the top of the same conversation */
+.ann-rail { display: grid; gap: 8px; }
+.ann-rail-i { display: grid; gap: 3px; padding: 12px 14px; border-radius: 16px; text-decoration: none;
+  background: rgba(255, 255, 255, .72); border: 1px solid rgba(15, 23, 42, .07); color: #0f172a; }
+.ann-rail-i:hover { border-color: rgba(14, 165, 233, .35); }
+.ann-rail-i.on { border-color: #0ea5e9; box-shadow: 0 6px 18px rgba(14, 165, 233, .16); }
+.ann-rail-i b { font-size: .95rem; }
+.ann-rail-i span { font-size: .8rem; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ann-rail-i i { font-size: .72rem; color: #94a3b8; font-style: normal; }
+.ann-block { background: linear-gradient(180deg, rgba(14, 165, 233, .07), rgba(255, 255, 255, .92));
+  border: 1px solid rgba(14, 165, 233, .18); border-radius: 18px; padding: 14px; margin: 0 0 10px; }
+.ann-block .ap-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.ann-block .ap-head .grow { display: grid; }
+.ann-block .ap-head b { font-size: .86rem; color: #0f172a; }
+.ann-block .ap-head span { font-size: .72rem; color: #64748b; }
+.ann-block h4 { margin: 0 0 6px; font-size: 1rem; color: #0f172a; }
+.ann-block p { margin: 0; font-size: .88rem; line-height: 1.7; color: #334155; }
+.ann-block .ap-foot { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+.st-thread { max-height: 460px; }

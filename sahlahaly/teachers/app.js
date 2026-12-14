@@ -4655,7 +4655,7 @@ function tSubs(t) {
         return '<tr data-row data-text="' + esc(st.name || '') + '"><td><div class="cell-u"><img src="' + esc(st.photo || 'img/avatar-blank.svg') + '" alt=""><span>' + esc(st.name) + '</span></div></td>' +
           '<td class="muted">' + esc(st.grade || '—') + '</td>' +
           '<td><span class="pill-s ' + lab[1] + '">' + lab[0] + '</span></td>' +
-          '<td>' + pkgPickerFor(t, st) + '</td>' +
+          '<td>' + pkgPickerFor(t, st) + pkgBadge(st) + '</td>' +
           '<td class="muted">' + (p.last && p.last.at ? esc(parseTS(p.last.at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })) + ' · ' + Number(p.last.amount || 0).toLocaleString('en-US') + ' ج.م' : '—') + '</td>' +
           '<td style="text-align:end"><button type="button" class="btn btn-glass btn-sm" data-act="open-student" data-id="' + esc(st.id) + '">افتح</button></td></tr>';
       }).join('') + '</tbody></table>';
@@ -4673,6 +4673,74 @@ function pkgOfStudent(s) {
   if (!s || !s.pkgId) return null;
   var tt = getTeacher(s.teacherId);
   return ((tt && tt.packages) || []).filter(function (p) { return p.id === s.pkgId; })[0] || null;
+}
+/* a package has a balance: it starts full, one session comes off each time a
+   lesson is marked done for that student, and it stops at the end of its period.
+   Nothing here ever charges money on its own. */
+function pkgDays(per) { return per === 'monthly' ? 30 : per === 'term' ? 120 : 0; }
+function pkgTotal(p) { return Number(p && p.lessons) || 0; }
+function pkgUsedOf(s) { return (s && Array.isArray(s.pkgLessons)) ? s.pkgLessons.length : 0; }
+function pkgLeftOf(s) {
+  var p = pkgOfStudent(s);
+  var total = pkgTotal(p);
+  var used = pkgUsedOf(s);
+  var endsAt = (s && s.pkgEndsAt) ? parseTS(s.pkgEndsAt) : null;
+  var expired = !!(endsAt && endsAt.getTime() < Date.now());
+  var empty = !!(total && Math.max(0, total - used) <= 0);
+  return { pkg: p, total: total, used: used, left: Math.max(0, total - used), endsAt: endsAt,
+    expired: expired, empty: empty, out: !!(p && (expired || empty)) };
+}
+function pkgStart(st, pkgId) {
+  if (!st) return;
+  var p = null;
+  myPackages(getTeacher(st.teacherId)).forEach(function (x) { if (x.id === pkgId) p = x; });
+  st.pkgId = pkgId || '';
+  st.pkgStart = pkgId ? nowISO() : '';
+  st.pkgLessons = [];
+  st.pkgUsed = 0;
+  var d = pkgDays(p ? p.period : '');
+  st.pkgEndsAt = (pkgId && d) ? new Date(Date.now() + d * 86400000).toISOString() : '';
+}
+function pkgTake(st, lessonId) {
+  if (!st || !st.pkgId || !lessonId) return false;
+  if (!Array.isArray(st.pkgLessons)) st.pkgLessons = [];
+  var L = pkgLeftOf(st);
+  if (L.expired) return false;
+  if (L.total && L.left <= 0) return false;
+  if (st.pkgLessons.indexOf(lessonId) > -1) return false;
+  st.pkgLessons.push(lessonId);
+  st.pkgUsed = st.pkgLessons.length;
+  return true;
+}
+function pkgGive(st, lessonId) {
+  if (!st || !Array.isArray(st.pkgLessons)) return false;
+  var i = st.pkgLessons.indexOf(lessonId);
+  if (i < 0) return false;
+  st.pkgLessons.splice(i, 1);
+  st.pkgUsed = st.pkgLessons.length;
+  return true;
+}
+function pkgGiveLast(st) {
+  if (!st || !Array.isArray(st.pkgLessons) || !st.pkgLessons.length) return false;
+  st.pkgLessons.pop();
+  st.pkgUsed = st.pkgLessons.length;
+  return true;
+}
+/* what the teacher sees next to the picker: the balance, the end date, and a
+   way to move it by hand when he needs to correct something */
+function pkgBadge(st) {
+  var L = pkgLeftOf(st);
+  if (!L.pkg) return '';
+  var tone = L.out ? 'bad' : ((L.total && L.left <= 2) ? 'warn' : 'ok');
+  var label = L.out
+    ? (L.expired ? 'الباقة خلصت وقتها' : 'الباقة خلصت')
+    : (L.total ? 'متبقي <b>' + L.left + '</b> من ' + L.total + ' حصة' : 'باقة مفتوحة');
+  return '<div class="pkg-bal" style="margin-top:7px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
+    '<span class="pill-s ' + tone + '">' + label + '</span>' +
+    (L.endsAt ? '<span class="muted" style="font-size:.72rem">لحد ' + esc(L.endsAt.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })) + '</span>' : '') +
+    '<button type="button" class="btn btn-glass btn-sm" data-act="pkg-take" data-id="' + esc(st.id) + '">− حصة</button>' +
+    '<button type="button" class="btn btn-glass btn-sm" data-act="pkg-give" data-id="' + esc(st.id) + '">+ حصة</button>' +
+  '</div>';
 }
 function pkgPickerFor(t, st) {
   var list = myPackages(t);
@@ -4932,10 +5000,20 @@ function sPay(s) {
   }
   var payLessonObj = ui.payLesson ? getLesson(ui.payLesson) : null;
   var myPkg = pkgOfStudent(s);
+  var myPkgL = myPkg ? pkgLeftOf(s) : null;
   var html = (myPkg
       ? '<section class="t-card"><h3>انت على باقة: ' + esc(myPkg.name) + '</h3>' +
         '<p class="muted-line">' + Number(myPkg.price || 0) + ' ج.م' + (Number(myPkg.lessons) ? ' · ' + Number(myPkg.lessons) + ' حصة' : '') +
-        ' · ' + esc(pkgPeriodText(myPkg.period)) + '. الحصص مفتوحة لك، ومفيش دفع لكل حصة.</p></section>'
+        ' · ' + esc(pkgPeriodText(myPkg.period)) + '. الحصص مفتوحة لك، ومفيش دفع لكل حصة.</p>' +
+        (myPkgL && myPkgL.total
+          ? '<div class="pkg-bar"><b>متبقي ' + myPkgL.left + ' من ' + myPkgL.total + ' حصة</b>' +
+            '<div class="pkg-track"><i style="width:' + Math.round((myPkgL.left / myPkgL.total) * 100) + '%"></i></div>' +
+            (myPkgL.endsAt ? '<span class="muted">الباقة لحد ' + esc(myPkgL.endsAt.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' })) + '</span>' : '') + '</div>'
+          : '') +
+        (myPkgL && myPkgL.out
+          ? '<div class="note"><span>الباقة خلصت. كلّم المدرس عشان يجددها أو يحدد معاك طريقة الدفع. حصصك القديمة ودرجاتك زي ما هي.</span></div>'
+          : '') +
+        '</section>'
       : '') + (payLessonObj
       ? '<section class="t-card"><h3>دفع حصة: ' + esc(payLessonObj.title) + '</h3>' +
         '<p class="muted-line">سعر الحصة ' + (lessonPriceOf(payLessonObj, s) || 0) + ' ج.م · ' + esc(when(payLessonObj.startsAt)) + '</p></section>'
@@ -5189,77 +5267,115 @@ function tAnns(t) {
   var groups = myGroups(t.id);
   var anns = myAnns(t.id);
   var studs = myStudents(t.id);
-  function reachOf(a) {
-    return a.groupId ? groupStudents(a.groupId).length : studs.length;
-  }
-  var reached = 0;
-  anns.forEach(function (a) { reached = Math.max(reached, reachOf(a)); });
-  var last = anns[0];
+  var stages = groups.map(function (g) { return g.id; });
+  var cur = stages.indexOf(ui.annStage) > -1 ? ui.annStage : (stages[0] || '');
 
   var stats = '<div class="stats s4">' +
     statCell(anns.length, 'إعلان اتنشر', '#/teacher/announcements') +
-    statCell(reached, 'أكبر وصول', '#/teacher/students') +
+    statCell(stages.length, 'مراحل ليها شات', '#/teacher/announcements') +
     statCell(studs.length, 'طلبة عندك', '#/teacher/students') +
-    statCell(last ? when(last.at).split('،')[0] : '—', 'آخر إعلان', '#/teacher/announcements') +
+    statCell(anns.length ? when(anns[0].at).split('،')[0] : '—', 'آخر إعلان', '#/teacher/announcements') +
   '</div>';
 
-  var composeCard = '<section class="t-card"><div class="card-head"><h3>إعلان جديد</h3>' +
-    '<button type="button" class="btn btn-solid btn-sm" data-act="new-ann">اكتب إعلان</button></div>' +
-    '<p class="muted-line">الإعلان بيظهر للطالب في صفحته الرئيسية ومع الإشعارات، على طول بعد النشر.</p>';
-  if (ui.compose === 'ann') {
-    composeCard += '<form data-form="ann" novalidate style="margin-top:12px">' +
-      field({ name: 'title', label: 'العنوان', required: true, placeholder: 'امتحان الحركة الدائرية بكرة' }) +
-      field({ name: 'body', label: 'نص الإعلان', textarea: true, required: true, placeholder: 'اكتب اللي عايز توصلهم بسرعة.' }) +
-      selectField({ name: 'groupId', label: 'يوصل لمرحلة إيه', value: '', empty: 'كل الطلبة', options: groups.map(function (g) { return { value: g.id, label: g.name + ' · ' + groupStudents(g.id).length + ' طالب' }; }) }) +
-      '<div class="form-actions"><button class="btn btn-solid" type="submit">انشر</button>' +
-      '<button type="button" class="btn btn-glass" data-act="cancel">إلغاء</button></div>' +
-    '</form>';
+  if (!stages.length) {
+    return stats + '<section class="t-card">' + emptyBox('مفيش مراحل لسه', 'المراحل بتتظبط من الإعدادات، ولكل مرحلة شات وإعلانات في نفس المكان.') + '</section>';
   }
-  composeCard += '</section>';
 
-  var listCard = '<section class="t-card"><div class="card-head"><h3>الإعلانات اللي اتنشرت</h3><span class="pill">' + anns.length + '</span></div>' +
-    (anns.length ? anns.map(function (a) {
-      var g = a.groupId ? getGroup(a.groupId) : null;
-      var n = reachOf(a);
-      return '<div class="row-item"><div class="grow"><h4>' + esc(a.title) + '</h4>' +
-        '<p>' + esc(a.body) + '</p>' +
-        '<div class="meta"><span class="pill ghost">' + (g ? esc(g.name) : 'كل الطلبة') + '</span>' +
-        '<span class="pill ok">وصل ' + n + ' طالب</span>' +
-        '<span>' + when(a.at) + '</span></div></div>' +
-        '<button type="button" class="btn btn-glass btn-sm" data-act="del-ann" data-id="' + esc(a.id) + '">مسح</button></div>';
-    }).join('') : emptyBox('مفيش إعلانات لسه', 'اكتب أول إعلان من الفورم وهيوصل لطلبتك على طول.')) +
-  '</section>';
+  var rail = '<section class="t-card"><div class="card-head"><h3>شات المراحل</h3>' +
+    '<button type="button" class="btn btn-solid btn-sm" data-act="new-ann">إعلان جديد</button></div>' +
+    '<p class="muted-line">لكل مرحلة شات واحد. إعلانك بيتنشر في أول الشات، والطلبة بيردوا تحته في نفس المكان — مفيش شاشتين بيعملوا نفس الحاجة.</p>' +
+    '<div class="ann-rail">' + stages.map(function (nm) {
+      var items = stageThreadItems(nm, t.id);
+      var lastI = items.length ? items[items.length - 1] : null;
+      var replies = items.filter(function (x) { return x.kind === 'msg'; }).length;
+      return '<a class="ann-rail-i' + (nm === cur ? ' on' : '') + '" href="#/chat/grp:' + encodeURIComponent(nm) + '">' +
+        '<b>' + esc(nm) + '</b>' +
+        '<span>' + (lastI ? esc((lastI.kind === 'ann' ? lastI.a.title : lastI.m.body) || '').slice(0, 46) : 'مفيش كلام لسه') + '</span>' +
+        '<i>' + groupStudents(nm).length + ' طالب · ' + replies + ' رد</i>' +
+      '</a>';
+    }).join('') + '</div></section>';
 
-  var previewBody = last
-    ? '<div class="ann-preview"><div class="ap-head"><img class="avatar" src="' + esc(t.photo || '') + '" alt="" />' +
-        '<div class="grow"><b>' + esc(t.name || '') + '</b><span>إعلان · ' + esc(when(last.at)) + '</span></div></div>' +
-        '<h4>' + esc(last.title) + '</h4><p>' + esc(last.body) + '</p>' +
-        '<div class="ap-foot"><span class="pill ghost">' + (last.groupId && getGroup(last.groupId) ? esc(getGroup(last.groupId).name) : 'كل الطلبة') + '</span></div></div>'
-    : '<div class="ann-preview ann-empty"><b>لسه مفيش إعلان</b><p>أول إعلان تنشره هيظهر هنا بالشكل اللي الطالب هيشوفه بالظبط.</p></div>';
+  var compose = '';
+  if (ui.compose === 'ann') {
+    compose = '<section class="t-card"><h3>إعلان جديد في شات ' + esc(cur) + '</h3>' +
+      '<form data-form="ann" novalidate>' +
+        '<input type="hidden" name="groupId" value="' + esc(cur) + '" />' +
+        field({ name: 'title', label: 'العنوان', required: true, placeholder: 'امتحان الحركة الدائرية بكرة' }) +
+        field({ name: 'body', label: 'نص الإعلان', textarea: true, required: true, placeholder: 'اكتب اللي عايز توصلهم بسرعة.' }) +
+        '<p class="fhint">هيتنشر في شات ' + esc(cur) + ' (' + groupStudents(cur).length + ' طالب) ويفضل فوق، والطلبة يردوا تحته.</p>' +
+        '<div class="form-actions"><button class="btn btn-solid" type="submit">انشر</button>' +
+        '<button type="button" class="btn btn-glass" data-act="cancel">إلغاء</button></div>' +
+      '</form></section>';
+  }
 
-  var previewCard = '<section class="t-card"><div class="card-head"><h3>زي ما الطالب بيشوفها</h3>' +
-      '<span class="pill">معاينة</span></div>' +
-    '<p class="muted-line">ده شكل الإعلان في صفحة الطالب.</p>' + previewBody +
-    '<div class="row-item" style="margin-top:14px"><div class="grow"><b>الإعلان بيوصل لمين؟</b>' +
-      '<p>' + (groups.length ? groups.map(function (g) { return esc(g.name) + ' (' + groupStudents(g.id).length + ')'; }).join(' · ') : 'كل طلبة حسابك') + '</p></div></div>' +
-  '</section>';
+  var items = stageThreadItems(cur, t.id);
+  var thread = '<section class="t-card"><div class="card-head"><h3>شات ' + esc(cur) + '</h3>' +
+    '<span class="pill">' + groupStudents(cur).length + ' طالب</span></div>' +
+    '<div class="chat-thread st-thread" id="ann-thread">' +
+      (items.length ? items.map(function (x) { return threadItemHtml(x, 'teacher', cur); }).join('')
+        : '<div class="empty" style="margin:auto 0"><b>لسه مفيش كلام في المرحلة دي</b>انشر أول إعلان، أو ابعت رسالة للطلبة.</div>') +
+    '</div>' +
+    '<form data-form="send-msg" data-thread="grp:' + esc(cur) + '" class="chat-input">' +
+      '<div class="field-block"><label for="msg">رسالة للمرحلة</label><textarea id="msg" name="msg" placeholder="اكتب رسالتك للمرحلة…" rows="1" required></textarea></div>' +
+      '<button class="btn btn-solid btn-sm" type="submit">ابعت</button>' +
+    '</form></section>';
 
-  return stats + '<div class="t-split">' + listCard + '<div>' + composeCard + previewCard + '</div></div>';
+  var old = anns.length ? '<section class="t-card"><h3>كل الإعلانات</h3>' + anns.slice(0, 8).map(function (a) {
+    return '<div class="row-item"><div class="grow"><h4>' + esc(a.title) + '</h4><p>' + esc(a.body) + '</p>' +
+      '<div class="meta"><span class="pill ghost">' + (a.groupId ? esc(a.groupId) : 'كل الطلبة') + '</span><span>' + when(a.at) + '</span></div></div>' +
+      '<button type="button" class="btn btn-glass btn-sm" data-act="del-ann" data-id="' + esc(a.id) + '">مسح</button></div>';
+  }).join('') + '</section>' : '';
+
+  return stats + rail + compose + thread + old;
+}
+
+/* everything that happened in one stage's thread, oldest first: the
+   announcements of that stage (and the ones sent to everybody) plus the
+   replies that came back on the same thread */
+function stageThreadItems(stage, tid) {
+  var items = [];
+  myAnns(tid).forEach(function (a) {
+    if (!a.groupId || a.groupId === stage) items.push({ kind: 'ann', a: a, at: a.at });
+  });
+  db.messages.forEach(function (m) {
+    if (m.threadId === 'grp:' + stage) items.push({ kind: 'msg', m: m, at: m.at });
+  });
+  return items.sort(function (x, y) { return byDate(x.at, y.at); });
+}
+function threadItemHtml(x, viewerRole, stage) {
+  if (x.kind === 'ann') {
+    var a = x.a;
+    var tt = getTeacher(a.teacherId) || {};
+    var n = a.groupId ? groupStudents(a.groupId).length : myStudents(a.teacherId).length;
+    return '<div class="ann-block"><div class="ap-head">' +
+        '<img class="avatar" src="' + esc(tt.photo || '') + '" alt="" />' +
+        '<div class="grow"><b>إعلان</b><span>' + esc(when(a.at)) + '</span></div>' +
+        (viewerRole === 'teacher' ? '<button type="button" class="btn btn-glass btn-sm" data-act="del-ann" data-id="' + esc(a.id) + '">مسح</button>' : '') +
+      '</div>' +
+      '<h4>' + esc(a.title) + '</h4><p>' + esc(a.body) + '</p>' +
+      '<div class="ap-foot"><span class="pill ghost">' + (a.groupId ? esc(a.groupId) : 'كل الطلبة') + '</span>' +
+      (viewerRole === 'teacher' ? '<span class="pill ok">وصل ' + n + ' طالب</span>' : '') + '</div></div>';
+  }
+  var m = x.m;
+  var mine = (m.fromRole === viewerRole);
+  var who = m.fromRole === 'teacher' ? 'المدرس' : (getStudent(m.fromId) ? getStudent(m.fromId).name : 'طالب');
+  return '<div class="bubble' + (mine ? ' me' : '') + '">' + esc(m.body) +
+    '<span class="t">' + (mine ? '' : esc(who) + ' · ') + when(m.at) + '</span></div>';
 }
 
 function tChat(t) {
-  var groups = myGroups(t.id);
+  var stages = myGroups(t.id);
   var studs = myStudents(t.id);
-  var html = '<section class="t-card"><h3>شات المراحل</h3>';
-  if (!groups.length) html += emptyBox('مفيش مراحل', 'المراحل بتتظبط من الإعدادات، ولكل مرحلة شات.');
-  groups.forEach(function (g) {
-    var tid = 'grp:' + g.id;
-    var last = lastMsg(tid);
-    html += '<div class="row-item"><div class="grow"><h4>جروب ' + esc(g.name) + '</h4>' +
-      '<p>' + (last ? esc(last.body).slice(0, 70) : 'مفيش رسايل لسه') + '</p></div>' +
-      '<a class="btn btn-glass btn-sm" href="#/chat/' + esc(tid) + '">افتح</a></div>';
-  });
-  html += '</section>';
+  var html = '<section class="t-card"><div class="card-head"><h3>شات المراحل</h3>' +
+    '<a class="btn btn-solid btn-sm" href="#/teacher/announcements">افتح الإعلانات والشات</a></div>' +
+    '<p class="muted-line">كلام المرحلة بقى في مكان واحد: الإعلانات والشات مع بعض. من هنا تختار مرحلة وتلاقي إعلاناتها وردود طلبتها في نفس الشات.</p>' +
+    '<div class="ann-rail" style="margin-top:12px">' + (stages.length ? stages.map(function (g) {
+      var items = stageThreadItems(g.id, t.id);
+      var lastI = items.length ? items[items.length - 1] : null;
+      return '<a class="ann-rail-i" href="#/chat/grp:' + encodeURIComponent(g.id) + '"><b>' + esc(g.name) + '</b>' +
+        '<span>' + (lastI ? esc((lastI.kind === 'ann' ? lastI.a.title : lastI.m.body) || '').slice(0, 46) : 'مفيش كلام لسه') + '</span>' +
+        '<i>' + groupStudents(g.id).length + ' طالب</i></a>';
+    }).join('') : '<p class="muted-line">مفيش مراحل لسه.</p>') + '</div></section>';
 
   html += '<section class="t-card"><h3>شات مع الطلبة</h3>';
   if (!studs.length) html += emptyBox('مفيش طلبة', '');
@@ -5270,7 +5386,7 @@ function tChat(t) {
       '<div class="grow"><h4>' + esc(s.name) + '</h4><p>' + (last ? esc(last.body).slice(0, 60) : 'ابعت أول رسالة') + '</p></div>' +
       '<a class="btn btn-glass btn-sm" href="#/chat/' + esc(tid) + '">افتح</a></div>';
   });
-  html += '</section>' + noteBox('الشات في النسخة دي بيتحفظ على الجهاز. مفيش إرسال حقيقي لحد ما السيرفر يشتغل، والطرف التاني بيشوف الرسالة على نفس المتصفح.', true);
+  html += '</section>';
   return html;
 }
 
@@ -5975,18 +6091,20 @@ function sGrades(s, heading, whoWord) {
 function sChat(s) {
   var t = getTeacher(s.teacherId);
   var dm = 'dm:' + s.teacherId + ':' + s.id;
-  var groups = studentGroupIds(s).map(getGroup).filter(Boolean);
-  var html = '<section class="t-card"><h3>شات مع المدرس</h3>' +
+  var stages = studentGroupIds(s);
+  var html = '<section class="t-card"><h3>شات مرحلتي</h3>' +
+    (stages.length ? stages.map(function (nm) {
+      var items = stageThreadItems(nm, s.teacherId);
+      var lastI = items.length ? items[items.length - 1] : null;
+      return '<div class="row-item"><div class="grow"><h4>' + esc(nm) + '</h4>' +
+        '<p>' + (lastI ? esc((lastI.kind === 'ann' ? lastI.a.title : lastI.m.body) || '').slice(0, 60) : 'مفيش كلام لسه') + '</p></div>' +
+        '<a class="btn btn-glass btn-sm" href="#/chat/grp:' + encodeURIComponent(nm) + '">افتح</a></div>';
+    }).join('') : emptyBox('لسه مفيش مرحلة', 'المدرس بيحدد مرحلتك لما يقبل طلبك، وبعدها يبقى ليك شات للمرحلة.')) +
+    '<p class="muted-line" style="margin-top:10px">إعلانات المدرس وردودك وردود زمايلك في المرحلة كلها في نفس الشات.</p></section>' +
+    '<section class="t-card"><h3>شات مع المدرس</h3>' +
     '<div class="row-item"><img class="avatar" src="' + esc(t ? t.photo : '') + '" alt="" />' +
     '<div class="grow"><h4>' + esc(t ? t.name : '') + '</h4><p>' + (lastMsg(dm) ? esc(lastMsg(dm).body).slice(0, 60) : 'ابعت أول رسالة') + '</p></div>' +
-    '<a class="btn btn-glass btn-sm" href="#/chat/' + esc(dm) + '">افتح</a></div></section>' +
-    '<section class="t-card"><h3>شات مرحلتي</h3>' +
-    (groups.length ? groups.map(function (g) {
-      var tid = 'grp:' + g.id;
-      return '<div class="row-item"><div class="grow"><h4>' + esc(g.name) + '</h4><p>' + (lastMsg(tid) ? esc(lastMsg(tid).body).slice(0, 60) : 'مفيش رسايل') + '</p></div>' +
-        '<a class="btn btn-glass btn-sm" href="#/chat/' + esc(tid) + '">افتح</a></div>';
-    }).join('') : emptyBox('لسه مفيش مرحلة', 'المدرس بيحدد مرحلتك لما يقبل طلبك، وبعدها يبقى ليك شات للمرحلة.')) +
-    '</section>' + noteBox('الشات هنا بيتحفظ على الجهاز. مفيش إرسال حقيقي لحد ما السيرفر يشتغل.', true);
+    '<a class="btn btn-glass btn-sm" href="#/chat/' + esc(dm) + '">افتح</a></div></section>';
   return html;
 }
 
@@ -6276,11 +6394,23 @@ function viewTakeHw(id) {
 /* ---------- chat thread ---------- */
 
 function viewThread(threadId, role) {
-  var t = role === 'teacher' ? getTeacher(sess.id) : null;
-  var s = role === 'student' ? getStudent(sess.id) : null;
-  var msgs = db.messages.filter(function (m) { return m.threadId === threadId; }).sort(function (a, b) { return byDate(a.at, b.at); });
+  var t = role === 'teacher' ? getTeacher(sess.id) : getTeacher((getStudent(sess.id) || {}).teacherId);
+  var isGrp = threadId.indexOf('grp:') === 0;
+  var stage = isGrp ? threadId.slice(4) : '';
   var label = threadLabel(threadId, role);
   var photo = threadPhoto(threadId, role);
+  var body = '';
+  if (isGrp) {
+    var items = stageThreadItems(stage, t ? t.id : '');
+    body = items.length ? items.map(function (x) { return threadItemHtml(x, role, stage); }).join('')
+      : '<div class="empty" style="margin:auto 0"><b>لسه مفيش كلام</b>أول إعلان أو رسالة تظهر هنا.</div>';
+  } else {
+    var msgs = db.messages.filter(function (m) { return m.threadId === threadId; }).sort(function (a, b) { return byDate(a.at, b.at); });
+    body = msgs.length ? msgs.map(function (m) {
+      var mine = (m.fromRole === role);
+      return '<div class="bubble' + (mine ? ' me' : '') + '">' + esc(m.body) + '<span class="t">' + when(m.at) + '</span></div>';
+    }).join('') : '<div class="empty" style="margin:auto 0"><b>مفيش رسايل لسه</b>ابعت أول رسالة.</div>';
+  }
 
   var html = '<section class="t-card">' +
     '<div class="card-head" style="margin-bottom:6px">' +
@@ -6288,18 +6418,13 @@ function viewThread(threadId, role) {
         (photo ? '<img class="avatar sm" src="' + esc(photo) + '" alt="" />' : '') +
         '<h3 style="margin:0">' + esc(label) + '</h3>' +
       '</div>' +
-      '<a class="btn btn-glass btn-sm" href="#/' + (role === 'teacher' ? 'teacher/chat' : 'student/chat') + '">رجوع</a>' +
+      '<a class="btn btn-glass btn-sm" href="#/' + (role === 'teacher' ? (isGrp ? 'teacher/announcements' : 'teacher/chat') : 'student/chat') + '">رجوع</a>' +
     '</div>' +
-    '<p style="font-size:.76rem;color:var(--muted);margin:0 0 8px">محفوظ على الجهاز ده — مفيش إرسال حقيقي في النسخة دي.</p>' +
-    '<div class="chat-thread" id="chat-thread">' +
-      (msgs.length ? msgs.map(function (m) {
-        var mine = (m.fromRole === role);
-        var who = m.fromRole === 'teacher' ? 'المدرس' : (getStudent(m.fromId) ? getStudent(m.fromId).name : 'طالب');
-        return '<div class="bubble' + (mine ? ' me' : '') + '">' + esc(m.body) + '<span class="t">' + (threadId.indexOf('grp:') === 0 && !mine ? esc(who) + ' · ' : '') + when(m.at) + '</span></div>';
-      }).join('') : '<div class="empty" style="margin:auto 0"><b>مفيش رسايل لسه</b>ابعت أول رسالة.</div>') +
-    '</div>' +
+    (isGrp && role === 'teacher'
+      ? '<div class="form-actions" style="margin:0 0 10px"><button type="button" class="btn btn-glass btn-sm" data-act="new-ann-stage" data-id="' + esc(stage) + '">إعلان جديد للمرحلة</button></div>' : '') +
+    '<div class="chat-thread" id="chat-thread">' + body + '</div>' +
     '<form data-form="send-msg" data-thread="' + esc(threadId) + '" class="chat-input">' +
-      '<div class="field-block"><label for="msg">رسالة</label><textarea id="msg" name="msg" placeholder="اكتب رسالتك…" rows="1" required></textarea></div>' +
+      '<div class="field-block"><label for="msg">رسالة</label><textarea id="msg" name="msg" placeholder="' + (isGrp ? 'اكتب ردك للمرحلة…' : 'اكتب رسالتك…') + '" rows="1" required></textarea></div>' +
       '<button class="btn btn-solid btn-sm" type="submit">ابعت</button>' +
     '</form>' +
   '</section>';
@@ -6615,6 +6740,19 @@ function onClick(e) {
       var attId = (rec && isUuid(rec.id)) ? rec.id : uuidv4();
       if (rec) { rec.id = attId; rec.status = status; rec.at = nowISO(); }
       else db.attendance.push({ id: attId, lessonId: lessonId, studentId: studentId, status: status, at: nowISO() });
+      /* marking a lesson done moves a package balance: حاضر or متأخر takes one
+         session off, غايب gives it back, and a lesson from before the package
+         started never touches it */
+      var attStu = getStudent(studentId);
+      if (attStu && attStu.pkgId) {
+        var attLes = getLesson(lessonId);
+        var beforePkg = !!(attStu.pkgStart && attLes && parseTS(attLes.startsAt) && parseTS(attLes.startsAt) < parseTS(attStu.pkgStart));
+        if (status === 'absent') { if (pkgGive(attStu, lessonId)) toast('رجعت حصة للباقة'); }
+        else if (!beforePkg && pkgTake(attStu, lessonId)) {
+          var Latt = pkgLeftOf(attStu);
+          if (Latt.total && Latt.left <= 0) toast('الباقة خلصت للطالب ده — راجع معاه التجديد');
+        }
+      }
       saveLocalOnly();
       var wrap = el.parentNode;
       $$('button', wrap).forEach(function (b) { b.classList.toggle('on', b === el); });
@@ -6635,6 +6773,7 @@ function onClick(e) {
     case 'mark': ui.markId = el.getAttribute('data-sub'); render(); break;
     case 'close-mark': ui.markId = null; render(); break;
     case 'new-ann': ui.compose = 'ann'; render(); break;
+    case 'new-ann-stage': ui.compose = 'ann'; ui.annStage = id || ui.annStage; go('#/teacher/announcements'); break;
     case 'classroom-edit': ui.editId = id; render(); break;
     case 'classroom-cancel': ui.editId = null; render(); break;
     case 'classroom-del':
@@ -6745,11 +6884,24 @@ function newActs(el, act, id) {
   if (act === 'pkg-assign') {
     var stuA = getStudent(id), pkgA = el.value || '';
     if (stuA) {
-      stuA.pkgId = pkgA;
+      var samePkg = stuA.pkgId === pkgA;
+      if (!samePkg) pkgStart(stuA, pkgA);
       if (pkgA) { stuA.plan = 'package'; stuA.state = 'active'; }
       saveDB();
-      toast(pkgA ? 'الطالب بقى على الباقة' : 'الطالب خرج من الباقة');
+      toast(pkgA ? (samePkg ? 'الطالب على الباقة دي بالفعل' : 'الطالب بقى على الباقة، والرصيد بدأ من أولها') : 'الطالب خرج من الباقة');
       render();
+    }
+    return true;
+  }
+  if (act === 'pkg-take' || act === 'pkg-give') {
+    var stuB = getStudent(id);
+    if (stuB && stuB.pkgId) {
+      if (act === 'pkg-take') {
+        var Lb = pkgLeftOf(stuB);
+        if (Lb.total && Lb.left <= 0) toast('الباقة خلصت بالفعل');
+        else if (pkgTake(stuB, 'man:' + uuidv4())) { toast('اتخصمت حصة من الباقة'); }
+      } else if (pkgGiveLast(stuB)) toast('رجعت حصة للباقة');
+      saveDB(); render();
     }
     return true;
   }
@@ -6914,10 +7066,11 @@ function onChange(e) {
   if (el && el.matches && el.matches('[data-act="pkg-assign"]')) {
     var stuA2 = getStudent(el.getAttribute('data-id')), pkgA2 = el.value || '';
     if (stuA2) {
-      stuA2.pkgId = pkgA2;
+      var same2 = stuA2.pkgId === pkgA2;
+      if (!same2) pkgStart(stuA2, pkgA2);
       if (pkgA2) { stuA2.plan = 'package'; stuA2.state = 'active'; }
       saveDB();
-      toast(pkgA2 ? 'الطالب بقى على الباقة' : 'الطالب خرج من الباقة');
+      toast(pkgA2 ? (same2 ? 'الطالب على الباقة دي بالفعل' : 'الطالب بقى على الباقة، والرصيد بدأ من أولها') : 'الطالب خرج من الباقة');
       render();
     }
     return;
