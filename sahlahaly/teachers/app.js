@@ -1571,6 +1571,7 @@ function applyPoweredBy() {
 
 function render() {
   document.documentElement.classList.remove('pub-page');
+  if (!/^#\/parent\/(home|login)/.test(location.hash || '')) document.body.classList.remove('p-shell');
   /* an old link or a missed tap that lands on #pv-reg means: open the form on the teacher page, never the dashboard */
   if (/^#\/?pv-reg\/?$/.test(location.hash)) {
     var lastT = '';
@@ -1696,7 +1697,7 @@ function render() {
   // parent area: the same account as the student, a read-only door
   if (p[0] === 'parent') {
     if (p[1] === 'login') {
-      document.body.classList.remove('s-shell');
+      document.body.classList.remove('s-shell'); document.body.classList.remove('p-shell');
       setTop(''); setTabs(null);
       app.innerHTML = viewParentLogin() + '<section class="auth-note"><p>ولي الأمر بيدخل برقم الطالب وكلمة السر بتاعته. الشاشة دي للعرض بس — مفيش حاجة بتتعدل منها.</p></section>';
       afterRender(); return;
@@ -2128,7 +2129,8 @@ function viewParentLogin() {
 function drawParentShell() {
   var s = getStudent(sess.id);
   var t = getTeacher(s.teacherId);
-  document.body.classList.add('s-shell');
+  document.body.classList.remove('s-shell');
+  document.body.classList.add('p-shell');
   setTop(
     '<a class="brand" href="#/parent/home" aria-label="سهلها لي"><img class="brand-mark" src="../assets/logo-256.png" alt="" /></a>' +
     '<div class="who">' + (s.photo ? '<img src="' + esc(s.photo) + '" alt="" />' : avatarInitials(s.name)) +
@@ -2138,6 +2140,51 @@ function drawParentShell() {
     '<button type="button" class="btn btn-glass btn-sm" data-act="parent-logout">خروج</button>'
   );
   setTabs(null);
+}
+
+function pRing(pct, label, note, tone, unit, fillPct) {
+  var p = Math.max(0, Math.min(100, Number(pct) || 0));
+  var fill = (fillPct === undefined || fillPct === null) ? p : Math.max(0, Math.min(100, Number(fillPct) || 0));
+  var u = unit === undefined ? '%' : unit;
+  return '<div class="p-ring tone-' + esc(tone || 'blue') + '" data-pct="' + p + '" data-fill="' + fill + '">' +
+    '<svg viewBox="0 0 76 76" aria-hidden="true"><circle class="p-rbg" cx="38" cy="38" r="32"/>' +
+    '<circle class="p-rfg" cx="38" cy="38" r="32"/></svg>' +
+    '<div class="p-rval"><b>' + (pct === null || pct === undefined ? '—' : p) + '<i>' + esc(u) + '</i></b></div>' +
+    '<span class="p-rlbl">' + esc(label) + '</span>' +
+    (note ? '<i class="p-rnote">' + esc(note) + '</i>' : '') +
+  '</div>';
+}
+
+/* the rings fill and their numbers count up once, on entry */
+function pAnimate() {
+  var rings = document.querySelectorAll('.p-shell .p-ring[data-pct]');
+  if (!rings.length) return;
+  var C = 2 * Math.PI * 32;
+  Array.prototype.forEach.call(rings, function (el, i) {
+    var pct = Number(el.getAttribute('data-pct')) || 0;
+    var fillP = Number(el.getAttribute('data-fill'));
+    if (isNaN(fillP)) fillP = pct;
+    var fg = el.querySelector('.p-rfg');
+    if (fg) {
+      fg.style.strokeDasharray = C;
+      fg.style.strokeDashoffset = C;
+      setTimeout(function () { fg.style.strokeDashoffset = C * (1 - fillP / 100); }, 60 + i * 90);
+    }
+    var num = el.querySelector('.p-rval b');
+    if (!num) return;
+    var suffix = num.querySelector('i');
+    var start = null;
+    var step = function (ts) {
+      if (!start) start = ts;
+      var k = Math.min(1, (ts - start) / 900);
+      var eased = 1 - Math.pow(1 - k, 3);
+      num.firstChild.nodeValue = String(Math.round(pct * eased));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    num.firstChild.nodeValue = '0';
+    if (suffix && !suffix.textContent) suffix.textContent = '%';
+    setTimeout(function () { requestAnimationFrame(step); }, 60 + i * 90);
+  });
 }
 
 /* one row that reads at 390 and at 1440: nothing to scroll sideways */
@@ -2174,31 +2221,54 @@ function viewParentHome() {
   });
   var avgPct = max ? Math.round(got / max * 100) : null;
 
-  var head = '<section class="t-card">' +
-    '<div class="card-head"><h3>' + esc(s.name) + '</h3><span class="pill ok">عرض فقط</span></div>' +
-    '<p class="muted-line" style="margin:0">' + esc(s.grade || '') + (t ? ' · ' + esc(t.name) + ' · ' + esc(t.subject || '') : '') + '</p>' +
+  var hero = '<section class="p-hero">' +
+    '<div class="p-glow"></div>' +
+    '<div class="p-ava">' + (s.photo ? '<img src="' + esc(s.photo) + '" alt="" />' : avatarInitials(s.name)) + '</div>' +
+    '<div class="p-hero-txt"><h2>' + esc(s.name) + '</h2>' +
+      '<p>' + esc(s.grade || '') + (t ? ' · ' + esc(t.name) + ' · ' + esc(t.subject || '') : '') + '</p>' +
+      '<span class="p-chip">عرض فقط</span></div>' +
   '</section>';
 
-  var overall = '<section class="s-stats">' +
-    '<div class="s-stat"><span>نسبة الحضور</span><b>' + attPct + '%</b><i>' + attended + ' من ' + past.length + ' حصة</i></div>' +
-    '<div class="s-stat"><span>حصص غاب عنها</span><b>' + missed + '</b><i>' + (past.length ? 'من ' + past.length : 'لسه مفيش حصص') + '</i></div>' +
-    '<div class="s-stat"><span>متوسط الدرجات</span><b>' + (avgPct === null ? '—' : avgPct + '%') + '</b><i>' + (max ? got + ' من ' + max : 'لسه مفيش درجات') + '</i></div>' +
-    '<div class="s-stat"><span>حصص جاية</span><b>' + upcoming.length + '</b><i>' + (upcoming[0] ? fmtShort(upcoming[0].startsAt) : 'مفيش في الجدول') + '</i></div>' +
+  var rings = '<section class="p-rings">' +
+    pRing(attPct, 'نسبة الحضور', attended + ' من ' + past.length + ' حصة', 'blue') +
+    pRing(missed, 'حصص غاب عنها', past.length ? 'من ' + past.length + ' حصة' : 'لسه مفيش حصص', 'amber', 'حصة', past.length ? Math.round(missed / past.length * 100) : 0) +
+    pRing(avgPct === null ? 0 : avgPct, 'متوسط الدرجات', max ? got + ' من ' + max : 'لسه مفيش درجات', 'violet') +
+    pRing(upcoming.length, 'حصص جاية', upcoming[0] ? fmtShort(upcoming[0].startsAt) : 'مفيش في الجدول', 'green', 'حصة', Math.min(100, upcoming.length * 25)) +
   '</section>';
 
-  var lastCard = '<section class="t-card"><h3>آخر حصة</h3>' +
-    (last ? '<div class="att-row"><div class="grow"><b>' + esc(last.title) + '</b><p>' + esc(fmtShort(last.startsAt)) + '</p></div>' +
-      '<span class="pill ' + (lastAtt ? 'ok' : 'warn') + '">' + (lastAtt ? 'حضر' : 'غاب') + '</span></div>'
-      : '<p class="muted-line">لسه محصلش حصة.</p>') +
-    (upcoming[0] ? '<p class="muted-line" style="margin:10px 0 0">الحصة الجاية: <b>' + esc(upcoming[0].title) + '</b> · ' + esc(fmtShort(upcoming[0].startsAt)) + '</p>' : '') +
+  var lastCard = '<section class="p-card p-last ' + (lastAtt ? 'is-good' : 'is-warn') + '">' +
+    '<div class="p-last-top"><span class="p-state">' + (last ? (lastAtt ? 'حضر' : 'غاب') : '—') + '</span>' +
+      '<span class="p-last-lbl">آخر حصة</span></div>' +
+    (last ? '<h3>' + esc(last.title) + '</h3><p>' + esc(fmtShort(last.startsAt)) + '</p>'
+          : '<h3>لسه محصلش حصة</h3><p>أول ما تبدأ الحصص، هتلاقي هنا آخر حصة وحالته فيها.</p>') +
+    (upcoming[0] ? '<div class="p-next"><span>الحصة الجاية</span><b>' + esc(upcoming[0].title) + '</b><i>' + esc(fmtShort(upcoming[0].startsAt)) + '</i></div>' : '') +
   '</section>';
 
   var attRows = past.slice(0, 12).map(function (l) {
     var a = attendanceFor(l.id, s.id);
-    return pRow(l.title, fmtShort(l.startsAt), '<span class="pill ' + (a ? 'ok' : 'warn') + '">' + (a ? (a.status === 'late' ? 'متأخر' : 'حضر') : 'غاب') + '</span>');
+    return pRow(l.title, fmtShort(l.startsAt), '<span class="p-pill ' + (a ? 'ok' : 'warn') + '">' + (a ? (a.status === 'late' ? 'متأخر' : 'حضر') : 'غاب') + '</span>');
   }).join('');
-  var attCard = '<section class="t-card"><h3>الحضور والغياب</h3>' +
-    (past.length ? attRows : emptyBox('لسه مفيش حصص', 'أول ما تبدأ الحصص، الحضور هيظهر هنا.')) +
+  var attCard = '<section class="p-card"><h3 class="p-h">الحضور والغياب</h3>' +
+    (past.length ? attRows : '<p class="p-empty">أول ما تبدأ الحصص، الحضور هيظهر هنا.</p>') +
+  '</section>';
+
+  var gradeRows = subs.map(function (x) {
+    var w = x.kind === 'exam' ? getExam(x.refId) : getHw(x.refId);
+    if (!w) return '';
+    var auto = Number(x.autoScore) || 0;
+    var teach = (x.teacherScore === null || x.teacherScore === undefined || x.teacherScore === '') ? null : (Number(x.teacherScore) || 0);
+    var maxAuto = Number(x.maxAuto);
+    var total = (w.questions || []).reduce(function (a, q) { return a + (Number(q.points) || 1); }, 0);
+    var essayPoints = (w.questions || []).filter(function (q) { return q.type === 'essay'; }).reduce(function (a, q) { return a + (Number(q.points) || 1); }, 0);
+    return pRow(w.title, (x.kind === 'exam' ? 'امتحان' : 'واجب') + ' · ' + fmtShort(x.submittedAt),
+      '<b class="p-score">' + (auto + (teach || 0)) + '<i>/' + total + '</i></b>', [
+        ['موضوعي', auto + ' / ' + (isNaN(maxAuto) || !maxAuto ? '—' : maxAuto)],
+        ['مقالي', essayPoints ? (teach === null ? '<span class="p-pill warn">مستني</span>' : teach + ' / ' + essayPoints) : '—']
+      ]);
+  }).join('');
+  var gradesCard = '<section class="p-card"><h3 class="p-h">الدرجات</h3>' +
+    (gradeRows || '<p class="p-empty">لما يسلّم امتحان أو واجب، درجته تظهر هنا.</p>') +
+    (max ? '<p class="p-total">إجمالي درجاته <b>' + got + ' من ' + max + '</b></p>' : '') +
   '</section>';
 
   var examBlocks = db.exams.filter(function (e) {
@@ -2211,38 +2281,19 @@ function viewParentHome() {
       var ans = (sb.answers || {})[q.id];
       var shown = Array.isArray(ans) ? ans.join('، ') : (ans === undefined || ans === null || ans === '' ? 'مفيش إجابة' : String(ans));
       var right = q.correct !== undefined && q.correct !== null && String(ans) === String(q.correct);
-      return '<div class="att-row" style="display:block"><p style="margin:0 0 4px"><b>' + (i + 1) + '. ' + esc(q.q || q.text || '') + '</b></p>' +
-        '<p style="margin:0;color:var(--muted);font-size:.86rem">إجابته: <span style="color:' + (right ? '#7ee0a0' : 'var(--text)') + '">' + esc(shown) + '</span>' +
-        (q.points ? ' · ' + (Number(q.points) || 1) + ' درجة' : '') + '</p></div>';
+      return '<div class="p-ans"><b>' + (i + 1) + '. ' + esc(q.q || q.text || '') + '</b>' +
+        '<p>إجابته: <span class="' + (right ? 'ok' : '') + '">' + esc(shown) + '</span>' + (q.points ? ' · ' + (Number(q.points) || 1) + ' درجة' : '') + '</p></div>';
     }).join('');
-    return '<details class="t-card" style="margin-top:10px"><summary style="cursor:pointer"><b>' + esc(e.title) + '</b> · ' + score + ' من ' + total + ' · ' + esc(fmtShort(sb.submittedAt)) + '</summary>' +
-      '<div style="margin-top:10px">' + (qs || '<p class="muted-line">مفيش أسئلة.</p>') + '</div></details>';
+    return '<details class="p-acc"><summary><span>' + esc(e.title) + '</span>' +
+      '<b>' + score + '<i>/' + total + '</i></b></summary>' +
+      '<div class="p-acc-body">' + (qs || '<p class="p-empty">مفيش أسئلة.</p>') + '</div></details>';
   }).join('');
-  var examCard = '<section class="t-card"><h3>الامتحانات وإجاباته</h3>' +
-    (examBlocks || emptyBox('لسه مفيش امتحانات مسلّمة', 'لما يسلّم امتحان، إجاباته ودرجته هيظهروا هنا.')) + '</section>';
+  var examCard = '<section class="p-card"><h3 class="p-h">الامتحانات وإجاباته</h3>' +
+    (examBlocks || '<p class="p-empty">لما يسلّم امتحان، إجاباته ودرجته هيظهروا هنا.</p>') + '</section>';
 
-  var gradeRows = subs.map(function (x) {
-    var w = x.kind === 'exam' ? getExam(x.refId) : getHw(x.refId);
-    if (!w) return '';
-    var auto = Number(x.autoScore) || 0;
-    var teach = (x.teacherScore === null || x.teacherScore === undefined || x.teacherScore === '') ? null : (Number(x.teacherScore) || 0);
-    var maxAuto = Number(x.maxAuto);
-    var total = (w.questions || []).reduce(function (a, q) { return a + (Number(q.points) || 1); }, 0);
-    var essayPoints = (w.questions || []).filter(function (q) { return q.type === 'essay'; }).reduce(function (a, q) { return a + (Number(q.points) || 1); }, 0);
-    return pRow(w.title, (x.kind === 'exam' ? 'امتحان' : 'واجب') + ' · ' + fmtShort(x.submittedAt),
-      '<b style="font-size:1rem">' + (auto + (teach || 0)) + ' / ' + total + '</b>', [
-        ['موضوعي', auto + ' / ' + (isNaN(maxAuto) || !maxAuto ? '—' : maxAuto)],
-        ['مقالي', essayPoints ? (teach === null ? '<span class="pill warn">مستني</span>' : teach + ' / ' + essayPoints) : '—'],
-        ['الإجمالي', (auto + (teach || 0)) + ' / ' + total]
-      ]);
-  }).join('');
-  var gradesCard = '<section class="t-card"><h3>الدرجات</h3>' +
-    (gradeRows || emptyBox('مفيش درجات لسه', 'لما يسلّم امتحان أو واجب، درجته تظهر هنا.')) +
-    (max ? '<p style="font-size:.84rem;color:var(--muted);margin:10px 0 0">إجمالي درجاته: <b style="color:#fff">' + got + ' من ' + max + '</b></p>' : '') +
-  '</section>';
-
-  return head + overall + lastCard + attCard + gradesCard + examCard +
-    noteBox('دي شاشة عرض لولي الأمر: بتشوف كل حاجة عن ابنك، ومفيش أي تعديل من هنا. لو في حاجة غلط، كلّم المدرس.');
+  return '<div class="p-wrap">' + hero + rings + lastCard + attCard + gradesCard + examCard +
+    '<p class="p-foot">دي شاشة عرض لولي الأمر: بتشوف كل حاجة عن ابنك، ومفيش أي تعديل من هنا. لو في حاجة غلط، كلّم المدرس.</p>' +
+  '</div>';
 }
 
 function viewStudentSetPass() {
@@ -7739,6 +7790,7 @@ function exportData() {
 
 function afterRender() {
   applyPoweredBy();
+  if (document.body.classList.contains('p-shell')) pAnimate();
   hydratePubMaps();
   if (location.hash.indexOf('#/teacher/login') === 0) { mountGoogleButton(); maybeShowPasskey(); }
   var pkCard = document.getElementById('passkey-card');
