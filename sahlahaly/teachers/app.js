@@ -3486,6 +3486,7 @@ function tRequests(t) {
     if (st.teacherId === t.id && st.state === 'pending' && !reqs.some(function (r) { return r.id === st.id; })) {
       reqs.push({ id: st.id, teacherId: st.teacherId, name: st.name, phone: st.phone, grade: st.grade || '',
         guardian: st.guardian || '', guardianPhone: st.guardianPhone || '', photo: st.photo || '',
+        payShot: st.payShot || '', proof: st.proof || '', payFrom: st.payFrom || '', payPhone: st.payPhone || '',
         at: st.createdAt || nowISO(), status: 'pending', cloud: true });
     }
   });
