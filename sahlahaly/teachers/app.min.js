@@ -731,7 +731,9 @@ function sbPublicTeacher(slug) {
       sbRest('public_teacher_contact?select=contact_phone&id=eq.' + row.id),
       /* the public-safe extras the onboarding writes: colours, socials, payments,
          address, hours, description, subjects, grades */
-      sbRest('public_teacher_page?select=pub&id=eq.' + row.id).catch(function () { return { body: [] }; })
+      sbRest('public_teacher_page?select=pub&id=eq.' + row.id).catch(function () { return { body: [] }; }),
+      sbRest('public_lesson_showcase?select=title,kind,stage_name,starts_at&teacher_id=eq.' + row.id + '&order=starts_at.desc&limit=6').catch(function () { return { body: [] }; }),
+      sbRest('public_top_students?select=first_name,stage_name,pct,n&teacher_id=eq.' + row.id + '&order=pct.desc&limit=5').catch(function () { return { body: [] }; })
     ]).then(function (a) {
       var sr = a[0], cr = a[1], pr = a[2];
       var st = sr.body || [];
@@ -742,6 +744,7 @@ function sbPublicTeacher(slug) {
         stages: names.length ? names : (row.stage_label ? [row.stage_label] : []),
         photo: row.photo_url || '', cover: row.cover_url || '', logo: row.logo_url || '', whatsapp: row.whatsapp || '', demo: false, email: '', phone: '',
         pubPhone: (cr && cr.body && cr.body[0] && cr.body[0].contact_phone) || '',
+        showLessons: (a[3] && Array.isArray(a[3].body)) ? a[3].body : [], topStudents: (a[4] && Array.isArray(a[4].body)) ? a[4].body : [],
         desc: pub.desc || '', subjects: pub.subjects || [], grades: pub.grades || [],
         address: pub.address || '', hours: pub.hours || '', mapUrl: pub.mapUrl || '', hoursGrid: pub.hoursGrid || [],
         colors: pub.colors || {}, social: pub.social || {},
@@ -2418,6 +2421,20 @@ function pubLayoutA(t, d, extra) {
     }).join('') + '</section>';
   }
 
+  /* display only: what the lessons are, nothing to open */
+  var shown = (t.showLessons || []).filter(function (l) { return l && l.title; });
+  if (shown.length) {
+    html += '<section class="pv-a-sec"><h2>شوف الحصص عاملة إزاي</h2><div class="pv-a-show">' + shown.map(function (l) {
+      return '<div class="pv-a-showcard"><span class="pv-a-showkind">' + esc(lessonKindLabel(l.kind)) + '</span><b>' + esc(l.title) + '</b>' +
+        '<span>' + (l.stage_name ? esc(l.stage_name) : '') + '</span></div>';
+    }).join('') + '</div></section>';
+  }
+  var tops = (t.topStudents || []).filter(function (x) { return x && x.first_name; });
+  if (tops.length) {
+    html += '<section class="pv-a-sec"><h2>الطلاب المتفوقين</h2><div class="pv-a-tops">' + tops.map(function (x, i) {
+      return '<div class="pv-a-top"><i>' + (i + 1) + '</i><div><b>' + esc(x.first_name) + '</b><span>' + esc(x.stage_name || '') + '</span></div><em>' + Number(x.pct) + '%</em></div>';
+    }).join('') + '</div></section>';
+  }
   if (extra.share) html += '<section class="pv-a-sec pv-a-share-wrap">' + extra.share + '</section>';
   if (extra.faq) html += extra.faq;
   /* the form lives in the blurred overlay, opened by the سجّل معايا button */
