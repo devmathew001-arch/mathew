@@ -2140,6 +2140,15 @@ function drawParentShell() {
   setTabs(null);
 }
 
+/* one row that reads at 390 and at 1440: nothing to scroll sideways */
+function pRow(title, sub, right, lines) {
+  return '<div class="p-row"><div class="p-main"><b>' + esc(title) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>' +
+    (right || '') + '</div>' +
+    (lines && lines.length ? '<div class="p-lines">' + lines.map(function (l) {
+      return '<div><span>' + esc(l[0]) + '</span><b>' + l[1] + '</b></div>';
+    }).join('') + '</div>' : '');
+}
+
 /* what a parent came to see, from the same records the student portal reads */
 function viewParentHome() {
   var s = getStudent(sess.id);
@@ -2186,12 +2195,10 @@ function viewParentHome() {
 
   var attRows = past.slice(0, 12).map(function (l) {
     var a = attendanceFor(l.id, s.id);
-    return '<tr><td class="wrap-cell">' + esc(l.title) + '</td><td>' + esc(fmtShort(l.startsAt)) + '</td>' +
-      '<td><span class="pill ' + (a ? 'ok' : 'warn') + '">' + (a ? (a.status === 'late' ? 'متأخر' : 'حضر') : 'غاب') + '</span></td></tr>';
+    return pRow(l.title, fmtShort(l.startsAt), '<span class="pill ' + (a ? 'ok' : 'warn') + '">' + (a ? (a.status === 'late' ? 'متأخر' : 'حضر') : 'غاب') + '</span>');
   }).join('');
   var attCard = '<section class="t-card"><h3>الحضور والغياب</h3>' +
-    (past.length ? '<div class="table-wrap"><table class="t-table"><thead><tr><th>الحصة</th><th>التاريخ</th><th>الحالة</th></tr></thead><tbody>' + attRows + '</tbody></table></div>'
-      : emptyBox('لسه مفيش حصص', 'أول ما تبدأ الحصص، الحضور هيظهر هنا.')) +
+    (past.length ? attRows : emptyBox('لسه مفيش حصص', 'أول ما تبدأ الحصص، الحضور هيظهر هنا.')) +
   '</section>';
 
   var examBlocks = db.exams.filter(function (e) {
@@ -2214,7 +2221,27 @@ function viewParentHome() {
   var examCard = '<section class="t-card"><h3>الامتحانات وإجاباته</h3>' +
     (examBlocks || emptyBox('لسه مفيش امتحانات مسلّمة', 'لما يسلّم امتحان، إجاباته ودرجته هيظهروا هنا.')) + '</section>';
 
-  return head + overall + lastCard + attCard + sGrades(s, 'الدرجات', 'درجاته') + examCard +
+  var gradeRows = subs.map(function (x) {
+    var w = x.kind === 'exam' ? getExam(x.refId) : getHw(x.refId);
+    if (!w) return '';
+    var auto = Number(x.autoScore) || 0;
+    var teach = (x.teacherScore === null || x.teacherScore === undefined || x.teacherScore === '') ? null : (Number(x.teacherScore) || 0);
+    var maxAuto = Number(x.maxAuto);
+    var total = (w.questions || []).reduce(function (a, q) { return a + (Number(q.points) || 1); }, 0);
+    var essayPoints = (w.questions || []).filter(function (q) { return q.type === 'essay'; }).reduce(function (a, q) { return a + (Number(q.points) || 1); }, 0);
+    return pRow(w.title, (x.kind === 'exam' ? 'امتحان' : 'واجب') + ' · ' + fmtShort(x.submittedAt),
+      '<b style="font-size:1rem">' + (auto + (teach || 0)) + ' / ' + total + '</b>', [
+        ['موضوعي', auto + ' / ' + (isNaN(maxAuto) || !maxAuto ? '—' : maxAuto)],
+        ['مقالي', essayPoints ? (teach === null ? '<span class="pill warn">مستني</span>' : teach + ' / ' + essayPoints) : '—'],
+        ['الإجمالي', (auto + (teach || 0)) + ' / ' + total]
+      ]);
+  }).join('');
+  var gradesCard = '<section class="t-card"><h3>الدرجات</h3>' +
+    (gradeRows || emptyBox('مفيش درجات لسه', 'لما يسلّم امتحان أو واجب، درجته تظهر هنا.')) +
+    (max ? '<p style="font-size:.84rem;color:var(--muted);margin:10px 0 0">إجمالي درجاته: <b style="color:#fff">' + got + ' من ' + max + '</b></p>' : '') +
+  '</section>';
+
+  return head + overall + lastCard + attCard + gradesCard + examCard +
     noteBox('دي شاشة عرض لولي الأمر: بتشوف كل حاجة عن ابنك، ومفيش أي تعديل من هنا. لو في حاجة غلط، كلّم المدرس.');
 }
 
