@@ -1481,3 +1481,9 @@ body.s-shell .t-footer a, body.s-shell .sz-powered a { color: #445266 !important
   body.s-shell .t-table { min-width: 460px; }
   body.s-shell .t-table td .ml { display: none; }
 }
+
+@media (max-width: 560px) {
+  /* cells must stay table cells: a flex td inside a table row paints nothing */
+  body.s-shell .t-table td { display: table-cell !important; text-align: start !important; }
+  body.s-shell .t-table td.wrap-cell { padding-bottom: 0 !important; }
+}
