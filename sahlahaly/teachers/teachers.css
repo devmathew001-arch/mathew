@@ -710,7 +710,7 @@ details.faq p{margin:8px 0 0;font-size:.84rem;color:#475569;line-height:1.75}
 .rate-star:hover{border-color:#F59E0B}
 
 /* ---------- طلبات التسجيل: card layout that reads at a glance ---------- */
-.req-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;margin-top:14px}
+.req-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin-top:14px}
 .req-card{background:#fff;border:1px solid #e4e7ec;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
 .rq-head{display:flex;gap:12px;align-items:center}
 .rq-head .avatar{width:46px;height:46px;border-radius:50%;object-fit:cover;background:#eef2f7}
@@ -728,3 +728,12 @@ details.faq p{margin:8px 0 0;font-size:.84rem;color:#475569;line-height:1.75}
 .req-card .form-actions{display:flex;gap:8px;margin-top:auto}
 .req-card .form-actions .btn{flex:1}
 @media (max-width:700px){.req-grid{grid-template-columns:1fr}.pay-shot{max-height:220px}}
+
+@media (min-width:900px){
+  .req-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 18px;align-items:start}
+  .rq-head{grid-column:1/-1}
+  .req-card .pay-proof{grid-column:2;grid-row:2/span 2}
+  .req-card .rq-facts{grid-column:1;grid-row:2}
+  .req-card .field-block{grid-column:1;grid-row:3}
+  .req-card .form-actions{grid-column:1/-1}
+}
