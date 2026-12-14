@@ -2169,21 +2169,27 @@ function backHref() {
 
 /* what the main-site onboarding collects, shown on the teacher's own page */
 /* small drawn marks for the payment methods: shape and brand colour, not copied artwork */
-function payMark(kind) {
+/* his own logo wins; otherwise a mark that belongs to the method, not a letter in a box */
+function payMark(kind, logo) {
+  if (logo) return '<img src="' + esc(logo) + '" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:10px" />';
   if (kind === 'instapay') {
-    return '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="6" width="36" height="28" rx="8" fill="#6b3fa0"/>' +
-      '<text x="20" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="#fff" font-family="sans-serif">IP</text></svg>';
+    return '<svg viewBox="0 0 64 40" aria-hidden="true"><rect x="1" y="3" width="62" height="34" rx="9" fill="#4a1a7a"/>' +
+      '<text x="32" y="25" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="sans-serif">instaPay</text></svg>';
   }
   if (kind === 'wallet') {
-    return '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="9" width="32" height="22" rx="6" fill="#c62828"/>' +
-      '<rect x="24" y="16" width="10" height="8" rx="3" fill="#fff" opacity=".9"/></svg>';
+    return '<svg viewBox="0 0 64 40" aria-hidden="true"><rect x="1" y="3" width="62" height="34" rx="9" fill="#e60000"/>' +
+      '<text x="32" y="25" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" font-family="sans-serif">Vodafone Cash</text></svg>';
   }
   if (kind === 'fawry') {
-    return '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="6" width="36" height="28" rx="8" fill="#ffc107"/>' +
-      '<text x="20" y="27" text-anchor="middle" font-size="16" font-weight="800" fill="#12233d" font-family="sans-serif">F</text></svg>';
+    return '<svg viewBox="0 0 64 40" aria-hidden="true"><rect x="1" y="3" width="62" height="34" rx="9" fill="#ffc20e"/>' +
+      '<text x="32" y="26" text-anchor="middle" font-size="15" font-weight="800" fill="#1b2a5b" font-family="sans-serif">fawry</text></svg>';
   }
-  return '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="6" width="36" height="28" rx="8" fill="#0d5c63"/>' +
-    '<path d="M8 27h24M12 27v-8m6 8v-8m6 8v-8m6 8v-8M8 17l12-7 12 7z" stroke="#fff" stroke-width="1.6" fill="none" stroke-linejoin="round"/></svg>';
+  return '<svg viewBox="0 0 64 40" aria-hidden="true"><rect x="1" y="3" width="62" height="34" rx="9" fill="#123a63"/>' +
+    '<path d="M16 29h32M21 29v-9m7 9v-9m7 9v-9m7 9v-9M16 20l16-8 16 8z" stroke="#fff" stroke-width="1.7" fill="none" stroke-linejoin="round"/></svg>';
+}
+function payLogoOf(t, kind) {
+  var c = (t && t.collect) || {};
+  return (c[kind] && c[kind].logo) || '';
 }
 
 /* his colours, actually applied to his page */
@@ -2245,7 +2251,7 @@ function pubProfileBlock(t) {
   if (ways.length) {
     out += '<section class="pub-block pub-side"><h2>الدفع</h2><p class="pub-sub">الدفع بيتم مع المدرس مباشرة، وهو بيأكد التحويل من نظامه.</p>' +
       '<div class="pay-list">' + ways.map(function (w) {
-        return '<div class="pay-card"><span class="pay-logo">' + payMark(w[0]) + '</span>' +
+        return '<div class="pay-card"><span class="pay-logo">' + payMark(w[0], payLogoOf(t, w[0])) + '</span>' +
           '<div class="pay-txt"><b>' + esc(w[1]) + '</b><span dir="ltr">' + esc(String(w[2])) + '</span></div></div>';
       }).join('') + '</div></section>';
   }
@@ -4971,6 +4977,19 @@ function tSettingsBody(t) {
           '<input type="text" name="fC" placeholder="كود فوري" value="' + esc(((t.collect || {}).fawry || {}).code || '') + '" />' +
           '<input type="text" name="fH" placeholder="الاسم" value="' + esc(((t.collect || {}).fawry || {}).holder || '') + '" />' +
         '</div></div>' +
+      '<div class="field-block"><label>شعار طرق الدفع (اختياري)</label>' +
+        '<p class="fhint" style="font-size:.78rem;color:var(--muted);margin:0 0 8px">لو عندك شعار لطريقة معينة ارفعه، وهيبان بدل الشعار الافتراضي على صفحتك.</p>' +
+        [['instapay', 'إنستا باي'], ['wallet', 'محفظة'], ['fawry', 'فوري'], ['bank', 'تحويل بنكي']].map(function (m) {
+          var cur = payLogoOf(t, m[0]);
+          return '<div class="pay-logo-row" style="display:flex;align-items:center;gap:10px;margin-bottom:8px">' +
+            '<span class="pay-logo" style="width:64px;height:40px;flex:0 0 auto;display:inline-flex">' + payMark(m[0], cur) + '</span>' +
+            '<span style="flex:1;font-size:.85rem">' + esc(m[1]) + '</span>' +
+            '<label class="btn btn-glass btn-sm" for="pl-' + m[0] + '">' + (cur ? 'غيّر' : 'ارفع') + '</label>' +
+            '<input type="file" id="pl-' + m[0] + '" accept="image/*" data-paylogo="' + m[0] + '" style="display:none" />' +
+            (cur ? '<button type="button" class="btn btn-glass btn-sm" data-act="paylogo-clear" data-kind="' + m[0] + '">امسح</button>' : '') +
+          '</div>';
+        }).join('') +
+      '</div>' +
       '<div class="form-actions"><button class="btn btn-solid" type="submit">احفظ طرق التحصيل</button></div>' +
     '</form>' +
   '</section>' +
@@ -5940,6 +5959,12 @@ function updateAttCounts(lessonId) {
 
 function newActs(el, act, id) {
   if (act === 'ics') { downloadIcs(id); return true; }
+  if (act === 'paylogo-clear') {
+    var tp5 = getTeacher(sess.id);
+    var kk = el.getAttribute('data-kind');
+    if (tp5.collect && tp5.collect[kk]) { tp5.collect[kk].logo = ''; saveDB(); toast('رجعت للشعار الافتراضي'); render(); }
+    return true;
+  }
   if (act === 'to-electronic') {
     var we = el.getAttribute('data-kind') === 'exam' ? getExam(id) : getHw(id);
     if (we) { we.type = 'electronic'; saveDB(); toast('بقى إلكتروني — ضيف أسئلتك'); render(); }
@@ -6152,6 +6177,21 @@ function onChange(e) {
       pt.showPhone = !!el.checked; pt.phonePromptSeen = true; saveDB();
       toast(el.checked ? 'الرقم ظاهر على صفحتك دلوقتي' : 'الرقم اتشال من صفحتك'); render();
     }
+    return;
+  }
+
+  if (el.matches('[data-paylogo]')) {
+    var pk = el.getAttribute('data-paylogo');
+    var pf2 = el.files && el.files[0];
+    if (!pf2) return;
+    if (pf2.size > 3 * 1024 * 1024) { toast('الملف كبير، خليه أقل من 3 ميجا'); return; }
+    readImageFile(pf2, 320, function (url) {
+      var tp4 = getTeacher(sess.id);
+      tp4.collect = tp4.collect || {};
+      tp4.collect[pk] = tp4.collect[pk] || {};
+      tp4.collect[pk].logo = url;
+      saveDB(); toast('الشعار اتحفظ'); render();
+    });
     return;
   }
 
