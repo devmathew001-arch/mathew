@@ -1407,3 +1407,22 @@ body.s-shell .auth-note, body.s-shell .req-line { color: #7a8698 !important; }
   }
   body.s-shell #app-tabs .tab.on .tab-ic { filter: none !important; stroke: currentColor; }
 }
+
+/* the wide-screen nav is a sidebar: it must be light too, not a black column */
+@media (min-width: 561px) {
+  body.s-shell #app-tabs {
+    background: rgba(255, 255, 255, .82) !important;
+    border-top: 0 !important;
+    border-left: 1px solid rgba(24, 34, 51, .07) !important;
+    box-shadow: -12px 0 34px rgba(31, 45, 72, .06) !important;
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  }
+  body.s-shell #app-tabs .tab,
+  body.s-shell #app-tabs .tab.has-ic { color: #4a5768 !important; border-color: transparent !important; }
+  body.s-shell #app-tabs .tab.has-ic.on {
+    background: rgba(75, 123, 253, .14) !important;
+    color: #1b4fd8 !important;
+    border-color: rgba(75, 123, 253, .26) !important;
+    box-shadow: 0 8px 20px rgba(75, 123, 253, .16) !important;
+  }
+}
