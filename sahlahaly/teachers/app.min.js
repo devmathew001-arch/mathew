@@ -4735,7 +4735,8 @@ function pendingMarks(tid) {
 
 function persistAiSub(sub) {
   var isEx = sub.kind === 'exam';
-  var score = (Number(sub.autoScore) || 0) + (Number(sub.teacherScore) || 0);
+  /* the number stays out of the database score column until he approves */
+  var score = sub.releasedAt ? (Number(sub.autoScore) || 0) + (Number(sub.teacherScore) || 0) : 0;
   var patch = { score: score, state: sub.releasedAt ? 'released' : 'submitted', released_at: sub.releasedAt || null, data: sub };
   return sbRest((isEx ? 'exam_submissions' : 'homework_submissions') + '?id=eq.' + sub.id, 'PATCH', patch);
 }
@@ -7299,7 +7300,7 @@ function onSubmit(e) {
           aiMarkSub(subRow, w3).then(function (did) {
             if (!did) return;
             saveDB();
-            var score2 = (Number(subRow.autoScore) || 0) + (Number(subRow.teacherScore) || 0);
+            var score2 = subRow.releasedAt ? (Number(subRow.autoScore) || 0) + (Number(subRow.teacherScore) || 0) : 0;
             var patch = { id: subRow.id, score: score2, state: subRow.releasedAt ? 'released' : 'submitted',
                           released_at: subRow.releasedAt || null, data: subRow };
             sbRest((isExam ? 'exam_submissions' : 'homework_submissions') + '?id=eq.' + subRow.id, 'PATCH', patch).then(function (pr) { if (pr && !pr.ok) subRow.aiMarkUnsaved = true; });
