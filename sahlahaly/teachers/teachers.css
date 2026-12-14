@@ -888,3 +888,9 @@ form[data-form="work-new"] .field-block textarea{min-height:160px!important;max-
   body.nav-open #app-tabs .nav-ws .nav-ws-t b,
   body.nav-open #app-tabs .nav-ws .nav-ws-t span{display:block;line-height:1.45;white-space:normal}
 }
+
+/* the drawer's account name has to be readable on the dark panel */
+@media (max-width:900px){
+  body.nav-open #app-tabs .nav-ws .nav-ws-t b{color:#ffffff!important;font-weight:700;font-size:.95rem}
+  body.nav-open #app-tabs .nav-ws .nav-ws-t span{color:rgba(214,224,244,.72)!important}
+}
