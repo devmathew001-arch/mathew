@@ -1076,3 +1076,4 @@ html.pub-page .t-footer,html.pub-page .sz-powered{display:none!important}
 html.pub-page .pv-a{max-width:1160px;margin-inline:auto;box-shadow:none;border-radius:0}
 html.pub-page .pv-a-foot{margin-top:48px;padding:30px clamp(16px,4vw,48px) 38px;background:#f6f8fb;border-top:1px solid var(--pv-line)}
 html.pub-page body.app-body,html.pub-page body.app-body .app-main{background:#fff!important;background-image:none!important}
+html.pub-page .pv-a-foot{background:#fff}
