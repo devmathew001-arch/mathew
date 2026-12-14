@@ -3061,7 +3061,7 @@ function tOverview(t) {
             var st = getStudent(r.studentId) || {};
             return '<tr><td><div class="cell-u"><img src="' + esc(st.photo || 'img/avatar-blank.svg') + '" alt=""><span>' + esc(st.name || '—') + '</span></div></td>' +
               '<td>' + Number(r.amount || 0).toLocaleString('en-US') + ' ج.م</td>' +
-              '<td class="muted">' + esc(new Date(r.at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })) + '</td>' +
+              '<td class="muted">' + esc(parseTS(r.at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })) + '</td>' +
               '<td><span class="pill-s ok">مدفوع</span></td></tr>';
           }).join('') + '</tbody></table>'
         : '<div class="empty"><b>مفيش مدفوعات لسه</b><span>لما طالب يدفع، العملية تظهر هنا.</span></div>') +
@@ -4130,7 +4130,7 @@ function tSubs(t) {
         return '<tr data-row data-text="' + esc(st.name || '') + '"><td><div class="cell-u"><img src="' + esc(st.photo || 'img/avatar-blank.svg') + '" alt=""><span>' + esc(st.name) + '</span></div></td>' +
           '<td class="muted">' + esc(st.grade || '—') + '</td>' +
           '<td><span class="pill-s ' + lab[1] + '">' + lab[0] + '</span></td>' +
-          '<td class="muted">' + (p.last && p.last.at ? esc(new Date(p.last.at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })) + ' · ' + Number(p.last.amount || 0).toLocaleString('en-US') + ' ج.م' : '—') + '</td>' +
+          '<td class="muted">' + (p.last && p.last.at ? esc(parseTS(p.last.at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })) + ' · ' + Number(p.last.amount || 0).toLocaleString('en-US') + ' ج.م' : '—') + '</td>' +
           '<td style="text-align:end"><button type="button" class="btn btn-glass btn-sm" data-act="open-student" data-id="' + esc(st.id) + '">افتح</button></td></tr>';
       }).join('') + '</tbody></table>';
   }
@@ -4304,7 +4304,7 @@ function tPay(t) {
         return '<tr data-row data-text="' + esc(st.name || '') + '"><td><div class="cell-u"><img src="' + esc(st.photo || 'img/avatar-blank.svg') + '" alt=""><span>' + esc(st.name || '—') + '</span></div></td>' +
           '<td class="muted">' + esc(payModelLabel(r.model)) + '</td>' +
           '<td>' + Number(r.amount || 0).toLocaleString('en-US') + ' ج.م</td>' +
-          '<td class="muted">' + esc(new Date(r.at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })) + '</td>' +
+          '<td class="muted">' + esc(parseTS(r.at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })) + '</td>' +
           '<td><span class="pill-s ' + (r.status === 'confirmed' ? 'ok' : '') + '">' + (r.status === 'confirmed' ? 'متأكد' : 'مرفوض') + '</span></td></tr>';
       }).join('') + '</tbody></table>';
   }
