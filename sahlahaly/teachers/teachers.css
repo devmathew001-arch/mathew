@@ -1008,3 +1008,16 @@ form[data-form="work-new"] .field-block textarea{min-height:160px!important;max-
 .pv-c-head b{font-size:clamp(1.5rem,3.4vw,2.2rem);font-weight:800;display:block}
 .pv-c-head span{color:#cfe0ff;font-size:.95rem}
 .pv-c-head .pv-btn{background:#fff;color:#123a63!important}
+
+/* A, live: stage rows carry real information, and the page's own buttons replace the floating bubble */
+.pv-a-stage em{margin-inline-start:auto;font-style:normal;color:var(--pv-brand);font-weight:700;font-size:.9rem;white-space:nowrap}
+.pv-a-stage div{min-width:0}
+.pv-a-stage span{display:block;line-height:1.7;overflow-wrap:anywhere}
+.pv-a-share{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.pv-btn-ghost{background:#fff;color:var(--pv-brand)!important;border:1.5px solid #c9d8f5;padding:12px 20px;font-size:.92rem}
+.pv-a-faq{max-width:860px;margin:44px auto 0;padding:0 24px}
+.pv-a-faq h3{font-size:1.35rem;font-weight:800;margin-bottom:12px}
+.pv-a-faq details{border:1px solid var(--pv-line);border-radius:14px;padding:16px 18px;margin-bottom:10px;background:#fff}
+.pv-a-faq summary{cursor:pointer;font-weight:700;font-size:1rem}
+.pv-a-faq p{margin:10px 0 0;color:#3a4757;line-height:1.8}
+@media (max-width:560px){ .pv-a-stage{flex-wrap:wrap;gap:10px} .pv-a-stage em{width:100%;text-align:start} }

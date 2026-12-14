@@ -2365,7 +2365,8 @@ function pubPriceLine(t, d) {
 }
 
 /* A — editorial: full-bleed cover, huge type, big photo, numbered stages */
-function pubLayoutA(t, d) {
+function pubLayoutA(t, d, extra) {
+  extra = extra || {};
   var h = pubHeadBits(t);
   var cover = t.cover || '';
   var html = '<div class="pv pv-a">' +
@@ -2383,15 +2384,26 @@ function pubLayoutA(t, d) {
       '<div><b>' + d.groups.length + '</b><span>مرحلة</span></div>' +
       '<div><b>' + (d.pkgs.length || d.ways.length) + '</b><span>باقة</span></div>' +
       '<div><b>' + d.upcoming.length + '</b><span>حصة قادمة</span></div>' +
-    '</section>';
+    '</section>' + (extra.top || '');
 
   if (t.desc) html += '<section class="pv-a-desc"><p>' + esc(String(t.desc).slice(0, 220)) + '</p></section>';
 
   if (d.groups.length) {
     html += '<section class="pv-a-sec"><h2>المراحل اللي بدرّسها</h2><div class="pv-a-stages">' +
       d.groups.map(function (g, i) {
+        var n = groupStudents(g.id).length;
+        var nextL = d.upcoming.filter(function (l) { return l.groupId === g.id; })[0];
+        var pkg = d.pkgs.filter(function (p) { return p.stage === g.name; })[0];
+        var bits = [];
+        bits.push(n > 0 ? n + ' طالب معايا' : 'مفتوح للتسجيل');
+        if (nextL) bits.push('أقرب حصة ' + when(nextL.startsAt));
+        if (pkg) bits.push(pkg.name + ' · ' + Number(pkg.price || 0) + ' ج.م');
+        else if (pubPriceLine(t, d)) bits.push('من ' + pubPriceLine(t, d));
+        if (g.days && g.days.length) bits.push(g.days.join(' · '));
+        if (g.from || g.time) bits.push('الساعة ' + (g.from || g.time));
+        if (g.place) bits.push(g.place);
         return '<a class="pv-a-stage" href="#pv-reg"><i>' + (i + 1) + '</i><div><b>' + esc(g.name) + '</b>' +
-          '<span>' + groupStudents(g.id).length + ' طالب معايا</span></div></a>';
+          '<span>' + esc(bits.join(' · ')) + '</span></div><em>سجّل ←</em></a>';
       }).join('') + '</div></section>';
   }
 
@@ -2418,8 +2430,9 @@ function pubLayoutA(t, d) {
     }).join('') + '</section>';
   }
 
+  if (extra.share) html += '<section class="pv-a-sec pv-a-share-wrap">' + extra.share + '</section>';
+  if (extra.faq) html += extra.faq;
   html += '<section class="pv-a-sec pv-a-reg" id="pv-reg"><h2>سجّل معايا</h2>' + studentRegisterForm(t, ui.draft || {}) + '</section>';
-  if (t.whatsapp) html += '<a class="pv-a-wa" href="https://wa.me/2' + esc(String(t.whatsapp).replace(/^0/, '')) + '" target="_blank" rel="noopener">كلّمني على واتساب</a>';
   return html + '</div>';
 }
 
@@ -2525,97 +2538,16 @@ function viewPublicTeacher(slug) {
     '</section>';
   }
 
-  var DEFAULT_LOGO = '../assets/logo-256.png';
-  var DEFAULT_COVER = '../assets/mail/cover.jpg';
-  var waDigits = String(t.whatsapp || '').replace(/[^0-9]/g, '');
-  var waLink = waDigits ? 'https://wa.me/' + (waDigits.indexOf('20') === 0 ? waDigits : '20' + waDigits.replace(/^0/, '')) : '';
-  var html = pubTheme(t) + '<div class="pub-wrap">' + ownBanner +
-    '<section class="tp-head">' +
-      '<div class="tp-cover"><img src="' + esc(t.cover || DEFAULT_COVER) + '" alt="" /></div>' +
-      (t.cover ? '<img class="tp-logo" src="' + esc(t.logo || DEFAULT_LOGO) + '" alt="' + esc(t.name) + '" />' : '') +
-      '<h1 class="tp-name">' + esc(t.name) + '</h1>' +
-      '<p class="tp-tag">SAHLAHALY <span>|</span> سهلها لي</p>' +
-      '<p class="tp-sub">' + esc(t.subject || '') + (t.stage ? ' · ' + esc(t.stage) : '') + (years ? ' · ' + esc(years) + ' سنة خبرة' : '') + '</p>' +
-      '<div class="tp-cta">' +
-        '<button type="button" class="btn btn-solid" data-act="scroll-reg">سجّل معايا</button>' +
-        '<a class="btn btn-glass" href="#/student/login">عندي حساب، ادخل</a>' +
-      '</div>' +
-    '</section>';
-
-  html += pubProfileBlock(t);
-
-  html += '<section class="tp-foot">' +
-      (waLink ? '<a class="btn btn-solid tp-wa" href="' + esc(waLink) + '" target="_blank" rel="noopener noreferrer">واتساب · ' + esc(t.whatsapp) + '</a>' : '') +
-      '<button type="button" class="btn btn-glass tp-share" onclick=\'return waShare(' + JSON.stringify('صفحة ' + (t.name || '') + ' على سهلها لي').replace(/'/g, '&#39;') + ')\'>شارك لينك الصفحة</button>' +
-    '</section>';
-
-
-  /* a light FAQ for the visitor, not the dashboard version */
-  html += '<section class="tp-faq"><h3>أسئلة قبل ما تبدأ</h3>' +
+  var faqBlock = '<section class="tp-faq pv-a-faq"><h3>أسئلة قبل ما تبدأ</h3>' +
     '<details><summary>إزاي أشترك مع المدرس؟</summary><p>اختار مرحلتك من الفورم اللي تحت، اكتب اسمك ورقمك، حوّل على طريقة الدفع اللي المدرس حاططها، وارفع صورة التحويل. الطلب بيوصل للمدرس وهو بيقبله.</p></details>' +
     '<details><summary>إزاي أدفع؟</summary><p>الطرق اللي المدرس بيقبلها مكتوبة في صفحته (انستاباي أو محفظة أو فوري أو تحويل بنكي). بتحوّل وتصوّر إيصال التحويل وترفعه مع الطلب.</p></details>' +
     '<details><summary>بعد ما أتشترك، أشوف إيه؟</summary><p>بتدخل بحسابك برقم موبايلك، وتلاقي حصص مرحلتك، الملازم، الامتحانات والواجبات، درجاتك، وحضورك. كل ده في مكان واحد.</p></details>' +
-    (waLink ? '<div class="tp-faq-cta"><a class="btn btn-glass btn-sm" href="' + esc(waLink) + '" target="_blank" rel="noopener noreferrer">اسأل المدرس على واتساب</a></div>' : '') +
   '</section>';
-
-  html += '</div>';   /* /pub-wrap: closed before the registration form */
-  if (t.demo) {
-    html += '<section class="pub-block"><p class="demo-line">الصفحة دي تجريبية: الأسماء والأرقام والصور فيها أمثلة للعرض. صفحة المدرس الحقيقية بتعرض بياناته هو ومحتواه.</p></section>';
-  }
-
-  var pubPkgs = myPackages(t);
-  if (pubPkgs.length) {
-    html += '<section class="pub-block"><h2>الباقات</h2>' +
-      '<p class="pub-sub">اختار الباقة اللي تناسبك، والسعر بيظهر قبل ما تسجّل.</p>' +
-      '<div class="pick-grid">' + pubPkgs.map(function (p) {
-        return '<div class="pick-card"><b>' + esc(p.name) + '</b>' +
-          '<span>' + (Number(p.price) || 0) + ' ج.م · ' + esc(pkgPeriodText(p.period)) + '</span>' +
-          (p.stage ? '<span style="font-size:.76rem;opacity:.8">' + esc(p.stage) + '</span>' : '') +
-          (p.note ? '<span style="font-size:.76rem;opacity:.8">' + esc(p.note) + '</span>' : '') + '</div>';
-      }).join('') + '</div>' +
-      '<div class="form-actions"><a class="btn btn-solid btn-sm" href="#/student/signup?t=' + esc(t.slug) + '">سجّل في الباقة</a></div>' +
-    '</section>';
-  }
-
-  if (groups.length) {
-    html += '<section class="pub-block"><h2>المراحل</h2>' +
-      '<p class="pub-sub">المدرس بيدرّس المراحل دي. سجّل واختار مرحلتك، وهو بيراجع الطلب.</p>' +
-      groups.map(function (g) {
-        return '<div class="pub-group">' +
-          '<div class="pg-head"><b>' + esc(g.name) + '</b><span class="pill">' + groupStudents(g.id).length + ' طالب</span></div>' +
-          '<div class="form-actions"><button type="button" class="btn btn-glass btn-sm" data-act="reg-group" data-id="' + esc(g.id) + '">سجّل في المرحلة دي</button></div>' +
-        '</div>';
-      }).join('') +
-    '</section>';
-  }
-
-  if (upcoming.length) {
-    html += '<section class="pub-block"><h2>الحصص الجاية</h2>' + upcoming.map(function (l) {
-      var g = l.groupId ? getGroup(l.groupId) : null;
-      return '<div class="pub-lesson">' +
-        '<div class="pl-top"><span class="pill ' + (l.kind === 'live' ? 'live' : '') + '">' + esc(lessonKindLabel(l.kind)) + '</span>' +
-        '<span class="pill ghost">' + esc(until(l.startsAt)) + '</span></div>' +
-        '<b>' + esc(l.title) + '</b>' +
-        '<p>' + esc(when(l.startsAt)) + ' · ' + esc(String(l.duration || 60)) + ' دقيقة' + (g ? ' · ' + esc(g.name) : '') + '</p>' +
-        '<div class="form-actions"><button type="button" class="btn btn-glass btn-sm" data-act="ics" data-id="' + esc(l.id) + '">ضيف للتقويم</button></div>' +
-      '</div>';
-    }).join('') + '</section>';
-  }
-
-  if (past.length) {
-    html += '<section class="pub-block"><h2>حصص فاتت</h2>' + past.map(function (l) {
-      return '<div class="pub-lesson done"><b>' + esc(l.title) + '</b><p>' + esc(when(l.startsAt)) + ' · ' + esc(lessonKindLabel(l.kind)) + '</p></div>';
-    }).join('') + '</section>';
-  }
-
-  ui.sticky = { label: 'طلب التسجيل', act: 'scroll-reg' };
-
-  html += '<section class="pub-block pub-reg" id="reg">' +
-    '<h2>سجّل مع ' + esc(t.name) + '</h2>' +
-    '<p class="pub-sub">اكتب بياناتك وبيانات ولي أمرك، وهتلاقي حصص المدرس وملفاته وامتحاناته في صفحتك.</p>' +
-    noteBox('طلبك بيروح للمدرس على السيرفر وهو بيقبله من عنده. الامتحانات والواجبات والدرجات والشات لسه بتشتغل على الجهاز في النسخة دي.') +
-    '<div style="margin-top:14px">' + studentRegisterForm(t, ui.draft || {}) + '</div>' +
-  '</section>';
+  var shareBlock = '<div class="pv-a-share">' +
+    (waLink ? '<a class="pv-btn pv-btn-ghost" href="' + esc(waLink) + '" target="_blank" rel="noopener noreferrer">واتساب · ' + esc(t.whatsapp) + '</a>' : '') +
+    '<button type="button" class="pv-btn pv-btn-ghost" onclick=\'return waShare(' + JSON.stringify('صفحة ' + (t.name || '') + ' على سهلها لي').replace(/'/g, '&#39;') + ')\'>شارك لينك الصفحة</button>' +
+  '</div>';
+  return pubLayoutA(t, pubShared(t), { top: ownBanner, faq: faqBlock, share: shareBlock, waLink: waLink });
   return html;
 }
 /* ---------- teacher shell ---------- */
