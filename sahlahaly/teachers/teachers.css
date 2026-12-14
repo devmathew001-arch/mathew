@@ -1493,3 +1493,11 @@ body.app-body:not(.s-shell) .pill-s.live { background: #e2eaff !important; borde
 body.app-body:not(.s-shell) .pill-s.centre { background: #fdeed3 !important; border-color: #f2d59d !important; color: #8a5406 !important; }
 body.app-body:not(.s-shell) .pill-s.bad, body.app-body:not(.s-shell) .pill-s.danger { background: #fde3e3 !important; border-color: #f4c2c2 !important; color: #a51f1f !important; }
 body.app-body:not(.s-shell) input, body.app-body:not(.s-shell) select, body.app-body:not(.s-shell) textarea { background: #fff !important; border-color: #dde5ef !important; color: #1b2431 !important; }
+/* the student filter row must sit above the hero card, never behind it */
+body.s-shell .seg.lesson-filter{position:relative;z-index:3;margin:0 0 4px}
+body.s-shell .s-lessons{display:grid;gap:14px}
+body.s-shell .s-lessons > *{position:relative;z-index:1}
+body.s-shell .seg.lesson-filter{z-index:3}
+/* the avatar: initials always render, the photo sits on top when it loads */
+body.s-shell .who{position:relative}
+body.s-shell .who .who-img{position:absolute;inset-inline-start:0;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;object-fit:cover}

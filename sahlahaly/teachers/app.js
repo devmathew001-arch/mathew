@@ -793,7 +793,7 @@ function sbHydrateTeacher(forcedId) {
       });
       db.lessons = ls.map(function (l) {
         return Object.assign({}, l.data || {}, { id: l.id, teacherId: row.id, groupId: byId[l.stage_id] || '',
-          title: l.title, kind: l.kind, startsAt: (l.data && l.data.startsAt) || l.publish_at, duration: l.duration_s || 60 });
+          title: l.title, kind: l.kind, startsAt: (l.data && l.data.startsAt) || l.publish_at, duration: Math.max(1, Math.round((Number(l.duration_s) || 3600) / 60)) });
       });
       db.stageIds = {}; st.forEach(function (x) { db.stageIds[x.name] = x.id; });
       var byStage = {}; st.forEach(function (x) { byStage[x.id] = x.name; });
@@ -885,7 +885,7 @@ function sbHydrateStudent() {
         guardianPhone: srow.guardian_phone || '', grade: byId[srow.stage_id] || '', pass: '', state: srow.subscription_state })];
       db.lessons = ls.map(function (l) {
         return Object.assign({}, l.data || {}, { id: l.id, teacherId: trow.id, groupId: byId[l.stage_id] || '',
-          title: l.title, kind: l.kind, startsAt: (l.data && l.data.startsAt) || l.publish_at, duration: l.duration_s || 60 });
+          title: l.title, kind: l.kind, startsAt: (l.data && l.data.startsAt) || l.publish_at, duration: Math.max(1, Math.round((Number(l.duration_s) || 3600) / 60)) });
       });
       /* the work itself has to come down too, not just the submissions */
       db.exams = exRows.map(function (r) {
@@ -949,7 +949,7 @@ function sbPush() {
       });
       var ls = db.lessons.filter(function (l) { return l.teacherId === t.id && /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(String(l.id)); }).map(function (l) {
         return { id: l.id, teacher_id: t.id, stage_id: ids[l.groupId] || null, title: l.title, kind: l.kind || 'live',
-          is_trial: !!l.trial, publish_at: l.createdAt || l.startsAt || nowISO(), duration_s: Number(l.duration || 60),
+          is_trial: !!l.trial, publish_at: l.createdAt || l.startsAt || nowISO(), duration_s: Math.round((Number(l.duration) || 60) * 60),
           video_url: l.streamUrl || '', data: l };
       });
       var isUuid = function (v) { return /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(String(v || '')); };
@@ -1030,7 +1030,7 @@ function msgFromRow(m) {
 function payFromRow(r) {
   var d = r.data || {};
   return { id: r.id, teacherId: r.teacher_id, studentId: r.student_id, model: r.method || d.model || 'perLesson',
-    amount: Number(r.amount_egp || 0), fileId: r.file_id || '', at: r.created_at,
+    lessonId: d.lessonId || '', amount: Number(r.amount_egp || 0), fileId: r.file_id || '', at: r.created_at,
     status: r.status || r.state || 'pending', decidedAt: r.decided_at || null, proof: d.proof || '',
     manual: !!d.manual, method: d.method || '', period: d.period || '', note: d.note || '' };
 }
@@ -1042,7 +1042,8 @@ function payRowOf(t, r) {
     method: r.model || 'perLesson', state: r.status || 'pending', status: r.status || 'pending',
     decided_at: r.decidedAt || null, created_at: r.at || nowISO(), file_id: isUuid(r.fileId) ? r.fileId : null,
     data: { model: r.model || 'perLesson', proof: r.proof || proofOf(r.fileId), method: r.method || '',
-      period: r.period || '', note: r.note || '', manual: r.manual ? true : false } };
+      period: r.period || '', note: r.note || '', manual: r.manual ? true : false,
+      lessonId: isUuid(r.lessonId) ? r.lessonId : '' } };
 }
 
 /* teacher side: classrooms, announcements, the registration list, chat, payments */
@@ -1143,7 +1144,8 @@ function sbPushStudent(st) {
     if (!isUuid(r.id)) r.id = uuidv4();
     return { id: r.id, teacher_id: st.teacherId, student_id: st.id, amount_egp: Number(r.amount || 0),
       method: r.model || 'perLesson', state: 'pending', status: 'pending', created_at: r.at || nowISO(),
-      data: { model: r.model || 'perLesson', proof: r.proof || proofOf(r.fileId) } };
+      data: { model: r.model || 'perLesson', proof: r.proof || proofOf(r.fileId),
+        lessonId: isUuid(r.lessonId) ? r.lessonId : '' } };
   });
   if (prs.length) jobs.push( sbRest('payment_requests?on_conflict=id', 'POST', prs, { Prefer: 'resolution=ignore-duplicates' }));
 
@@ -2133,7 +2135,7 @@ function drawParentShell() {
   document.body.classList.add('p-shell');
   setTop(
     '<a class="brand" href="#/parent/home" aria-label="سهلها لي"><img class="brand-mark" src="../assets/logo-256.png" alt="" /></a>' +
-    '<div class="who">' + (s.photo ? '<img src="' + esc(s.photo) + '" alt="" />' : avatarInitials(s.name)) +
+    '<div class="who">' + avatarInitials(s.name) + (s.photo ? '<img class="who-img" src="' + esc(s.photo) + '" alt="" onerror="this.remove()" />' : '') +
       '<div class="txt"><b>' + esc(s.name) + '</b><span>ولي أمر' + (t ? ' · ' + esc(t.subject || '') : '') + '</span></div></div>' +
     '<div class="spacer"></div>' +
     '<span class="pill ok" style="margin-inline-end:8px">عرض فقط</span>' +
@@ -4526,6 +4528,7 @@ function sWatch(id) {
   var l = getLesson(id);
   var back = '<a href="#/student/lessons" class="back-link">→ الحصص</a>';
   if (!l || l.teacherId !== s.teacherId || !lessonVisibleTo(l, s)) return '<section class="t-card">' + back + emptyBox('الحصة مش موجودة', '') + '</section>';
+  if (!lessonUnlocked(l, s)) return '<section class="t-card">' + back + lockedLessonCard(l, s) + '</section>';
   var cover = l.cover || '';
   var isFile = /\.(mp4|webm|ogg)(\?|$)/i.test(l.videoUrl || '');
   var html = '<section class="t-card">' + back +
@@ -4851,7 +4854,8 @@ function tPay(t) {
       var shot = r.proof || (r.fileId && getFile(r.fileId) ? (getFile(r.fileId).url || getFile(r.fileId).dataUrl) : '');
       return '<div class="pay-item"><div class="pay-item-h"><div class="cell-u"><img src="' + esc(st.photo || 'img/avatar-blank.svg') + '" alt=""><span>' + esc(st.name || 'طالب') + '</span></div>' +
         '<span class="pill-s centre">مستني</span></div>' +
-        '<p class="card-sub" style="margin:6px 0 10px">' + esc(payModelLabel(r.model)) + ' · ' + Number(r.amount || 0).toLocaleString('en-US') + ' ج.م · ' + esc(when(r.at)) + '</p>' +
+        '<p class="card-sub" style="margin:6px 0 10px">' + esc(payModelLabel(r.model)) + ' · ' + Number(r.amount || 0).toLocaleString('en-US') + ' ج.م · ' + esc(when(r.at)) +
+          (r.lessonId && getLesson(r.lessonId) ? ' · حصة: ' + esc(getLesson(r.lessonId).title) : '') + '</p>' +
         (shot ? '<img class="pay-shot" src="' + esc(shot) + '" alt="">' : '<p class="card-sub">مفيش صورة مرفقة.</p>') +
         '<div class="pay-actions"><button type="button" class="btn btn-solid btn-sm" data-act="pay-confirm" data-id="' + esc(r.id) + '">أكد الدفع</button>' +
         '<button type="button" class="btn btn-glass btn-sm" data-act="pay-reject" data-id="' + esc(r.id) + '">ارفض</button></div></div>';
@@ -4869,6 +4873,7 @@ function tPay(t) {
         var st = getStudent(r.studentId) || {};
         return '<tr data-row data-text="' + esc(st.name || '') + '"><td><div class="cell-u"><img src="' + esc(st.photo || 'img/avatar-blank.svg') + '" alt=""><span>' + esc(st.name || '—') + '</span></div></td>' +
           '<td class="muted">' + esc(r.manual ? 'دفعة يدوية' : payModelLabel(r.model)) +
+            (r.lessonId && getLesson(r.lessonId) ? ' · ' + esc(getLesson(r.lessonId).title) : '') +
             (r.manual && r.method ? ' · ' + esc(payMethodLabel(r.method)) : '') +
             (r.period ? ' · ' + esc(payPeriodLabel(r.period)) : '') + '</td>' +
           '<td>' + Number(r.amount || 0).toLocaleString('en-US') + ' ج.م</td>' +
@@ -4893,7 +4898,12 @@ function sPay(s) {
     if (!val) return '';
     return '<div class="col-row"><span>' + esc(label) + '</span><b>' + esc(val) + '</b>' + (obj.holder ? '<i>' + esc(obj.holder) + '</i>' : '') + '</div>';
   }
-  var html = '<section class="t-card"><h3>الدفع</h3>' +
+  var payLessonObj = ui.payLesson ? getLesson(ui.payLesson) : null;
+  var html = (payLessonObj
+      ? '<section class="t-card"><h3>دفع حصة: ' + esc(payLessonObj.title) + '</h3>' +
+        '<p class="muted-line">سعر الحصة ' + (lessonPriceOf(payLessonObj, s) || 0) + ' ج.م · ' + esc(when(payLessonObj.startsAt)) + '</p></section>'
+      : '') +
+    '<section class="t-card"><h3>الدفع</h3>' +
     '<p class="pay-line">' + esc(payLine(t)) + '</p>' +
     (st.pending
       ? '<div class="note"><span>الدفع مستني تأكيد المدرس. حالتك هتتغير أول ما يوافق.</span></div>'
@@ -4911,7 +4921,7 @@ function sPay(s) {
   html += '<section class="t-card"><h3>ابعت صورة التحويل</h3>' +
     '<form data-form="pay-send" novalidate>' +
       photoPicker('pay-shot', '', 'صورة التحويل') +
-      field({ name: 'amount', label: 'المبلغ اللي حوّلته (ج.م)', type: 'number', value: payAmount(t) || '' }) +
+      field({ name: 'amount', label: 'المبلغ اللي حوّلته (ج.م)', type: 'number', value: (ui.payLesson && getLesson(ui.payLesson) ? lessonPriceOf(getLesson(ui.payLesson), s) : payAmount(t)) || '' }) +
       '<div class="form-actions"><button class="btn btn-solid" type="submit">ابعت للمدرس</button></div>' +
     '</form>' +
   '</section>';
@@ -5573,6 +5583,10 @@ function drawStudentShell(tab) {
   /* five destinations plus «المزيد», which opens the rest in a sheet */
   tabs.push({ label: 'المزيد', icon: 'M5 12h.01M12 12h.01M19 12h.01', href: '#/student/more', on: false });
   setTabs(tabs);
+  /* the header is fixed and grows on a phone, so the page is pushed down by its real height */
+  var topEl = document.querySelector('.app-top');
+  var mainEl = document.getElementById('app');
+  if (topEl && mainEl) mainEl.style.paddingTop = (topEl.getBoundingClientRect().height + 14) + 'px';
   var mt = document.querySelector('#app-tabs .tab:last-child');
   if (mt) { mt.removeAttribute('data-go'); mt.setAttribute('data-act', 's-more'); }
 }
@@ -5598,6 +5612,50 @@ function viewStudent(tab) {
 function sLessonsVisible(s) {
   return db.lessons.filter(function (l) { return l.teacherId === s.teacherId && lessonVisibleTo(l, s); })
     .sort(function (a, b) { return byDate(b.startsAt, a.startsAt); });
+}
+
+
+/* ---------- the two payment bases ----------
+   monthly: the teacher collects once and every lesson is open.
+   perLesson: registration is free, each lesson shows its price, the student transfers
+   and the teacher approves; until that approval the lesson stays locked. */
+function lessonPriceOf(l, s) {
+  var t = getTeacher(s.teacherId);
+  var own = Number(l && l.price);
+  if (own > 0) return own;
+  return Number((t && t.pay && t.pay.perLesson) || 0);
+}
+function lessonPaid(l, s) {
+  return (db.payReqs || []).some(function (r) {
+    return r.studentId === s.id && r.lessonId === l.id && r.status === 'confirmed';
+  });
+}
+/* the teacher's own setting is the truth; a student row carries the basis too,
+   and the local cache on a phone may not have the teacher's pay block at all,
+   so the student's own plan is the fallback rather than a silent "monthly" */
+function lessonBasis(s) {
+  var t = getTeacher(s.teacherId) || {};
+  var m = (t.pay && t.pay.model) || s.plan || '';
+  return m === 'perLesson' ? 'perLesson' : 'monthly';
+}
+function lessonUnlocked(l, s) {
+  if (lessonBasis(s) !== 'perLesson') return true;
+  return lessonPaid(l, s);
+}
+function lockedLessonCard(l, s) {
+  var price = lessonPriceOf(l, s);
+  var pending = (db.payReqs || []).some(function (r) {
+    return r.studentId === s.id && r.lessonId === l.id && r.status === 'pending';
+  });
+  return '<section class="t-card paywall">' +
+    '<span class="pill warn">الحصة مقفولة</span>' +
+    '<h3 style="margin:10px 0 4px">' + esc(l.title) + '</h3>' +
+    '<p class="muted-line">' + esc(when(l.startsAt)) + (price ? ' · سعر الحصة ' + price + ' ج.م' : '') + '</p>' +
+    (pending
+      ? '<div class="note"><span>التحويل وصل ومستني تأكيد المدرس. الحصة تفتح أول ما يوافق.</span></div>'
+      : '<p class="muted-line">حوّل سعر الحصة على أي طريقة من صفحة الدفع، وارفع صورة التحويل. المدرس بيراجعها ويفتح لك الحصة.</p>' +
+        '<a class="btn btn-solid" href="#/student/pay" data-act="pay-lesson" data-id="' + esc(l.id) + '">ادفع الحصة' + (price ? ' · ' + price + ' ج.م' : '') + '</a>') +
+  '</section>';
 }
 
 function meetingHostLabel(url) {
@@ -5726,13 +5784,20 @@ function lessonCard(l, s, big) {
   }
   var actions = '';
   var joinNote = '';
-  if (isLive && l.streamUrl && lessonJoinOpen(l)) {
+  var locked = !lessonUnlocked(l, s);
+  if (locked) {
+    var payPending = (db.payReqs || []).some(function (r) { return r.studentId === s.id && r.lessonId === l.id && r.status === 'pending'; });
+    actions += payPending
+      ? '<span class="pill warn">التحويل مستني تأكيد المدرس</span>'
+      : '<a class="btn btn-solid btn-sm" href="#/student/pay" data-act="pay-lesson" data-id="' + esc(l.id) + '">افتح الحصة · ادفع ' + (lessonPriceOf(l, s) || '') + (lessonPriceOf(l, s) ? ' ج.م' : '') + '</a>';
+    joinNote = '<p class="muted-line sm lc-join-note">' + (payPending ? 'الحصة تفتح أول ما المدرس يوافق على التحويل.' : 'الحصة مقفولة لحد ما المدرس يأكد تحويلها.') + '</p>';
+  } else if (isLive && l.streamUrl && lessonJoinOpen(l)) {
     actions += '<a class="btn btn-solid btn-sm" href="' + esc(l.streamUrl) + '" target="_blank" rel="noopener noreferrer">ادخل البث</a>';
     joinNote = '<p class="muted-line sm lc-join-note">البث بيفتح على ' + esc(meetingHostLabel(l.streamUrl)) + ' في تاب جديد.</p>';
   } else if (isLive && !l.streamUrl) {
     joinNote = '<p class="muted-line sm lc-join-note">المدرس لسه محطّش لينك البث. هتلاقي الزرار هنا أول ما يحطه.</p>';
   }
-  if (l.kind === 'recorded') {
+  if (l.kind === 'recorded' && !locked) {
     actions += '<a class="btn btn-solid btn-sm" href="#/student/watch/' + esc(l.id) + '">شوف الحصة المسجلة</a>';
   }
   if (l.kind === 'centre' && l.location) actions += '<span class="pill ghost">' + esc(l.location) + '</span>';
@@ -5790,8 +5855,13 @@ function sLessons(s) {
       '<h3>' + esc(hero.title) + '</h3>' +
       '<p>' + esc(when(hero.startsAt)) + (g ? ' · ' + esc(g.name) : '') + (hero.duration ? ' · ' + esc(hero.duration) + ' دقيقة' : '') + '</p>' +
       '<div class="s-hero-actions">' +
-        (hero.streamUrl && canJoin ? '<a class="btn btn-solid" href="' + esc(hero.streamUrl) + '" target="_blank" rel="noopener">ادخل البث</a>' : '') +
-        '<a class="btn btn-glass" href="#/student/watch/' + esc(hero.id) + '">افتح الحصة</a>' +
+        (!lessonUnlocked(hero, s)
+          ? ((db.payReqs || []).some(function (r) { return r.studentId === s.id && r.lessonId === hero.id && r.status === 'pending'; })
+              ? '<span class="pill warn">التحويل مستني تأكيد المدرس</span>'
+              : '<a class="btn btn-solid" href="#/student/pay" data-act="pay-lesson" data-id="' + esc(hero.id) + '">ادفع الحصة' + (lessonPriceOf(hero, s) ? ' · ' + lessonPriceOf(hero, s) + ' ج.م' : '') + '</a>')
+          : '') +
+        (lessonUnlocked(hero, s) && hero.streamUrl && canJoin ? '<a class="btn btn-solid" href="' + esc(hero.streamUrl) + '" target="_blank" rel="noopener">ادخل البث</a>' : '') +
+        (lessonUnlocked(hero, s) ? '<a class="btn btn-glass" href="#/student/watch/' + esc(hero.id) + '">افتح الحصة</a>' : '') +
       '</div>' +
     '</section>';
   }
@@ -6629,6 +6699,7 @@ function newActs(el, act, id) {
   }
   if (act === 'edit-group') { ui.compose = 'group'; ui.editId = id; render(); return true; }
   if (act === 'open-student') { go('#/teacher/student/' + id); return true; }
+  if (act === 'pay-lesson') { ui.payLesson = id; go('#/student/pay'); return true; }
   if (act === 'toggle-roster') { ui.roster = !ui.roster; render(); return true; }
   if (act === 'roster-stage') { ui.rosterStage = id; render(); return true; }
   if (act === 'wiz-next') {
@@ -7532,10 +7603,14 @@ function onSubmit(e) {
     var sp = getStudent(sess.id);
     var t11 = getTeacher(sp.teacherId);
     if (!d['pay-shot']) { toast('ارفع صورة التحويل الأول'); return; }
+    var payLessonId = ui.payLesson || '';
+    var payLessonObj = payLessonId ? getLesson(payLessonId) : null;
     db.payReqs.push({ id: uuidv4(), teacherId: sp.teacherId, studentId: sp.id,
-      model: (t11.pay || {}).model || 'perLesson', amount: Number(d.amount || payAmount(t11)),
-      fileId: d['pay-shot'], at: nowISO(), status: 'pending' });
-    saveDB(); toast('الصورة وصلت للمدرس، ومستني تأكيده'); render(); return;
+      model: (t11.pay || {}).model || 'perLesson',
+      amount: Number(d.amount || (payLessonObj ? lessonPriceOf(payLessonObj, sp) : payAmount(t11))),
+      lessonId: payLessonId, fileId: d['pay-shot'], at: nowISO(), status: 'pending' });
+    ui.payLesson = null;
+    saveDB(); toast(payLessonObj ? 'التحويل اتبعت. الحصة تفتح أول ما المدرس يوافق' : 'الصورة وصلت للمدرس، ومستني تأكيده'); render(); return;
   }
 
   if (kind === 'plan-req') {
