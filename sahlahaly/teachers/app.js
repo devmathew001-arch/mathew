@@ -2115,11 +2115,21 @@ function studentRegisterForm(teacher, d) {
     body += '<div data-step="3">' + photoPicker('s-photo', d['s-photo'] || '', 'صورتك') + '</div>';
   }
   if (step === 4) {
+    var tpk = myPackages(teacher).filter(function (p) { return !p.stage || !d.grade || p.stage === d.grade; });
+    if (tpk.length) {
+      body += '<div data-step="4"><p class="muted-line" style="margin:0 0 12px">باقات ' + esc(teacher.name) + (d.grade ? ' لـ ' + esc(d.grade) : '') + '.</p>' +
+        '<div class="pick-grid">' + tpk.map(function (p, i) {
+          return '<label class="pick-card"><input type="radio" name="pkg" value="' + esc(p.name) + '"' + (i === 0 ? ' checked' : '') + ' />' +
+            '<b>' + esc(p.name) + '</b><span>' + (Number(p.price) || 0) + ' ج.م · ' + esc(pkgPeriodText(p.period)) + '</span>' +
+            (p.note ? '<span style="font-size:.76rem;opacity:.8">' + esc(p.note) + '</span>' : '') + '</label>';
+        }).join('') + '</div></div>';
+    } else {
     body += '<div data-step="4"><p class="muted-line" style="margin:0 0 12px">الباقات اللي ' + esc(teacher.name) + ' بياخد عليها.</p>' +
       '<div class="pick-grid">' + models.map(function (m) {
         return '<label class="pick-card"><input type="radio" name="pkg" value="' + m.id + '"' + ((d.pkg || models[0].id) === m.id ? ' checked' : '') + ' />' +
           '<b>' + esc(m.label) + '</b><span>' + (m.amount ? esc(String(m.amount)) + ' ج.م' : 'السعر بيتفق عليه مع المدرس') + '</span></label>';
       }).join('') + '</div></div>';
+    }
   }
   if (step === 5) {
     body += '<div data-step="5">' +
@@ -2379,6 +2389,20 @@ function viewPublicTeacher(slug) {
   html += '</div>';   /* /pub-wrap: closed before the registration form */
   if (t.demo) {
     html += '<section class="pub-block"><p class="demo-line">الصفحة دي تجريبية: الأسماء والأرقام والصور فيها أمثلة للعرض. صفحة المدرس الحقيقية بتعرض بياناته هو ومحتواه.</p></section>';
+  }
+
+  var pubPkgs = myPackages(t);
+  if (pubPkgs.length) {
+    html += '<section class="pub-block"><h2>الباقات</h2>' +
+      '<p class="pub-sub">اختار الباقة اللي تناسبك، والسعر بيظهر قبل ما تسجّل.</p>' +
+      '<div class="pick-grid">' + pubPkgs.map(function (p) {
+        return '<div class="pick-card"><b>' + esc(p.name) + '</b>' +
+          '<span>' + (Number(p.price) || 0) + ' ج.م · ' + esc(pkgPeriodText(p.period)) + '</span>' +
+          (p.stage ? '<span style="font-size:.76rem;opacity:.8">' + esc(p.stage) + '</span>' : '') +
+          (p.note ? '<span style="font-size:.76rem;opacity:.8">' + esc(p.note) + '</span>' : '') + '</div>';
+      }).join('') + '</div>' +
+      '<div class="form-actions"><a class="btn btn-solid btn-sm" href="#/student/signup?t=' + esc(t.slug) + '">سجّل في الباقة</a></div>' +
+    '</section>';
   }
 
   if (groups.length) {
@@ -4132,7 +4156,41 @@ function tSubs(t) {
 
   var html = '<section class="pg-head"><div class="pg-head-t"><h1>الاشتراكات</h1>' +
     '<p>' + studs.length + ' طالب · ' + active + ' نشط · ' + waiting + ' مستني</p></div>' +
-    '<div class="pg-actions"><a class="btn btn-glass btn-sm" href="#/teacher/pay">المدفوعات</a></div></section>';
+    '<div class="pg-actions"><button type="button" class="btn btn-solid btn-sm" data-act="pkg-new">باقة جديدة</button>' +
+    '<a class="btn btn-glass btn-sm" href="#/teacher/pay">المدفوعات</a></div></section>';
+
+  var pkgs = myPackages(t);
+  html += '<section class="card"><div class="card-h"><div><h3>الباقات</h3>' +
+    '<p class="card-sub">اللي بتعرضها على صفحتك وبيختار منها الطالب وقت التسجيل. باقة لكل مرحلة زي ما تحب.</p></div></div>';
+  if (ui.compose === 'pkg') {
+    var edp = ui.editPkg ? pkgs.filter(function (x) { return x.id === ui.editPkg; })[0] : null;
+    html += '<form data-form="pkg-add" novalidate style="margin-bottom:14px">' +
+      field({ name: 'pk_name', label: 'اسم الباقة', placeholder: 'باقة الترم — تالتة ثانوي', value: edp ? edp.name : '', required: true }) +
+      selectField({ name: 'pk_stage', label: 'المرحلة', value: edp ? edp.stage : '', empty: 'كل المراحل',
+        options: stageList(t).map(function (x) { return { value: x, label: x }; }) }) +
+      '<div class="row-inline" style="gap:10px">' +
+        field({ name: 'pk_price', label: 'السعر (ج.م)', placeholder: '600', value: edp ? String(edp.price) : '' }) +
+        selectField({ name: 'pk_period', label: 'المدة', value: edp ? edp.period : 'monthly', empty: 'اختار', options: [
+          { value: 'monthly', label: 'شهري' }, { value: 'term', label: 'بالترم' }, { value: 'perLesson', label: 'بالحصة' }] }) +
+      '</div>' +
+      field({ name: 'pk_note', label: 'تفاصيل قصيرة (اختياري)', placeholder: '٨ حصص + ملازم + امتحانات', value: edp ? (edp.note || '') : '' }) +
+      '<div class="form-actions"><button class="btn btn-solid btn-sm" type="submit">' + (edp ? 'احفظ التعديل' : 'ضيف الباقة') + '</button>' +
+      '<button class="btn btn-glass btn-sm" type="button" data-act="pkg-cancel">إلغاء</button></div></form>';
+  }
+  if (!pkgs.length) {
+    html += '<div class="empty"><b>مفيش باقات لسه</b><span>ضيف باقة، وحدد لكل مرحلة سعرها.</span><button type="button" class="btn btn-solid btn-sm" data-act="pkg-new">ضيف باقة</button></div>';
+  } else {
+    html += '<table class="tbl"><thead><tr><th>الباقة</th><th>المرحلة</th><th>السعر</th><th>المدة</th><th></th></tr></thead><tbody>' +
+      pkgs.map(function (p) {
+        return '<tr><td><b>' + esc(p.name) + '</b>' + (p.note ? '<div class="muted" style="font-size:.78rem">' + esc(p.note) + '</div>' : '') + '</td>' +
+          '<td class="muted">' + esc(p.stage || 'كل المراحل') + '</td>' +
+          '<td>' + (Number(p.price) || 0) + ' ج.م</td>' +
+          '<td class="muted">' + esc(pkgPeriodText(p.period)) + '</td>' +
+          '<td style="white-space:nowrap"><button type="button" class="btn btn-glass btn-sm" data-act="pkg-edit" data-id="' + esc(p.id) + '">تعديل</button> ' +
+          '<button type="button" class="btn btn-glass btn-sm" data-act="pkg-del" data-id="' + esc(p.id) + '">امسح</button></td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+  html += '</section>';
 
   html += '<section class="stats" style="grid-template-columns:repeat(3,1fr)">' +
     kpi('اشتراكات نشطة', active, 'طالب', 'دفعهم متأكد', 'g', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.6-4 4.4-6 8-6s6.4 2 8 6') +
@@ -4268,6 +4326,12 @@ function tStudents(t) {
         '<button type="button" class="btn btn-solid btn-sm" data-act="new-student">ضيف طالب</button></div>') +
   '</section>';
   return html;
+}
+function myPackages(t) {
+  return ((t && t.packages) || []).slice();
+}
+function pkgPeriodText(p) {
+  return p === 'monthly' ? 'شهري' : p === 'term' ? 'بالترم' : p === 'perLesson' ? 'بالحصة' : 'شهري';
 }
 function payMethodLabel(m) {
   return m === 'cash' ? 'كاش' : (m === 'transfer' ? 'تحويل' : (m === 'wallet' ? 'محفظة' : ''));
@@ -5871,6 +5935,14 @@ function updateAttCounts(lessonId) {
 
 function newActs(el, act, id) {
   if (act === 'ics') { downloadIcs(id); return true; }
+  if (act === 'pkg-new') { ui.compose = 'pkg'; ui.editPkg = null; render(); return true; }
+  if (act === 'pkg-cancel') { ui.compose = null; ui.editPkg = null; render(); return true; }
+  if (act === 'pkg-edit') { ui.compose = 'pkg'; ui.editPkg = id; render(); return true; }
+  if (act === 'pkg-del') {
+    var tp3 = getTeacher(sess.id);
+    tp3.packages = myPackages(tp3).filter(function (x) { return x.id !== id; });
+    saveDB(); toast('الباقة اتمسحت'); render(); return true;
+  }
   if (act === 'pay-new') { ui.compose = 'pay'; render(); return true; }
   if (act === 'pay-cancel') { ui.compose = null; render(); return true; }
   if (act === 'proof-open') {
@@ -6569,6 +6641,25 @@ function onSubmit(e) {
         sbLinkStudent(t5.id, d.phone, uidv);
       });
     });
+    return;
+  }
+
+  if (kind === 'pkg-add') {
+    var tp2 = getTeacher(sess.id);
+    tp2.packages = myPackages(tp2);
+    if (!d.pk_name || String(d.pk_name).trim().length < 2) { ui.err.pk_name = 'اكتب اسم الباقة.'; render(); return; }
+    var price2 = Number(d.pk_price);
+    if (!price2 || price2 <= 0) { ui.err.pk_price = 'اكتب السعر.'; render(); return; }
+    var editing2 = ui.editPkg ? tp2.packages.filter(function (x) { return x.id === ui.editPkg; })[0] : null;
+    if (editing2) {
+      editing2.name = String(d.pk_name).trim(); editing2.stage = d.pk_stage || ''; editing2.price = price2;
+      editing2.period = d.pk_period || 'monthly'; editing2.note = d.pk_note || '';
+    } else {
+      tp2.packages.push({ id: uuidv4(), name: String(d.pk_name).trim(), stage: d.pk_stage || '', price: price2,
+        period: d.pk_period || 'monthly', note: d.pk_note || '', at: nowISO() });
+    }
+    ui.compose = null; ui.editPkg = null; ui.err = {};
+    saveDB(); toast(editing2 ? 'الباقة اتعدلت' : 'الباقة اتضافت'); render();
     return;
   }
 
