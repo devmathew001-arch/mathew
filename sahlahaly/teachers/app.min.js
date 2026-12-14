@@ -3456,12 +3456,17 @@ function myRequests(tid) { return (db.requests || []).filter(function (r) { retu
    the teacher hands him works on his device and not just on the teacher's */
 function sbEnsureStudentAuth(phone, password) {
   var email = sbEmail('s', phone);
-  return sbAuth('signup', { email: email, password: password }).then(function (r) {
-    if (r && r.ok && r.body && r.body.user) return r.body.user.id;
-    return sbAuth('token?grant_type=password', { email: email, password: password }).then(function (g) {
-      return (g && g.ok && g.body && g.body.user) ? g.body.user.id : null;
-    });
-  }).catch(function () { return null; });
+  /* signed out on purpose: a signup sent with the teacher's token is refused,
+     the new account has to be created as an anonymous request */
+  var hdr = { apikey: SB.key, 'Content-Type': 'application/json' };
+  return fetch(SB.url + '/auth/v1/signup', { method: 'POST', headers: hdr, body: JSON.stringify({ email: email, password: password }) })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, body: j }; }); })
+    .then(function (r) {
+      if (r.ok && r.body && r.body.user) return r.body.user.id;
+      return fetch(SB.url + '/auth/v1/token?grant_type=password', { method: 'POST', headers: hdr, body: JSON.stringify({ email: email, password: password }) })
+        .then(function (g) { return g.json().catch(function () { return {}; }); })
+        .then(function (g) { return (g && g.user) ? g.user.id : null; });
+    }).catch(function () { return null; });
 }
 function sbLinkStudent(teacherId, phone, uidv) {
   if (!uidv) return;
