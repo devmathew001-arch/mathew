@@ -1978,6 +1978,14 @@ function viewTeacherSignup() {
     '</div>';
   }
   if (step === 5) {
+    /* per-lesson basis: registering is free, the money is per lesson after that */
+    if (String(d.pkg || '') === 'perLesson') {
+      body += '<div data-step="5">' +
+        '<div class="note"><span>التسجيل مجاني على نظام الحصة. سعر كل حصة بيتدفع لوحده، والمدرس بيفتح الحصة أول ما يأكد التحويل.</span></div>' +
+        '<p class="fhint">مفيش تحويل مطلوب دلوقتي. أول ما تختار حصة هتلاقي سعرها وزرار الدفع في صفحة الحصص.</p>' +
+      '</div>';
+      return body;
+    }
     body += '<div data-step="5">' +
       '<p class="muted-line" style="margin:0 0 12px">اختار الباقة، والحساب بيفتح بعدها. الفرق الوحيد بين الباقات عدد الطلاب.</p>' +
       '<div class="plan-rail">' + PLANS.map(function (x) {
@@ -6739,7 +6747,7 @@ function newActs(el, act, id) {
       if (ssnap.guardianPhone && !phoneOk(ssnap.guardianPhone)) { ui.err.guardianPhone = 'رقم مصري صحيح، 11 رقم.'; sok = false; }
     }
     if (scur === 3 && !ssnap['s-photo']) { ui.err['s-photo'] = 'ارفع صورتك.'; sok = false; }
-    if (scur === 5 && !ssnap.payShot) { ui.err.payShot = 'ارفع صورة التحويل.'; sok = false; }
+    if (scur === 5 && String(ssnap.pkg || '') !== 'perLesson' && !ssnap.payShot) { ui.err.payShot = 'ارفع صورة التحويل.'; sok = false; }
     ui.draft = Object.assign({}, ui.draft || {}, ssnap);
     if (!sok) { render(); toast('كمّل الحقول المطلوبة'); return true; }
     var sq = regSeq(getTeacher(sf ? (sf.querySelector('[name="teacherId"]') || {}).value : ''));
