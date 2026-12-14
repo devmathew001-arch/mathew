@@ -1827,12 +1827,12 @@ function photoPicker(id, current, label) {
     errFor(id) +
   '</div>';
 }
-function fileSlot(id, label, hint, currentId) {
+function fileSlot(id, label, hint, currentId, extraAttr) {
   var f = getFile(currentId);
   return '<div class="field-block"><label>' + esc(label) + '</label>' +
     '<div class="upload">' +
       '<label class="btn btn-glass btn-sm" for="' + id + '">ارفع ملف</label>' +
-      '<input type="file" id="' + id + '" data-file="' + id + '" accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.txt" />' +
+      '<input type="file" id="' + id + '" data-file="' + id + '"' + (extraAttr ? ' ' + extraAttr : '') + ' accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.txt" />' +
       '<span class="fname" id="' + id + '-name">' + (f ? esc(f.name) + ' · ' + fmtSize(f.size) : 'مفيش ملف') + '</span>' +
     '</div>' +
     '<input type="hidden" name="' + id + '" id="' + id + '-val" value="' + esc(currentId || '') + '" />' +
@@ -2186,7 +2186,7 @@ function studentRegisterForm(teacher, d) {
         field({ name: 'payPhone', label: 'رقم الموبايل اللي حوّلت منه', placeholder: '01xxxxxxxxx', value: d.payPhone || '', required: true }) +
         field({ name: 'payTime', label: 'وقت التحويل', type: 'datetime-local', value: d.payTime || '', required: true }) +
       '</div>' +
-      fileSlot('payShot', 'صورة التحويل', 'سكرين شوت التحويل', d.payShot || '') +
+      fileSlot('payShot', 'صورة التحويل', 'سكرين شوت التحويل', d.payShot || '', 'data-proof="1"') +
       '<p class="fhint">الطلب بيوصل للمدرس، وهو اللي بيقبله. حسابك بيفتح بعد موافقته، ومش هتقدر تدخل قبل كده.</p>' +
     '</div>';
   }
@@ -6555,6 +6555,21 @@ function onChange(e) {
     return;
   }
 
+  if (el.matches('[data-proof]')) {
+    var pf = el.files && el.files[0];
+    if (!pf) return;
+    if (!/^image\//.test(pf.type || '')) { toast('ارفع صورة التحويل نفسها، مش ملف.'); return; }
+    readImageFile(pf, 1000, function (url) {
+      ui.proofShot = url;
+      var hidden = $('#payShot-val');
+      if (hidden) hidden.value = 'proof';
+      var nm = $('#payShot-name');
+      if (nm) nm.textContent = 'صورة التحويل جاهزة · بتوصل للمدرس مع الطلب';
+      toast('صورة التحويل جاهزة');
+    });
+    return;
+  }
+
   if (el.matches('[data-file]')) {
     var slot = el.getAttribute('data-file');
     var f = el.files && el.files[0];
@@ -6763,7 +6778,8 @@ function onSubmit(e) {
         id: uuidv4(), teacherId: t2.id, name: d.name, phone: d.phone, photo: d['s-photo'] || '',
         grade: d.grade, guardian: d.guardian || '', guardianPhone: d.guardianPhone || '',
         pass: '', at: nowISO(), status: 'pending',
-        pkg: d.pkg || '', payFrom: d.payFrom || '', payPhone: d.payPhone || '', payTime: d.payTime || '', payShot: d.payShot || ''
+        pkg: d.pkg || '', payFrom: d.payFrom || '', payPhone: d.payPhone || '', payTime: d.payTime || '',
+        payShot: d.payShot === 'proof' ? '' : (d.payShot || '')
       });
       saveDB(); ui.draft = null; ui.swStep = 1;
       var rq0 = db.requests[db.requests.length - 1];
@@ -6772,7 +6788,8 @@ function onSubmit(e) {
       sbRest('teacher_registrations', 'POST', [{ id: rq0.id, teacher_id: rq0.teacherId, name: rq0.name,
         phone: rq0.phone, guardian: rq0.guardian || '', guardian_phone: rq0.guardianPhone || '', grade: rq0.grade || '',
         photo_url: rq0.photo || '', status: 'pending', created_at: rq0.at,
-        data: { payFrom: rq0.payFrom || '', payPhone: rq0.payPhone || '', payTime: rq0.payTime || '', pkg: rq0.pkg || '' } }]);
+        data: { payFrom: rq0.payFrom || '', payPhone: rq0.payPhone || '', payTime: rq0.payTime || '', pkg: rq0.pkg || '',
+          proof: ui.proofShot || '' } }]);
       sbAuth('signup', { email: sbEmail('s', d.phone), password: d.password }).then(function (r) {
         if (!r.ok || !r.body.access_token) {
           ui.err.signup = 'مشكلة في إنشاء الحساب: ' + ((r.body && r.body.msg) || 'جرب تاني.');
@@ -6790,6 +6807,7 @@ function onSubmit(e) {
           if (st) row.id = st.id;
           sbRest('students?on_conflict=id', 'POST', [row], { Prefer: 'resolution=merge-duplicates' }).then(function (rr) {
             if (!rr.ok) { ui.err.signup = 'مشكلة في حفظ الطلب: ' + ((rr.body && rr.body.message) || ''); render(); return; }
+            ui.proofShot = null;
             go('#/student/requested');
           });
         });
