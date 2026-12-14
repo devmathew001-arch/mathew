@@ -992,7 +992,8 @@ form[data-form="work-new"] .field-block textarea{min-height:160px!important;max-
 
 @media (max-width:860px){
   .pv-a-hero{min-height:440px;padding:38px 20px 54px}
-  .pv-a-photo{width:132px;height:132px;bottom:-56px;inset-inline-end:20px}
+  .pv-a-photo{width:84px;height:84px;bottom:auto;top:16px;inset-inline-end:16px;border-width:3px}
+  .pv-a-cta{margin-top:6px}
   .pv-a-strip{margin-top:84px;grid-template-columns:1fr}
   .pv-a-strip>div{border-inline-end:0;border-bottom:1px solid var(--pv-line);padding:18px}
   .pv-a-strip>div:last-child{border-bottom:0}
