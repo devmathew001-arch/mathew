@@ -29,7 +29,7 @@ function pad(n) { return n < 10 ? '0' + n : '' + n; }
    UTC from the database, never local, so nothing is shown two hours off */
 function parseTS(v) {
   if (v instanceof Date) return v;
-  if (typeof v === 'number') return parseTS(v);
+  if (typeof v === 'number') return new Date(v);
   var s2 = String(v == null ? '' : v).trim();
   if (!s2) return parseTS(NaN);
   if (/[zZ]$/.test(s2) || /[+-]\d{2}:?\d{2}$/.test(s2)) return parseTS(s2);
