@@ -419,3 +419,6 @@ footer.site-foot{border-top:1px solid var(--line);margin-top:60px;padding-block:
 .dotrow{display:flex;gap:5px}.dotrow i{width:9px;height:9px;border-radius:50%;background:var(--line);display:block}
 .preview-shell iframe{display:block;width:100%;height:640px;border:0;background:#0b0b10}
 @media (max-width:760px){.preview-shell iframe{height:520px}}
+
+/* category pills stay one line and the bar scrolls */
+.cat-bar [data-cat]{white-space:nowrap;flex:0 0 auto}
