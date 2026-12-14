@@ -1101,29 +1101,38 @@ body.app-body:not(.s-shell) #app .empty b{display:block;font-size:1.15rem;margin
 
 /* ---------- the phone bar is a floating pill, not a strip ---------- */
 @media (max-width: 560px) {
-  #app-tabs {
-    position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-    width: auto; max-width: 430px; margin: 0 auto;
-    display: flex; align-items: center; justify-content: space-between; gap: 2px;
-    padding: 9px 10px; border-radius: 24px;
-    background: rgba(20, 26, 38, .68);
-    -webkit-backdrop-filter: blur(20px) saturate(170%);
-    backdrop-filter: blur(20px) saturate(170%);
-    border: 1px solid rgba(255, 255, 255, .09);
-    box-shadow: 0 14px 34px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 255, 255, .07);
-    overflow: visible;
+  .s-shell #app-tabs {
+    position: fixed !important;
+    left: 16px !important; right: 16px !important; bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+    top: auto !important;
+    width: auto !important; max-width: 430px; margin: 0 auto !important;
+    display: flex !important; flex-direction: row !important; align-items: center !important;
+    justify-content: space-between !important; gap: 2px !important;
+    padding: 9px 10px !important; border-radius: 26px !important;
+    background: rgba(20, 26, 38, .72) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(170%) !important;
+    backdrop-filter: blur(20px) saturate(170%) !important;
+    border: 1px solid rgba(255, 255, 255, .1) !important;
+    box-shadow: 0 16px 38px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .08) !important;
+    overflow: visible !important;
+    z-index: 60;
   }
-  #app-tabs .tab {
-    flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center;
-    padding: 9px 0; border-radius: 16px; color: rgba(238, 242, 248, .62);
-    background: none; border: 0; transition: color .18s, background .18s;
+  .s-shell #app-tabs .tab,
+  .s-shell #app-tabs .tab.has-ic {
+    flex: 1 1 0 !important; min-width: 0 !important; width: auto !important;
+    display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: center !important;
+    padding: 10px 0 !important; border-radius: 16px !important;
+    color: rgba(238, 242, 248, .6) !important; background: transparent !important; border: 1px solid transparent !important;
   }
-  #app-tabs .tab .tab-ic { width: 23px; height: 23px; margin: 0; }
-  #app-tabs .tab b, #app-tabs .tab span, #app-tabs .tab .lbl { display: none; }
-  #app-tabs .tab.on {
-    color: #fff; background: rgba(110, 168, 255, .2);
-    box-shadow: inset 0 0 0 1px rgba(110, 168, 255, .35);
+  .s-shell #app-tabs .tab-ic { width: 23px !important; height: 23px !important; }
+  .s-shell #app-tabs .tab b,
+  .s-shell #app-tabs .tab span,
+  .s-shell #app-tabs .tab .lbl { display: none !important; }
+  .s-shell #app-tabs .tab.on,
+  .s-shell #app-tabs .tab.has-ic.on {
+    color: #fff !important; background: rgba(110, 168, 255, .22) !important;
+    border-color: rgba(110, 168, 255, .38) !important;
+    box-shadow: 0 6px 18px rgba(70, 120, 255, .28) !important;
   }
-  #app-tabs .tab.on .tab-ic { filter: drop-shadow(0 0 10px rgba(110, 168, 255, .55)); }
-  .s-shell .s-main { padding-bottom: 108px !important; }
+  .s-shell .s-main { padding-bottom: 112px !important; }
 }
