@@ -3592,9 +3592,11 @@ function tRequests(t) {
 }
 
 function acceptRequest(id, gid) {
+  console.log('[accept] id=' + id + ' gid=' + gid + ' students=' + (db.students || []).length + ' requests=' + (db.requests || []).length);
   var cloudSt = null;
   db.students.forEach(function (x) { if (x.id === id && x.state === 'pending') cloudSt = x; });
   if (cloudSt) {
+    console.log('[accept] path=student-row state=' + cloudSt.state);
     cloudSt.state = 'active';
     if (gid) cloudSt.grade = gid;
     /* the same person may have a second pending row: clear it too */
@@ -3612,7 +3614,13 @@ function acceptRequest(id, gid) {
   }
   var r = null;
   (db.requests || []).forEach(function (x) { if (x.id === id) r = x; });
-  if (!r || r.status !== 'pending') return;
+  if (!r || r.status !== 'pending') {
+    console.log('[accept] bail=no-pending-request r=' + (r ? r.status : 'null'));
+    toast(r ? 'الطلب ده اتراجع بالفعل' : 'الطلب مش موجود في الصفحة، بنحدّثها');
+    var t9 = getTeacher(sess.id);
+    if (t9) sbPullModules(t9).then(function () { saveLocalOnly(); render(); });
+    return;
+  }
   var tcap = getTeacher(r.teacherId);
   if (tcap && planAtCap(tcap)) {
     toast('وصلت لحد خطتك: ' + planOf(tcap).cap + ' طالب. الطلب بيفضل مستني لحد ما تترقّى.');
@@ -3625,6 +3633,7 @@ function acceptRequest(id, gid) {
   var existing = null;
   db.students.forEach(function (x) { if (x.teacherId === r.teacherId && x.phone === r.phone) existing = x; });
   if (existing) {
+    console.log('[accept] path=existing-student id=' + existing.id + ' state=' + existing.state);
     existing.state = 'active'; existing.grade = gid || existing.grade;
     r.status = 'approved'; r.decidedAt = nowISO();
     saveDB();
