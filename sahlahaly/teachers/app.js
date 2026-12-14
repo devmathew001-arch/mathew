@@ -732,7 +732,7 @@ function sbPublicTeacher(slug) {
       /* the public-safe extras the onboarding writes: colours, socials, payments,
          address, hours, description, subjects, grades */
       sbRest('public_teacher_page?select=pub&id=eq.' + row.id).catch(function () { return { body: [] }; }),
-      sbRest('public_lesson_showcase?select=title,kind,stage_name,starts_at&teacher_id=eq.' + row.id + '&order=starts_at.desc&limit=6').catch(function () { return { body: [] }; }),
+      sbRest('public_lesson_showcase?select=title,kind,stage_name,starts_at,price&teacher_id=eq.' + row.id + '&order=starts_at.desc&limit=6').catch(function () { return { body: [] }; }),
       sbRest('public_top_students?select=first_name,stage_name,pct,n&teacher_id=eq.' + row.id + '&order=pct.desc&limit=5').catch(function () { return { body: [] }; })
     ]).then(function (a) {
       var sr = a[0], cr = a[1], pr = a[2];
@@ -1544,6 +1544,7 @@ function applyPoweredBy() {
 }
 
 function render() {
+  document.documentElement.classList.remove('pub-page');
   var p = routeParts();
   var app = $('#app');
   ui.sticky = null;
@@ -2357,6 +2358,7 @@ function pubPriceLine(t, d) {
 
 /* A — editorial: full-bleed cover, huge type, big photo, numbered stages */
 function pubLayoutA(t, d, extra) {
+  document.documentElement.classList.add('pub-page');
   extra = extra || {};
   var h = pubHeadBits(t);
   var cover = t.cover || '';
@@ -2418,7 +2420,7 @@ function pubLayoutA(t, d, extra) {
 
   if (d.upcoming.length) {
     html += '<section class="pv-a-sec"><h2>حصص جاية</h2>' + d.upcoming.map(function (l) {
-      return '<div class="pv-a-lesson"><b>' + esc(l.title) + '</b><span>' + esc(when(l.startsAt)) + ' · ' + esc(lessonKindLabel(l.kind)) + '</span></div>';
+      return '<div class="pv-a-lesson"><b>' + esc(l.title) + '</b><span>' + esc(when(l.startsAt)) + ' · ' + esc(lessonKindLabel(l.kind)) + (Number(l.price) > 0 ? ' · ' + Number(l.price) + ' ج.م' : '') + '</span></div>';
     }).join('') + '</section>';
   }
 
@@ -2427,7 +2429,7 @@ function pubLayoutA(t, d, extra) {
   if (shown.length) {
     html += '<section class="pv-a-sec"><h2>شوف الحصص عاملة إزاي</h2><div class="pv-a-show">' + shown.map(function (l) {
       return '<div class="pv-a-showcard"><span class="pv-a-showkind">' + esc(lessonKindLabel(l.kind)) + '</span><b>' + esc(l.title) + '</b>' +
-        '<span>' + (l.stage_name ? esc(l.stage_name) : '') + '</span></div>';
+        '<span>' + (l.stage_name ? esc(l.stage_name) : '') + '</span>' + (Number(l.price) > 0 ? '<span class="pv-a-showprice">' + Number(l.price) + ' ج.م</span>' : '') + '</div>';
     }).join('') + '</div></section>';
   }
   var tops = (t.topStudents || []).filter(function (x) { return x && x.first_name; });
@@ -3525,6 +3527,7 @@ function tLessons(t) {
           field({ name: 'startsAt', label: 'ميعاد الحصة', type: 'datetime-local', value: L.startsAt ? dtLocal(L.startsAt) : '', required: true }) +
           field({ name: 'duration', label: 'المدة بالدقايق', type: 'number', value: L.duration || 60, required: true }) +
           field({ name: 'publishAt', label: 'الحصة تظهر للطلبة امتى؟', type: 'datetime-local', value: L.publishAt ? dtLocal(L.publishAt) : '', hint: 'سيبها فاضية عشان تظهر على طول. لو حددت وقت، الطالب مش هيشوفها قبله.' }) +
+          ((getTeacher(sess.id).pay || {}).model === 'perLesson' ? field({ name: 'price', label: 'سعر الحصة دي (ج.م)', type: 'number', value: L.price || '', placeholder: 'سعر الحصة دي بالجنيه', hint: 'لكل حصة سعرها. بيظهر للزوار في صفحتك.' }) : '') +
           field({ name: 'capacity', label: 'أقصى عدد (لو ليها عدد)', type: 'number', value: L.capacity || '', hint: 'بتظهر للطالب كعدد الأماكن.' }) +
         '</div>' +
         '<div data-when="live"' + (kind === 'live' ? '' : ' hidden') + '>' +
@@ -3590,7 +3593,7 @@ function tLessons(t) {
         '</div>' +
         '<div class="post-head">' +
           '<div class="grow"><h4>' + esc(l.title) + '</h4>' +
-            '<p>' + (g ? esc(g.name) : 'بدون مرحلة') + ' · ' + esc(lessonKindLabel(l.kind)) + '</p></div>' +
+            '<p>' + (g ? esc(g.name) : 'بدون مرحلة') + ' · ' + esc(lessonKindLabel(l.kind)) + (Number(l.price) > 0 ? ' · ' + Number(l.price) + ' ج.م' : '') + '</p></div>' +
         '</div>' +
         '<div class="post-meta">' +
           '<span>🗓 ' + esc(when(l.startsAt)) + '</span>' +
@@ -6788,7 +6791,8 @@ function onSubmit(e) {
       streamUrl: d.streamUrl || '', videoUrl: d.videoUrl || '', location: d.location || '', cover: d['l-cover'] || '',
       mapUrl: d.mapUrl || '', trial: !!d.trial, capacity: Number(d.capacity || 0),
       publishAt: d.publishAt ? fromDTLocal(d.publishAt) : '', videoSource: d.videoSource || 'youtube', videoFileId: d.videoFileId || '',
-      handoutId: d.handoutId || '', bookId: d.bookId || ''
+      handoutId: d.handoutId || '', bookId: d.bookId || '',
+      price: (d.price !== undefined && Number(d.price) > 0) ? Number(d.price) : 0
     };
     if (ui.editId) {
       var ex = getLesson(ui.editId);
