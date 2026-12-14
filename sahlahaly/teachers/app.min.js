@@ -2362,7 +2362,7 @@ function pubLayoutA(t, d, extra) {
         '<span class="pv-kicker">' + esc(h.stage || 'مدرس') + '</span>' +
         '<h1>' + esc(t.name || '') + '</h1>' +
         '<p class="pv-a-sub">' + esc(h.subject || '') + (t.years ? ' · ' + esc(String(t.years)) + ' سنة خبرة' : '') + '</p>' +
-        '<div class="pv-a-cta"><a class="pv-btn" href="#pv-reg">سجّل معايا</a>' +
+        '<div class="pv-a-cta"><a class="pv-btn" href="#pv-reg" data-goreg="1">سجّل معايا</a>' +
           (pubPriceLine(t, d) ? '<span class="pv-a-price">من ' + esc(pubPriceLine(t, d)) + '</span>' : '') + '</div>' +
       '</div>' +
       (h.photo ? '<img class="pv-a-photo" src="' + esc(h.photo) + '" alt="' + esc(t.name || '') + '" />' : '') +
@@ -2462,7 +2462,7 @@ function pubLayoutC(t, d) {
     '<header class="pv-c-head"><div class="pv-c-head-in">' +
       '<div class="pv-c-id">' + (h.photo ? '<img src="' + esc(h.photo) + '" alt="" />' : '') +
         '<div><b>' + esc(t.name || '') + '</b><span>' + esc(h.subject || '') + (h.stage ? ' · ' + esc(h.stage) : '') + '</span></div></div>' +
-      '<a class="pv-btn" href="#pv-reg">سجّل معايا</a>' +
+      '<a class="pv-btn" href="#pv-reg" data-goreg="1">سجّل معايا</a>' +
     '</div></header>' +
     '<h1 class="pv-c-h1">اختار مرحلتك وابدأ</h1>' +
     '<div class="pv-c-grid">' +
@@ -7270,3 +7270,17 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function () {});
   });
 }
+
+/* "سجّل معايا" scrolls to the form that is already on the page: no route change, no modal, no overlay */
+document.addEventListener('click', function (e) {
+  var a = e.target && e.target.closest ? e.target.closest('[data-goreg]') : null;
+  if (!a) return;
+  e.preventDefault(); e.stopPropagation();
+  var box = document.getElementById('pv-reg');
+  if (!box) return;
+  try { box.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (x) { box.scrollIntoView(); }
+  setTimeout(function () {
+    var f = box.querySelector('input:not([type=hidden]),select,textarea');
+    if (f) { try { f.focus({ preventScroll: true }); } catch (x) { f.focus(); } }
+  }, 450);
+}, true);
