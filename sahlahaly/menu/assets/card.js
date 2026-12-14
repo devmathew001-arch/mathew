@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — customer loyalty card */
-import * as L from './lib.js?v=16';
+import * as L from './lib.js?v=18';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');
@@ -12,13 +12,40 @@ function token() {
   return m ? decodeURIComponent(m[1]) : new URLSearchParams(location.search).get('c');
 }
 
+function savedCards() {
+  const out = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith('shm:card_')) continue;
+      try { const v = JSON.parse(localStorage.getItem(k)); if (v) out.push({ slug: k.slice('shm:card_'.length), token: v }); } catch {}
+    }
+  } catch {}
+  return out;
+}
+
 async function boot() {
   L.initChrome();
   const tk = token();
-  if (!tk) { app.innerHTML = `<div class="card card-pad"><h2>الكارت غير موجود</h2></div>`; return; }
+  if (!tk) {
+    const saved = savedCards();
+    if (saved.length === 1) { location.replace(L.cardURL(saved[0].token)); return; }
+    if (saved.length > 1) {
+      app.innerHTML = `<div class="card card-pad stack" style="gap:12px">
+        <h2>${tr('كروتك المحفوظة', 'Your saved cards')}</h2>
+        <p class="small muted">${tr('اختار المطعم عشان تفتح كارتك.', 'Pick the restaurant to open its card.')}</p>
+        ${saved.map(c => `<a class="btn block" href="${L.cardURL(c.token)}">${esc(c.slug)}</a>`).join('')}
+      </div>`;
+      return;
+    }
+    app.innerHTML = `<div class="card card-pad"><h2>${tr('الكارت غير موجود', 'Card not found')}</h2>
+      <p class="small muted">${tr('افتح كارتك من منيو المطعم — هتلاقي زرار «كارتـي».', 'Open your card from the restaurant menu — look for the "My card" button.')}</p></div>`;
+    return;
+  }
   const r = await L.api.rpc('card_by_token', { p_token: tk });
   if (!r.ok || !r.body?.ok) { app.innerHTML = `<div class="card card-pad"><h2>${tr('الكارت غير موجود', 'Card not found')}</h2></div>`; return; }
   const d = r.body, c = d.customer, rest = d.restaurant, s = d.loyalty || {};
+  if (rest.slug) L.store.set('card_' + rest.slug, tk);
   lang = L.store.get('site_lang', 'ar');
   L.setLang(lang);
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -36,7 +63,10 @@ async function boot() {
       ${rest.logo_url ? `<img src="${esc(rest.logo_url)}" style="width:40px;height:40px;border-radius:12px;object-fit:cover">` : ''}
       <div><b>${esc(pick(rest, 'name'))}</b><div class="cell-sub">${tr('كارت الولاء', 'Loyalty card')}</div></div>
     </div>
-    <button class="btn sm" id="langBtn">${lang === 'ar' ? 'EN' : 'ع'}</button>
+    <div class="row" style="gap:8px">
+      <button class="btn sm" id="shareBtn">${ic('share')} ${tr('مشاركة', 'Share')}</button>
+      <button class="btn sm" id="langBtn">${lang === 'ar' ? 'EN' : 'ع'}</button>
+    </div>
   </div>
 
   <div class="lcard" style="background:linear-gradient(135deg,${esc(rest.primary_color || '#8b5cf6')},${esc(rest.accent_color || '#22d3ee')})">
@@ -90,6 +120,8 @@ async function boot() {
       <h3>${tr('كارتك للكاشير', 'Your card for staff')}</h3>
       <p class="small muted" style="margin:6px 0 12px">${tr('خلي الموظف يمسح الكود ده عشان يحسب نقاطك.', 'Staff scan this code to add your points.')}</p>
       <div class="qr-box" id="qr"></div>
+      <p class="small muted" style="margin:12px 0 8px">${tr('احفظ اللينك ده أو ابعتـه لنفسك — الكارت هيتفتح منه في أي وقت.', 'Save this link or send it to yourself — it opens this card any time.')}</p>
+      <button class="btn sm" id="copyBtn">${ic('copy')} ${tr('نسخ لينك الكارت', 'Copy card link')}</button>
     </div>
     <div class="card card-pad">
       <h3>${tr('السجل', 'History')}</h3>
@@ -115,6 +147,14 @@ async function boot() {
     location.reload();
   };
   L.makeQR(document.getElementById('qr'), tk, 200);
+
+  const shareURL = location.href;
+  const shareData = { title: tr('كارت الولاء', 'Loyalty card') + ' — ' + pick(rest, 'name'), text: tr('كارتك عند ', 'Your card at ') + pick(rest, 'name'), url: shareURL };
+  document.getElementById('shareBtn').onclick = async () => {
+    if (navigator.share) { try { await navigator.share(shareData); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    await L.copyText(shareURL);
+  };
+  document.getElementById('copyBtn').onclick = () => L.copyText(shareURL);
 }
 
 boot();

@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — public restaurant site + digital menu */
-import * as L from './lib.js?v=16';
+import * as L from './lib.js?v=18';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');
@@ -67,6 +67,7 @@ function render() {
   const reviews = d.reviews || [];
   const avg = reviews.length ? (reviews.reduce((a, b) => a + b.rating, 0) / reviews.length) : 0;
   const hours = s.hours || {};
+  const savedCard = L.store.get('card_' + st.slug, null);
   const todayKey = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][new Date().getDay()];
   const today = hours[todayKey] || {};
 
@@ -88,6 +89,7 @@ function render() {
         <p class="lead">${esc(pick(rest, 'tagline') || '')}</p>
       </div>
       <div class="row" style="gap:8px">
+        ${savedCard ? `<a class="btn sm primary" href="${L.cardURL(savedCard)}">${ic('card')} ${tr('كارتـي', 'My card')}</a>` : ''}
         <button class="btn sm" id="langBtn">${st.lang === 'ar' ? 'EN' : 'ع'}</button>
         ${rest.phone ? `<a class="btn sm" href="tel:${esc(rest.phone)}">${ic('phone')}</a>` : ''}
         ${rest.maps_url ? `<a class="btn sm" href="${esc(rest.maps_url)}" target="_blank">${ic('pin')}</a>` : ''}
@@ -132,7 +134,12 @@ function render() {
         : tr(`كل ${Math.round(1 / (d.loyalty.points_per_currency || 0.1))} ${st.cur} = ١ نقطة · ${d.loyalty.min_redeem_points} نقطة تكفي للاستبدال`,
              `Every ${Math.round(1 / (d.loyalty.points_per_currency || 0.1))} ${st.cur} = 1 point · ${d.loyalty.min_redeem_points} points to redeem`)}</p>
       </div>
-      <button class="btn primary lg" id="joinBtn">${ic('gift')} ${tr('انضم للكارت', 'Join the card')}</button>
+      <div class="row wrap" style="gap:8px">
+        ${savedCard
+          ? `<a class="btn primary lg" href="${L.cardURL(savedCard)}">${ic('card')} ${tr('كارتـي', 'My card')}</a>`
+          : `<button class="btn primary lg" id="joinBtn">${ic('gift')} ${tr('انضم للكارت', 'Join the card')}</button>`}
+        <button class="btn lg" id="recoverBtn">${ic('search')} ${tr('عندي كارت', 'I have a card')}</button>
+      </div>
     </section>` : ''}
 
     <section class="mt grid g2">
@@ -186,6 +193,8 @@ function render() {
   if (cartBtn) cartBtn.onclick = openCart;
   const join = document.getElementById('joinBtn');
   if (join) join.onclick = openJoin;
+  const recover = document.getElementById('recoverBtn');
+  if (recover) recover.onclick = openRecover;
   const rv = document.getElementById('reviewBtn');
   if (rv) rv.onclick = openReview;
 }
@@ -344,7 +353,8 @@ function openJoin() {
   const fields = [
     { name: 'name', label: tr('الاسم', 'Name') },
     { name: 'phone', label: tr('الموبايل', 'Phone'), placeholder: '01xxxxxxxxx' },
-    { name: 'birthday', label: tr('عيد الميلاد (اختياري)', 'Birthday (optional)'), type: 'date' }
+    { name: 'birthday', label: tr('عيد الميلاد (اختياري)', 'Birthday (optional)'), type: 'date' },
+    { name: 'email', label: tr('الإيميل (اختياري — نبعتلك الكارت عليه)', 'Email (optional — we send the card there)'), type: 'email', full: true }
   ];
   const m = L.modal({
     title: tr('كارت الولاء', 'Loyalty card'),
@@ -355,9 +365,37 @@ function openJoin() {
   m.el.querySelector('[data-x2]').onclick = m.close;
   m.el.querySelector('[data-ok]').onclick = async () => {
     const v = L.readForm(m.body, fields);
-    const r = await L.api.rpc('join_loyalty', { p_slug: st.slug, p_name: v.name, p_phone: v.phone, p_birthday: v.birthday });
+    const r = await L.api.rpc('join_loyalty', { p_slug: st.slug, p_name: v.name, p_phone: v.phone, p_birthday: v.birthday, p_email: v.email || null });
     if (!r.ok || r.body?.ok === false) return L.toast(r.body?.error || t('error'), 'bad');
     L.api.rpc('track', { p_slug: st.slug, p_kind: 'loyalty_join', p_session: st.session });
+    L.store.set('card_' + st.slug, r.body.token);
+    m.close();
+    location.href = L.cardURL(r.body.token);
+  };
+}
+
+function openRecover() {
+  const fields = [{ name: 'phone', label: tr('رقم الموبايل اللي سجلت بيه', 'The phone you joined with'), placeholder: '01xxxxxxxxx' }];
+  const m = L.modal({
+    title: tr('استرجع كارتك', 'Get your card back'),
+    body: `<p class="small muted" style="margin-bottom:12px">${tr('اكتب نفس الرقم اللي عملت بيه الكارت وهنجيبهولك.', 'Type the number you joined with and we will bring the card back.')}</p>
+      <div class="f2">${L.buildForm(fields)}</div>`,
+    footer: `<button class="btn" data-x2>${t('cancel')}</button><button class="btn primary" data-ok>${tr('هات الكارت', 'Find my card')}</button>`
+  });
+  m.el.querySelector('[data-x2]').onclick = m.close;
+  m.el.querySelector('[data-ok]').onclick = async () => {
+    const v = L.readForm(m.body, fields);
+    const btn = m.el.querySelector('[data-ok]');
+    btn.disabled = true;
+    const r = await L.api.rpc('card_by_phone', { p_slug: st.slug, p_phone: v.phone });
+    btn.disabled = false;
+    if (!r.ok || !r.body?.ok) {
+      const err = (r.body && r.body.error) || '';
+      const msg = err === 'no_card' ? tr('مفيش كارت بالرقم ده هنا. تقدر تعمل واحد جديد في ثانية.', 'No card with that number here. You can make one in a second.')
+        : err === 'bad_phone' ? tr('اكتب رقم موبايل صحيح', 'Enter a valid phone number')
+        : t('error');
+      return L.toast(msg, 'bad');
+    }
     L.store.set('card_' + st.slug, r.body.token);
     m.close();
     location.href = L.cardURL(r.body.token);

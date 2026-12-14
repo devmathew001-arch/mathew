@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=16';
+import * as L from './lib.js?v=18';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable } = ctx;
@@ -16,8 +16,18 @@ export function moreViews(ctx) {
       L.api.sel('levels', { restaurant_id: `eq.${rid()}`, select: '*', order: 'min_points' }),
       analytics(30)
     ]);
+    const needStarter = !rewards.length || !camps.length;
     host.innerHTML = `
-      <div class="grid g4">
+      ${needStarter ? `<div class="card card-pad" style="border-color:var(--accent-line);background:linear-gradient(120deg,var(--accent-soft),transparent)">
+        <div class="spread wrap" style="gap:14px">
+          <div class="grow">
+            <b>${tr('كارت عميلك لسه فاضي', 'Your customer card is still empty')}</b>
+            <p class="small muted" style="margin:6px 0 0">${tr('مفيش مكافآت ولا كارت أختام، فأول عميل يفتح كارت هيقرا «مفيش مكافآت لسه». ضيف مكافآت البداية وعدّلها بعدين.', 'No rewards and no stamp card yet, so the first customer opens a card that reads "no rewards yet". Add the starter set, then edit it.')}</p>
+          </div>
+          <button class="btn primary" data-seed>${ic('sparkle')} ${tr('ضيف مكافآت البداية', 'Add starter rewards')}</button>
+        </div>
+      </div>` : ''}
+      <div class="grid g4${needStarter ? ' mt' : ''}">
         ${kpi(t('members'), num(stats.loyalty?.members || 0), 'users')}
         ${kpi(t('points_issued'), num(stats.points_issued || 0), 'sparkle')}
         ${kpi(t('points_redeemed'), num(stats.points_redeemed || 0), 'gift')}
@@ -31,6 +41,7 @@ export function moreViews(ctx) {
           ${fieldRow(t('birthday'), num(s?.birthday_points || 0))}
           ${fieldRow(t('min_redeem'), num(s?.min_redeem_points || 0))}
           ${fieldRow(t('stamp_goal'), num(s?.stamp_goal || 0))}
+          ${fieldRow(t('reward'), esc(s?.stamp_reward_ar || tr('لسه مش محدد', 'Not set yet')))}
           <button class="btn primary sm" data-settings>${ic('edit')} ${t('edit')}</button>
         </div>`)}
         ${card(t('level_dist'), `<div class="card-pad">${L.donutChart((stats.level_distribution || []).map(l => ({ label: l.name, value: l.count })))}</div>`)}
@@ -71,7 +82,8 @@ export function moreViews(ctx) {
         const v = L.readForm(m.body, fields);
         for (const k of ['points_per_currency','welcome_points','birthday_points','min_redeem_points','stamp_goal'])
           v[k] = Number(v[k]) || 0;
-        await L.api.upd('loyalty_settings', { restaurant_id: `eq.${rid()}` }, v);
+        v.restaurant_id = rid();
+        await L.api.upsert('loyalty_settings', v, 'restaurant_id');
         m.close(); L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange'));
       };
     };
@@ -112,6 +124,15 @@ export function moreViews(ctx) {
         if (row) await L.api.upd('rewards', { id: `eq.${row.id}` }, v); else await L.api.ins('rewards', v);
         m.close(); L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange'));
       };
+    };
+    const seedBtn = host.querySelector('[data-seed]');
+    if (seedBtn) seedBtn.onclick = async () => {
+      seedBtn.disabled = true;
+      const r = await L.api.rpc('seed_loyalty_starter', { p_restaurant: rid() });
+      seedBtn.disabled = false;
+      if (!r.ok || r.body?.ok === false) return L.toast(t('error'), 'bad');
+      L.toast(tr('المكافآت اتضافت — عدّلها زي ما تحب', 'Starter rewards added — edit them as you like'));
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
     };
     host.querySelector('[data-addcamp]').onclick = () => campForm(null);
     host.querySelectorAll('[data-camp]').forEach(b => b.onclick = () => campForm(camps.find(c => c.id === b.dataset.camp)));
@@ -505,8 +526,13 @@ export function moreViews(ctx) {
     ];
     const readyCount = checks.filter(c => c.ok).length;
 
+    const firstRun = /(^|&)first=1(&|$)/.test((location.hash.split('?')[1] || ''));
     host.innerHTML = `
-      <div class="grid g4">
+      ${firstRun ? `<div class="card card-pad" style="border-color:var(--accent-line);background:linear-gradient(120deg,var(--accent-soft),transparent)">
+        <b>${tr('خطوة أخيرة: اختار رابط مطعمك', 'One last step: pick your menu link')}</b>
+        <p class="small muted" style="margin:6px 0 0">${tr('ده اللينك اللي هتبعته للعملاء وتحطه في كود الـQR. غيّره من «تخصيص الرابط» تحت لو مش عاجبك، وبعدها اطبع الأكواد.', 'This is the link you send customers and print in the QR code. Change it under "Customise link" below if you like, then print the codes.')}</p>
+      </div>` : ''}
+      <div class="grid g4${firstRun ? ' mt' : ''}">
         ${kpi(t('visits'), num(st.visits || 0), 'eye', tr('آخر ٣٠ يوم', 'Last 30 days'))}
         ${kpi(t('scans'), num(st.scans || 0), 'qr', tr('مسح من الترابيزات', 'From table QR codes'))}
         ${kpi(t('product_views'), num(st.product_views || 0), 'book', tr('فتح تفاصيل صنف', 'Dish details opened'))}
@@ -597,6 +623,10 @@ export function moreViews(ctx) {
     `;
 
     L.makeQR(host.querySelector('#pubQr'), url, 190);
+    if (firstRun) {
+      const si = host.querySelector('#slugInput');
+      if (si) setTimeout(() => { si.scrollIntoView({ block: 'center', behavior: 'smooth' }); si.focus(); si.select(); }, 400);
+    }
     host.querySelectorAll('[data-tq]').forEach(node => L.makeQR(node, `${url}?t=${node.dataset.tq}`, 120));
 
     const dl = (name, href) => { const a = document.createElement('a'); a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove(); };

@@ -141,6 +141,10 @@ export const api = {
   ins(table, rows) { return call(`/rest/v1/${table}`, { method: 'POST', body: rows, prefer: 'return=representation' }); },
   upd(table, params, patch) { return call(`/rest/v1/${table}${qs(params)}`, { method: 'PATCH', body: patch, prefer: 'return=representation' }); },
   del(table, params) { return call(`/rest/v1/${table}${qs(params)}`, { method: 'DELETE', prefer: 'return=representation' }); },
+  upsert(table, rows, onConflict) {
+    return call(`/rest/v1/${table}${qs(onConflict ? { on_conflict: onConflict } : null)}`,
+      { method: 'POST', body: rows, prefer: 'resolution=merge-duplicates,return=representation' });
+  },
   async rpc(fn, args = {}) {
     try { return { ok: true, body: await call(`/rest/v1/rpc/${fn}`, { method: 'POST', body: args }) }; }
     catch (e) { return { ok: false, body: e.body || { error: e.message }, status: e.status }; }

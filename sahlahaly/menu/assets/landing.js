@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — landing page + auth */
-import * as L from './lib.js?v=16';
+import * as L from './lib.js?v=18';
 
 const { ic, t, esc } = L;
 let lang = L.store.get('lang', 'ar');
@@ -78,6 +78,13 @@ function openAuth(mode) {
       <div class="field"><label>${tr('اسم المطعم', 'Restaurant name')}</label><input id="a_rest"></div>
       <div class="field"><label>${tr('الإيميل', 'Email')}</label><input id="a_email" type="email"></div>
       <div class="field"><label>${tr('الباسورد', 'Password')}</label><input id="a_pass" type="password" placeholder="6+"></div>
+      <div class="field" style="grid-column:1/-1"><label>${tr('رابط منيو مطعمك', 'Your menu link')}</label>
+        <div class="row" style="gap:6px">
+          <span class="badge mono tiny" dir="ltr">sahlahaly.com/menu/</span>
+          <input class="input grow" id="a_slug" dir="ltr" placeholder="alsham" maxlength="42" spellcheck="false">
+        </div>
+        <span class="cell-sub">${tr('سيبه فاضي ونجيبه من اسم المطعم، وتقدر تغيّره بعدين.', 'Leave it empty and we build it from the name; you can change it later.')}</span>
+      </div>
     </div>
     <button class="btn primary block" id="a_go">${tr('إنشاء الحساب', 'Create account')}</button>
     <p class="small muted" style="text-align:center">${tr('عندك حساب؟', 'Already have one?')} <a href="#" id="a_switch" style="color:var(--accent)">${tr('سجّل دخول', 'Sign in')}</a></p>`
@@ -98,8 +105,11 @@ function openAuth(mode) {
           name: document.getElementById('a_name').value,
           restaurant: document.getElementById('a_rest').value,
           email: document.getElementById('a_email').value,
-          password: document.getElementById('a_pass').value
+          password: document.getElementById('a_pass').value,
+          slug: (document.getElementById('a_slug').value || '').trim().toLowerCase()
         });
+        location.href = './app.html#/publishing?first=1';
+        return;
       } else {
         await L.signIn(document.getElementById('a_email').value, document.getElementById('a_pass').value);
       }
