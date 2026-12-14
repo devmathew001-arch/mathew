@@ -854,3 +854,13 @@ details.faq p{margin:8px 0 0;font-size:.84rem;color:#475569;line-height:1.75}
 /* payments: the three money cards on a phone */
 .stats.pay-stats{grid-template-columns:repeat(3,1fr)!important}
 @media (max-width:560px){.stats.pay-stats{grid-template-columns:1fr!important}}
+
+/* teacher drawer on a phone: every item keeps its Arabic label */
+@media (max-width:900px){
+  body.nav-open:not(.s-shell) #app-tabs{display:flex;flex-direction:column;gap:4px;padding:12px;overflow-y:auto}
+  body.nav-open:not(.s-shell) #app-tabs .tab,
+  body.nav-open:not(.s-shell) #app-tabs .tab.has-ic{flex:0 0 auto;width:100%;min-width:0;justify-content:flex-start;align-items:center;gap:10px;padding:11px 12px;border-radius:12px}
+  body.nav-open:not(.s-shell) #app-tabs .tab span{display:inline!important;font-size:.9rem;white-space:nowrap;line-height:1.3}
+  body.nav-open:not(.s-shell) #app-tabs .tab-ic{width:20px;height:20px;margin:0;flex:0 0 auto}
+  body.nav-open:not(.s-shell) #app-tabs .nav-grp-t{display:block;padding:10px 12px 4px}
+}

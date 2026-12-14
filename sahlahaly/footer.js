@@ -86,6 +86,7 @@
     phone.className = 'sz-phone';
     var mail = link('mailto:' + CONTACT.email, CONTACT.email);
     mail.className = 'sz-mail';
+    var refund = link('/refund', 'الاسترجاع');
     var support = link(CONTACT.support, 'الدعم الفني');
     var homeLink = link(home, 'Powered by Sahlahaly');
     homeLink.setAttribute('aria-label', 'Powered by Sahlahaly');
@@ -93,6 +94,8 @@
     bar.appendChild(phone);
     bar.appendChild(sep());
     bar.appendChild(mail);
+    bar.appendChild(sep());
+    bar.appendChild(refund);
     bar.appendChild(sep());
     bar.appendChild(support);
     bar.appendChild(sep());
