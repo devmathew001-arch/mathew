@@ -180,6 +180,15 @@ export function esc(s) {
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 
+/* some old signups stored the contact as "undefined" + the number, so the
+   console shows the digits instead of the raw string */
+export function cleanPhone(v) {
+  var t = String(v == null ? '' : v).trim();
+  var m = t.match(/^undefined(.+)$/);
+  if (m) { t = m[1]; if (/^1\d{9}$/.test(t)) t = '0' + t; }
+  return t;
+}
+
 export function num(n) {
   const v = Number(n || 0);
   return new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(v);

@@ -6808,6 +6808,9 @@ function onSubmit(e) {
   }
 
   if (kind === 'student-signup') {
+    /* one request per press: a second press while the first is in flight used
+       to send a duplicate row and then fail with a raw server error */
+    if (ui.signupBusy) { toast('بنبعت طلبك، ثانية واحدة'); return; }
     if (ui.proofFile && !ui.proofShot) {
       var pfw = ui.proofFile;
       toast('بنجهّز صورة التحويل وبعدها بنبعت الطلب');
@@ -6862,9 +6865,11 @@ function onSubmit(e) {
         photo_url: rq0.photo || '', status: 'pending', created_at: rq0.at,
         data: { payFrom: rq0.payFrom || '', payPhone: rq0.payPhone || '', payTime: rq0.payTime || '', pkg: rq0.pkg || '',
           email: rq0.email || '', proof: ui.proofShot || '' } }]);
-      sbAuth('signup', { email: sbEmail('s', d.phone), password: d.password }).then(function (r) {
+      ui.signupBusy = true;
+      var afterAuth = function (r) {
+        ui.signupBusy = false;
         if (!r.ok || !r.body.access_token) {
-          ui.err.signup = 'مشكلة في إنشاء الحساب: ' + ((r.body && r.body.msg) || 'جرب تاني.');
+          ui.err.signup = 'مش قادرين نعمل حسابك دلوقتي. جرّب تاني، ولو فضلت المشكلة كلّم المدرس.';
           render(); return;
         }
         SB.tok = r.body.access_token; SB.uid = r.body.user.id;
@@ -6883,6 +6888,18 @@ function onSubmit(e) {
             ui.proofShot = null;
             go('#/student/requested');
           });
+        });
+      };
+      sbAuth('signup', { email: sbEmail('s', d.phone), password: d.password }).then(function (r) {
+        if (r.ok && r.body.access_token) return afterAuth(r);
+        /* the number already has a login: either he is registering twice or the
+           earlier try half-finished. Sign in with the password he just typed and
+           carry on with the same request instead of dead-ending him. */
+        return sbAuth('token?grant_type=password', { email: sbEmail('s', d.phone), password: d.password }).then(function (r2) {
+          if (r2.ok && r2.body.access_token) return afterAuth(r2);
+          ui.signupBusy = false;
+          ui.err.signup = 'الرقم ده معمول له حساب قبل كده. ادخل بكلمة السر اللي اخترتها، أو لو نسيتها كلّم المدرس.';
+          render();
         });
       });
     });

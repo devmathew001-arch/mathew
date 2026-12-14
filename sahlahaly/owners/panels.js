@@ -5,9 +5,10 @@
    ========================================================================== */
 
 import {
+  cleanPhone,
   state, db, soft, esc, num, egp, when, todayInput, toast, productLabel,
   statusPill, emptyState, loading, failNote, signProof
-} from './core.js?v=10';
+} from './core.js?v=11';
 
 export const panels = [
   { id: 'requests', label: 'الطلبات', icon: 'M4 5h16v14H4zM8 9h8M8 13h8M8 17h5', mount: requests },
@@ -123,11 +124,11 @@ function tableRequests(rows) {
     rows.map(r => {
       const pay = r.payments || {};
       return '<tr>' +
-        '<td><b>' + esc(r.name || '—') + '</b><br><span class="muted" dir="ltr">' + esc(r.contact || '') + '</span>' +
+        '<td><b>' + esc(r.name || '—') + '</b><br><span class="muted" dir="ltr">' + esc(cleanPhone(r.contact)) + '</span>' +
           '<br><span class="muted nowrap">' + esc(when(r.created_at)) + '</span>' +
           (r.email ? '<br><span class="muted" dir="ltr">' + esc(r.email) + '</span>' : '') + '</td>' +
         '<td>' + (r.account_phone
-          ? '<span dir="ltr">' + esc(r.account_phone) + '</span>'
+          ? '<span dir="ltr">' + esc(cleanPhone(r.account_phone)) + '</span>'
           : '<span class="pill">بدون حساب</span>') + '</td>' +
         '<td>' + esc(productLabel(r.system)) + '<br><span class="muted">' + esc(r.plan_label || r.plan_id || '') + '</span></td>' +
         '<td class="num nowrap"><b>' + esc(egp(r.amount)) + '</b></td>' +

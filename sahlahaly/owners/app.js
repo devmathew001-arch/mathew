@@ -6,14 +6,15 @@
    ========================================================================== */
 
 import {
+  cleanPhone,
   U, K, state, db, soft, esc, num, egp, pct, when, dayKey, daysBetween,
   isoDaysAgo, todayInput, inputDaysAgo, startOfInput, endOfInput,
   toast, productLabel, statusPill, csv, download, emptyState, loading,
   failNote, loadSession, saveSession, clearSession, tokensFromUrl,
   refreshSession, signProof
-} from './core.js?v=10';
+} from './core.js?v=11';
 
-import { panels as morePanels } from './panels.js?v=14';
+import { panels as morePanels } from './panels.js?v=15';
 
 const root = document.getElementById('app');
 
@@ -378,7 +379,7 @@ async function overview(el) {
       kpi(num(paid.length), 'عدد المدفوعات', pending.length ? pending.length + ' مستنية موافقتك' : 'مفيش مدفوعات معلّقة') +
       kpi(num(activeSubs.length), 'اشتراكات مفعّلة', subsRows.length ? 'من ' + num(subsRows.length) + ' اشتراك مسجّل' : 'مفيش اشتراكات مسجّلة') +
       kpi(num(trials.length), 'تجارب جارية', trialEnded.length ? trialEnded.length + ' تجربة خلصت ومستنية قرار' : 'مفيش تجارب خلصت') +
-      kpi(num(views), 'زيارات الموقع', uniq ? num(uniq) + ' زائر مختلف' : 'مفيش زيارات متسجلة') +
+      kpi(num(views.length), 'زيارات الموقع', uniq ? num(uniq) + ' زائر مختلف' : 'مفيش زيارات متسجلة') +
       kpi(num(newSubs.length), 'مشتركين جداد', 'اتسجلوا في الفترة') +
     '</div>' +
 
@@ -513,7 +514,7 @@ function tableMoney(rows) {
     rows.map(r =>
       '<tr>' +
         '<td class="nowrap">' + esc(when(r.paid_at || r.created_at)) + '</td>' +
-        '<td><b>' + esc(r.customer_name || '—') + '</b><br><span class="muted">' + esc(r.customer_contact || r.customer_email || '') + '</span>' +
+        '<td><b>' + esc(r.customer_name || '—') + '</b><br><span class="muted">' + esc(cleanPhone(r.customer_contact) || r.customer_email || '') + '</span>' +
           (r.identity_verified ? '' : '<br><span class="pill muted">مش متحقق من الحساب</span>') + '</td>' +
         '<td>' + esc(productLabel(r.product)) + '<br><span class="muted">' + esc(r.plan_label || planName(r.plan_id)) + '</span></td>' +
         '<td class="num nowrap"><b>' + esc(egp(r.amount)) + '</b></td>' +
@@ -555,7 +556,7 @@ async function subs(el) {
             ? 'فاضل ' + num(r.trial_days_left) + ' يوم'
             : (r.trial_ends_at ? when(r.trial_ends_at, false) : '—');
           return '<tr>' +
-            '<td><b>' + esc(r.name || '—') + '</b><br><span class="muted">' + esc(r.contact || '') + '</span></td>' +
+            '<td><b>' + esc(r.name || '—') + '</b><br><span class="muted">' + esc(cleanPhone(r.contact)) + '</span></td>' +
             '<td>' + esc(productLabel(r.product)) + '</td>' +
             '<td>' + esc(planName(r.plan_id)) + '</td>' +
             '<td>' + statusPill(st) + '</td>' +
@@ -630,13 +631,13 @@ async function people(el) {
 
   subsRows.forEach(s => {
     const k = keyOf(s.name, s.contact) || s.id;
-    byKey[k] = byKey[k] || { name: s.name || '', contact: s.contact || '', subs: [], paid: 0, last: null };
+    byKey[k] = byKey[k] || { name: s.name || '', contact: cleanPhone(s.contact) || '', subs: [], paid: 0, last: null };
     byKey[k].subs.push(s);
   });
   payments.forEach(p => {
     const k = keyOf(p.customer_name, p.customer_contact || p.customer_email);
     if (!k) return;
-    byKey[k] = byKey[k] || { name: p.customer_name || '', contact: p.customer_contact || p.customer_email || '', subs: [], paid: 0, last: null };
+    byKey[k] = byKey[k] || { name: p.customer_name || '', contact: cleanPhone(p.customer_contact) || p.customer_email || '', subs: [], paid: 0, last: null };
     if (p.status === 'paid') {
       byKey[k].paid += Number(p.amount || 0);
       if (!byKey[k].last || p.paid_at > byKey[k].last) byKey[k].last = p.paid_at || p.created_at;
