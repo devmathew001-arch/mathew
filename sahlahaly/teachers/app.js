@@ -29,9 +29,10 @@ function pad(n) { return n < 10 ? '0' + n : '' + n; }
    UTC from the database, never local, so nothing is shown two hours off */
 function parseTS(v) {
   if (v instanceof Date) return v;
+  if (typeof v === 'number') return parseTS(v);
   var s2 = String(v == null ? '' : v).trim();
-  if (!s2) return new Date(NaN);
-  if (/[zZ]$/.test(s2) || /[+-]\d{2}:?\d{2}$/.test(s2)) return new Date(s2);
+  if (!s2) return parseTS(NaN);
+  if (/[zZ]$/.test(s2) || /[+-]\d{2}:?\d{2}$/.test(s2)) return parseTS(s2);
   return new Date(s2.replace(' ', 'T') + 'Z');
 }
 function fmtDT(iso) {
@@ -48,7 +49,7 @@ function fmtDate(iso) {
 }
 function fmtShort(iso) {
   if (!iso) return '—';
-  var d = new Date(iso);
+  var d = parseTS(iso);
   if (isNaN(d)) return '—';
   return d.toLocaleDateString(AR, { day: 'numeric', month: 'short' });
 }
@@ -73,7 +74,7 @@ function when(iso) {
 }
 function until(iso) {
   if (!iso) return '';
-  var ms = new Date(iso).getTime() - Date.now();
+  var ms = parseTS(iso).getTime() - Date.now();
   if (isNaN(ms)) return '';
   var abs = Math.abs(ms), h = Math.round(abs / 36e5);
   var body = h < 1 ? Math.max(1, Math.round(abs / 6e4)) + ' دقيقة'
@@ -89,11 +90,11 @@ function fmtSize(n) {
 }
 function dtLocal(iso) {
   if (!iso) return '';
-  var d = new Date(iso); if (isNaN(d)) return '';
+  var d = parseTS(iso); if (isNaN(d)) return '';
   return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
 }
-function fromDTLocal(v) { return v ? new Date(v).toISOString() : ''; }
-function byDate(a, b) { return new Date(a) - new Date(b); }
+function fromDTLocal(v) { return v ? parseTS(v).toISOString() : ''; }
+function byDate(a, b) { return parseTS(a) - parseTS(b); }
 
 /* ---------- storage ---------- */
 
@@ -1298,7 +1299,7 @@ function attendanceFor(lessonId, sid) {
   return null;
 }
 function lessonVisibleTo(lesson, st) {
-  if (lesson.publishAt && new Date(lesson.publishAt) > new Date()) return false;
+  if (lesson.publishAt && parseTS(lesson.publishAt) > new Date()) return false;
   if (!lesson.groupId) return true;
   return studentGroupIds(st).indexOf(lesson.groupId) > -1;
 }
@@ -1718,7 +1719,7 @@ function icsEsc(v) {
   return String(v || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 }
 function icsFor(lesson, teacher) {
-  var start = new Date(lesson.startsAt);
+  var start = parseTS(lesson.startsAt);
   var end = new Date(start.getTime() + Number(lesson.duration || 60) * 60000);
   var loc = lesson.kind === 'centre' ? (lesson.location || '') : (lesson.streamUrl || '');
   var desc = lesson.desc || '';
@@ -2311,8 +2312,8 @@ function viewPublicTeacher(slug) {
   }
   var groups = myGroups(t.id);
   var lessons = myLessons(t.id).slice().sort(function (a, b) { return byDate(a.startsAt, b.startsAt); });
-  var upcoming = lessons.filter(function (l) { return new Date(l.startsAt) > new Date(); }).slice(0, 6);
-  var past = lessons.filter(function (l) { return new Date(l.startsAt) <= new Date(); }).slice(-3).reverse();
+  var upcoming = lessons.filter(function (l) { return parseTS(l.startsAt) > new Date(); }).slice(0, 6);
+  var past = lessons.filter(function (l) { return parseTS(l.startsAt) <= new Date(); }).slice(-3).reverse();
   var years = t.years ? String(t.years).trim() : '';
   var own = !!(sess && sess.role === 'teacher' && sess.id === t.id);
   if (!own && t.pubPhone === undefined) {
@@ -2450,12 +2451,12 @@ function tLive(t) {
   var now = new Date();
   var all = myLessons(t.id).filter(function (l) { return l.kind === 'live'; });
   var liveNow = all.filter(function (l) {
-    var st = new Date(l.startsAt).getTime();
+    var st = parseTS(l.startsAt).getTime();
     return now.getTime() >= st && now.getTime() <= st + (Number(l.duration) || 90) * 60000;
   });
-  var upcoming = all.filter(function (l) { return new Date(l.startsAt) > now; })
+  var upcoming = all.filter(function (l) { return parseTS(l.startsAt) > now; })
     .sort(function (a, b) { return byDate(a.startsAt, b.startsAt); });
-  var past = all.filter(function (l) { return new Date(l.startsAt) <= now && liveNow.indexOf(l) < 0; })
+  var past = all.filter(function (l) { return parseTS(l.startsAt) <= now && liveNow.indexOf(l) < 0; })
     .sort(function (a, b) { return byDate(b.startsAt, a.startsAt); });
   var room = t.stream || 'https://meet.google.com/new';
 
@@ -2514,7 +2515,7 @@ function tReports(t) {
     keys.push(d.getFullYear() + '-' + (d.getMonth() + 1));
     lbls.push(MN[d.getMonth()]);
   }
-  function mk(iso) { var x = new Date(iso); return isNaN(x) ? '' : x.getFullYear() + '-' + (x.getMonth() + 1); }
+  function mk(iso) { var x = parseTS(iso); return isNaN(x) ? '' : x.getFullYear() + '-' + (x.getMonth() + 1); }
   var revenue = keys.map(function (k) {
     return pays.filter(function (r) { return mk(r.at) === k; }).reduce(function (a, r) { return a + Number(r.amount || 0); }, 0);
   });
@@ -2934,7 +2935,7 @@ function tOverview(t) {
   var pays = (db.payReqs || []).filter(function (r) { return r.teacherId === t.id && r.status === 'confirmed'; });
   var subs = (db.subs || []).filter(function (s2) { return studs.some(function (x) { return x.id === s2.studentId; }); });
   var pendingMarksList = subs.filter(function (s2) { return s2.essayPending && s2.teacherScore === null; });
-  var upcoming = lessons.filter(function (l) { return new Date(l.startsAt) > now; })
+  var upcoming = lessons.filter(function (l) { return parseTS(l.startsAt) > now; })
     .sort(function (a, b) { return byDate(a.startsAt, b.startsAt); });
 
   var MN = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -2944,7 +2945,7 @@ function tOverview(t) {
     mKeys.push(d.getFullYear() + '-' + (d.getMonth() + 1));
     mLbl.push(MN[d.getMonth()]);
   }
-  function mk(iso) { var x = new Date(iso); return isNaN(x) ? '' : x.getFullYear() + '-' + (x.getMonth() + 1); }
+  function mk(iso) { var x = parseTS(iso); return isNaN(x) ? '' : x.getFullYear() + '-' + (x.getMonth() + 1); }
   var revenue = mKeys.map(function (k) {
     return pays.filter(function (r) { return mk(r.at) === k; }).reduce(function (a, r) { return a + Number(r.amount || 0); }, 0);
   });
@@ -3031,7 +3032,7 @@ function tOverview(t) {
       '<a class="link-more" href="#/teacher/lessons">كل الحصص</a></div>' +
       (upcoming.length
         ? '<ul class="list">' + upcoming.slice(0, 4).map(function (l) {
-            var dt = new Date(l.startsAt);
+            var dt = parseTS(l.startsAt);
             return '<li><div class="li-date"><b>' + dt.getDate() + '</b><span>' + MN[dt.getMonth()] + '</span></div>' +
               '<div class="li-main"><b>' + esc(l.title) + '</b><span>' + esc(when(l.startsAt)) + ' · ' + esc(String(l.duration || 60)) + ' دقيقة</span></div>' +
               '<span class="pill-s ' + (l.kind === 'live' ? 'live' : l.kind === 'centre' ? 'centre' : '') + '">' +
@@ -3263,7 +3264,7 @@ function planLine(t) {
 function planDaysLeft(t) {
   var p = planOf(t);
   if (!p.expiresAt) return null;
-  return Math.ceil((new Date(p.expiresAt).getTime() - Date.now()) / 86400000);
+  return Math.ceil((parseTS(p.expiresAt).getTime() - Date.now()) / 86400000);
 }
 function planPublishBlocked(t) {
   var p = planOf(t);
@@ -3393,7 +3394,7 @@ function tLessons(t) {
   var kinds = [['', 'الكل'], ['live', 'بث مباشر'], ['recorded', 'مسجلة'], ['centre', 'في المركز']];
   var curKind = ui.lessonKind || '';
   var shownLessons = curKind ? lessons.filter(function (l) { return l.kind === curKind; }) : lessons;
-  var html = '<section class="pg-head"><div class="pg-head-t"><h1>الحصص</h1><p>' + lessons.length + ' حصة على النظام · ' + lessons.filter(function (l) { return new Date(l.startsAt) > new Date(); }).length + ' جاية</p></div>' +
+  var html = '<section class="pg-head"><div class="pg-head-t"><h1>الحصص</h1><p>' + lessons.length + ' حصة على النظام · ' + lessons.filter(function (l) { return parseTS(l.startsAt) > new Date(); }).length + ' جاية</p></div>' +
     '<div class="pg-actions"><button type="button" class="btn btn-solid btn-sm" data-act="new-lesson">حصة جديدة</button></div></section>';
   html += '<section class="card"><div class="card-h"><div><h3>' + (curKind ? kinds.filter(function (k) { return k[0] === curKind; })[0][1] : 'كل الحصص') + '</h3><p class="card-sub">' + shownLessons.length + ' حصة</p></div>' +
     '<input class="inp" type="search" placeholder="دوّر بعنوان الحصة" data-search="#lessons-list" style="max-width:240px"></div>' +
@@ -3408,7 +3409,7 @@ function tLessons(t) {
     html += '<div id="lessons-list" class="feed">';
     lessons.forEach(function (l) {
       var g = l.groupId ? getGroup(l.groupId) : null;
-      var past = new Date(l.startsAt) < new Date();
+      var past = parseTS(l.startsAt) < new Date();
       var cover = l.cover || '';
       var gs = l.groupId ? groupStudents(l.groupId) : [];
       var watched = gs.filter(function (x) { return watchProgress(l, x) > 0; }).length;
@@ -3785,7 +3786,7 @@ function tWork(t, kind) {
     subsTotal += subs.length;
     subs.forEach(function (sub) { queue.push({ w: w, sub: sub }); });
     if (w.published) publishedCount++;
-    if (new Date(w.opensAt) <= new Date() && new Date(w.dueAt) > new Date()) openNow++;
+    if (parseTS(w.opensAt) <= new Date() && parseTS(w.dueAt) > new Date()) openNow++;
   });
   queue.sort(function (a, b) { return byDate(b.sub.submittedAt, a.sub.submittedAt); });
   var base = '#/teacher/' + (isExam ? 'exams' : 'homework');
@@ -3818,12 +3819,12 @@ function tWork(t, kind) {
       var qs = w.questions || [];
       var total = qs.reduce(function (a, q) { return a + (q.points || 1); }, 0);
       var subs = subsFor(kind, w.id);
-      var open = new Date(w.opensAt) <= new Date() && new Date(w.dueAt) > new Date();
+      var open = parseTS(w.opensAt) <= new Date() && parseTS(w.dueAt) > new Date();
       html += '<div class="row-item"><div class="grow">' +
         '<h4>' + esc(w.title) + '</h4>' +
         '<p>' + (g ? esc(g.name) + ' · ' : '') + (w.type === 'paper' ? 'ورقي ممسوح' : (qs.length + ' سؤال · ' + total + ' درجة')) + ' · يقفل ' + when(w.dueAt) + '</p>' +
         '<div class="meta">' +
-          '<span class="pill ' + (open ? 'ok' : 'ghost') + '">' + (open ? 'مفتوح' : (new Date(w.opensAt) > new Date() ? 'لسه مفتحش' : 'مقفول')) + '</span>' +
+          '<span class="pill ' + (open ? 'ok' : 'ghost') + '">' + (open ? 'مفتوح' : (parseTS(w.opensAt) > new Date() ? 'لسه مفتحش' : 'مقفول')) + '</span>' +
           '<span class="pill ' + (w.published ? 'ok' : 'warn') + '">' + (w.published ? 'منشور' : 'مسودة') + '</span>' +
           '<span class="pill">' + subs.length + ' تسليم</span>' +
         '</div>' +
@@ -4098,7 +4099,7 @@ function tSubs(t) {
   var active = studs.filter(function (st) { return studentPayState(st).paid && st.state !== 'pending'; }).length;
   var waiting = studs.filter(function (st) { return studentPayState(st).pending; }).length;
   var plan = (t.plan && t.plan.key) ? PLANS.filter(function (x) { return x.key === t.plan.key; })[0] : null;
-  var expires = t.plan && t.plan.expiresAt ? new Date(t.plan.expiresAt) : null;
+  var expires = t.plan && t.plan.expiresAt ? parseTS(t.plan.expiresAt) : null;
 
   function kpi(label, val, unit, note, tone, icon) {
     return '<div class="st"><div class="st-h"><span class="st-ic ' + tone + '">' +
@@ -4254,7 +4255,7 @@ function tPay(t) {
   var done = reqs.filter(function (r) { return r.status !== 'pending'; });
   var total = done.filter(function (r) { return r.status === 'confirmed'; }).reduce(function (a, r) { return a + Number(r.amount || 0); }, 0);
   var thisMonth = done.filter(function (r) {
-    var d = new Date(r.at), n = new Date();
+    var d = parseTS(r.at), n = new Date();
     return r.status === 'confirmed' && d.getMonth() === n.getMonth() && d.getFullYear() === n.getFullYear();
   }).reduce(function (a, r) { return a + Number(r.amount || 0); }, 0);
 
@@ -4382,14 +4383,14 @@ function tAttendance(t) {
   var p = routeParts();
   var all = myLessons(t.id);
   var now = new Date();
-  var upcoming = all.filter(function (l) { return new Date(l.startsAt) >= now; }).sort(function (a, b) { return byDate(a.startsAt, b.startsAt); });
-  var past = all.filter(function (l) { return new Date(l.startsAt) < now; }).sort(function (a, b) { return byDate(b.startsAt, a.startsAt); });
+  var upcoming = all.filter(function (l) { return parseTS(l.startsAt) >= now; }).sort(function (a, b) { return byDate(a.startsAt, b.startsAt); });
+  var past = all.filter(function (l) { return parseTS(l.startsAt) < now; }).sort(function (a, b) { return byDate(b.startsAt, a.startsAt); });
   var lessons = upcoming.concat(past);
   if (!lessons.length) return '<section class="t-card">' + emptyBox('مفيش حصص', 'اعمل حصة الأول عشان تسجل حضور.') + '</section>';
   var lessonId = p[2] || (upcoming[0] ? upcoming[0].id : lessons[0].id);
   var lesson = getLesson(lessonId) || lessons[0];
   var studs = lesson.groupId ? groupStudents(lesson.groupId) : myStudents(t.id);
-  var future = new Date(lesson.startsAt) > now;
+  var future = parseTS(lesson.startsAt) > now;
 
   var counts = { present: 0, late: 0, absent: 0, none: 0 };
   studs.forEach(function (s) {
@@ -4401,7 +4402,7 @@ function tAttendance(t) {
     '<div class="card-head"><h3>الحضور</h3><span class="pill">' + esc(when(lesson.startsAt)) + '</span></div>' +
     '<form data-form="pick-lesson">' +
       selectField({ name: 'lessonId', label: 'الحصة', required: true, value: lesson.id, empty: '', options: lessons.map(function (l) {
-        var nx = new Date(l.startsAt) >= now ? ' (جاية)' : '';
+        var nx = parseTS(l.startsAt) >= now ? ' (جاية)' : '';
         return { value: l.id, label: l.title + ' — ' + fmtShort(l.startsAt) + nx };
       }) }) +
     '</form>' +
@@ -4714,8 +4715,8 @@ function tSettings(t) {
 function planCardVisa(t) {
   var p = planOf(t), used = planUsed(t), days = planDaysLeft(t);
   var plan = t.plan || {};
-  var ends = plan.expiresAt ? new Date(plan.expiresAt) : null;
-  var starts = plan.startedAt ? new Date(plan.startedAt) : null;
+  var ends = plan.expiresAt ? parseTS(plan.expiresAt) : null;
+  var starts = plan.startedAt ? parseTS(plan.startedAt) : null;
   var fmt = function (d) { return d && !isNaN(d) ? d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear() : '—'; };
   var state = !p.active ? 'مش مفعّلة' : (days !== null && days < 0 ? 'متأخرة' : 'شغّالة');
   return '<div class="card-head"><h3>اشتراكك</h3><span class="pill ' + (p.active && !(days !== null && days < 0) ? 'ok' : 'warn') + '">' + state + '</span></div>' +
@@ -4933,7 +4934,7 @@ function meetingHostLabel(url) {
 }
 function lessonJoinOpen(l) {
   if (!l.streamUrl) return false;
-  var start = new Date(l.startsAt).getTime();
+  var start = parseTS(l.startsAt).getTime();
   var end = start + Number(l.duration || 60) * 60000;
   return Date.now() <= end + 30 * 60000;
 }
@@ -4942,10 +4943,10 @@ function sStats(){
   var s = getStudent(sess.id);
   if (!s) return '';
   var lessons = sLessonsVisible(s);
-  var past = lessons.filter(function(l){ return new Date(l.startsAt) < new Date(); });
-  var upcoming = lessons.filter(function(l){ return new Date(l.startsAt) > new Date(); });
-  var openExams = db.exams.filter(function(e){ return e.teacherId===s.teacherId && e.published && workVisibleTo(e,s) && new Date(e.dueAt) > new Date(); });
-  var openHws = db.homeworks.filter(function(h){ return h.teacherId===s.teacherId && h.published && workVisibleTo(h,s) && new Date(h.dueAt) > new Date(); });
+  var past = lessons.filter(function(l){ return parseTS(l.startsAt) < new Date(); });
+  var upcoming = lessons.filter(function(l){ return parseTS(l.startsAt) > new Date(); });
+  var openExams = db.exams.filter(function(e){ return e.teacherId===s.teacherId && e.published && workVisibleTo(e,s) && parseTS(e.dueAt) > new Date(); });
+  var openHws = db.homeworks.filter(function(h){ return h.teacherId===s.teacherId && h.published && workVisibleTo(h,s) && parseTS(h.dueAt) > new Date(); });
   var todo = 0;
   openExams.forEach(function(e){ if(!subFor('exam',e.id,s.id)) todo++; });
   openHws.forEach(function(h){ if(!subFor('homework',h.id,s.id)) todo++; });
@@ -4962,17 +4963,17 @@ function sStats(){
 function sHome(s) {
   var t = getTeacher(s.teacherId);
   var lessons = sLessonsVisible(s);
-  var upcoming = lessons.filter(function (l) { return new Date(l.startsAt) > new Date(); }).sort(function (a, b) { return byDate(a.startsAt, b.startsAt); });
+  var upcoming = lessons.filter(function (l) { return parseTS(l.startsAt) > new Date(); }).sort(function (a, b) { return byDate(a.startsAt, b.startsAt); });
   var next = upcoming[0];
   var groups = studentGroupIds(s).map(function (gid) { return getGroup(gid); }).filter(Boolean);
   var anns = db.announcements.filter(function (a) { return a.teacherId === s.teacherId && (!a.groupId || studentGroupIds(s).indexOf(a.groupId) > -1); }).sort(function (a, b) { return byDate(b.at, a.at); });
-  var openExams = db.exams.filter(function (e) { return e.teacherId === s.teacherId && e.published && workVisibleTo(e, s) && new Date(e.dueAt) > new Date(); });
-  var openHws = db.homeworks.filter(function (h) { return h.teacherId === s.teacherId && h.published && workVisibleTo(h, s) && new Date(h.dueAt) > new Date(); });
+  var openExams = db.exams.filter(function (e) { return e.teacherId === s.teacherId && e.published && workVisibleTo(e, s) && parseTS(e.dueAt) > new Date(); });
+  var openHws = db.homeworks.filter(function (h) { return h.teacherId === s.teacherId && h.published && workVisibleTo(h, s) && parseTS(h.dueAt) > new Date(); });
   var todo = 0;
   openExams.forEach(function (e) { if (!subFor('exam', e.id, s.id)) todo++; });
   openHws.forEach(function (h) { if (!subFor('homework', h.id, s.id)) todo++; });
 
-  var doneLessons = lessons.filter(function (l) { return new Date(l.startsAt) < new Date(); }).length;
+  var doneLessons = lessons.filter(function (l) { return parseTS(l.startsAt) < new Date(); }).length;
   var pctDone = lessons.length ? Math.round(doneLessons / lessons.length * 100) : 0;
   var firstName = String(s.name || '').trim().split(' ')[0] || '';
   var ring = Math.round(pctDone * 1.13);
@@ -5030,7 +5031,7 @@ function sHome(s) {
 }
 
 function lessonCard(l, s, big) {
-  var past = new Date(l.startsAt) < new Date();
+  var past = parseTS(l.startsAt) < new Date();
   var hand = getFile(l.handoutId), book = getFile(l.bookId);
   var att = attendanceFor(l.id, s.id);
   var cover = l.cover || '';
@@ -5106,7 +5107,7 @@ function sLessons(s) {
     var g = hero.groupId ? getGroup(hero.groupId) : null;
     var canJoin = lessonJoinOpen(hero);
     html += '<section class="s-hero-lesson">' +
-      '<span class="s-hero-kicker">' + (new Date(hero.startsAt) > new Date() ? 'الحصة الجاية' : 'آخر حصة') + '</span>' +
+      '<span class="s-hero-kicker">' + (parseTS(hero.startsAt) > new Date() ? 'الحصة الجاية' : 'آخر حصة') + '</span>' +
       '<h3>' + esc(hero.title) + '</h3>' +
       '<p>' + esc(when(hero.startsAt)) + (g ? ' · ' + esc(g.name) : '') + (hero.duration ? ' · ' + esc(hero.duration) + ' دقيقة' : '') + '</p>' +
       '<div class="s-hero-actions">' +
@@ -5128,8 +5129,8 @@ function sWork(s) {
 
   function card(w, kind) {
     var sub = subFor(kind, w.id, s.id);
-    var closed = new Date(w.dueAt) < new Date();
-    var notOpen = new Date(w.opensAt) > new Date();
+    var closed = parseTS(w.dueAt) < new Date();
+    var notOpen = parseTS(w.opensAt) > new Date();
     var total = (w.questions || []).reduce(function (a, q) { return a + (q.points || 1); }, 0);
     var score = sub ? sub.autoScore + (sub.teacherScore || 0) : 0;
     return '<div class="row-item"><div class="grow"><h4>' + esc(w.title) + '</h4>' +
@@ -5357,8 +5358,8 @@ function viewTakeExam(id) {
 
   var now = new Date();
   if (!exam.published) return '<section class="t-card">' + back + emptyBox('الامتحان لسه مش منشور', 'المدرس هينشره قريب.') + '</section>';
-  if (new Date(exam.opensAt) > now) return '<section class="t-card">' + back + emptyBox('الامتحان لسه مفتحش', 'بيفتح ' + when(exam.opensAt) + '.') + '</section>';
-  if (new Date(exam.dueAt) < now) return '<section class="t-card">' + back + emptyBox('الميعاد فات', 'الامتحان اتقفل ' + when(exam.dueAt) + '. كلم المدرس لو محتاج تدخل.') + '</section>';
+  if (parseTS(exam.opensAt) > now) return '<section class="t-card">' + back + emptyBox('الامتحان لسه مفتحش', 'بيفتح ' + when(exam.opensAt) + '.') + '</section>';
+  if (parseTS(exam.dueAt) < now) return '<section class="t-card">' + back + emptyBox('الميعاد فات', 'الامتحان اتقفل ' + when(exam.dueAt) + '. كلم المدرس لو محتاج تدخل.') + '</section>';
 
   var total = (exam.questions || []).reduce(function (a, q) { return a + (q.points || 1); }, 0);
   var html = '<section class="t-card">' + back +
@@ -5398,8 +5399,8 @@ function viewTakeHw(id) {
 
   var now = new Date();
   if (!hw.published) return '<section class="t-card">' + back + emptyBox('الواجب لسه مش منشور', '') + '</section>';
-  if (new Date(hw.opensAt) > now) return '<section class="t-card">' + back + emptyBox('الواجب لسه مفتحش', 'بيفتح ' + when(hw.opensAt) + '.') + '</section>';
-  if (new Date(hw.dueAt) < now) return '<section class="t-card">' + back + emptyBox('الميعاد فات', 'الواجب اتقفل ' + when(hw.dueAt) + '.') + '</section>';
+  if (parseTS(hw.opensAt) > now) return '<section class="t-card">' + back + emptyBox('الواجب لسه مفتحش', 'بيفتح ' + when(hw.opensAt) + '.') + '</section>';
+  if (parseTS(hw.dueAt) < now) return '<section class="t-card">' + back + emptyBox('الميعاد فات', 'الواجب اتقفل ' + when(hw.dueAt) + '.') + '</section>';
 
   var total = (hw.questions || []).reduce(function (a, q) { return a + (q.points || 1); }, 0);
   var html = '<section class="t-card">' + back +
@@ -5576,22 +5577,22 @@ function checkReminders() {
     var t = getTeacher(sess.id);
     if (!t || !t.notify) return;
     myLessons(t.id).forEach(function (l) {
-      var ts = new Date(l.startsAt).getTime();
+      var ts = parseTS(l.startsAt).getTime();
       if (ts > now && ts < soon) items.push({ key: 'l-' + l.id, title: 'حصة قريبة', body: l.title + ' — ' + fmtTime(l.startsAt) });
     });
     myExams(t.id).forEach(function (e) {
-      var ts = new Date(e.dueAt).getTime();
+      var ts = parseTS(e.dueAt).getTime();
       if (ts > now && ts < soon) items.push({ key: 'e-' + e.id, title: 'امتحان بيقفل قريب', body: e.title + ' — ' + fmtTime(e.dueAt) });
     });
   } else {
     var s = getStudent(sess.id);
     if (!s) return;
     sLessonsVisible(s).forEach(function (l) {
-      var ts = new Date(l.startsAt).getTime();
+      var ts = parseTS(l.startsAt).getTime();
       if (ts > now && ts < soon) items.push({ key: 'l-' + l.id, title: 'حصة قريبة', body: l.title + ' — ' + fmtTime(l.startsAt) });
     });
     db.exams.filter(function (e) { return e.teacherId === s.teacherId && e.published && workVisibleTo(e, s); }).forEach(function (e) {
-      var ts = new Date(e.dueAt).getTime();
+      var ts = parseTS(e.dueAt).getTime();
       if (ts > now && ts < soon && !subFor('exam', e.id, s.id)) items.push({ key: 'e-' + e.id, title: 'امتحان بيقفل قريب', body: e.title + ' — ' + fmtTime(e.dueAt) });
     });
   }
@@ -5920,7 +5921,7 @@ function newActs(el, act, id) {
     var lsn = getLesson(lid2);
     if (!lsn) return true;
     var prev = db.lessons.filter(function (l) {
-      return l.teacherId === lsn.teacherId && l.groupId === lsn.groupId && new Date(l.startsAt) < new Date(lsn.startsAt);
+      return l.teacherId === lsn.teacherId && l.groupId === lsn.groupId && parseTS(l.startsAt) < parseTS(lsn.startsAt);
     }).sort(function (a, b) { return byDate(b.startsAt, a.startsAt); })[0];
     if (!prev) { toast('مفيش حصة سابقة في المرحلة دي'); return true; }
     var n = 0;
@@ -6286,7 +6287,7 @@ function onSubmit(e) {
     if (tmode === 'students' && !tstudents.length) ui.err.targets = 'اختار طالب واحد على الأقل.';
     if (!d.opensAt) ui.err.opensAt = 'حدد وقت الفتح.';
     if (!d.dueAt) ui.err.dueAt = 'حدد وقت القفل.';
-    if (d.opensAt && d.dueAt && new Date(d.dueAt) <= new Date(d.opensAt)) ui.err.dueAt = 'القفل لازم يكون بعد الفتح.';
+    if (d.opensAt && d.dueAt && parseTS(d.dueAt) <= parseTS(d.opensAt)) ui.err.dueAt = 'القفل لازم يكون بعد الفتح.';
     if (d.type === 'paper' && !d.paperFileId) ui.err.paperFileId = 'ارفع ورقة الامتحان الممسوحة.';
     if (Object.keys(ui.err).length) { render(); toast('كمّل الحقول'); return; }
     var item = {

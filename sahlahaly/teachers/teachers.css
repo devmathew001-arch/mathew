@@ -807,3 +807,11 @@ details.faq p{margin:8px 0 0;font-size:.84rem;color:#475569;line-height:1.75}
   .s-shell .who .avatar-ini{width:38px;height:38px;font-size:1rem;padding:0;overflow:hidden;text-align:center}
 }
 .avatar-ini{padding:0;overflow:hidden;text-align:center;font-size:1rem}
+
+/* phone bottom bar, at id specificity so nothing earlier can win */
+@media (max-width:560px){
+  #app-tabs{display:flex;flex-wrap:nowrap;overflow:hidden;justify-content:space-between;gap:0;padding:8px 6px calc(10px + env(safe-area-inset-bottom))}
+  #app-tabs .tab,#app-tabs .tab.has-ic{flex:1 1 0;min-width:0;width:auto;padding:8px 0;justify-content:center;align-items:center;gap:0;border-radius:12px}
+  #app-tabs .tab span{display:none}
+  #app-tabs .tab-ic{width:22px;height:22px;margin:0 auto}
+}
