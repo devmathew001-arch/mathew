@@ -877,7 +877,7 @@ function sbHydrateStudent() {
       var trow = (a[0].body && a[0].body[0]) || null; if (!trow) return null;
       var st = a[1].body || [], ls = a[2].body || [];
       var exRows = arr(a[3] && a[3].body), hwRows = arr(a[4] && a[4].body), hdRows = arr(a[5] && a[5].body);
-      var flRows = arr(a[7] && a[7].body);
+      var flRows = arr(a[6] && a[6].body);
       var names = st.map(function (x) { return x.name; });
       var byId = {}; st.forEach(function (x) { byId[x.id] = x.name; });
       var t = Object.assign({}, trow.data || {}, { id: trow.id, name: trow.name, phone: trow.phone || '', subject: trow.subject,
@@ -900,7 +900,7 @@ function sbHydrateStudent() {
         return Object.assign({}, r.data || {}, { id: r.id, teacherId: trow.id, title: r.title,
           groupId: byId[r.stage_id] || ((r.data && (r.data.groupId || (r.data.target && r.data.target.stage))) || '') });
       });
-      db.attendance = arr(a[6] && a[6].body).filter(function (r) { return r && r.lesson_id; }).map(function (r) {
+      db.attendance = arr(a[7] && a[7].body).filter(function (r) { return r && r.lesson_id; }).map(function (r) {
         return Object.assign({}, r.data || {}, { id: r.id, lessonId: r.lesson_id, studentId: r.student_id,
           status: r.state || (r.data && r.data.status) || 'present', at: r.marked_at });
       });
