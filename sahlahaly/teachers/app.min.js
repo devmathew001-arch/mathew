@@ -4183,48 +4183,89 @@ function qModelAnswer(q) {
 
 
 function tHandouts(t) {
-  var list = (db.handouts || []).filter(function (h) { return h.teacherId === t.id; }).sort(function (a, b) { return byDate(b.at, a.at); });
+  var all = (db.handouts || []).filter(function (h) { return h.teacherId === t.id; }).sort(function (a, b) { return byDate(b.at, a.at); });
+  var folders = (t.folders || []).slice();
+  var cur = ui.hFolder === undefined ? '' : ui.hFolder;
+  if (cur && !folders.filter(function (f) { return f.id === cur; }).length) cur = '';
+  var list = cur ? all.filter(function (h) { return (h.folderId || '') === cur; }) : all;
+
+  var rail = '<section class="t-card"><div class="card-head"><h3>الفولدرات</h3>' +
+    '<button type="button" class="btn btn-solid btn-sm" data-act="folder-new">فولدر جديد</button></div>' +
+    '<p class="muted-line">رتّب الملازم في فولدرات: «الفصل الأول»، «مراجعات»، «امتحانات قديمة». الطالب بيشوف نفس الترتيب.</p>' +
+    '<div class="ann-rail" style="margin-top:12px">' +
+      '<a class="ann-rail-i' + (cur === '' ? ' on' : '') + '" href="#/teacher/handouts" data-act="hfolder" data-id=""><b>كل الملازم</b>' +
+        '<span>' + all.length + ' ملزمة</span><i>من غير تقسيم</i></a>' +
+      folders.map(function (f) {
+        var n = all.filter(function (h) { return h.folderId === f.id; }).length;
+        return '<a class="ann-rail-i' + (cur === f.id ? ' on' : '') + '" href="#/teacher/handouts" data-act="hfolder" data-id="' + esc(f.id) + '">' +
+          '<b>' + esc(f.name) + '</b><span>' + n + ' ملزمة</span>' +
+          '<i><button type="button" class="btn btn-glass btn-sm" data-act="folder-del" data-id="' + esc(f.id) + '">امسح الفولدر</button></i></a>';
+      }).join('') +
+    '</div></section>';
+
+  if (ui.compose === 'folder') {
+    rail += '<section class="t-card"><h3>فولدر جديد</h3><form data-form="folder-add" novalidate>' +
+      field({ name: 'folderName', label: 'اسم الفولدر', required: true, placeholder: 'الفصل الأول' }) +
+      '<div class="form-actions"><button class="btn btn-solid" type="submit">ضيف</button>' +
+      '<button type="button" class="btn btn-glass" data-act="cancel">إلغاء</button></div></form></section>';
+  }
+
   var html = '<section class="t-card"><div class="card-head"><h3>الملازم</h3><span class="pill">' + list.length + '</span></div>' +
     '<p class="muted-line">ارفع الملزمة مرة، والطالب يشوفها على الموقع أو ينزّلها PDF.</p>' +
     '<form data-form="handout-add" novalidate style="margin-top:14px">' +
       field({ name: 'htitle', label: 'اسم الملزمة', placeholder: 'مذكرة الفصل الأول — الحركة الدائرية', required: true }) +
       selectField({ name: 'hgroup', label: 'لمرحلة إيه؟', required: true, value: '', empty: 'اختار المرحلة', options: myGroups(t.id).map(function (g) { return { value: g.id, label: g.name }; }) }) +
+      (folders.length ? selectField({ name: 'hfolder', label: 'الفولدر', value: cur, empty: 'من غير فولدر',
+        options: folders.map(function (f) { return { value: f.id, label: f.name }; }) }) : '') +
       fileSlot('hfile', 'الملف', 'PDF أو صورة، لحد 1.5 ميجا', '') +
       '<div class="form-actions"><button class="btn btn-solid" type="submit">ارفع الملزمة</button></div>' +
     '</form></section>';
-  if (!list.length) return '<div class="t-split even">' + html + '<section class="t-card"><h3>اللي رفعته</h3>' + emptyBox('مفيش ملازم لسه', 'ارفع أول ملزمة من الفورم اللي جنبه.') + '</section></div>';
-  var covered = {};
-  list.forEach(function (h) { if (h.groupId) covered[h.groupId] = 1; });
-  var lastUp = list[0];
-  var statsCard = '<section class="t-card"><div class="card-head"><h3>ملخص</h3></div>' +
-    '<div class="row-item"><div class="grow"><b>' + list.length + ' ملزمة</b><p>اترفعت لـ ' + Object.keys(covered).length + ' مرحلة من مراحلك.</p></div></div>' +
-    (lastUp ? '<div class="row-item"><div class="grow"><b>آخر رفع</b><p>' + esc(lastUp.title) + ' · ' + esc(when(lastUp.at)) + '</p></div></div>' : '') +
-    '<div class="row-item"><div class="grow"><b>الطلبة بيشوفوا إيه؟</b><p>كل ملزمة بتظهر لطلبة مرحلتها بس، في صفحة «الملازم» عندهم، وينزّلوها PDF.</p></div></div>' +
-  '</section>';
-  return '<div class="t-split even">' + html + '<div>' + '<section class="t-card"><h3>اللي رفعته</h3>' + list.map(function (h) {
+
+  var rows = list.length ? list.map(function (h) {
     var f = getFile(h.fileId);
+    var fld = h.folderId ? folders.filter(function (x) { return x.id === h.folderId; })[0] : null;
     return '<div class="row-item"><div class="grow"><h4>' + esc(h.title) + '</h4>' +
       '<p>' + (h.groupId && getGroup(h.groupId) ? esc(getGroup(h.groupId).name) + ' · ' : '') + (f ? esc(f.name) + ' · ' + fmtSize(f.size) : 'الملف مش موجود') + ' · ' + esc(when(h.at)) + '</p>' +
+      (folders.length ? '<div class="form-actions" style="margin-top:8px">' +
+        '<select class="inp" style="max-width:200px" data-act="h-move" data-id="' + esc(h.id) + '">' +
+          '<option value=""' + (h.folderId ? '' : ' selected') + '>من غير فولدر</option>' +
+          folders.map(function (x) { return '<option value="' + esc(x.id) + '"' + (h.folderId === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') +
+        '</select></div>' : '') +
       '<div class="form-actions" style="margin-top:8px">' +
         (f ? '<a class="btn btn-glass btn-sm" href="' + esc(f.url || f.dataUrl) + '" target="_blank" rel="noopener">افتح</a>' +
              '<a class="btn btn-glass btn-sm" href="' + esc(f.url || f.dataUrl) + '" download="' + esc(f.name) + '">نزّل</a>' : '') +
+        '<button type="button" class="btn btn-glass btn-sm" data-act="h-del" data-id="' + esc(h.id) + '">امسح</button>' +
       '</div></div></div>';
-  }).join('') + '</section>' + statsCard + '</div></div>';
+  }).join('') : emptyBox(cur ? 'الفولدر فاضي' : 'مفيش ملازم لسه', cur ? 'انقل ملزمة للفولدر ده من القايمة، أو ارفع واحدة جديدة.' : 'ارفع أول ملزمة من الفورم.');
+
+  return '<div class="t-split even">' + rail + '<section class="t-card"><h3>' + (cur ? esc((folders.filter(function (x) { return x.id === cur; })[0] || {}).name || 'الملازم') : 'كل الملازم') + '</h3>' + rows + '</section></div>' + html;
 }
 function sHandouts(s) {
   var list = (db.handouts || []).filter(function (h) { return h.teacherId === s.teacherId && (!h.groupId || studentGroupIds(s).indexOf(h.groupId) > -1); }).sort(function (a, b) { return byDate(b.at, a.at); });
   if (!list.length) return '<section class="t-card">' + emptyBox('مفيش ملازم لسه', 'المدرس لسه مارفعش ملازم.') + '</section>';
-  return '<section class="t-card"><div class="card-head"><h3>الملازم</h3><span class="pill">' + list.length + '</span></div>' +
-    '<p class="muted-line">تشوفها هنا على طول، أو تنزّلها PDF وتحتفظ بيها.</p>' +
-    list.map(function (h) {
-      var f = getFile(h.fileId);
-      return '<div class="row-item"><div class="grow"><h4>' + esc(h.title) + '</h4>' +
-        '<p>' + (f ? esc(f.name) + ' · ' + fmtSize(f.size) : '') + '</p>' +
-        '<div class="form-actions" style="margin-top:8px">' +
-          (f ? '<a class="btn btn-solid btn-sm" href="' + esc(f.url || f.dataUrl) + '" target="_blank" rel="noopener">افتحها</a>' +
-               '<a class="btn btn-glass btn-sm" href="' + esc(f.url || f.dataUrl) + '" download="' + esc(f.name) + '">نزّلها</a>' : '') +
-        '</div></div></div>';
-    }).join('') + '</section>';
+  var t = getTeacher(s.teacherId) || {};
+  var folders = (t.folders || []).slice();
+  var groups = [];
+  folders.forEach(function (f) {
+    var items = list.filter(function (h) { return h.folderId === f.id; });
+    if (items.length) groups.push({ name: f.name, items: items });
+  });
+  var loose = list.filter(function (h) { return !h.folderId || !folders.filter(function (f) { return f.id === h.folderId; }).length; });
+  if (loose.length) groups.push({ name: folders.length ? 'ملازم تانية' : 'الملازم', items: loose });
+
+  return groups.map(function (g) {
+    return '<section class="t-card"><div class="card-head"><h3>' + esc(g.name) + '</h3><span class="pill">' + g.items.length + '</span></div>' +
+      '<p class="muted-line">تشوفها هنا على طول، أو تنزّلها PDF وتحتفظ بيها.</p>' +
+      g.items.map(function (h) {
+        var f = getFile(h.fileId);
+        return '<div class="row-item"><div class="grow"><h4>' + esc(h.title) + '</h4>' +
+          '<p>' + (f ? esc(f.name) + ' · ' + fmtSize(f.size) : '') + '</p>' +
+          '<div class="form-actions" style="margin-top:8px">' +
+            (f ? '<a class="btn btn-solid btn-sm" href="' + esc(f.url || f.dataUrl) + '" target="_blank" rel="noopener">افتحها</a>' +
+                 '<a class="btn btn-glass btn-sm" href="' + esc(f.url || f.dataUrl) + '" download="' + esc(f.name) + '">نزّلها</a>' : '') +
+          '</div></div></div>';
+      }).join('') + '</section>';
+  }).join('');
 }
 function tWork(t, kind) {
   var isExam = kind === 'exam';
@@ -5323,7 +5364,7 @@ function drawCert(t, student, course, kind) {
   x.strokeRect(62, 62, W - 124, H - 124);
   var g = x.createLinearGradient(0, 0, W, 0);
   g.addColorStop(0, 'rgba(14,165,233,.08)'); g.addColorStop(.5, 'rgba(20,184,166,.12)'); g.addColorStop(1, 'rgba(14,165,233,.08)');
-  x.fillStyle = g; x.fillRect(64, 64, W - 128, 118);
+  x.fillStyle = g; x.fillRect(64, 64, W - 128, 158);
 
   var fam = '"IBM Plex Sans Arabic","Segoe UI",system-ui,sans-serif';
   function line(txt, y, size, weight, color, cx) {
@@ -5354,9 +5395,29 @@ function drawCert(t, student, course, kind) {
     var img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = function () {
-      var k = Math.min(92 / (img.naturalHeight || 1), 250 / (img.naturalWidth || 1));
+      /* a white mark on a pale band disappears, so the badge behind it follows
+         the logo's own brightness instead of the paper */
+      var lum = 255;
+      try {
+        var oc = document.createElement('canvas'); oc.width = 48; oc.height = 48;
+        var ox = oc.getContext('2d'); ox.drawImage(img, 0, 0, 48, 48);
+        var px = ox.getImageData(0, 0, 48, 48).data, sum = 0, n = 0;
+        for (var i = 0; i < px.length; i += 4) {
+          if (px[i + 3] > 40) { sum += px[i] * .299 + px[i + 1] * .587 + px[i + 2] * .114; n += 1; }
+        }
+        if (n) lum = sum / n;
+      } catch (e) {}
+      var lightLogo = lum > 190;
+      var bw = 400, bh = 120, bx = W / 2 - bw / 2, by = 78;
+      x.save();
+      x.fillStyle = lightLogo ? '#0f766e' : '#ffffff';
+      if (x.roundRect) { x.beginPath(); x.roundRect(bx, by, bw, bh, 26); x.fill(); }
+      else { x.fillRect(bx, by, bw, bh); }
+      if (!lightLogo) { x.strokeStyle = 'rgba(15,118,110,.28)'; x.lineWidth = 2; x.stroke(); }
+      x.restore();
+      var k = Math.min(74 / (img.naturalHeight || 1), 300 / (img.naturalWidth || 1));
       var w = (img.naturalWidth || 1) * k, h = (img.naturalHeight || 1) * k;
-      x.drawImage(img, W / 2 - w / 2, 78, w, h);
+      x.drawImage(img, W / 2 - w / 2, by + (bh - h) / 2, w, h);
     };
     img.src = t.logo || t.photo;
   }
@@ -6876,6 +6937,25 @@ function onClick(e) {
     case 'mark': ui.markId = el.getAttribute('data-sub'); render(); break;
     case 'close-mark': ui.markId = null; render(); break;
     case 'new-ann': ui.compose = 'ann'; render(); break;
+    case 'folder-new': ui.compose = 'folder'; render(); break;
+    case 'hfolder': ui.hFolder = id || ''; render(); break;
+    case 'folder-del': {
+      var tfd = getTeacher(sess.id);
+      if (!confirm('تمسح الفولدر؟ الملازم هتفضل موجودة من غير فولدر.')) break;
+      tfd.folders = (tfd.folders || []).filter(function (x) { return x.id !== id; });
+      (db.handouts || []).forEach(function (h) { if (h.folderId === id) h.folderId = ''; });
+      if (ui.hFolder === id) ui.hFolder = '';
+      saveDB(); toast('الفولدر اتمسح، والملازم فضلت'); render();
+      break;
+    }
+    case 'h-del': {
+      var hd = (db.handouts || []).filter(function (x) { return x.id === id; })[0];
+      if (!hd) break;
+      if (!confirm('تمسح الملزمة؟')) break;
+      db.handouts = (db.handouts || []).filter(function (x) { return x.id !== id; });
+      saveDB(); toast('الملزمة اتمسحت'); render();
+      break;
+    }
     case 'new-ann-stage': ui.compose = 'ann'; ui.annStage = id || ui.annStage; go('#/teacher/announcements'); break;
     case 'cert-draw': {
       var ct = getTeacher(sess.id);
@@ -7186,6 +7266,12 @@ function onChange(e) {
   var el = e.target;
 
   /* a package is picked from a select, so the change event carries the action */
+  if (el && el.matches && el.matches('[data-act="h-move"]')) {
+    var hMove = (db.handouts || []).filter(function (x) { return x.id === el.getAttribute('data-id'); })[0];
+    if (hMove) { hMove.folderId = el.value || ''; saveDB(); toast(hMove.folderId ? 'اتنقلت للفولدر' : 'بقت من غير فولدر'); render(); }
+    return;
+  }
+
   if (el && el.matches && el.matches('[data-act="pkg-assign"]')) {
     var stuA2 = getStudent(el.getAttribute('data-id')), pkgA2 = el.value || '';
     if (stuA2) {
@@ -7824,7 +7910,7 @@ function onSubmit(e) {
     if (!d.hgroup) ui.err.hgroup = 'اختار المرحلة.';
     if (!d.hfile) ui.err.hfile = 'ارفع الملف.';
     if (Object.keys(ui.err).length) { render(); toast('كمّل الحقول'); return; }
-    db.handouts.push({ id: uid('hd-'), teacherId: t6.id, groupId: d.hgroup, title: d.htitle, fileId: d.hfile, at: nowISO() });
+    db.handouts.push({ id: uid('hd-'), teacherId: t6.id, groupId: d.hgroup, folderId: d.hfolder || '', title: d.htitle, fileId: d.hfile, at: nowISO() });
     saveDB(); toast('الملزمة اترفعت'); render(); return;
   }
 
@@ -8071,6 +8157,18 @@ function onSubmit(e) {
     row.place = String(d.cplace || '').trim(); row.capacity = Number(d.ccapacity || 0);
     row.mapUrl = String(d.cmap || '').trim();
     saveDB(); ui.editId = null; ui.compose = null; toast('الفصل اتحفظ'); render();
+    return;
+  }
+
+  if (kind === 'folder-add') {
+    var tfo = getTeacher(sess.id);
+    var nm = String(d.folderName || '').trim();
+    if (nm.length < 2) { ui.err.folderName = 'اكتب اسم الفولدر.'; paintErrors(form); return; }
+    tfo.folders = (tfo.folders || []);
+    if (tfo.folders.filter(function (x) { return x.name === nm; }).length) { toast('فيه فولدر بالاسم ده'); return; }
+    tfo.folders.push({ id: uuidv4(), name: nm, at: nowISO() });
+    ui.compose = null; ui.err = {};
+    saveDB(); toast('الفولدر اتضاف'); render();
     return;
   }
 
