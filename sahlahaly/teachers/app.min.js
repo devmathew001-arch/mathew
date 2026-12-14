@@ -1618,7 +1618,10 @@ function render() {
   }
   if (p[0] === 'student' && (p[1] === 'signup' || p[1] === 'login' || p[1] === 'set-pass')) {
     setTop(''); setTabs(null);
-    app.innerHTML = (p[1] === 'signup' ? viewStudentSignup() : p[1] === 'set-pass' ? viewStudentSetPass() : viewStudentLogin()) + authNote();
+    /* the teacher note under this says sign-in is Google-only with no password:
+       on a student screen that reads as a contradiction, so it stays off */
+    app.innerHTML = (p[1] === 'signup' ? viewStudentSignup() : p[1] === 'set-pass' ? viewStudentSetPass() : viewStudentLogin()) +
+      '<section class="auth-note"><p>دخولك برقم موبايلك وكلمة السر اللي انت كتبتها. لو نسيتها، كلّم المدرس.</p></section>';
     afterRender(); return;
   }
 
