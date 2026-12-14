@@ -3452,6 +3452,23 @@ function tLessons(t) {
 /* ---------- registration requests ---------- */
 
 function myRequests(tid) { return (db.requests || []).filter(function (r) { return r && r.teacherId === tid; }); }
+/* a student gets a real login account on his own phone number, so the password
+   the teacher hands him works on his device and not just on the teacher's */
+function sbEnsureStudentAuth(phone, password) {
+  var email = sbEmail('s', phone);
+  return sbAuth('signup', { email: email, password: password }).then(function (r) {
+    if (r && r.ok && r.body && r.body.user) return r.body.user.id;
+    return sbAuth('token?grant_type=password', { email: email, password: password }).then(function (g) {
+      return (g && g.ok && g.body && g.body.user) ? g.body.user.id : null;
+    });
+  }).catch(function () { return null; });
+}
+function sbLinkStudent(teacherId, phone, uidv) {
+  if (!uidv) return;
+  sbRest('students?teacher_id=eq.' + teacherId + '&phone=eq.' + encodeURIComponent(phone), 'PATCH',
+    { user_id: uidv }, { Prefer: 'return=minimal' });
+}
+
 /* the workspace keeps itself current: the lists and badges behind the teacher
    pages are re-read on a short beat and redrawn only when something changed */
 var _liveTimer = null, _liveSig = '';
@@ -3479,6 +3496,12 @@ function liveStart() {
 }
 
 function pendingRequests(tid) { return myRequests(tid).filter(function (r) { return r.status === 'pending'; }); }
+
+function avatarInitials(name) {
+  var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  var ini = (parts[0] || '').slice(0, 1) + (parts[1] || '').slice(0, 1);
+  return '<span class="avatar avatar-ini" aria-hidden="true">' + esc(ini || '؟') + '</span>';
+}
 
 function tRequests(t) {
   var reqs = myRequests(t.id).slice().sort(function (a, b) { return byDate(b.at, a.at); });
@@ -3521,7 +3544,9 @@ function tRequests(t) {
     pending.forEach(function (r) {
       var g = r.groupId ? getGroup(r.groupId) : null;
       html += '<div class="req-card">' +
-        '<div class="rq-head"><img class="avatar" src="' + esc(r.photo || '') + '" alt="" />' +
+        '<div class="rq-head">' + (r.photo
+          ? '<img class="avatar" src="' + esc(r.photo) + '" alt="" onerror="this.outerHTML=\'' + esc(avatarInitials(r.name)) + '\'" />'
+          : avatarInitials(r.name)) +
           '<div class="grow"><b>' + esc(r.name) + '</b>' +
             '<p>' + esc(r.grade || '') + (g ? ' · ' + esc(g.name) : '') + '</p>' +
             '<p class="muted-line sm">' + esc(when(r.at)) + '</p></div></div>' +
@@ -3590,6 +3615,19 @@ function acceptRequest(id, gid) {
   }
   gid = gid || r.groupId || '';
   if (!gid || !getGroup(gid)) { toast('اختار المرحلة اللي الطالب يدخلها الأول.'); return; }
+  /* the applicant already has a pending student row from signup: accept that
+     one instead of inserting a second row for the same person */
+  var existing = null;
+  db.students.forEach(function (x) { if (x.teacherId === r.teacherId && x.phone === r.phone) existing = x; });
+  if (existing) {
+    existing.state = 'active'; existing.grade = gid || existing.grade;
+    r.status = 'approved'; r.decidedAt = nowISO();
+    saveDB();
+    sbRest('students?id=eq.' + existing.id, 'PATCH', { subscription_state: 'active', data: existing }, { Prefer: 'return=minimal' });
+    ui.flash = 'تم القبول — ' + esc(existing.name) + ' بقى طالب عندك في ' + esc((getGroup(gid) || {}).name || 'المرحلة') + '.';
+    render();
+    return;
+  }
   var pin = String(Math.floor(100000 + Math.random() * 900000));
   hashPass(pin).then(function (pinHash) {
     var st = {
@@ -5694,7 +5732,9 @@ function newActs(el, act, id) {
     if (src) {
       var lb = document.createElement('div');
       lb.className = 'proof-lightbox';
-      lb.innerHTML = '<img src="' + esc(src) + '" alt="إثبات التحويل" /><button type="button" class="proof-close" aria-label="اقفل">×</button>';
+      lb.innerHTML = '<img src="' + esc(src) + '" alt="إثبات التحويل" onerror="this.parentNode.classList.add(\'proof-failed\')" />' +
+        '<div class="proof-fallback"><p>الصورة مش راضية تفتح هنا.</p><a href="' + esc(src) + '" target="_blank" rel="noopener">افتحها في تبويب جديد</a></div>' +
+        '<button type="button" class="proof-close" aria-label="اقفل">×</button>';
       lb.addEventListener('click', function () { lb.remove(); });
       document.body.appendChild(lb);
       return true;
@@ -6334,8 +6374,12 @@ function onSubmit(e) {
         guardian: d.guardian || '', guardianPhone: d.guardianPhone || '', createdAt: nowISO()
       });
       saveDB(); ui.compose = null;
-      ui.flash = 'الطالب اتضاف. كلمة السر بتاعته: <b>' + pin + '</b> — قولهاله عشان يقدر يدخل.';
+      ui.flash = 'الطالب اتضاف. كلمة السر بتاعته: <b>' + pin + '</b> — قولهاله عشان يقدر يدخل من موبايله.';
       render();
+      sbEnsureStudentAuth(d.phone, pin).then(function (uidv) {
+        if (!uidv) return;
+        sbLinkStudent(t5.id, d.phone, uidv);
+      });
     });
     return;
   }
