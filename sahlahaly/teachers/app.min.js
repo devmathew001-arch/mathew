@@ -411,18 +411,72 @@ function sbCheckCode(email, token) {
     .catch(function () { return { ok: false, body: {} }; });
 }
 
-/* after any way in: land the teacher on the dashboard, or send a brand-new
-   account to the onboarding page with this session already in hand */
+/* ---------- staff: a manager, an assistant or an accountant the teacher added ---------- */
+var STAFF_PERM = {
+  overview: null, help: null,
+  students: 'students', reviews: 'students', requests: 'students', classrooms: 'students', attendance: 'students',
+  lessons: 'exams', live: 'exams', handouts: 'exams', exams: 'exams', homework: 'exams', grades: 'exams',
+  pay: 'payments', subs: 'payments',
+  chat: 'messages', announcements: 'messages',
+  reports: 'reports'
+};
+function staffRoleLabel(r) {
+  return r === 'manager' ? 'مدير' : (r === 'accountant' ? 'محاسب' : 'مساعد');
+}
+function staffAllowed(k) {
+  if (!sess || sess.role !== 'staff') return true;
+  if (!Object.prototype.hasOwnProperty.call(STAFF_PERM, k)) return false;
+  var need = STAFF_PERM[k];
+  return !need || !!(sess.perms && sess.perms[need]);
+}
+function staffHome() {
+  var order = ['overview', 'students', 'exams', 'grades', 'pay', 'reports', 'chat', 'announcements', 'help'];
+  for (var i = 0; i < order.length; i += 1) if (staffAllowed(order[i])) return order[i];
+  return 'overview';
+}
+/* the row the teacher created for this email, read with this account's own token */
+function sbHydrateStaff() {
+  var mail = String(SB.email || '').toLowerCase();
+  if (!mail) return Promise.resolve(null);
+  return sbRest('staff_members?select=*&email=ilike.' + encodeURIComponent(mail)).then(function (r) {
+    var row = (r.body && r.body[0]) || null;
+    return row || null;
+  }).catch(function () { return null; });
+}
+function loginStaff(row) {
+  sess = { role: 'staff', id: row.teacher_id, staffId: row.id, staffName: row.name || '',
+    staffRole: row.role || 'assistant', perms: row.perms || {}, staffStatus: row.status || 'active' };
+  ui.expired = false;
+  if (SB.tok) { SB.tok = SB.tok; sess.tok = SB.tok; sess.uid = SB.uid || null; }
+  if (SB.ref) sess.ref = SB.ref;
+  localStorage.setItem(SKEY, JSON.stringify(sess));
+  sbHydrateTeacher(row.teacher_id).then(function (t) {
+    if (!t) { render(); return; }
+    sbPullModules(t).then(function () { saveLocalOnly(); render(); });
+  });
+  go('#/teacher/' + staffHome());
+}
+
+/* after any way in: land the teacher on the dashboard, or a staff account on
+   his workspace, or send a brand-new account to the onboarding page */
 function signedIn() {
   return sbHydrateTeacher().then(function (t) {
-    if (!t) {
+    if (t) {
+      login('teacher', t.id, SB.tok, SB.uid, SB.ref);
+      go('#/teacher/overview');
+      return;
+    }
+    return sbHydrateStaff().then(function (row) {
+      if (row && row.status !== 'active') {
+        ui.err.login = 'الحساب ده موقوف. كلّم المدرس اللي ضافك.';
+        render();
+        return;
+      }
+      if (row) { loginStaff(row); return; }
       try { localStorage.setItem(PENDKEY, JSON.stringify({ tok: SB.tok, ref: SB.ref, uid: SB.uid,
         email: SB.email || '', name: SB.gname || '' })); } catch (e) {}
       location.href = '/teacher-join#signin';
-      return;
-    }
-    login('teacher', t.id, SB.tok, SB.uid, SB.ref);
-    go('#/teacher/overview');
+    });
   });
 }
 
@@ -692,7 +746,7 @@ function sbPublicTeacher(slug) {
   }).catch(function () { return null; });
 }
 
-function sbHydrateTeacher() {
+function sbHydrateTeacher(forcedId) {
   /* what this device already holds, so a first sync never wipes it */
   /* only this device's own real rows survive a pull; the demo workspace never
      leaks into a signed-in teacher's account */
@@ -700,7 +754,7 @@ function sbHydrateTeacher() {
   var keep = { exams: (db.exams || []).filter(isUuidRow), homeworks: (db.homeworks || []).filter(isUuidRow),
     subs: (db.subs || []).filter(isUuidRow), attendance: (db.attendance || []).filter(isUuidRow),
     handouts: (db.handouts || []).filter(isUuidRow), files: Object.assign({}, db.files || {}) };
-  return sbRest('teachers?select=*&user_id=eq.' + SB.uid).then(function (r) {
+  return sbRest('teachers?select=*&' + (forcedId ? 'id=eq.' + encodeURIComponent(forcedId) : 'user_id=eq.' + SB.uid)).then(function (r) {
     var row = (r.body && r.body[0]) || null;
     if (!row) return null;
     return Promise.all([
@@ -852,19 +906,20 @@ function sbEnsureStages(t) {
 var _pushBusy = false;
 function sbPush() {
   if (_pushBusy) return;
-  if (!(sess && sess.role === 'teacher' && SB.tok)) return;
+  var asStaff = !!(sess && sess.role === 'staff');
+  if (!(sess && (sess.role === 'teacher' || asStaff) && SB.tok)) return;
   var t = getTeacher(sess.id); if (!t) return;
   _pushBusy = true;
   setTimeout(function () { _pushBusy = false; }, 4000);
   sbPushModules(t);
-  sbRest('teachers?on_conflict=id', 'POST', [{ id: t.id, user_id: SB.uid, name: t.name, phone: t.phone, subject: t.subject,
+  (asStaff ? Promise.resolve({ ok: true }) : sbRest('teachers?on_conflict=id', 'POST', [{ id: t.id, user_id: SB.uid, name: t.name, phone: t.phone, subject: t.subject,
       slug: t.slug, bio: t.bio || '', years: t.years || '', stage_label: t.stage || '', email: t.email || '',
       hours: t.hoursGrid || null,
       photo_url: t.photo || null, cover_url: t.cover || null, logo_url: t.logo || null,
       whatsapp: t.whatsapp || null,
       contact_phone: (t.showPhone && phoneOk(t.phone)) ? t.phone : null,
       powered_by_hidden: (planOf(t).key === 'p1000' && !!(t.plan && t.plan.active)),
-      plan: sbPlan(t.plan && t.plan.key), data: t }], { Prefer: 'resolution=merge-duplicates' })
+      plan: sbPlan(t.plan && t.plan.key), data: t }], { Prefer: 'resolution=merge-duplicates' }))
     .then(function (r) { t.serverWarn = !(r && r.ok); saveLocalOnly(); return sbEnsureStages(t); })
     .then(function (ids) {
       var st = db.students.filter(function (s) { return s.teacherId === t.id && /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(String(s.id)); }).map(function (s) {
@@ -1150,6 +1205,7 @@ function loadSession() {
      Keep it, and boot pulls the row from the server before the dashboard draws. */
   if (sess && sess.role === 'teacher' && !getTeacher(sess.id) && !sess.tok) sess = null;
   if (sess && sess.role === 'student' && !getStudent(sess.id) && !sess.tok) sess = null;
+  if (sess && sess.role === 'staff' && !sess.tok) sess = null;
 }
 function login(role, id, tok, uid, ref) {
   sess = { role: role, id: id };
@@ -1180,6 +1236,12 @@ function switchAccount() {
 
 /* the signed-in email plus the change-account button, at the far edge of the header */
 function accountChip(t) {
+  if (sess && sess.role === 'staff') {
+    return '<div class="acct">' +
+      '<span class="acct-mail" title="' + esc((SB && SB.email) || '') + '">' + esc(sess.staffName || '') + ' · ' + esc(staffRoleLabel(sess.staffRole)) + '</span>' +
+      '<button type="button" class="btn btn-glass btn-sm" data-act="switch-account">خروج</button>' +
+    '</div>';
+  }
   var mail = (SB && SB.email) || (t && t.email) || '';
   return '<div class="acct">' +
     (mail ? '<span class="acct-mail" dir="ltr" title="' + esc(mail) + '">' + esc(mail) + '</span>' : '') +
@@ -1503,6 +1565,7 @@ function render() {
   if (p[0] === 'teacher' && p[1] === 'login') {
     /* a device that already signed in goes straight in, no login screen */
     if (sess && sess.role === 'teacher' && sess.tok) { location.replace('#/teacher/overview'); return; }
+    if (sess && sess.role === 'staff' && sess.tok) { location.replace('#/teacher/' + staffHome()); return; }
     setTop(''); setTabs(null);
     app.innerHTML = (p[1] === 'signup' ? viewTeacherSignup() : viewTeacherLogin()) + authNote();
     afterRender(); return;
@@ -1518,7 +1581,7 @@ function render() {
 
   // teacher area
   if (p[0] === 'teacher') {
-    if (!sess || sess.role !== 'teacher') { location.replace('#/teacher/login'); return; }
+    if (!sess || (sess.role !== 'teacher' && sess.role !== 'staff')) { location.replace('#/teacher/login'); return; }
     var meT = getTeacher(sess.id);
     if (meT && !meT.demo && meT.accountStatus && meT.accountStatus !== 'active') {
       setTop(''); setTabs(null);
@@ -1537,6 +1600,7 @@ function render() {
       return;
     }
     var tab = p[1] || 'overview';
+    if (sess.role === 'staff' && !staffAllowed(tab)) { location.replace('#/teacher/' + staffHome()); return; }
     ui.tab = tab;
     if (tab === 'requests' && SB.tok && Date.now() - (ui.reqPullAt || 0) > 5000) {
       ui.reqPullAt = Date.now();
@@ -1578,7 +1642,10 @@ function render() {
   if (p[0] === 'chat' && p[1]) {
     var threadId = decodeURIComponent(p.slice(1).join('/'));
     if (!sess) { location.replace('#/'); return; }
-    if (sess.role === 'teacher') { drawTeacherShell('chat'); app.innerHTML = viewThread(threadId, 'teacher'); }
+    if (sess.role === 'teacher' || sess.role === 'staff') {
+      if (sess.role === 'staff' && !staffAllowed('chat')) { location.replace('#/teacher/' + staffHome()); return; }
+      drawTeacherShell('chat'); app.innerHTML = viewThread(threadId, 'teacher');
+    }
     else { drawStudentShell('chat'); app.innerHTML = viewThread(threadId, 'student'); }
     afterRender(); scrollThread(); return;
   }
@@ -2641,7 +2708,7 @@ function drawTeacherShell(tab) {
     accountChip(t)
   );
   var navHtml = T_NAV.map(function (grp) {
-    var items = grp.items.map(function (x) {
+    var items = grp.items.filter(function (x) { return staffAllowed(x[0]); }).map(function (x) {
       var n = 0;
       if (x[0] === 'requests') n = pendingRequests(t.id).length;
       if (x[0] === 'grades') n = pendingMarks(t.id).length;
@@ -2652,6 +2719,7 @@ function drawTeacherShell(tab) {
         '<svg class="tab-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="' + x[2] + '"/></svg>' +
         '<span>' + esc(x[1]) + '</span>' + (n ? '<i class="tab-badge">' + n + '</i>' : '') + '</button>';
     }).join('');
+    if (!items) return '';
     return '<div class="nav-grp"><span class="nav-grp-t">' + esc(grp.g) + '</span>' + items + '</div>';
   }).join('');
   var nav = $('#app-tabs');
@@ -6421,7 +6489,12 @@ if (sess && sess.tok && sess.role === 'teacher' && !getTeacher(sess.id)) {
        a teacher row still picks up announcements, chat, payments and requests */
     sbPullModules(t).then(function () { saveLocalOnly(); render(); });
   });
-} else if (sess && sess.tok && sess.role === 'teacher') {
+} else if (sess && sess.tok && sess.role === 'staff' && !getTeacher(sess.id)) {
+  sbHydrateTeacher(sess.id).then(function (t) {
+    if (!t) { render(); return; }
+    sbPullModules(t).then(function () { saveLocalOnly(); render(); });
+  });
+} else if (sess && sess.tok && (sess.role === 'teacher' || sess.role === 'staff')) {
   /* every load asks the database for the subscription, so a cached copy of the
      row can never stand in for the real one */
   sbEntitlement().then(function () { render(); });
