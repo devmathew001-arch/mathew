@@ -1208,6 +1208,7 @@ function loadSession() {
   if (sess && sess.role === 'staff' && !sess.tok) sess = null;
 }
 function login(role, id, tok, uid, ref) {
+  if (role === 'teacher') setTimeout(liveStart, 3000);
   sess = { role: role, id: id };
   ui.expired = false;
   if (tok) { SB.tok = tok; SB.uid = uid || null; sess.tok = tok; sess.uid = uid || null; }
@@ -3451,6 +3452,32 @@ function tLessons(t) {
 /* ---------- registration requests ---------- */
 
 function myRequests(tid) { return (db.requests || []).filter(function (r) { return r && r.teacherId === tid; }); }
+/* the workspace keeps itself current: the lists and badges behind the teacher
+   pages are re-read on a short beat and redrawn only when something changed */
+var _liveTimer = null, _liveSig = '';
+function liveStart() {
+  if (_liveTimer) return;
+  _liveTimer = setInterval(function () {
+    if (!sess || !sess.tok || sess.role !== 'teacher' || document.hidden) return;
+    var tid = sess.id;
+    Promise.all([
+      sbRest('students?select=id,subscription_state,name,phone&teacher_id=eq.' + tid),
+      sbRest('payment_requests?select=id,status&teacher_id=eq.' + tid)
+    ]).then(function (a) {
+      var rows = (a[0] && a[0].body) || [], pays = (a[1] && a[1].body) || [];
+      var sig = JSON.stringify([rows.map(function (x) { return x.id + x.subscription_state; }).sort(),
+        pays.map(function (x) { return x.id + x.status; }).sort()]);
+      if (sig === _liveSig) return;
+      var first = !_liveSig;
+      _liveSig = sig;
+      if (first) return;
+      var t = getTeacher(tid);
+      if (!t) return;
+      sbPullModules(t).then(function () { saveLocalOnly(); render(); });
+    }).catch(function () {});
+  }, 6000);
+}
+
 function pendingRequests(tid) { return myRequests(tid).filter(function (r) { return r.status === 'pending'; }); }
 
 function tRequests(t) {
@@ -3461,6 +3488,16 @@ function tRequests(t) {
         guardian: st.guardian || '', guardianPhone: st.guardianPhone || '', photo: st.photo || '',
         at: st.createdAt || nowISO(), status: 'pending', cloud: true });
     }
+  });
+  /* one card per person: the same student can arrive twice (a request row and a
+     pending student row, or a double submit). Keep the newest, drop the twins. */
+  var seenKey = {};
+  reqs = reqs.filter(function (r) {
+    if (!r.phone) return true;
+    var k = String(r.phone) + '|' + (r.status === 'pending' ? 'p' : 'd');
+    if (seenKey[k]) return false;
+    seenKey[k] = true;
+    return true;
   });
   var pending = reqs.filter(function (r) { return r.status === 'pending'; });
   var done = reqs.filter(function (r) { return r.status !== 'pending'; });
@@ -3493,7 +3530,9 @@ function tRequests(t) {
           '<div><span>رقم ولي الأمر</span><b>' + esc(r.guardianPhone || '—') + '</b></div>' +
         '</div>' +
         (r.payShot ? '<div class="pay-proof"><p class="muted-line sm">حوّل من: <b>' + esc(r.payFrom || '—') + '</b>' + (r.payPhone ? ' · ' + esc(r.payPhone) : '') + (r.payTime ? ' · ' + esc(when(r.payTime)) : '') + '</p>' +
-          (r.proof || getFile(r.payShot) ? '<img class="pay-shot" src="' + esc(r.proof || getFile(r.payShot).url || getFile(r.payShot).dataUrl) + '" alt="" />' : '') + '</div>' : '') +
+          (r.proof || getFile(r.payShot) ? '<button type="button" class="pay-shot-btn" data-act="proof-open" data-src="' + esc(r.proof || getFile(r.payShot).url || getFile(r.payShot).dataUrl) + '">' +
+            '<img class="pay-shot" src="' + esc(r.proof || getFile(r.payShot).url || getFile(r.payShot).dataUrl) + '" alt="إثبات التحويل" />' +
+            '<span class="pay-shot-zoom">اضغط لعرض الصورة بالحجم الكامل</span></button>' : '') + '</div>' : '') +
         (function () {
           var gs = myGroups(t.id);
           if (!gs.length) return '<p class="fhint" style="margin:12px 0 0">لسه مفيش مراحل. اكتب مراحلك من الإعدادات الأول، وبعدها اقبل الطالب فيها.</p>';
@@ -3527,9 +3566,16 @@ function acceptRequest(id, gid) {
   if (cloudSt) {
     cloudSt.state = 'active';
     if (gid) cloudSt.grade = gid;
+    /* the same person may have a second pending row: clear it too */
+    db.students.forEach(function (x) {
+      if (x.id !== cloudSt.id && x.teacherId === cloudSt.teacherId && x.state === 'pending' && x.phone && x.phone === cloudSt.phone) {
+        x.state = 'active'; x.grade = cloudSt.grade;
+        sbRest('students?id=eq.' + x.id, 'PATCH', { subscription_state: 'active', data: x }, { Prefer: 'return=minimal' });
+      }
+    });
     saveDB();
     sbRest('students?id=eq.' + cloudSt.id, 'PATCH', { subscription_state: 'active', data: cloudSt }, { Prefer: 'return=minimal' });
-    toast('الطالب اتقبل. يقدر يدخل برقمه والكود اللي شافه وقت التسجيل.');
+    toast('تم القبول — ' + cloudSt.name + ' بقى طالب عندك');
     render();
     return;
   }
@@ -5642,6 +5688,17 @@ function updateAttCounts(lessonId) {
 
 function newActs(el, act, id) {
   if (act === 'ics') { downloadIcs(id); return true; }
+  if (act === 'proof-open') {
+    var src = e.target.closest('[data-act]').getAttribute('data-src');
+    if (src) {
+      var lb = document.createElement('div');
+      lb.className = 'proof-lightbox';
+      lb.innerHTML = '<img src="' + esc(src) + '" alt="إثبات التحويل" /><button type="button" class="proof-close" aria-label="اقفل">×</button>';
+      lb.addEventListener('click', function () { lb.remove(); });
+      document.body.appendChild(lb);
+      return true;
+    }
+  }
   if (act === 'staff-del') {
     if (!window.confirm('تشيله من الفريق؟ مش هيقدر يدخل تاني.')) return true;
     sbRest('staff_members?id=eq.' + encodeURIComponent(id), 'DELETE').then(function (r) {
