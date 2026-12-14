@@ -1501,3 +1501,8 @@ body.s-shell .seg.lesson-filter{z-index:3}
 /* the avatar: initials always render, the photo sits on top when it loads */
 body.s-shell .who{position:relative}
 body.s-shell .who .who-img{position:absolute;inset-inline-start:0;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;object-fit:cover}
+/* the filter chips need real contrast on the light page */
+body.s-shell .seg{display:flex;gap:8px;flex-wrap:wrap}
+body.s-shell .seg-i{background:#fff;border:1px solid #e2e8f0;color:#4b5563;font:inherit;font-size:.82rem;padding:7px 13px;border-radius:999px}
+body.s-shell .seg-i.on{background:#e6edff;border-color:#c3d0ff;color:#2440c9;font-weight:600}
+body.s-shell .seg-i b{font-weight:600;opacity:.8}

@@ -5802,8 +5802,8 @@ function lessonCard(l, s, big) {
   }
   if (l.kind === 'centre' && l.location) actions += '<span class="pill ghost">' + esc(l.location) + '</span>';
   actions += '<button type="button" class="btn btn-glass btn-sm" data-act="ics" data-id="' + esc(l.id) + '">ضيف للتقويم</button>';
-  var prog = l.kind === 'recorded' ? watchProgress(l, s) : 0;
-  var progBlock = l.kind === 'recorded'
+  var prog = (l.kind === 'recorded' && !locked) ? watchProgress(l, s) : 0;
+  var progBlock = (l.kind === 'recorded' && !locked)
     ? '<div class="lc-progress"><i style="width:' + Math.round(prog * 100) + '%"></i></div>' +
       '<p class="muted-line sm" style="margin-top:6px">' + (prog > 0 ? 'اتفرجت على ' + Math.round(prog * 100) + '%' : 'لسه ماتفرجتش') + '</p>'
     : '';
