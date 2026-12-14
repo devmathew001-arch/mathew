@@ -2444,6 +2444,15 @@ function pubLayoutA(t, d, extra) {
       '<button type="button" class="reg-x" data-regclose="1" aria-label="اقفل">×</button>' +
       '<h2>سجّل معايا</h2>' + studentRegisterForm(t, ui.draft || {}) + '</div></div>';
   }
+  /* footer: Sahlahaly mark, his links, support */
+  var so3 = t.social || {};
+  var soLinks = SOCIAL_KEYS.filter(function (k) { return so3[k[0]]; }).map(function (k) {
+    return '<a href="' + esc(so3[k[0]]) + '" target="_blank" rel="noopener noreferrer">' + k[1] + '</a>'; }).join('');
+  var sup = (window.SZ_CONTACT || { phone: '01289301046', whatsapp: '201289301046', email: 'support@sahlahaly.com' });
+  html += '<footer class="pv-a-foot"><div class="pv-a-foot-brand"><img src="/assets/logo-256.png" alt="سهلها لي" width="40" height="40" /><div><b>سهلها لي</b><span>صفحة ' + esc(t.name || '') + ' على منصة سهلها لي</span></div></div>' +
+    (soLinks ? '<div class="pv-a-foot-so">' + soLinks + '</div>' : '') +
+    '<div class="pv-a-foot-sup"><span>الدعم الفني</span><a href="https://wa.me/' + esc(sup.whatsapp) + '" target="_blank" rel="noopener noreferrer">واتساب ' + esc(sup.phone) + '</a>' +
+    '<a href="mailto:' + esc(sup.email) + '">' + esc(sup.email) + '</a></div></footer>';
   return html + '</div>';
 }
 
@@ -5034,9 +5043,25 @@ function faqCard(t) {
         '<button type="button" class="btn btn-glass btn-sm" data-act="faq-del" data-id="' + esc(f.id) + '">امسح</button></div>';
     }).join('') : '<p class="muted-line">مفيش أسئلة. الصفحة مش هتعرض الجزء ده.</p>') + form + '</section>';
 }
+/* his social links: filled in here, shown in the footer of his page */
+var SOCIAL_KEYS = [['facebook', 'Facebook'], ['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['youtube', 'YouTube']];
+function cleanSocialUrl(v) {
+  v = String(v || '').trim();
+  if (!v) return '';
+  if (!/^https?:\/\//i.test(v)) v = 'https://' + v.replace(/^\/+/, '');
+  try { var u = new URL(v); if (!/^https?:$/.test(u.protocol) || u.hostname.indexOf('.') < 0) return null; return u.href; } catch (e) { return null; }
+}
+function socialCard(t) {
+  var so = t.social || {};
+  return '<section class="t-card"><div class="card-head"><h3>روابط السوشيال ميديا</h3></div>' +
+    '<p class="muted-line">بتظهر في أسفل صفحتك العامة. سيب الخانة فاضية لو مفيش حساب.</p>' +
+    '<form data-form="social-save" novalidate>' +
+    SOCIAL_KEYS.map(function (k) { return field({ name: 'so_' + k[0], label: k[1], placeholder: 'https://', value: so[k[0]] || '' }); }).join('') +
+    '<div class="form-actions"><button class="btn btn-solid btn-sm" type="submit">احفظ الروابط</button></div></form></section>';
+}
 function tSettings(t) {
   return '<section class="pg-head"><div class="pg-head-t"><h1>الإعدادات</h1><p>بياناتك، طرق التحصيل، وإيميلك</p></div></section>' +
-    '<div class="set-stack">' + tSettingsBody(t) + faqCard(t) + '<section class="t-card">' + planCardVisa(t) + '</section></div>';
+    '<div class="set-stack">' + tSettingsBody(t) + faqCard(t) + socialCard(t) + '<section class="t-card">' + planCardVisa(t) + '</section></div>';
 }
 
 /* the subscription as a card he carries, not a table row */
@@ -6964,6 +6989,16 @@ function onSubmit(e) {
       });
     });
     return;
+  }
+
+  if (kind === 'social-save') {
+    var ts = getTeacher(sess.id), so2 = Object.assign({}, ts.social || {}), badSo = '';
+    SOCIAL_KEYS.forEach(function (k) {
+      var u = cleanSocialUrl(d['so_' + k[0]]);
+      if (u === null) badSo = k[1]; else if (u === '') delete so2[k[0]]; else so2[k[0]] = u;
+    });
+    if (badSo) { toast('رابط ' + badSo + ' مش صحيح'); return; }
+    ts.social = so2; saveDB(); toast('الروابط اتحفظت'); render(); return;
   }
 
   if (kind === 'faq-save') {
