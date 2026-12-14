@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — public restaurant site + digital menu */
-import * as L from './lib.js?v=15';
+import * as L from './lib.js?v=16';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');
@@ -45,6 +45,7 @@ async function boot() {
   const rest = st.data.restaurant;
   st.cur = rest.currency || 'EGP';
   st.lang = L.store.get('site_lang', rest.default_locale || 'ar');
+  L.setLang(st.lang);
   document.documentElement.lang = st.lang;
   document.documentElement.dir = st.lang === 'ar' ? 'rtl' : 'ltr';
   document.documentElement.dataset.theme = rest.theme || 'dark';
@@ -117,7 +118,7 @@ function render() {
             <span class="muted small">${visible.filter(p => p.category_id === c.id).length}</span>
           </div>
           <div class="menu-grid">
-            ${visible.filter(p => p.category_id === c.id).map(p => dishCard(p, groups, items)).join('')}
+            ${visible.filter(p => p.category_id === c.id).map((p, i) => dishCard(p, groups, items, i)).join('')}
           </div>
         </section>`).join('')}
       ${!visible.length ? `<div class="card card-pad"><div class="empty">${ic('search')}<b>${tr('مفيش نتايج', 'No results')}</b></div></div>` : ''}
@@ -171,7 +172,12 @@ function render() {
   ${st.cart.length ? `<button class="btn primary cart-fab" id="cartBtn">${ic('bag')} ${tr('طلبك', 'Your order')} · ${st.cart.reduce((a, b) => a + b.qty, 0)} · ${money(cartTotal(), st.cur)}</button>` : ''}`;
 
   // wiring
-  document.getElementById('langBtn').onclick = () => { st.lang = st.lang === 'ar' ? 'en' : 'ar'; L.store.set('site_lang', st.lang); render(); };
+  document.getElementById('langBtn').onclick = () => {
+    st.lang = st.lang === 'ar' ? 'en' : 'ar';
+    L.store.set('site_lang', st.lang);
+    L.setLang(st.lang);
+    render();
+  };
   app.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { st.filter = b.dataset.cat; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
   const q = document.getElementById('q');
   q.oninput = L.debounce(() => { st.q = q.value; render(); document.getElementById('q').focus(); }, 320);
@@ -184,11 +190,12 @@ function render() {
   if (rv) rv.onclick = openReview;
 }
 
-function dishCard(p, groups, items) {
-  const img = (p.images || [])[0];
+function dishCard(p, groups, items, index = 99) {
+  const raw = Array.isArray(p.images) ? p.images[0] : (typeof p.images === 'string' ? p.images.replace(/^\["?|"?\"]$/g, '') : null);
+  const img = raw || null;
   const price = p.compare_price || p.price;
   return `<article class="card dish" data-dish="${p.id}">
-    <div class="tile">${img ? `<img src="${esc(img)}" alt="${esc(pick(p, 'name'))}" loading="lazy">` : `<div class="ph">${ic('flame')}</div>`}</div>
+    <div class="tile">${img ? `<img src="${esc(img)}" alt="${esc(pick(p, 'name'))}" loading="${index < 6 ? 'eager' : 'lazy'}" ${index < 3 ? 'fetchpriority="high"' : ''}>` : `<div class="ph">${ic('flame')}</div>`}</div>
     <div class="body">
       <div class="row" style="gap:6px;align-items:flex-start">
         <b style="font-size:15px;flex:1">${esc(pick(p, 'name'))}</b>
@@ -220,7 +227,7 @@ function openDish(id, groups, items) {
   const gs = groups.filter(g => g.product_id === id);
   const chosen = {};
   const body = `<div class="stack" style="gap:16px">
-    ${(p.images || [])[0] ? `<div class="tile" style="aspect-ratio:16/9"><img src="${esc(p.images[0])}" alt=""></div>` : ''}
+    ${(Array.isArray(p.images) ? p.images[0] : null) ? `<div class="tile" style="aspect-ratio:16/9"><img src="${esc(p.images[0])}" alt="" loading="eager"></div>` : ''}
     <p class="small muted" style="margin:0">${esc(pick(p, 'description') || '')}</p>
     ${gs.map(g => `<div class="stack" style="gap:8px">
       <div class="spread"><b class="small">${esc(pick(g, 'name'))}</b>${g.is_required ? `<span class="badge accent tiny">${tr('مطلوب', 'Required')}</span>` : ''}</div>

@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — customer loyalty card */
-import * as L from './lib.js?v=15';
+import * as L from './lib.js?v=16';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');
@@ -20,6 +20,7 @@ async function boot() {
   if (!r.ok || !r.body?.ok) { app.innerHTML = `<div class="card card-pad"><h2>${tr('الكارت غير موجود', 'Card not found')}</h2></div>`; return; }
   const d = r.body, c = d.customer, rest = d.restaurant, s = d.loyalty || {};
   lang = L.store.get('site_lang', 'ar');
+  L.setLang(lang);
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.documentElement.style.setProperty('--accent', rest.primary_color || '#8b5cf6');
   document.documentElement.style.setProperty('--accent-2', rest.accent_color || '#22d3ee');
@@ -107,7 +108,12 @@ async function boot() {
   <div class="site-foot"><a class="btn sm" href="./site.html#/r/${esc(rest.slug)}">${ic('book')} ${tr('المنيو', 'Menu')}</a>
     <span class="row" style="gap:6px">${ic('sparkle')} Sahlahaly</span></div>`;
 
-  document.getElementById('langBtn').onclick = () => { L.store.set('site_lang', lang === 'ar' ? 'en' : 'ar'); location.reload(); };
+  document.getElementById('langBtn').onclick = () => {
+    const next = lang === 'ar' ? 'en' : 'ar';
+    L.store.set('site_lang', next);
+    L.setLang(next);
+    location.reload();
+  };
   L.makeQR(document.getElementById('qr'), tk, 200);
 }
 
