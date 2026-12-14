@@ -1596,3 +1596,7 @@ html.pub-page .pv-a-in, html.pub-page .pv-a-hero::before, html.pub-page .pv-a-he
 .ann-block p { margin: 0; font-size: .88rem; line-height: 1.7; color: #334155; }
 .ann-block .ap-foot { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
 .st-thread { max-height: 460px; }
+
+/* on a phone the thread's input must clear the pill bar, or «ابعت» hides behind it */
+.s-shell .chat-input { padding-bottom: 96px; }
+.s-shell .chat-thread { padding-bottom: 6px; }
