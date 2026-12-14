@@ -2382,7 +2382,7 @@ function pubLayoutA(t, d, extra) {
     '</header>' +
     '<section class="pv-a-strip">' +
       '<div><b>' + d.groups.length + '</b><span>مرحلة</span></div>' +
-      '<div><b>' + (d.pkgs.length || d.ways.length) + '</b><span>باقة</span></div>' +
+      '<div><b>' + (d.pkgs.length || d.ways.length) + '</b><span>' + (d.pkgs.length ? 'باقة' : 'طريقة دفع') + '</span></div>' +
       '<div><b>' + d.upcoming.length + '</b><span>حصة قادمة</span></div>' +
     '</section>' + (extra.top || '');
 
