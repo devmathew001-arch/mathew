@@ -4616,6 +4616,7 @@ function tSubs(t) {
         selectField({ name: 'pk_period', label: 'المدة', value: edp ? edp.period : 'monthly', empty: 'اختار', options: [
           { value: 'monthly', label: 'شهري' }, { value: 'term', label: 'بالترم' }, { value: 'perLesson', label: 'بالحصة' }] }) +
       '</div>' +
+      field({ name: 'pk_lessons', label: 'عدد الحصص اللي بتغطيها (اختياري)', type: 'number', placeholder: '8', value: edp && edp.lessons ? String(edp.lessons) : '' }) +
       field({ name: 'pk_note', label: 'تفاصيل قصيرة (اختياري)', placeholder: '٨ حصص + ملازم + امتحانات', value: edp ? (edp.note || '') : '' }) +
       '<div class="form-actions"><button class="btn btn-solid btn-sm" type="submit">' + (edp ? 'احفظ التعديل' : 'ضيف الباقة') + '</button>' +
       '<button class="btn btn-glass btn-sm" type="button" data-act="pkg-cancel">إلغاء</button></div></form>';
@@ -4623,12 +4624,13 @@ function tSubs(t) {
   if (!pkgs.length) {
     html += '<div class="empty"><b>مفيش باقات لسه</b><span>ضيف باقة، وحدد لكل مرحلة سعرها.</span><button type="button" class="btn btn-solid btn-sm" data-act="pkg-new">ضيف باقة</button></div>';
   } else {
-    html += '<table class="tbl"><thead><tr><th>الباقة</th><th>المرحلة</th><th>السعر</th><th>المدة</th><th></th></tr></thead><tbody>' +
+    html += '<table class="tbl"><thead><tr><th>الباقة</th><th>المرحلة</th><th>السعر</th><th>المدة</th><th>عليها</th><th></th></tr></thead><tbody>' +
       pkgs.map(function (p) {
         return '<tr><td><b>' + esc(p.name) + '</b>' + (p.note ? '<div class="muted" style="font-size:.78rem">' + esc(p.note) + '</div>' : '') + '</td>' +
           '<td class="muted">' + esc(p.stage || 'كل المراحل') + '</td>' +
           '<td>' + (Number(p.price) || 0) + ' ج.م</td>' +
-          '<td class="muted">' + esc(pkgPeriodText(p.period)) + '</td>' +
+          '<td class="muted">' + esc(pkgPeriodText(p.period)) + (Number(p.lessons) ? ' · ' + Number(p.lessons) + ' حصة' : '') + '</td>' +
+          '<td class="muted">' + pkgStudentsCount(t, p.id) + ' طالب</td>' +
           '<td style="white-space:nowrap"><button type="button" class="btn btn-glass btn-sm" data-act="pkg-edit" data-id="' + esc(p.id) + '">تعديل</button> ' +
           '<button type="button" class="btn btn-glass btn-sm" data-act="pkg-del" data-id="' + esc(p.id) + '">امسح</button></td></tr>';
       }).join('') + '</tbody></table>';
@@ -4646,19 +4648,41 @@ function tSubs(t) {
   if (!studs.length) {
     html += '<div class="empty"><b>مفيش طلبة لسه</b><span>لما طالب يسجل، اشتراكه يظهر هنا.</span><button type="button" class="btn btn-solid btn-sm" data-act="new-student">ضيف طالب</button></div>';
   } else {
-    html += '<table class="tbl" id="subs-rows"><thead><tr><th>الطالب</th><th>المرحلة</th><th>الحالة</th><th>آخر دفعة</th><th></th></tr></thead><tbody>' +
+    html += '<table class="tbl" id="subs-rows"><thead><tr><th>الطالب</th><th>المرحلة</th><th>الحالة</th><th>الباقة</th><th>آخر دفعة</th><th></th></tr></thead><tbody>' +
       studs.map(function (st) {
         var lab = stLabel(st);
         var p = studentPayState(st);
         return '<tr data-row data-text="' + esc(st.name || '') + '"><td><div class="cell-u"><img src="' + esc(st.photo || 'img/avatar-blank.svg') + '" alt=""><span>' + esc(st.name) + '</span></div></td>' +
           '<td class="muted">' + esc(st.grade || '—') + '</td>' +
           '<td><span class="pill-s ' + lab[1] + '">' + lab[0] + '</span></td>' +
+          '<td>' + pkgPickerFor(t, st) + '</td>' +
           '<td class="muted">' + (p.last && p.last.at ? esc(parseTS(p.last.at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })) + ' · ' + Number(p.last.amount || 0).toLocaleString('en-US') + ' ج.م' : '—') + '</td>' +
           '<td style="text-align:end"><button type="button" class="btn btn-glass btn-sm" data-act="open-student" data-id="' + esc(st.id) + '">افتح</button></td></tr>';
       }).join('') + '</tbody></table>';
   }
   html += '</section>';
   return html;
+}
+
+
+/* ---------- packages: a price, a set of lessons, and who is on it ---------- */
+function pkgStudentsCount(t, pkgId) {
+  return myStudents(t.id).filter(function (s) { return s.pkgId === pkgId; }).length;
+}
+function pkgOfStudent(s) {
+  if (!s || !s.pkgId) return null;
+  var tt = getTeacher(s.teacherId);
+  return ((tt && tt.packages) || []).filter(function (p) { return p.id === s.pkgId; })[0] || null;
+}
+function pkgPickerFor(t, st) {
+  var list = myPackages(t);
+  if (!list.length) return '<span class="muted">مفيش باقات</span>';
+  var cur = st.pkgId || '';
+  return '<select class="inp" style="max-width:190px" data-act="pkg-assign" data-id="' + esc(st.id) + '">' +
+    '<option value=""' + (cur ? '' : ' selected') + '>مفيش باقة</option>' +
+    list.map(function (p) {
+      return '<option value="' + esc(p.id) + '"' + (cur === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>';
+    }).join('') + '</select>';
 }
 
 function tReviews(t) {
@@ -4907,7 +4931,12 @@ function sPay(s) {
     return '<div class="col-row"><span>' + esc(label) + '</span><b>' + esc(val) + '</b>' + (obj.holder ? '<i>' + esc(obj.holder) + '</i>' : '') + '</div>';
   }
   var payLessonObj = ui.payLesson ? getLesson(ui.payLesson) : null;
-  var html = (payLessonObj
+  var myPkg = pkgOfStudent(s);
+  var html = (myPkg
+      ? '<section class="t-card"><h3>انت على باقة: ' + esc(myPkg.name) + '</h3>' +
+        '<p class="muted-line">' + Number(myPkg.price || 0) + ' ج.م' + (Number(myPkg.lessons) ? ' · ' + Number(myPkg.lessons) + ' حصة' : '') +
+        ' · ' + esc(pkgPeriodText(myPkg.period)) + '. الحصص مفتوحة لك، ومفيش دفع لكل حصة.</p></section>'
+      : '') + (payLessonObj
       ? '<section class="t-card"><h3>دفع حصة: ' + esc(payLessonObj.title) + '</h3>' +
         '<p class="muted-line">سعر الحصة ' + (lessonPriceOf(payLessonObj, s) || 0) + ' ج.م · ' + esc(when(payLessonObj.startsAt)) + '</p></section>'
       : '') +
@@ -5642,6 +5671,8 @@ function lessonPaid(l, s) {
    and the local cache on a phone may not have the teacher's pay block at all,
    so the student's own plan is the fallback rather than a silent "monthly" */
 function lessonBasis(s) {
+  /* a student on a package paid once for a set of lessons: never charge him per lesson as well */
+  if (pkgOfStudent(s)) return 'package';
   var t = getTeacher(s.teacherId) || {};
   var m = (t.pay && t.pay.model) || s.plan || '';
   return m === 'perLesson' ? 'perLesson' : 'monthly';
@@ -6708,6 +6739,17 @@ function newActs(el, act, id) {
   if (act === 'edit-group') { ui.compose = 'group'; ui.editId = id; render(); return true; }
   if (act === 'open-student') { go('#/teacher/student/' + id); return true; }
   if (act === 'pay-lesson') { ui.payLesson = id; go('#/student/pay'); return true; }
+  if (act === 'pkg-assign') {
+    var stuA = getStudent(id), pkgA = el.value || '';
+    if (stuA) {
+      stuA.pkgId = pkgA;
+      if (pkgA) { stuA.plan = 'package'; stuA.state = 'active'; }
+      saveDB();
+      toast(pkgA ? 'الطالب بقى على الباقة' : 'الطالب خرج من الباقة');
+      render();
+    }
+    return true;
+  }
   if (act === 'toggle-roster') { ui.roster = !ui.roster; render(); return true; }
   if (act === 'roster-stage') { ui.rosterStage = id; render(); return true; }
   if (act === 'wiz-next') {
@@ -7559,9 +7601,10 @@ function onSubmit(e) {
     if (editing2) {
       editing2.name = String(d.pk_name).trim(); editing2.stage = d.pk_stage || ''; editing2.price = price2;
       editing2.period = d.pk_period || 'monthly'; editing2.note = d.pk_note || '';
+      editing2.lessons = Number(d.pk_lessons) || 0;
     } else {
       tp2.packages.push({ id: uuidv4(), name: String(d.pk_name).trim(), stage: d.pk_stage || '', price: price2,
-        period: d.pk_period || 'monthly', note: d.pk_note || '', at: nowISO() });
+        period: d.pk_period || 'monthly', note: d.pk_note || '', lessons: Number(d.pk_lessons) || 0, at: nowISO() });
     }
     ui.compose = null; ui.editPkg = null; ui.err = {};
     saveDB(); toast(editing2 ? 'الباقة اتعدلت' : 'الباقة اتضافت'); render();
