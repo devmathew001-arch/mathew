@@ -1686,8 +1686,25 @@ function render() {
     afterRender(); return;
   }
 
+  // parent area: the same account as the student, a read-only door
+  if (p[0] === 'parent') {
+    if (p[1] === 'login') {
+      document.body.classList.remove('s-shell');
+      setTop(''); setTabs(null);
+      app.innerHTML = viewParentLogin() + '<section class="auth-note"><p>ولي الأمر بيدخل برقم الطالب وكلمة السر بتاعته. الشاشة دي للعرض بس — مفيش حاجة بتتعدل منها.</p></section>';
+      afterRender(); return;
+    }
+    if (!sess || sess.role !== 'parent') { location.replace('#/parent/login'); return; }
+    if (!getStudent(sess.id)) { location.replace('#/parent/login'); return; }
+    drawParentShell();
+    app.innerHTML = viewParentHome();
+    afterRender(); return;
+  }
+
   // student area
   if (p[0] === 'student') {
+    /* one account, one identity at a time: a parent session never renders the student shell */
+    if (sess && sess.role === 'parent') { location.replace('#/parent/home'); return; }
     if (!sess || sess.role !== 'student') { location.replace('#/student/login'); return; }
     var stab = p[1] || 'home';
     ui.tab = stab;
@@ -1869,6 +1886,7 @@ function viewGate() {
     '<div class="hero-cta" style="justify-content:center">' +
       '<a class="btn btn-solid" href="#/teacher/signup">سجّل كمدرس</a>' +
       '<a class="btn btn-glass" href="#/student/login">أنا طالب</a>' +
+      '<a class="btn btn-glass" href="#/parent/login">دخول ولي الأمر</a>' +
     '</div>' +
   '</section>' +
   noteBox('البيانات بتتحفظ على السيرفر: صفحة المدرس وحصصه وطلبه بيتفتحوا من أي جهاز.');
@@ -2086,6 +2104,113 @@ function viewRequested() {
   '</section>';
 }
 
+function viewParentLogin() {
+  return '<section class="t-card">' +
+    '<a href="' + backHref() + '" style="font-size:.8rem;color:var(--muted)">→ رجوع</a>' +
+    '<h2 style="font-size:1.35rem;margin:10px 0 4px">دخول ولي الأمر</h2>' +
+    '<p style="color:var(--muted);font-size:.86rem;margin:0 0 16px">برقم ابنك اللي سجل بيه وكلمة السر بتاعته. بتشوف تقدمه وحضوره ودرجاته وإجاباته، ومش بتعدّل حاجة.</p>' +
+    '<form data-form="parent-login" novalidate>' +
+      field({ name: 'phone', label: 'رقم موبايل الطالب', placeholder: '01xxxxxxxxx', required: true }) +
+      field({ name: 'password', label: 'كلمة السر بتاعته', type: 'password', required: true }) +
+      '<div class="form-actions"><button class="btn btn-solid" type="submit">دخول</button>' +
+      '<a class="btn btn-glass" href="#/student/login">أنا الطالب نفسه</a></div>' +
+    '</form>' +
+  '</section>';
+}
+
+function drawParentShell() {
+  var s = getStudent(sess.id);
+  var t = getTeacher(s.teacherId);
+  document.body.classList.add('s-shell');
+  setTop(
+    '<a class="brand" href="#/parent/home" aria-label="سهلها لي"><img class="brand-mark" src="../assets/logo-256.png" alt="" /></a>' +
+    '<div class="who">' + (s.photo ? '<img src="' + esc(s.photo) + '" alt="" />' : avatarInitials(s.name)) +
+      '<div class="txt"><b>' + esc(s.name) + '</b><span>ولي أمر' + (t ? ' · ' + esc(t.subject || '') : '') + '</span></div></div>' +
+    '<div class="spacer"></div>' +
+    '<span class="pill ok" style="margin-inline-end:8px">عرض فقط</span>' +
+    '<button type="button" class="btn btn-glass btn-sm" data-act="parent-logout">خروج</button>'
+  );
+  setTabs(null);
+}
+
+/* what a parent came to see, from the same records the student portal reads */
+function viewParentHome() {
+  var s = getStudent(sess.id);
+  if (!s) return emptyBox('مفيش حساب', '');
+  var t = getTeacher(s.teacherId);
+  var lessons = sLessonsVisible(s);
+  var past = lessons.filter(function (l) { return parseTS(l.startsAt) < new Date(); })
+    .sort(function (a, b) { return byDate(b.startsAt, a.startsAt); });
+  var upcoming = lessons.filter(function (l) { return parseTS(l.startsAt) > new Date(); })
+    .sort(function (a, b) { return byDate(a.startsAt, b.startsAt); });
+  var attended = past.filter(function (l) { return !!attendanceFor(l.id, s.id); }).length;
+  var attPct = past.length ? Math.round(attended / past.length * 100) : 0;
+  var last = past[0];
+  var lastAtt = last ? attendanceFor(last.id, s.id) : null;
+  var missed = past.filter(function (l) { return !attendanceFor(l.id, s.id); }).length;
+  var subs = db.subs.filter(function (x) { return x.studentId === s.id; });
+  var got = 0, max = 0;
+  subs.forEach(function (x) {
+    var w = x.kind === 'exam' ? getExam(x.refId) : getHw(x.refId);
+    if (!w) return;
+    got += Number(x.autoScore || 0) + Number(x.teacherScore || 0);
+    max += (w.questions || []).reduce(function (a, q) { return a + (Number(q.points) || 1); }, 0);
+  });
+  var avgPct = max ? Math.round(got / max * 100) : null;
+
+  var head = '<section class="t-card">' +
+    '<div class="card-head"><h3>' + esc(s.name) + '</h3><span class="pill ok">عرض فقط</span></div>' +
+    '<p class="muted-line" style="margin:0">' + esc(s.grade || '') + (t ? ' · ' + esc(t.name) + ' · ' + esc(t.subject || '') : '') + '</p>' +
+  '</section>';
+
+  var overall = '<section class="s-stats">' +
+    '<div class="s-stat"><span>نسبة الحضور</span><b>' + attPct + '%</b><i>' + attended + ' من ' + past.length + ' حصة</i></div>' +
+    '<div class="s-stat"><span>حصص غاب عنها</span><b>' + missed + '</b><i>' + (past.length ? 'من ' + past.length : 'لسه مفيش حصص') + '</i></div>' +
+    '<div class="s-stat"><span>متوسط الدرجات</span><b>' + (avgPct === null ? '—' : avgPct + '%') + '</b><i>' + (max ? got + ' من ' + max : 'لسه مفيش درجات') + '</i></div>' +
+    '<div class="s-stat"><span>حصص جاية</span><b>' + upcoming.length + '</b><i>' + (upcoming[0] ? fmtShort(upcoming[0].startsAt) : 'مفيش في الجدول') + '</i></div>' +
+  '</section>';
+
+  var lastCard = '<section class="t-card"><h3>آخر حصة</h3>' +
+    (last ? '<div class="att-row"><div class="grow"><b>' + esc(last.title) + '</b><p>' + esc(fmtShort(last.startsAt)) + '</p></div>' +
+      '<span class="pill ' + (lastAtt ? 'ok' : 'warn') + '">' + (lastAtt ? 'حضر' : 'غاب') + '</span></div>'
+      : '<p class="muted-line">لسه محصلش حصة.</p>') +
+    (upcoming[0] ? '<p class="muted-line" style="margin:10px 0 0">الحصة الجاية: <b>' + esc(upcoming[0].title) + '</b> · ' + esc(fmtShort(upcoming[0].startsAt)) + '</p>' : '') +
+  '</section>';
+
+  var attRows = past.slice(0, 12).map(function (l) {
+    var a = attendanceFor(l.id, s.id);
+    return '<tr><td class="wrap-cell">' + esc(l.title) + '</td><td>' + esc(fmtShort(l.startsAt)) + '</td>' +
+      '<td><span class="pill ' + (a ? 'ok' : 'warn') + '">' + (a ? (a.status === 'late' ? 'متأخر' : 'حضر') : 'غاب') + '</span></td></tr>';
+  }).join('');
+  var attCard = '<section class="t-card"><h3>الحضور والغياب</h3>' +
+    (past.length ? '<div class="table-wrap"><table class="t-table"><thead><tr><th>الحصة</th><th>التاريخ</th><th>الحالة</th></tr></thead><tbody>' + attRows + '</tbody></table></div>'
+      : emptyBox('لسه مفيش حصص', 'أول ما تبدأ الحصص، الحضور هيظهر هنا.')) +
+  '</section>';
+
+  var examBlocks = db.exams.filter(function (e) {
+    return e.teacherId === s.teacherId && workVisibleTo(e, s) && subFor('exam', e.id, s.id);
+  }).map(function (e) {
+    var sb = subFor('exam', e.id, s.id);
+    var total = (e.questions || []).reduce(function (a, q) { return a + (Number(q.points) || 1); }, 0);
+    var score = Number(sb.autoScore || 0) + Number(sb.teacherScore || 0);
+    var qs = (e.questions || []).map(function (q, i) {
+      var ans = (sb.answers || {})[q.id];
+      var shown = Array.isArray(ans) ? ans.join('، ') : (ans === undefined || ans === null || ans === '' ? 'مفيش إجابة' : String(ans));
+      var right = q.correct !== undefined && q.correct !== null && String(ans) === String(q.correct);
+      return '<div class="att-row" style="display:block"><p style="margin:0 0 4px"><b>' + (i + 1) + '. ' + esc(q.q || q.text || '') + '</b></p>' +
+        '<p style="margin:0;color:var(--muted);font-size:.86rem">إجابته: <span style="color:' + (right ? '#7ee0a0' : 'var(--text)') + '">' + esc(shown) + '</span>' +
+        (q.points ? ' · ' + (Number(q.points) || 1) + ' درجة' : '') + '</p></div>';
+    }).join('');
+    return '<details class="t-card" style="margin-top:10px"><summary style="cursor:pointer"><b>' + esc(e.title) + '</b> · ' + score + ' من ' + total + ' · ' + esc(fmtShort(sb.submittedAt)) + '</summary>' +
+      '<div style="margin-top:10px">' + (qs || '<p class="muted-line">مفيش أسئلة.</p>') + '</div></details>';
+  }).join('');
+  var examCard = '<section class="t-card"><h3>الامتحانات وإجاباته</h3>' +
+    (examBlocks || emptyBox('لسه مفيش امتحانات مسلّمة', 'لما يسلّم امتحان، إجاباته ودرجته هيظهروا هنا.')) + '</section>';
+
+  return head + overall + lastCard + attCard + sGrades(s) + examCard +
+    noteBox('دي شاشة عرض لولي الأمر: بتشوف كل حاجة عن ابنك، ومفيش أي تعديل من هنا. لو في حاجة غلط، كلّم المدرس.');
+}
+
 function viewStudentSetPass() {
   return '<section class="t-card">' +
     '<a href="#/student/login" style="font-size:.8rem;color:var(--muted)">→ دخول الطالب</a>' +
@@ -2110,7 +2235,7 @@ function viewStudentLogin() {
       field({ name: 'phone', label: 'رقم الموبايل', placeholder: '01xxxxxxxxx', required: true }) +
       field({ name: 'password', label: 'كلمة السر', type: 'password', required: true }) +
       errFor('login') +
-      '<p class="fhint">لو المدرس ضافك بنفسه ومفيش عندك كلمة سر، <a href="#/student/set-pass" style="font-weight:700">اختار كلمة السر بتاعتك من هنا</a>.</p>' +
+      '<p class="fhint">لو المدرس ضافك بنفسه ومفيش عندك كلمة سر، <a href="#/student/set-pass" style="font-weight:700">اختار كلمة السر بتاعتك من هنا</a>. ولو انت ولي أمر، <a href="#/parent/login" style="font-weight:700">ادخل من هنا</a>.</p>' +
       '<div class="form-actions"><button class="btn btn-solid" type="submit">دخول</button><a class="btn btn-glass" href="' + (backHref() === '#/' ? '#/student/signup' : backHref() + '" data-go-reg="1') + '">حساب جديد</a></div>' +
     '</form>' +
   '</section>';
@@ -6440,6 +6565,7 @@ function newActs(el, act, id) {
     ui.wizStep = dcur + 1; render(); return true;
   }
   if (act === 's-more') { studentMoreSheet(); return true; }
+  if (act === 'parent-logout') { logout('#/parent/login'); return true; }
   if (act === 'sw-next') {
     var sf = document.querySelector('form[data-form=student-signup]');
     var scur = ui.swStep || 1;
@@ -6920,6 +7046,33 @@ function onSubmit(e) {
         });
       });
     });
+    return;
+  }
+
+  if (kind === 'parent-login') {
+    var pph = String(d.phone || '').replace(/\D/g, '');
+    if (pph.length > 11) pph = pph.replace(/^0*20/, '');
+    if (pph.length === 10 && pph.charAt(0) === '1') pph = '0' + pph;
+    var pbtn = form.querySelector('button[type=submit]');
+    if (pbtn) { pbtn.disabled = true; pbtn.textContent = 'بندخل…'; }
+    var pstop = function (msg) {
+      if (pbtn) { pbtn.disabled = false; pbtn.textContent = 'دخول'; }
+      var box = form.querySelector('.login-note');
+      if (!box) { box = document.createElement('div'); box.className = 'login-note warn-line'; form.insertBefore(box, form.firstChild); }
+      box.textContent = msg;
+      if (box.scrollIntoView) box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    };
+    if (!pph || !d.password) { pstop('اكتب رقم الطالب وكلمة السر.'); return; }
+    sbAuth('token?grant_type=password', { email: sbEmail('s', pph), password: d.password }).then(function (r) {
+      if (!r.ok) { pstop('الرقم أو كلمة السر مش مطابقين.'); return; }
+      SB.tok = r.body.access_token; SB.uid = r.body.user.id;
+      sbHydrateStudent().then(function (st) {
+        if (!st) { pstop('مفيش طالب بالرقم ده على السيرفر.'); return; }
+        if (st.state && st.state !== 'active') { pstop('الطالب لسه مستني موافقة المدرس.'); return; }
+        login('parent', st.id, SB.tok, SB.uid);
+        go('#/parent/home');
+      }).catch(function () { pstop('دخلنا، بس الصفحة مش قادرة تجيب بيانات الطالب.'); });
+    }).catch(function () { pstop('النت قطع. جرّب تاني.'); });
     return;
   }
 
