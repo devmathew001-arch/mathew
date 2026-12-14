@@ -5690,7 +5690,7 @@ function updateAttCounts(lessonId) {
 function newActs(el, act, id) {
   if (act === 'ics') { downloadIcs(id); return true; }
   if (act === 'proof-open') {
-    var src = e.target.closest('[data-act]').getAttribute('data-src');
+    var src = el.getAttribute('data-src');
     if (src) {
       var lb = document.createElement('div');
       lb.className = 'proof-lightbox';
