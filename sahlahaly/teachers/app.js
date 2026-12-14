@@ -2184,21 +2184,8 @@ function backHref() {
 /* small drawn marks for the payment methods: shape and brand colour, not copied artwork */
 /* his own logo wins; otherwise a mark that belongs to the method, not a letter in a box */
 function payMark(kind, logo) {
-  if (logo) return '<img src="' + esc(logo) + '" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:10px" />';
-  if (kind === 'instapay') {
-    return '<svg viewBox="0 0 64 40" aria-hidden="true"><rect x="1" y="3" width="62" height="34" rx="9" fill="#4a1a7a"/>' +
-      '<text x="32" y="25" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="sans-serif">instaPay</text></svg>';
-  }
-  if (kind === 'wallet') {
-    return '<svg viewBox="0 0 64 40" aria-hidden="true"><rect x="1" y="3" width="62" height="34" rx="9" fill="#e60000"/>' +
-      '<text x="32" y="25" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" font-family="sans-serif">Vodafone Cash</text></svg>';
-  }
-  if (kind === 'fawry') {
-    return '<svg viewBox="0 0 64 40" aria-hidden="true"><rect x="1" y="3" width="62" height="34" rx="9" fill="#ffc20e"/>' +
-      '<text x="32" y="26" text-anchor="middle" font-size="15" font-weight="800" fill="#1b2a5b" font-family="sans-serif">fawry</text></svg>';
-  }
-  return '<svg viewBox="0 0 64 40" aria-hidden="true"><rect x="1" y="3" width="62" height="34" rx="9" fill="#123a63"/>' +
-    '<path d="M16 29h32M21 29v-9m7 9v-9m7 9v-9m7 9v-9M16 20l16-8 16 8z" stroke="#fff" stroke-width="1.7" fill="none" stroke-linejoin="round"/></svg>';
+  var src = logo || ('/assets/paylogos/' + (/^(instapay|wallet|fawry)$/.test(kind) ? kind : 'bank') + '.png?v=1');
+  return '<img src="' + esc(src) + '" alt="" loading="lazy" style="max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain" />';
 }
 function payLogoOf(t, kind) {
   var c = (t && t.collect) || {};
@@ -5797,6 +5784,38 @@ function scrollThread() {
 
 /* ---------- uploads ---------- */
 
+/* payment marks: white background removed, whitespace trimmed, PNG kept, sized to fit whole */
+function readLogoFile(file, cb) {
+  var fr = new FileReader();
+  fr.onload = function () {
+    var img = new Image();
+    img.onload = function () {
+      var W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
+      var k = Math.min(1, 640 / Math.max(W, H));
+      var w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k));
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      var x = c.getContext('2d'); x.drawImage(img, 0, 0, w, h);
+      var d = x.getImageData(0, 0, w, h), px = d.data, minX = w, minY = h, maxX = -1, maxY = -1;
+      for (var i = 0; i < px.length; i += 4) {
+        var mn = Math.min(px[i], px[i + 1], px[i + 2]);
+        var al = Math.min(px[i + 3], Math.max(0, Math.min(255, (250 - mn) * 255 / 40)));
+        px[i + 3] = al;
+        if (al > 20) { var p = i / 4, X = p % w, Y = (p - X) / w; if (X < minX) minX = X; if (X > maxX) maxX = X; if (Y < minY) minY = Y; if (Y > maxY) maxY = Y; }
+      }
+      if (maxX < 0) { minX = 0; minY = 0; maxX = w - 1; maxY = h - 1; }
+      x.putImageData(d, 0, 0);
+      var cw = maxX - minX + 1, ch = maxY - minY + 1, s2 = Math.min(1, 288 / cw, 144 / ch);
+      var o = document.createElement('canvas'); o.width = Math.max(1, Math.round(cw * s2)); o.height = Math.max(1, Math.round(ch * s2));
+      var ox = o.getContext('2d'); ox.imageSmoothingQuality = 'high';
+      ox.drawImage(c, minX, minY, cw, ch, 0, 0, o.width, o.height);
+      cb(o.toDataURL('image/png'));
+    };
+    img.onerror = function () { toast('مش قادر أقرا الصورة دي. جرب صورة تانية.'); };
+    img.src = fr.result;
+  };
+  fr.onerror = function () { toast('الملف مش راضي يقرا. جرب تاني.'); };
+  fr.readAsDataURL(file);
+}
 function readImageFile(file, max, cb) {
   var fr = new FileReader();
   fr.onload = function () {
@@ -6355,7 +6374,7 @@ function onChange(e) {
     var pf2 = el.files && el.files[0];
     if (!pf2) return;
     if (pf2.size > 3 * 1024 * 1024) { toast('الملف كبير، خليه أقل من 3 ميجا'); return; }
-    readImageFile(pf2, 320, function (url) {
+    readLogoFile(pf2, function (url) {
       var tp4 = getTeacher(sess.id);
       tp4.collect = tp4.collect || {};
       tp4.collect[pk] = tp4.collect[pk] || {};

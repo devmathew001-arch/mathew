@@ -76,25 +76,29 @@ serve(async (req) => {
     "ارجع JSON بس.",
   ].join("\n");
 
-  const url =
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`;
-  let gRes: Response;
-  try {
-    gRes = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0,
-          responseMimeType: "application/json",
-          responseSchema: SCHEMA,
-        },
-      }),
-    });
-  } catch (e) {
-    return out({ error: "gemini_unreachable", detail: String(e) }, 502);
+  const MODELS = ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-3.8-flash"];
+  let gRes: Response | null = null;
+  let lastErr = "";
+  for (const mdl of MODELS) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent?key=${key}`;
+    try {
+      const r = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(12000),
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: SCHEMA },
+        }),
+      });
+      if (r.ok) { gRes = r; break; }
+      await new Promise((z) => setTimeout(z, 1200));
+      lastErr += " | " + mdl + " " + r.status + " " + (await r.text()).slice(0, 120).replace(/\s+/g, " ");
+    } catch (e) {
+      lastErr += " | " + mdl + " " + String(e).slice(0, 80);
+    }
   }
+  if (!gRes) return out({ error: "gemini_error", detail: lastErr }, 502);
 
   if (!gRes.ok) {
     const t = await gRes.text();
