@@ -3846,6 +3846,9 @@ function acceptRequest(id, gid) {
       if (x.teacherId === tid && x.phone === who.phone) { x.state = 'active'; if (gid) x.grade = gid; }
     });
     if (r) { r.status = 'approved'; r.decidedAt = nowISO(); }
+    /* the decision has to land on the server row too, or the request comes back
+       as pending on the next load and it looks like the accept did nothing */
+    sbRest('teacher_registrations?id=eq.' + r.id, 'PATCH', { status: 'approved', decided_at: nowISO() }, { Prefer: 'return=minimal' });
     saveLocalOnly(); render();
     toast('تم القبول — ' + who.name + ' بقى طالب عندك');
     var stRow = null;
@@ -3863,6 +3866,7 @@ function declineRequest(id) {
   (db.requests || []).forEach(function (x) { if (x.id === id) r = x; });
   if (!r) return;
   r.status = 'declined'; r.decidedAt = nowISO();
+  sbRest('teacher_registrations?id=eq.' + r.id, 'PATCH', { status: 'declined', decided_at: nowISO() }, { Prefer: 'return=minimal' });
   saveDB(); toast('الطلب اترفض'); render();
 }
 
