@@ -737,7 +737,7 @@ function sbPublicTeacher(slug) {
       var st = sr.body || [];
       var names = st.map(function (x) { return x.name; });
       var pub = (pr && pr.body && pr.body[0] && pr.body[0].pub) || {};
-      var t = { id: row.id, slug: row.slug, name: row.name, subject: row.subject || '', bio: row.bio || '',
+      var t = { id: row.id, slug: row.slug, name: row.name, subject: row.subject || '', bio: row.bio || '', packages: (pub.packages || []),
         years: row.years || '', stage: names[0] || row.stage_label || '',
         stages: names.length ? names : (row.stage_label ? [row.stage_label] : []),
         photo: row.photo_url || '', cover: row.cover_url || '', logo: row.logo_url || '', whatsapp: row.whatsapp || '', demo: false, email: '', phone: '',
