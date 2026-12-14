@@ -868,3 +868,12 @@ details.faq p{margin:8px 0 0;font-size:.84rem;color:#475569;line-height:1.75}
 /* a question has to be readable while it is being written */
 form[data-form="add-q"] .field-block textarea,
 form[data-form="work-new"] .field-block textarea{min-height:160px!important;max-height:none!important;line-height:1.75;font-size:.95rem}
+
+/* phone drawer: the list scrolls on its own, the account header stays put, the last item is reachable */
+@media (max-width:900px){
+  body.nav-open #app-tabs{overflow-y:auto!important;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;
+    padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
+  body.nav-open #app-tabs .nav-ws{position:sticky;top:0;z-index:3;background:#0b0e17;padding-bottom:8px;margin-bottom:4px;
+    box-shadow:0 8px 12px -8px rgba(0,0,0,.9)}
+  body.nav-open #app-tabs .tab span{display:inline!important}
+}
