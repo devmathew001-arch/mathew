@@ -1380,9 +1380,12 @@ function setTabs(items) {
   var nav = $('#app-tabs');
   if (!items || !items.length) { nav.hidden = true; nav.innerHTML = ''; return; }
   nav.hidden = false;
+  nav.style.justifyContent = window.innerWidth <= 560 ? 'space-between' : '';
+  nav.style.overflow = window.innerWidth <= 560 ? 'hidden' : '';
   nav.innerHTML = items.map(function (t) {
     var ic = t.icon ? '<svg class="tab-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="' + t.icon + '"/></svg>' : '';
-    return '<button type="button" class="tab' + (t.on ? ' on' : '') + (t.icon ? ' has-ic' : '') + '" data-go="' + esc(t.href) + '">' + ic + '<span>' + esc(t.label) + '</span>' +
+    var compact = window.innerWidth <= 560;
+    return '<button type="button" class="tab' + (t.on ? ' on' : '') + (t.icon ? ' has-ic' : '') + '" data-go="' + esc(t.href) + '" title="' + esc(t.label) + '">' + ic + (compact ? '' : '<span>' + esc(t.label) + '</span>') +
       (t.n ? '<i class="tab-badge">' + t.n + '</i>' : '') + '</button>';
   }).join('');
   var onTab = nav.querySelector('.tab.on');
