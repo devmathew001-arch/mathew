@@ -2373,7 +2373,8 @@ function pubLayoutA(t, d, extra) {
       '<div><b>' + d.upcoming.length + '</b><span>حصة قادمة</span></div>' +
     '</section>' + (extra.top || '');
 
-  if (t.desc) html += '<section class="pv-a-desc"><p>' + esc(String(t.desc).slice(0, 220)) + '</p></section>';
+  /* an unbroken run of letters with no spaces is not a description; it stays in his record but is not printed on the page */
+  if (t.desc && /\s/.test(String(t.desc).trim()) && !/[^\s]{28,}/.test(String(t.desc))) html += '<section class="pv-a-desc"><p>' + esc(String(t.desc).slice(0, 220)) + '</p></section>';
 
   if (d.groups.length) {
     html += '<section class="pv-a-sec"><h2>المراحل اللي بدرّسها</h2><div class="pv-a-stages">' +
