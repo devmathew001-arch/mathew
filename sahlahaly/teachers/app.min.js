@@ -2419,7 +2419,12 @@ function pubLayoutA(t, d, extra) {
 
   if (extra.share) html += '<section class="pv-a-sec pv-a-share-wrap">' + extra.share + '</section>';
   if (extra.faq) html += extra.faq;
-  html += '<section class="pv-a-sec pv-a-reg" id="pv-reg"><h2>سجّل معايا</h2>' + studentRegisterForm(t, ui.draft || {}) + '</section>';
+  /* the form lives in the blurred overlay, opened by the سجّل معايا button */
+  if (ui.regOpen) {
+    html += '<div class="reg-ov" id="pv-reg" data-regbg="1"><div class="reg-card" role="dialog" aria-modal="true" aria-label="سجّل معايا">' +
+      '<button type="button" class="reg-x" data-regclose="1" aria-label="اقفل">×</button>' +
+      '<h2>سجّل معايا</h2>' + studentRegisterForm(t, ui.draft || {}) + '</div></div>';
+  }
   return html + '</div>';
 }
 
@@ -7271,16 +7276,24 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-/* "سجّل معايا" scrolls to the form that is already on the page: no route change, no modal, no overlay */
-document.addEventListener('click', function (e) {
-  var a = e.target && e.target.closest ? e.target.closest('[data-goreg]') : null;
-  if (!a) return;
-  e.preventDefault(); e.stopPropagation();
-  var box = document.getElementById('pv-reg');
-  if (!box) return;
-  try { box.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (x) { box.scrollIntoView(); }
-  setTimeout(function () {
-    var f = box.querySelector('input:not([type=hidden]),select,textarea');
+/* "سجّل معايا" opens the registration form in the blurred overlay; closing it returns to the page */
+function regSet(open) {
+  var y = window.scrollY;
+  ui.regOpen = !!open;
+  document.documentElement.classList.toggle('reg-lock', !!open);
+  render();
+  window.scrollTo(0, y);
+  if (open) setTimeout(function () {
+    var f = document.querySelector('#pv-reg input:not([type=hidden]),#pv-reg select');
     if (f) { try { f.focus({ preventScroll: true }); } catch (x) { f.focus(); } }
-  }, 450);
+  }, 120);
+}
+document.addEventListener('click', function (e) {
+  var t = e.target && e.target.closest ? e.target : null;
+  if (!t) return;
+  if (t.closest('[data-regclose]')) { e.preventDefault(); regSet(false); return; }
+  if (t.getAttribute && t.getAttribute('data-regbg') && t === e.target) { regSet(false); return; }
+  var a = t.closest('a.pv-btn[data-goreg],a.pv-a-stage[href="#pv-reg"]');
+  if (a) { e.preventDefault(); e.stopPropagation(); regSet(true); }
 }, true);
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ui.regOpen) regSet(false); });
