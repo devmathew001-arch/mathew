@@ -6945,8 +6945,16 @@ function onSubmit(e) {
     if (lbtn) { lbtn.disabled = true; lbtn.textContent = 'بندخل…'; }
     var lstop = function (msg) {
       if (lbtn) { lbtn.disabled = false; lbtn.textContent = 'دخول'; }
+      /* a faint hint under a field reads as nothing happened: put the reason in
+         a bordered line at the top of the form and bring it into view */
       ui.err.login = msg; paintErrors(form);
+      var lbox = form.querySelector('.login-note');
+      if (!lbox) { lbox = document.createElement('div'); lbox.className = 'login-note warn-line'; form.insertBefore(lbox, form.firstChild); }
+      lbox.textContent = msg;
+      if (lbox.scrollIntoView) lbox.scrollIntoView({ block: 'center', behavior: 'smooth' });
     };
+    var lold = form.querySelector('.login-note');
+    if (lold) lold.parentNode.removeChild(lold);
     if (!phn) { lstop('اكتب رقم الموبايل اللي سجلت بيه.'); return; }
     if (!d.password) { lstop('اكتب كلمة السر.'); return; }
     var st2 = null;
