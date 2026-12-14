@@ -864,3 +864,7 @@ details.faq p{margin:8px 0 0;font-size:.84rem;color:#475569;line-height:1.75}
   body.nav-open:not(.s-shell) #app-tabs .tab-ic{width:20px;height:20px;margin:0;flex:0 0 auto}
   body.nav-open:not(.s-shell) #app-tabs .nav-grp-t{display:block;padding:10px 12px 4px}
 }
+
+/* a question has to be readable while it is being written */
+form[data-form="add-q"] .field-block textarea,
+form[data-form="work-new"] .field-block textarea{min-height:160px!important;max-height:none!important;line-height:1.75;font-size:.95rem}

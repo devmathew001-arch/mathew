@@ -3943,6 +3943,11 @@ function workEditor(t, w, kind) {
 
   html += '<section class="t-card"><div class="card-head"><h3>الأسئلة</h3><span class="pill">' + total + ' درجة</span></div>';
   if (!qs.length) html += emptyBox('مفيش أسئلة', w.type === 'paper' ? 'ده ' + (isExam ? 'امتحان' : 'واجب') + ' ورقي: الطالب بيشوف الورقة ويسلّم إجابته بصورة أو PDF.' : 'ضيف أول سؤال من تحت.');
+  if (w.type === 'paper') {
+    html += '<section class="t-card"><div class="card-head"><div><h3>تحب تكتب الأسئلة بنفسك؟</h3>' +
+      '<p class="card-sub">حوّله لإلكتروني، وبعدها تكتب كل سؤال بنصه والطالب يجاوب جوه الموقع.</p></div>' +
+      '<button type="button" class="btn btn-solid btn-sm" data-act="to-electronic" data-id="' + esc(w.id) + '" data-kind="' + esc(kind) + '">حوّله لإلكتروني وأضف أسئلة</button></div></section>';
+  }
   else {
     qs.forEach(function (q, i) {
       var model = qModelAnswer(q);
@@ -5935,6 +5940,11 @@ function updateAttCounts(lessonId) {
 
 function newActs(el, act, id) {
   if (act === 'ics') { downloadIcs(id); return true; }
+  if (act === 'to-electronic') {
+    var we = el.getAttribute('data-kind') === 'exam' ? getExam(id) : getHw(id);
+    if (we) { we.type = 'electronic'; saveDB(); toast('بقى إلكتروني — ضيف أسئلتك'); render(); }
+    return true;
+  }
   if (act === 'pkg-new') { ui.compose = 'pkg'; ui.editPkg = null; render(); return true; }
   if (act === 'pkg-cancel') { ui.compose = null; ui.editPkg = null; render(); return true; }
   if (act === 'pkg-edit') { ui.compose = 'pkg'; ui.editPkg = id; render(); return true; }
