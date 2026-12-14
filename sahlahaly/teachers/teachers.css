@@ -824,3 +824,11 @@ details.faq p{margin:8px 0 0;font-size:.84rem;color:#475569;line-height:1.75}
   .s-shell #app-tabs .tab span{display:none}
   .s-shell #app-tabs .tab-ic{width:22px;height:22px;margin:0 auto}
 }
+
+/* the requests page holds its shape whether or not there is a request */
+.req-empty{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;align-items:stretch;margin-top:14px}
+.req-empty .t-card,.req-empty-side{height:100%;box-sizing:border-box}
+.req-empty-side h4{margin:0 0 8px;font-size:1rem;color:#101828}
+.req-empty-side .muted-line{font-size:.86rem;line-height:1.7}
+.req-empty-side .form-actions{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:900px){.req-empty{grid-template-columns:1fr}}

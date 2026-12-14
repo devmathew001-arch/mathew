@@ -3556,7 +3556,15 @@ function tRequests(t) {
     '<p class="muted-line">الطالب بيبعت طلب، وإنت اللي بتقبله. مش بيتعمل حساب غير لما توافق.</p>' +
     (planAtCap(t) ? '<p class="warn-line">وصلت لحد خطتك: ' + planOf(t).cap + ' طالب. الطلبات الجديدة بتستنى هنا، وتقدر تترقّى من <a href="#/teacher/settings">الإعدادات</a>.</p>' : '');
   if (!pending.length) {
-    html += '<div style="margin-top:14px">' + emptyBox('مفيش طلبات جديدة', 'لما طالب يسجل من صفحتك، طلبه هيظهر هنا.') + '</div>';
+    html += '<div class="req-empty">' +
+      emptyBox('مفيش طلبات جديدة', 'لما طالب يسجل من صفحتك، طلبه هيظهر هنا.') +
+      '<div class="t-card req-empty-side"><h4>إزاي الطلب بيوصلك؟</h4>' +
+        '<p class="muted-line">الطالب بيدخل صفحتك العامة، يختار مرحلته، يحوّل على طريقة تحصيل من اللي حطيتها في الإعدادات، ويرفع صورة التحويل. الطلب بيقف هنا لحد ما تقبله.</p>' +
+        '<p class="muted-line">لما تقبله، الحساب بيتعمل على رقمه، وتقدر تفتح ملفه على طول من نفس البانر.</p>' +
+        '<div class="form-actions"><a class="btn btn-solid btn-sm" href="#/teacher/students">الطلبة عندك</a>' +
+        '<a class="btn btn-glass btn-sm" href="#/teacher/settings">طرق التحصيل</a></div>' +
+      '</div>' +
+    '</div>';
   } else {
     html += '<div class="req-grid">';
     pending.forEach(function (r) {
