@@ -5621,7 +5621,7 @@ function resultBlock(work, sub, kind) {
 
   if ((work.questions || []).length) {
     html += '<section class="t-card"><h3>إجاباتي</h3>' + work.questions.map(function (q, i) {
-      var a = sub.answers[q.id];
+      var a = (sub.answers || {})[q.id];
       var ok = null;
       if (q.type === 'mcq') ok = Number(a) === Number(q.answer);
       if (q.type === 'tf') ok = String(a) === String(q.answer);
