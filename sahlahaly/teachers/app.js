@@ -4238,7 +4238,7 @@ function tHandouts(t) {
     '</form></section>';
 
   var rows = list.length ? list.map(function (h) {
-    var f = getFile(h.fileId);
+    var f = getFile(h.fileId) || (h.fileUrl ? { url: h.fileUrl, name: h.fileName, size: h.fileSize } : null);
     var fld = h.folderId ? folders.filter(function (x) { return x.id === h.folderId; })[0] : null;
     return '<div class="row-item"><div class="grow"><h4>' + esc(h.title) + '</h4>' +
       '<p>' + (h.groupId && getGroup(h.groupId) ? esc(getGroup(h.groupId).name) + ' · ' : '') + (f ? esc(f.name) + ' · ' + fmtSize(f.size) : 'الملف مش موجود') + ' · ' + esc(when(h.at)) + '</p>' +
@@ -4273,7 +4273,7 @@ function sHandouts(s) {
     return '<section class="t-card"><div class="card-head"><h3>' + esc(g.name) + '</h3><span class="pill">' + g.items.length + '</span></div>' +
       '<p class="muted-line">تشوفها هنا على طول، أو تنزّلها PDF وتحتفظ بيها.</p>' +
       g.items.map(function (h) {
-        var f = getFile(h.fileId);
+        var f = getFile(h.fileId) || (h.fileUrl ? { url: h.fileUrl, name: h.fileName, size: h.fileSize } : null);
         return '<div class="row-item"><div class="grow"><h4>' + esc(h.title) + '</h4>' +
           '<p>' + (f ? esc(f.name) + ' · ' + fmtSize(f.size) : '') + '</p>' +
           '<div class="form-actions" style="margin-top:8px">' +
@@ -7930,7 +7930,10 @@ function onSubmit(e) {
     if (!d.hgroup) ui.err.hgroup = 'اختار المرحلة.';
     if (!d.hfile) ui.err.hfile = 'ارفع الملف.';
     if (Object.keys(ui.err).length) { render(); toast('كمّل الحقول'); return; }
-    db.handouts.push({ id: uid('hd-'), teacherId: t6.id, groupId: d.hgroup, folderId: d.hfolder || '', folderName: folderNameOf(t6, d.hfolder || ''), title: d.htitle, fileId: d.hfile, at: nowISO() });
+    var hFile = getFile(d.hfile) || {};
+    db.handouts.push({ id: uid('hd-'), teacherId: t6.id, groupId: d.hgroup, folderId: d.hfolder || '',
+      folderName: folderNameOf(t6, d.hfolder || ''), title: d.htitle, fileId: d.hfile,
+      fileUrl: hFile.url || hFile.dataUrl || '', fileName: hFile.name || '', fileSize: hFile.size || 0, at: nowISO() });
     saveDB(); toast('الملزمة اترفعت'); render(); return;
   }
 
