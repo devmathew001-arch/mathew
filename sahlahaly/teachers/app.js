@@ -3624,8 +3624,15 @@ function acceptRequest(id, gid) {
     r.status = 'approved'; r.decidedAt = nowISO();
     saveDB();
     sbRest('students?id=eq.' + existing.id, 'PATCH', { subscription_state: 'active', data: existing }, { Prefer: 'return=minimal' });
+    var pinE = String(Math.floor(100000 + Math.random() * 900000));
     ui.flash = 'تم القبول — ' + esc(existing.name) + ' بقى طالب عندك في ' + esc((getGroup(gid) || {}).name || 'المرحلة') + '.';
     render();
+    sbEnsureStudentAuth(existing.phone, pinE).then(function (uidv) {
+      if (!uidv) return;
+      sbLinkStudent(existing.teacherId, existing.phone, uidv);
+      ui.flash = 'تم القبول — ' + esc(existing.name) + ' بقى طالب عندك. كلمة السر بتاعته: <b>' + pinE + '</b> — قولهاله يدخل بيها من موبايله.';
+      render();
+    });
     return;
   }
   var pin = String(Math.floor(100000 + Math.random() * 900000));
