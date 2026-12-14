@@ -1506,3 +1506,7 @@ body.s-shell .seg{display:flex;gap:8px;flex-wrap:wrap}
 body.s-shell .seg-i{background:#fff;border:1px solid #e2e8f0;color:#4b5563;font:inherit;font-size:.82rem;padding:7px 13px;border-radius:999px}
 body.s-shell .seg-i.on{background:#e6edff;border-color:#c3d0ff;color:#2440c9;font-weight:600}
 body.s-shell .seg-i b{font-weight:600;opacity:.8}
+/* the student's filter chips are plain buttons inside .seg */
+body.s-shell .seg button{background:#fff;border:1px solid #e2e8f0;color:#4b5563;padding:7px 13px;border-radius:999px;font-size:.82rem;line-height:1}
+body.s-shell .seg button.on{background:#e6edff;border-color:#c3d0ff;color:#2440c9;font-weight:600}
+body.s-shell .t-card .card-head .pill, body.s-shell .card-head .pill{background:#eef2f7;border-color:#e2e8f0;color:#55616f}
