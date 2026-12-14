@@ -1451,3 +1451,9 @@ body.s-shell .t-footer a, body.s-shell .sz-powered a { color: #445266 !important
   body.s-shell .t-table td.wrap-cell::before { content: none; }
   body.s-shell .table-wrap { overflow-x: visible !important; }
 }
+
+@media (max-width: 560px) {
+  body.s-shell .t-table td > span,
+  body.s-shell .t-table td > b { margin-inline-start: auto; font-weight: 700; color: #22303f; }
+  body.s-shell .t-table td.wrap-cell { justify-content: flex-start; }
+}

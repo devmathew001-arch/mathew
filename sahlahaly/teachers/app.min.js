@@ -5850,9 +5850,9 @@ function sGrades(s, heading, whoWord) {
       var total = (w.questions || []).reduce(function (a, q) { return a + (Number(q.points) || 1); }, 0);
       var essayPoints = (w.questions || []).filter(function (q) { return q.type === 'essay'; }).reduce(function (a, q) { return a + (Number(q.points) || 1); }, 0);
       got += auto + (teach || 0); max += total;
-      html += '<tr><td class="wrap-cell" data-l="الحاجة">' + esc(w.title) + '</td><td data-l="سلّمت">' + esc(fmtShort(x.submittedAt)) + '</td>' +
-        '<td data-l="موضوعي">' + auto + ' / ' + (isNaN(maxAuto) || !maxAuto ? '—' : maxAuto) + '</td>' +
-        '<td data-l="مقالي">' + (essayPoints ? (teach === null ? '<span class="pill warn">مستني</span>' : teach + ' / ' + essayPoints) : '—') + '</td>' +
+      html += '<tr><td class="wrap-cell" data-l="الحاجة">' + esc(w.title) + '</td><td data-l="سلّمت"><span>' + esc(fmtShort(x.submittedAt)) + '</span></td>' +
+        '<td data-l="موضوعي"><span>' + auto + ' / ' + (isNaN(maxAuto) || !maxAuto ? '—' : maxAuto) + '</span></td>' +
+        '<td data-l="مقالي"><span>' + (essayPoints ? (teach === null ? '<span class="pill warn">مستني</span>' : teach + ' / ' + essayPoints) : '—') + '</span></td>' +
         '<td data-l="الإجمالي"><b>' + (auto + (teach || 0)) + ' / ' + total + '</b></td></tr>';
     });
     html += '</tbody></table></div>';
