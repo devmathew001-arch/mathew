@@ -2896,7 +2896,8 @@ var T_NAV = [
     ['exams', 'الامتحانات', 'M7 3h10v18H7zM10 8h4M10 12h4M10 16h2'],
     ['homework', 'الواجبات', 'M12 3v12M8 11l4 4 4-4M4 20h16'],
     ['attendance', 'الحضور', 'M4 4h16v16H4zM8.5 12l2.5 2.5L16 9'],
-    ['grades', 'التصحيح', 'M4 20V10M10 20V4M16 20v-7M22 20H2']
+    ['grades', 'التصحيح', 'M4 20V10M10 20V4M16 20v-7M22 20H2'],
+    ['certs', 'الشهادات', 'M8 4h8v9a4 4 0 0 1-8 0zM12 17v3M8 21h8M16 7h3v3a3 3 0 0 1-3 3']
   ]},
   { g: 'إدارة الأعمال', items: [
     ['pay', 'المدفوعات', 'M3 7h18v10H3zM3 11h18'],
@@ -3311,7 +3312,8 @@ function viewTeacher(tab) {
     reports: ['التقارير', 'أرقامك في مكان واحد'],
     staff: ['الصلاحيات', 'المساعد وصلاحياته'],
     help: ['المساعدة', 'الدعم والأسئلة الشائعة'],
-    reviews: ['آراء الطلبة', 'اللي بيكتبه طلبتك عن حصصك']
+    reviews: ['آراء الطلبة', 'اللي بيكتبه طلبتك عن حصصك'],
+    certs: ['الشهادات', 'شهادة لكل طالب تطلعها وتبعتها']
   };
   if (T_HEADS[tab]) {
     html += '<section class="pg-head"><div class="pg-head-t"><h1>' + T_HEADS[tab][0] + '</h1><p>' + T_HEADS[tab][1] + '</p></div></section>';
@@ -3325,6 +3327,7 @@ function viewTeacher(tab) {
     case 'homework': html += tWork(t, 'homework'); break;
     case 'students': html += tStudents(t); break;
     case 'reviews': html += tReviews(t); break;
+    case 'certs': html += tCerts(t); break;
     case 'subs': html += tSubs(t); break;
     case 'pay': html += tPay(t); break;
     case 'attendance': html += tAttendance(t); break;
@@ -5273,6 +5276,90 @@ function tGrades(t) {
 }
 /* ---------- announcements ---------- */
 
+/* ---------- certificates: pick a student, get a certificate he can send ---------- */
+function tCerts(t) {
+  var studs = myStudents(t.id);
+  var stages = stageList(t);
+  var cur = studs.filter(function (s) { return s.id === ui.certStudent; })[0] || studs[0] || null;
+  var course = ui.certCourse || (cur && cur.grade) || (stages[0] || '');
+  var kind = ui.certKind || 'إتمام';
+
+  var html = '<section class="t-card"><div class="card-head"><h3>شهادة جديدة</h3>' +
+    '<span class="pill">' + (cur ? esc(cur.name) : 'اختار طالب') + '</span></div>';
+  if (!studs.length) {
+    return html + emptyBox('مفيش طلبة لسه', 'لما طالب يسجل، تقدر تطلع له شهادة من هنا.') + '</section>';
+  }
+  html += '<div class="form-grid2">' +
+      selectField({ name: 'certStudent', label: 'الطالب', value: cur ? cur.id : '', empty: '',
+        options: studs.map(function (s) { return { value: s.id, label: s.name + (s.grade ? ' · ' + s.grade : '') }; }) }) +
+      selectField({ name: 'certCourse', label: 'على إيه', value: course, empty: '',
+        options: stages.map(function (x) { return { value: x, label: x }; }) }) +
+      selectField({ name: 'certKind', label: 'نوع الشهادة', value: kind, empty: '',
+        options: [{ value: 'إتمام', label: 'إتمام' }, { value: 'تفوق', label: 'تفوق' }, { value: 'حضور', label: 'حضور' }, { value: 'تقدير', label: 'تقدير' }] }) +
+    '</div>' +
+    '<div class="form-actions"><button type="button" class="btn btn-solid" data-act="cert-draw">اعمل الشهادة</button>' +
+    '<button type="button" class="btn btn-glass" data-act="cert-download">نزّل الصورة</button></div>' +
+    '<p class="fhint">الشهادة بتطلع صورة PNG بجودة عالية، باسمك ولوجو حسابك، وتقدر تبعتها للطالب أو لولي أمره على واتساب.</p></section>';
+
+  html += '<section class="t-card"><div class="card-head"><h3>زي ما هتطلع</h3><span class="pill ghost">A4 عرضي</span></div>' +
+    '<canvas id="cert-canvas" style="width:100%;height:auto;border-radius:16px;box-shadow:0 18px 50px -24px rgba(15,23,42,.35)"></canvas>' +
+  '</section>';
+  return html;
+}
+
+/* the certificate is drawn on a canvas, so what he sees is exactly the PNG he sends */
+function drawCert(t, student, course, kind) {
+  var cv = document.getElementById('cert-canvas');
+  if (!cv || !t || !student) return;
+  var W = 1600, H = 1131;
+  cv.width = W; cv.height = H;
+  var x = cv.getContext('2d');
+  x.direction = 'rtl';
+  x.textAlign = 'center';
+  x.fillStyle = '#fdfcf7'; x.fillRect(0, 0, W, H);
+  x.strokeStyle = '#0f766e'; x.lineWidth = 7;
+  x.strokeRect(38, 38, W - 76, H - 76);
+  x.strokeStyle = 'rgba(15,118,110,.35)'; x.lineWidth = 2;
+  x.strokeRect(62, 62, W - 124, H - 124);
+  var g = x.createLinearGradient(0, 0, W, 0);
+  g.addColorStop(0, 'rgba(14,165,233,.10)'); g.addColorStop(.5, 'rgba(20,184,166,.14)'); g.addColorStop(1, 'rgba(14,165,233,.10)');
+  x.fillStyle = g; x.fillRect(64, 64, W - 128, 150);
+
+  var fam = '"IBM Plex Sans Arabic","Segoe UI",system-ui,sans-serif';
+  function line(txt, y, size, weight, color) {
+    x.font = (weight || 400) + ' ' + size + 'px ' + fam;
+    x.fillStyle = color || '#0f172a';
+    x.fillText(txt, W / 2, y);
+  }
+  line('شهادة ' + (kind || 'إتمام'), 175, 62, 700, '#0f766e');
+  line('تُمنح هذه الشهادة إلى', 300, 38, 400, '#64748b');
+  line(student.name || '', 420, 88, 700, '#0f172a');
+  line('لإتمامه بنجاح', 500, 38, 400, '#64748b');
+  line(course || '', 600, 66, 700, '#0f766e');
+  line('مع ' + (t.name || ''), 690, 42, 600, '#334155');
+  var d = new Date();
+  line('التاريخ: ' + d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }), 810, 34, 400, '#64748b');
+
+  x.strokeStyle = 'rgba(15,23,42,.25)'; x.lineWidth = 2;
+  x.beginPath(); x.moveTo(W - 480, 940); x.lineTo(W - 160, 940); x.stroke();
+  line(t.name || '', 930, 40, 700, '#0f172a');
+  line('المدرس', 985, 28, 400, '#94a3b8');
+  x.beginPath(); x.moveTo(160, 940); x.lineTo(480, 940); x.stroke();
+  line(d.toLocaleDateString('ar-EG'), 930, 34, 600, '#334155');
+  line('التاريخ', 985, 28, 400, '#94a3b8');
+  line('سهلها لي · sahlahaly.com', H - 90, 28, 500, '#94a3b8');
+  if (t.logo || t.photo) {
+    var img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = function () {
+      var k = Math.min(120 / (img.naturalHeight || 1), 320 / (img.naturalWidth || 1));
+      var w = (img.naturalWidth || 1) * k, h = (img.naturalHeight || 1) * k;
+      x.drawImage(img, W / 2 - w / 2, 86, w, h);
+    };
+    img.src = t.logo || t.photo;
+  }
+}
+
 function tAnns(t) {
   var groups = myGroups(t.id);
   var anns = myAnns(t.id);
@@ -6788,6 +6875,26 @@ function onClick(e) {
     case 'close-mark': ui.markId = null; render(); break;
     case 'new-ann': ui.compose = 'ann'; render(); break;
     case 'new-ann-stage': ui.compose = 'ann'; ui.annStage = id || ui.annStage; go('#/teacher/announcements'); break;
+    case 'cert-draw': {
+      var ct = getTeacher(sess.id);
+      var cs = getStudent(ui.certStudent || (myStudents(ct.id)[0] || {}).id);
+      drawCert(ct, cs, ui.certCourse || (cs && cs.grade) || '', ui.certKind || 'إتمام');
+      toast('الشهادة جاهزة تحت');
+      break;
+    }
+    case 'cert-download': {
+      var cc = document.getElementById('cert-canvas');
+      if (!cc || !cc.width) { toast('اعمل الشهادة الأول'); break; }
+      cc.toBlob(function (blob) {
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'شهادة-' + ((getStudent(ui.certStudent) || {}).name || 'طالب') + '.png';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+        toast('الشهادة نزلت');
+      }, 'image/png');
+      break;
+    }
     case 'classroom-edit': ui.editId = id; render(); break;
     case 'classroom-cancel': ui.editId = null; render(); break;
     case 'classroom-del':
@@ -7087,6 +7194,14 @@ function onChange(e) {
       toast(pkgA2 ? (same2 ? 'الطالب على الباقة دي بالفعل' : 'الطالب بقى على الباقة، والرصيد بدأ من أولها') : 'الطالب خرج من الباقة');
       render();
     }
+    return;
+  }
+
+  if (el.matches('select[name="certStudent"],select[name="certCourse"],select[name="certKind"]')) {
+    ui[el.getAttribute('name')] = el.value;
+    var ct2 = getTeacher(sess.id);
+    var cs2 = getStudent(ui.certStudent || (myStudents(ct2.id)[0] || {}).id);
+    drawCert(ct2, cs2, ui.certCourse || (cs2 && cs2.grade) || '', ui.certKind || 'إتمام');
     return;
   }
 
