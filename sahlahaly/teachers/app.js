@@ -2375,6 +2375,7 @@ function pubLayoutA(t, d, extra) {
         '<h1>' + esc(t.name || '') + '</h1>' +
         '<p class="pv-a-sub">' + esc(h.subject || '') + (t.years ? ' · ' + esc(String(t.years)) + ' سنة خبرة' : '') + '</p>' +
         '<div class="pv-a-cta"><a class="pv-btn" href="#pv-reg" data-goreg="1">سجّل معايا</a>' +
+        '<a class="pv-btn pv-btn-ghost" href="#/student/login">تسجيل دخول</a>' +
           (pubPriceLine(t, d) ? '<span class="pv-a-price">من ' + esc(pubPriceLine(t, d)) + '</span>' : '') + '</div>' +
       '</div>' +
       (h.photo ? '<img class="pv-a-photo" src="' + esc(h.photo) + '" alt="' + esc(t.name || '') + '" />' : '') +
@@ -2459,6 +2460,7 @@ function pubLayoutA(t, d, extra) {
   var sup = (window.SZ_CONTACT || { phone: '01289301046', whatsapp: '201289301046', email: 'support@sahlahaly.com' });
   html += '<footer class="pv-a-foot"><div class="pv-a-foot-brand"><img src="/assets/logo-256.png" alt="سهلها لي" width="40" height="40" /><div><b>سهلها لي</b><span>صفحة ' + esc(t.name || '') + ' على منصة سهلها لي</span></div></div>' +
     (soLinks ? '<div class="pv-a-foot-so">' + soLinks + '</div>' : '') +
+    '<div class="pv-a-foot-sup"><a href="#/student/login" style="font-weight:700">تسجيل دخول الطلبة</a></div>' +
     '<div class="pv-a-foot-sup"><span>الدعم الفني</span><a href="https://wa.me/' + esc(sup.whatsapp) + '" target="_blank" rel="noopener noreferrer">واتساب ' + esc(sup.phone) + '</a>' +
     '<a href="mailto:' + esc(sup.email) + '">' + esc(sup.email) + '</a></div></footer>';
   return html + '</div>';
