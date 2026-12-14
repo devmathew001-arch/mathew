@@ -7137,7 +7137,10 @@ function onSubmit(e) {
     if (!rsub) return;
     var rwork = rsub.kind === 'exam' ? getExam(rsub.refId) : getHw(rsub.refId);
     var qscores = rsub.qscores || {}, sum = 0, bad = false;
-    (rsub.pending || []).forEach(function (qid) {
+    /* an assistant-marked hand-in has nothing left in pending, but every written question is on the card */
+    var relIds = (rsub.pending || []).length ? rsub.pending
+      : (rwork.questions || []).filter(function (x) { return x && isManual(x); }).map(function (x) { return x.id; });
+    relIds.forEach(function (qid) {
       if (qid === '__paper__') {
         var praw = d['qs___paper__'], pv = Number(praw), pmax = Number(rwork.paperMax || 0);
         if (praw === '' || praw === undefined || isNaN(pv) || pv < 0 || (pmax && pv > pmax)) bad = true;
