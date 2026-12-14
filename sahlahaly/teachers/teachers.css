@@ -1601,3 +1601,9 @@ html.pub-page .pv-a-in, html.pub-page .pv-a-hero::before, html.pub-page .pv-a-he
 .s-shell .chat-input { position: sticky; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 6;
   background: #fff; padding-bottom: 10px; border-radius: 16px; }
 .s-shell .chat-thread { padding-bottom: 6px; }
+
+/* the student shell must paint the whole page: the dark body showed through
+   under the footer as a black band, which is the «غزة» strip */
+html:has(body.s-shell) { background: #f3f0ec; }
+body.s-shell { background: #f3f0ec !important; min-height: 100vh; }
+body.s-shell #app { min-height: 100vh; }
