@@ -877,3 +877,14 @@ form[data-form="work-new"] .field-block textarea{min-height:160px!important;max-
     box-shadow:0 8px 12px -8px rgba(0,0,0,.9)}
   body.nav-open #app-tabs .tab span{display:inline!important}
 }
+
+/* the pinned drawer header renders whole, with air above and below it */
+@media (max-width:900px){
+  body.nav-open #app-tabs{padding-top:14px!important}
+  body.nav-open #app-tabs .nav-ws{position:sticky!important;top:6px!important;z-index:5;
+    background:#0b0e17!important;padding:10px 6px 12px!important;margin:0 0 8px!important;border-radius:14px;
+    box-shadow:0 14px 18px -12px rgba(0,0,0,.95);min-height:52px;align-items:center}
+  body.nav-open #app-tabs .nav-ws img{flex:0 0 auto}
+  body.nav-open #app-tabs .nav-ws .nav-ws-t b,
+  body.nav-open #app-tabs .nav-ws .nav-ws-t span{display:block;line-height:1.45;white-space:normal}
+}
