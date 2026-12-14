@@ -1238,7 +1238,7 @@ function switchAccount() {
 function accountChip(t) {
   if (sess && sess.role === 'staff') {
     return '<div class="acct">' +
-      '<span class="acct-mail" title="' + esc((SB && SB.email) || '') + '">' + esc(sess.staffName || '') + ' · ' + esc(staffRoleLabel(sess.staffRole)) + '</span>' +
+      '<span class="acct-who" title="' + esc((SB && SB.email) || '') + '">' + esc(sess.staffName || '') + ' · ' + esc(staffRoleLabel(sess.staffRole)) + '</span>' +
       '<button type="button" class="btn btn-glass btn-sm" data-act="switch-account">خروج</button>' +
     '</div>';
   }
