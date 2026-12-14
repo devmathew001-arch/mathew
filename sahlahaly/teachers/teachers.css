@@ -852,5 +852,5 @@ details.faq p{margin:8px 0 0;font-size:.84rem;color:#475569;line-height:1.75}
 }
 
 /* payments: the three money cards on a phone */
-.pay-stats{grid-template-columns:repeat(3,1fr)}
-@media (max-width:560px){.pay-stats{grid-template-columns:1fr}}
+.t-shell .stats.pay-stats{grid-template-columns:repeat(3,1fr)}
+@media (max-width:560px){.t-shell .stats.pay-stats{grid-template-columns:1fr}}
