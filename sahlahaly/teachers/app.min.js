@@ -1113,6 +1113,16 @@ function sbPushModules(t) {
 }
 
 /* student side: what he hands in, what he says, what he pays */
+/* the balance lives on the student's own row; write it straight away so the
+   teacher's other devices and the student see the same number */
+function sbSaveStudentRow(st) {
+  if (!(sess && sess.tok && st && isUuid(st.id))) return;
+  var ids = db.stageIds || {};
+  sbRest('students?on_conflict=id', 'POST', [{ id: st.id, teacher_id: st.teacherId, name: st.name, phone: st.phone,
+    guardian_phone: st.guardianPhone || '', stage_id: ids[st.grade] || null, plan: st.plan || '',
+    subscription_state: st.state || 'active', data: st }], { Prefer: 'resolution=merge-duplicates' })
+    .then(function (r) { if (!(r && r.ok)) toast('رصيد الباقة مش اتحفظ على السيرفر — جرب تاني'); });
+}
 function sbPushStudent(st) {
   if (!(sess && sess.tok && st && isUuid(st.id))) return Promise.resolve();
   var jobs = [], ex = [], hw = [];
@@ -6744,16 +6754,20 @@ function onClick(e) {
          session off, غايب gives it back, and a lesson from before the package
          started never touches it */
       var attStu = getStudent(studentId);
+      var pkgMoved = false;
       if (attStu && attStu.pkgId) {
         var attLes = getLesson(lessonId);
         var beforePkg = !!(attStu.pkgStart && attLes && parseTS(attLes.startsAt) && parseTS(attLes.startsAt) < parseTS(attStu.pkgStart));
-        if (status === 'absent') { if (pkgGive(attStu, lessonId)) toast('رجعت حصة للباقة'); }
+        if (status === 'absent') { if (pkgGive(attStu, lessonId)) { pkgMoved = true; toast('رجعت حصة للباقة'); } }
         else if (!beforePkg && pkgTake(attStu, lessonId)) {
+          pkgMoved = true;
           var Latt = pkgLeftOf(attStu);
           if (Latt.total && Latt.left <= 0) toast('الباقة خلصت للطالب ده — راجع معاه التجديد');
         }
       }
       saveLocalOnly();
+      /* the balance is part of the student's row, so it goes up with the mark */
+      if (pkgMoved) sbSaveStudentRow(attStu);
       var wrap = el.parentNode;
       $$('button', wrap).forEach(function (b) { b.classList.toggle('on', b === el); });
       updateAttCounts(lessonId);
