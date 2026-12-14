@@ -6659,6 +6659,13 @@ if (sess && sess.tok && sess.role === 'teacher' && !getTeacher(sess.id)) {
   sbEntitlement().then(function () { render(); });
 }
 window.addEventListener('hashchange', function () { ui.err = {}; ui.compose = null; ui.editId = null; ui.markId = null; ui.codeAuto = null; render(); });
+/* any image that fails to load falls back to the site mark, never a broken icon */
+document.addEventListener('error', function (ev) {
+  var img = ev.target;
+  if (!img || img.tagName !== 'IMG' || img.getAttribute('data-fb')) return;
+  img.setAttribute('data-fb', '1');
+  img.src = '../assets/logo-256.png';
+}, true);
 document.addEventListener('click', onClick);
 document.addEventListener('change', onChange);
 document.addEventListener('submit', onSubmit);

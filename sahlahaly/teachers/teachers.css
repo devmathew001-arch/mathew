@@ -745,3 +745,11 @@ details.faq p{margin:8px 0 0;font-size:.84rem;color:#475569;line-height:1.75}
 .proof-fallback a{color:#93c5fd;text-decoration:underline}
 .proof-lightbox.proof-failed img{display:none}
 .proof-lightbox.proof-failed .proof-fallback{display:block}
+
+/* the student bottom bar: every item keeps its width and the bar scrolls */
+@media (max-width:560px){
+  .s-shell .tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:8px 12px;justify-content:flex-start;scroll-snap-type:x proximity}
+  .s-shell .tabs .tab{flex:0 0 auto;padding:8px 12px;font-size:.76rem;white-space:nowrap;scroll-snap-align:center}
+  .s-shell .tabs .tab span{white-space:nowrap}
+  .s-shell .tabs .tab .tab-ic{width:16px;height:16px}
+}
