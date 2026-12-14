@@ -1463,3 +1463,37 @@ html:has(body.s-shell) { background: #f4f7fb !important; }
 @media (max-width:560px){
   body.s-shell .sz-powered, body.s-shell .app-foot, body.s-shell .t-footer { padding-bottom: 96px !important; }
 }
+
+/* ================= teacher dashboard on the light language ================= */
+/* staged: same surfaces as the student portal, density kept at 1440,
+   status colours kept strong. Append to teachers.css and verify before shipping. */
+body.t-shell {
+  background: radial-gradient(1200px 620px at 82% -10%, #eaf1ff 0%, rgba(234,241,255,0) 60%),
+              radial-gradient(900px 520px at 8% 4%, #fff1e4 0%, rgba(255,241,228,0) 55%),
+              linear-gradient(180deg, #fdfaf6 0%, #f7f2ea 46%, #f2f6fb 100%) !important;
+  color: #1b2431 !important;
+}
+/* the dark left rail becomes a white glass rail with a blue active pill */
+body.t-shell .t-rail, body.t-shell .t-side, body.t-shell aside.t-nav { background: rgba(255,255,255,.86) !important; border-color: rgba(24,34,51,.07) !important; }
+body.t-shell .app-top { background: rgba(255,253,250,.85) !important; border-bottom: 1px solid rgba(24,34,51,.07) !important; }
+body.t-shell .t-card {
+  background: rgba(255,255,255,.84) !important; border: 1px solid rgba(255,255,255,.95) !important;
+  box-shadow: 0 16px 38px rgba(31,45,72,.08), inset 0 1px 0 #fff !important; color: #1b2431 !important;
+}
+body.t-shell .t-card h3, body.t-shell .t-card b, body.t-shell .view-title { color: #1b2431 !important; }
+body.t-shell .muted-line, body.t-shell .fhint { color: #6f7c90; }
+/* density: rows stay rows at 1440, never giant cards */
+body.t-shell .t-table th { background: #f7f9fc !important; color: #5f6c7f !important; border-color: #e8edf4 !important; }
+body.t-shell .t-table td { color: #22303f !important; border-color: #eef2f7 !important; }
+body.t-shell .t-table tr:hover td { background: #f9fbff !important; }
+body.t-shell .stat, body.t-shell .s-stat { background: rgba(255,255,255,.85) !important; border-color: #fff !important; }
+/* status colours keep their punch on light */
+body.t-shell .pill.ok, body.t-shell .pill.confirmed { background: #e6f7ee !important; color: #1f7a51 !important; border-color: #c9ecdb !important; }
+body.t-shell .pill.warn, body.t-shell .pill.pending { background: #fdf0dd !important; color: #a8690f !important; border-color: #f2ddba !important; }
+body.t-shell .pill.bad, body.t-shell .pill.declined { background: #fdeaea !important; color: #b02b2b !important; border-color: #f6cfcf !important; }
+body.t-shell .pill.ghost { background: #eef2f7 !important; color: #5b6676 !important; border-color: #e2e8f0 !important; }
+body.t-shell input, body.t-shell select, body.t-shell textarea { background: #fff !important; color: #1b2431 !important; border-color: #dde5ef !important; }
+body.t-shell .btn-glass { background: rgba(24,34,51,.05) !important; color: #24303f !important; border-color: rgba(24,34,51,.12) !important; }
+body.t-shell .note { background: #eef4ff !important; color: #1e3a8a !important; border-color: #dbe6ff !important; }
+body.t-shell .warn-line { background: #fff6e6 !important; color: #8a5a12 !important; border-color: #f3e0bd !important; }
+body.t-shell .empty { background: rgba(255,255,255,.7) !important; border-color: rgba(24,34,51,.08) !important; }
