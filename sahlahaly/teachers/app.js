@@ -6849,22 +6849,6 @@ function onSubmit(e) {
     var dup = (db.requests || []).some(function (r) { return r.teacherId === t2.id && r.phone === d.phone && r.status === 'pending'; });
     if (dup) { ui.err.signup = 'فيه طلب مبعوت بالرقم ده ومستني رد المدرس.'; ui.draft = d; render(); return; }
     hashPass(d.payPhone || d.phone).then(function (hash) {
-      db.requests.push({
-        id: uuidv4(), teacherId: t2.id, name: d.name, phone: d.phone, photo: d['s-photo'] || '',
-        email: d.email || '', grade: d.grade, guardian: d.guardian || '', guardianPhone: d.guardianPhone || '',
-        pass: '', at: nowISO(), status: 'pending',
-        pkg: d.pkg || '', payFrom: d.payFrom || '', payPhone: d.payPhone || '', payTime: d.payTime || '',
-        payShot: d.payShot === 'proof' ? '' : (d.payShot || '')
-      });
-      saveDB(); ui.draft = null; ui.swStep = 1;
-      var rq0 = db.requests[db.requests.length - 1];
-      /* plain insert: the applicant has no read rights on this table, so an
-         upsert would be refused before the row is written */
-      sbRest('teacher_registrations', 'POST', [{ id: rq0.id, teacher_id: rq0.teacherId, name: rq0.name,
-        phone: rq0.phone, guardian: rq0.guardian || '', guardian_phone: rq0.guardianPhone || '', grade: rq0.grade || '',
-        photo_url: rq0.photo || '', status: 'pending', created_at: rq0.at,
-        data: { payFrom: rq0.payFrom || '', payPhone: rq0.payPhone || '', payTime: rq0.payTime || '', pkg: rq0.pkg || '',
-          email: rq0.email || '', proof: ui.proofShot || '' } }]);
       ui.signupBusy = true;
       var afterAuth = function (r) {
         ui.signupBusy = false;
@@ -6873,6 +6857,24 @@ function onSubmit(e) {
           render(); return;
         }
         SB.tok = r.body.access_token; SB.uid = r.body.user.id;
+        /* the request is written only once the login exists, so a refused
+           registration can never leave a request row behind */
+        db.requests.push({
+          id: uuidv4(), teacherId: t2.id, name: d.name, phone: d.phone, photo: d['s-photo'] || '',
+          email: d.email || '', grade: d.grade, guardian: d.guardian || '', guardianPhone: d.guardianPhone || '',
+          pass: '', at: nowISO(), status: 'pending',
+          pkg: d.pkg || '', payFrom: d.payFrom || '', payPhone: d.payPhone || '', payTime: d.payTime || '',
+          payShot: d.payShot === 'proof' ? '' : (d.payShot || '')
+        });
+        saveDB(); ui.draft = null; ui.swStep = 1;
+        var rq0 = db.requests[db.requests.length - 1];
+        /* plain insert: the applicant has no read rights on this table, so an
+           upsert would be refused before the row is written */
+        sbRest('teacher_registrations', 'POST', [{ id: rq0.id, teacher_id: rq0.teacherId, name: rq0.name,
+          phone: rq0.phone, guardian: rq0.guardian || '', guardian_phone: rq0.guardianPhone || '', grade: rq0.grade || '',
+          photo_url: rq0.photo || '', status: 'pending', created_at: rq0.at,
+          data: { payFrom: rq0.payFrom || '', payPhone: rq0.payPhone || '', payTime: rq0.payTime || '', pkg: rq0.pkg || '',
+            email: rq0.email || '', proof: ui.proofShot || '' } }]);
         var st = null;
         db.students.forEach(function (x) { if (x.teacherId === t2.id && x.phone === d.phone) st = x; });
         sbRest('stages?select=id,name&teacher_id=eq.' + t2.id).then(function (sr) {
@@ -6892,42 +6894,15 @@ function onSubmit(e) {
       };
       sbAuth('signup', { email: sbEmail('s', d.phone), password: d.password }).then(function (r) {
         if (r.ok && r.body.access_token) return afterAuth(r);
-        /* the number already has a login: either he is registering twice or the
-           earlier try half-finished. Sign in with the password he just typed and
-           carry on with the same request instead of dead-ending him. */
+        /* one phone, one account: if the number already has a login then this is
+           not a new student, so no second student row and no second request */
         return sbAuth('token?grant_type=password', { email: sbEmail('s', d.phone), password: d.password }).then(function (r2) {
-          if (r2.ok && r2.body.access_token) return afterAuth(r2);
           ui.signupBusy = false;
-          ui.err.signup = 'الرقم ده معمول له حساب قبل كده. ادخل بكلمة السر اللي اخترتها، أو لو نسيتها كلّم المدرس.';
+          ui.draft = d; ui.swStep = 5;
+          ui.err.signup = (r2.ok && r2.body.access_token)
+            ? 'الرقم ده مسجل قبل كده وليه حساب شغال. ادخل بكلمة السر بتاعتك من صفحة «تسجيل الدخول» — مش ينفع تسجل تاني بنفس الرقم.'
+            : 'الرقم ده مسجل قبل كده بكلمة سر تانية. ادخل بكلمة السر اللي اخترتها وقت التسجيل، ولو نسيتها كلّم المدرس.';
           render();
-        });
-      });
-    });
-    return;
-  }
-
-  if (kind === 'student-setpass') {
-    if (!phoneOk(d.sp_phone)) ui.err.sp_phone = 'رقم مصري صحيح، 11 رقم.';
-    if (!d.sp_pass || String(d.sp_pass).length < 6) ui.err.sp_pass = 'كلمة السر 6 حروف أو أرقام على الأقل.';
-    if (d.sp_pass !== d.sp_pass2) ui.err.sp_pass2 = 'كلمتين السر مش زي بعض.';
-    if (Object.keys(ui.err).length) { paintErrors(form); return; }
-    var sph = String(d.sp_phone).replace(/\D/g, '');
-    sbRest('rpc/student_claim_check', 'POST', { p_phone: sph }).then(function (ck) {
-      var cj = (ck && ck.body) || null;
-      if (!ck || !ck.ok) { ui.err.sp_phone = 'مش قادرين نتأكد من الرقم دلوقتي، جرّب تاني.'; paintErrors(form); return; }
-      if (!cj || cj.ok !== true) { ui.err.sp_phone = 'الرقم ده مفيش عليه طالب مقبول مستني كلمة سر. لو سجلت بنفسك قبل كده، ادخل بكلمة السر اللي كتبتها وقت التسجيل.'; paintErrors(form); return; }
-      sbAuth('signup', { email: sbEmail('s', sph), password: d.sp_pass }).then(function (r) {
-        if (!r.ok || !r.body.access_token) {
-          ui.err.sp_pass = 'الرقم ده معمول له حساب قبل كده. جرّب تدخل بكلمة السر اللي كتبتها، ولو نسيتها كلّم المدرس.';
-          paintErrors(form); return;
-        }
-        SB.tok = r.body.access_token; SB.uid = r.body.user.id;
-        sbRest('rpc/student_claim', 'POST', { p_phone: sph, p_uid: SB.uid }).then(function (cr) {
-          if (!cr || !cr.ok || cr.body !== true) { ui.err.sp_pass = 'مقدرناش نربط الحساب بالرقم. جرّب تاني أو كلّم المدرس.'; paintErrors(form); return; }
-          sbHydrateStudent().then(function (st) {
-            if (!st) { ui.err.sp_pass = 'الحساب اتعمل، بس مش لاقيين بيانات الطالب. جرّب تدخل من صفحة الدخول.'; paintErrors(form); return; }
-            login('student', st.id, SB.tok, SB.uid); go('#/student/home');
-          });
         });
       });
     });
