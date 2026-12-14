@@ -5802,12 +5802,25 @@ function onClick(e) {
       var studentId = el.getAttribute('data-student');
       var status = el.getAttribute('data-status');
       var rec = attendanceFor(lessonId, studentId);
-      if (rec) { rec.status = status; rec.at = nowISO(); }
-      else db.attendance.push({ id: uid('a-'), lessonId: lessonId, studentId: studentId, status: status, at: nowISO() });
-      saveDB();
+      var wasAtt = rec ? rec.status : null;
+      var attId = (rec && isUuid(rec.id)) ? rec.id : uuidv4();
+      if (rec) { rec.id = attId; rec.status = status; rec.at = nowISO(); }
+      else db.attendance.push({ id: attId, lessonId: lessonId, studentId: studentId, status: status, at: nowISO() });
+      saveLocalOnly();
       var wrap = el.parentNode;
       $$('button', wrap).forEach(function (b) { b.classList.toggle('on', b === el); });
       updateAttCounts(lessonId);
+      /* the mark only stands once the database has it */
+      sbRest('attendance?on_conflict=id', 'POST', [{ id: attId, lesson_id: lessonId, student_id: studentId,
+        state: status, marked_at: nowISO(), data: { status: status } }], { Prefer: 'resolution=merge-duplicates' })
+        .then(function (res) {
+          if (res && res.ok) { saveLocalOnly(); return; }
+          if (wasAtt) { var back = attendanceFor(lessonId, studentId); if (back) back.status = wasAtt; }
+          else db.attendance = db.attendance.filter(function (a) { return a.id !== attId; });
+          saveLocalOnly();
+          toast('الحضور مش اتحفظ على السيرفر' + (res && res.status ? ' (خطأ ' + res.status + ')' : '') + ' — جرب تاني');
+          render();
+        });
       break;
     case 'grade-kind': ui.gradeKind = el.getAttribute('data-kind'); ui.gradeId = null; render(); break;
     case 'mark': ui.markId = el.getAttribute('data-sub'); render(); break;
@@ -6022,7 +6035,7 @@ function newActs(el, act, id) {
       if (!a) return;
       var cur = attendanceFor(lsn.id, st.id);
       if (cur) { cur.status = a.status; cur.at = nowISO(); }
-      else db.attendance.push({ id: uid('a-'), lessonId: lsn.id, studentId: st.id, status: a.status, at: nowISO() });
+      else db.attendance.push({ id: uuidv4(), lessonId: lsn.id, studentId: st.id, status: a.status, at: nowISO() });
       n++;
     });
     saveDB();
