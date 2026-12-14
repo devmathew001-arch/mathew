@@ -1308,3 +1308,89 @@ body.p-shell #app { padding-bottom: 40px; }
   .p-card { padding: 18px 16px; border-radius: 24px; }
   .p-last h3 { font-size: 1.15rem; }
 }
+
+/* ================= student portal on the light language ================= */
+body.s-shell {
+  background: radial-gradient(1200px 620px at 82% -10%, #eaf1ff 0%, rgba(234,241,255,0) 60%),
+              radial-gradient(900px 520px at 8% 4%, #fff1e4 0%, rgba(255,241,228,0) 55%),
+              linear-gradient(180deg, #fdfaf6 0%, #f7f2ea 46%, #f2f6fb 100%) !important;
+  color: #1b2431 !important;
+}
+body.s-shell .app-top {
+  background: rgba(255, 253, 250, .84) !important;
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(24, 34, 51, .07) !important;
+  box-shadow: none !important;
+}
+body.s-shell .app-top .who b { color: #1b2431 !important; }
+body.s-shell .app-top .who span { color: #7a8698 !important; }
+body.s-shell .app-top .btn-glass { background: rgba(24,34,51,.05) !important; color: #24303f !important; border-color: rgba(24,34,51,.12) !important; }
+body.s-shell #app { padding-bottom: 40px; }
+
+body.s-shell .t-card {
+  background: rgba(255, 255, 255, .82) !important;
+  border: 1px solid rgba(255, 255, 255, .95) !important;
+  border-radius: 26px !important;
+  box-shadow: 0 18px 42px rgba(31, 45, 72, .09), inset 0 1px 0 #fff !important;
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  color: #1b2431 !important;
+}
+body.s-shell .t-card h1, body.s-shell .t-card h2, body.s-shell .t-card h3,
+body.s-shell .t-card h4, body.s-shell .t-card b, body.s-shell .view-title { color: #1b2431 !important; }
+body.s-shell .muted-line, body.s-shell .fhint, body.s-shell .t-card p { color: #6f7c90; }
+body.s-shell .t-card b { color: #22303f; }
+body.s-shell .att-row, body.s-shell .row-item { border-bottom-color: #eef2f7 !important; }
+body.s-shell .empty { background: rgba(255,255,255,.7) !important; border-color: rgba(24,34,51,.08) !important; color: #7a8698 !important; }
+body.s-shell .empty b { color: #33404f !important; }
+
+body.s-shell .s-stat {
+  background: rgba(255, 255, 255, .82) !important;
+  border: 1px solid rgba(255, 255, 255, .95) !important;
+  border-radius: 24px !important;
+  box-shadow: 0 16px 36px rgba(31, 45, 72, .09), inset 0 1px 0 #fff !important;
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+body.s-shell .s-stat:hover { transform: translateY(-3px); box-shadow: 0 22px 46px rgba(31,45,72,.14), inset 0 1px 0 #fff !important; }
+body.s-shell .s-stat span { color: #6f7c90 !important; }
+body.s-shell .s-stat b { color: #22303f !important; }
+body.s-shell .s-stat i { color: #8590a2 !important; }
+body.s-shell .s-stat:nth-child(1) b { color: #2c56d0 !important; }
+body.s-shell .s-stat:nth-child(3) b { color: #b97516 !important; }
+body.s-shell .s-stat:nth-child(4) b { color: #1f8a5b !important; }
+
+body.s-shell .pill { border-radius: 999px; }
+body.s-shell .pill.ok { background: #e6f7ee !important; color: #1f7a51 !important; border-color: #c9ecdb !important; }
+body.s-shell .pill.warn { background: #fdf0dd !important; color: #b97516 !important; border-color: #f2ddba !important; }
+body.s-shell .pill.ghost { background: #eef2f7 !important; color: #5b6676 !important; border-color: #e2e8f0 !important; }
+body.s-shell .pill.trial { background: #eef0ff !important; color: #4b41c9 !important; border-color: #dcdefb !important; }
+
+body.s-shell .t-table { background: transparent !important; }
+body.s-shell .t-table th { color: #6f7c90 !important; background: #f7f9fc !important; border-color: #e8edf4 !important; }
+body.s-shell .t-table td { color: #22303f !important; border-color: #eef2f7 !important; }
+body.s-shell .t-table tr:hover td { background: #f9fbff !important; }
+
+body.s-shell .note { background: #eef4ff !important; color: #1e3a8a !important; border-color: #dbe6ff !important; }
+body.s-shell .note svg { stroke: #2c56d0 !important; }
+body.s-shell .warn-line { background: #fff6e6 !important; color: #8a5a12 !important; border-color: #f3e0bd !important; }
+body.s-shell .btn-glass { background: rgba(24,34,51,.05) !important; color: #24303f !important; border-color: rgba(24,34,51,.12) !important; }
+body.s-shell .btn-glass:hover { background: rgba(24,34,51,.09) !important; }
+body.s-shell input, body.s-shell select, body.s-shell textarea {
+  background: #fff !important; color: #1b2431 !important; border-color: #dde5ef !important;
+}
+body.s-shell .s-hero { box-shadow: 0 26px 60px -34px rgba(37, 99, 235, .55) !important; }
+body.s-shell .auth-note, body.s-shell .req-line { color: #7a8698 !important; }
+
+/* the phone pill, in glass over a light page */
+@media (max-width: 560px) {
+  body.s-shell #app-tabs {
+    background: rgba(255, 255, 255, .78) !important;
+    border-color: rgba(24, 34, 51, .08) !important;
+    box-shadow: 0 16px 36px rgba(31, 45, 72, .16), inset 0 1px 0 #fff !important;
+  }
+  body.s-shell #app-tabs .tab { color: rgba(27, 36, 49, .5) !important; }
+  body.s-shell #app-tabs .tab.on {
+    color: #1b4fd8 !important; background: rgba(75, 123, 253, .14) !important;
+    border-color: rgba(75, 123, 253, .28) !important; box-shadow: 0 6px 16px rgba(75,123,253,.18) !important;
+  }
+  body.s-shell #app-tabs .tab.on .tab-ic { filter: none !important; }
+}
