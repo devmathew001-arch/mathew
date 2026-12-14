@@ -1510,3 +1510,6 @@ body.s-shell .seg-i b{font-weight:600;opacity:.8}
 body.s-shell .seg button{background:#fff;border:1px solid #e2e8f0;color:#4b5563;padding:7px 13px;border-radius:999px;font-size:.82rem;line-height:1}
 body.s-shell .seg button.on{background:#e6edff;border-color:#c3d0ff;color:#2440c9;font-weight:600}
 body.s-shell .t-card .card-head .pill, body.s-shell .card-head .pill{background:#eef2f7;border-color:#e2e8f0;color:#55616f}
+/* the hero sits on a gradient, so its buttons need light text to be readable */
+body.s-shell .s-hero-lesson .btn{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);color:#fff}
+body.s-shell .s-hero-lesson .btn-solid{background:#fff;color:#1d3fb8;border-color:#fff;font-weight:600}
