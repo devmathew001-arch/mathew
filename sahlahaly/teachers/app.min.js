@@ -5081,12 +5081,33 @@ function sLessons(s) {
     '<button type="button" class="' + (filter === 'recorded' ? 'on' : '') + '" data-act="lesson-filter" data-kind="recorded">مسجلة</button></div></section>';
   if (!lessons.length) return html + '<section class="t-card">' + emptyBox('مفيش حصص لسه', 'المدرس لسه مانزلش حصص لمجموعتك.') + '</section>';
 
-  function block(title, list) {
-    if (!list.length) return '';
-    return '<section class="t-card"><h3>' + title + '</h3>' + list.map(function (l) { return lessonCard(l, s, false); }).join('') + '</section>';
+  /* the next lesson is the hero, the rest fill a grid so the page never sits half empty */
+  var now = Date.now();
+  var all = (filter === 'recorded' ? rec : filter === 'live' ? live : lessons)
+    .slice().sort(function (a, b) { return byDate(a.startsAt, b.startsAt); });
+  var hero = null;
+  for (var i = 0; i < all.length; i += 1) {
+    if (new Date(all[i].startsAt).getTime() + (Number(all[i].duration) || 60) * 60000 >= now) { hero = all[i]; break; }
   }
-  if (filter !== 'recorded') html += block('بث مباشر وحصص المركز', live.sort(function (a, b) { return byDate(a.startsAt, b.startsAt); }));
-  if (filter !== 'live') html += block('حصص مسجلة', rec.sort(function (a, b) { return byDate(b.startsAt, a.startsAt); }));
+  if (!hero) hero = all[all.length - 1] || null;
+  if (hero) {
+    var g = hero.groupId ? getGroup(hero.groupId) : null;
+    var canJoin = lessonJoinOpen(hero);
+    html += '<section class="s-hero-lesson">' +
+      '<span class="s-hero-kicker">' + (new Date(hero.startsAt) > new Date() ? 'الحصة الجاية' : 'آخر حصة') + '</span>' +
+      '<h3>' + esc(hero.title) + '</h3>' +
+      '<p>' + esc(when(hero.startsAt)) + (g ? ' · ' + esc(g.name) : '') + (hero.duration ? ' · ' + esc(hero.duration) + ' دقيقة' : '') + '</p>' +
+      '<div class="s-hero-actions">' +
+        (hero.streamUrl && canJoin ? '<a class="btn btn-solid" href="' + esc(hero.streamUrl) + '" target="_blank" rel="noopener">ادخل البث</a>' : '') +
+        '<a class="btn btn-glass" href="#/student/watch/' + esc(hero.id) + '">افتح الحصة</a>' +
+      '</div>' +
+    '</section>';
+  }
+  var rest = all.filter(function (l) { return !hero || l.id !== hero.id; });
+  if (rest.length) {
+    html += '<section class="t-card"><h3>باقي الحصص</h3><div class="lesson-grid">' +
+      rest.map(function (l) { return lessonCard(l, s, false); }).join('') + '</div></section>';
+  }
   return html;
 }
 function sWork(s) {

@@ -779,3 +779,16 @@ details.faq p{margin:8px 0 0;font-size:.84rem;color:#475569;line-height:1.75}
   .s-shell .tabs .tab{padding:10px 8px}
   .s-shell .tabs{justify-content:space-around;gap:0;overflow:visible}
 }
+
+/* avatar fallback: a solid circle with a legible letter, on both shells */
+.avatar-ini{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#2563eb;color:#fff;font-weight:800;font-size:1.02rem;line-height:1;letter-spacing:.3px;flex:0 0 auto}
+.s-shell .who .avatar-ini{width:38px;height:38px;font-size:.98rem;background:#3b82f6;color:#fff;border:0}
+.shell-light .avatar-ini{background:#e8eefc;color:#1d4ed8}
+/* student lessons: a hero for the next lesson, a grid for the rest */
+.s-hero-lesson{border-radius:20px;padding:22px 24px;background:linear-gradient(135deg,#1d4ed8,#6d28d9);color:#fff;display:grid;gap:10px;margin-bottom:14px}
+.s-hero-lesson .s-hero-kicker{font-size:.78rem;opacity:.85}
+.s-hero-lesson h3{margin:0;font-size:1.35rem}
+.s-hero-lesson p{margin:0;opacity:.9;font-size:.9rem}
+.s-hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.lesson-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:12px}
+.lesson-grid .row-item{border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:14px}
