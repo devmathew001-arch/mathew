@@ -1513,3 +1513,8 @@ body.s-shell .t-card .card-head .pill, body.s-shell .card-head .pill{background:
 /* the hero sits on a gradient, so its buttons need light text to be readable */
 body.s-shell .s-hero-lesson .btn{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);color:#fff}
 body.s-shell .s-hero-lesson .btn-solid{background:#fff;color:#1d3fb8;border-color:#fff;font-weight:600}
+/* contrast on the light page: hero buttons, muted notes, and the lesson pills */
+body.s-shell .s-hero-lesson .btn, body.s-shell .s-hero-lesson a.btn{color:#fff !important}
+body.s-shell .s-hero-lesson .btn-solid{background:#fff !important;color:#1d3fb8 !important;border-color:#fff !important}
+body.s-shell .lc-join-note, body.s-shell .muted-line, body.s-shell .lc-meta{color:#5b6675 !important}
+body.s-shell .lc-top .pill, body.s-shell .lc-tags .pill{background:#eef2f7 !important;border-color:#e2e8f0 !important;color:#55616f !important}
