@@ -7417,14 +7417,26 @@ function onSubmit(e) {
     if (!d.grade || !getGroup(d.grade)) ui.err.grade = 'اختار المرحلة.';
     db.students.forEach(function (s) { if (s.phone === d.phone && s.teacherId === t5.id) ui.err.phone = 'الرقم مسجل قبل كده.'; });
     if (Object.keys(ui.err).length) { render(); toast('راجع الحقول'); return; }
-    db.students.push({
-      id: uid('s-'), teacherId: t5.id, name: d.name, phone: d.phone, photo: d['ns-photo'] || '',
-      grade: d.grade || '', pass: '',
-      guardian: d.guardian || '', guardianPhone: d.guardianPhone || '', createdAt: nowISO()
-    });
-    saveDB(); ui.compose = null;
-    ui.flash = 'الطالب اتضاف. مفيش باسورد بنعمله: قوله يفتح صفحة دخول الطلاب ويختار «اختار كلمة السر بتاعتك»، يكتب رقمه ويحدد كلمة سر بنفسه.';
-    render();
+    var pushStudent = function () {
+      db.students.push({
+        id: uid('s-'), teacherId: t5.id, name: d.name, phone: d.phone, photo: d['ns-photo'] || '',
+        grade: d.grade || '', pass: '',
+        guardian: d.guardian || '', guardianPhone: d.guardianPhone || '', createdAt: nowISO()
+      });
+      saveDB(); ui.compose = null;
+      ui.flash = 'الطالب اتضاف. مفيش باسورد بنعمله: قوله يفتح صفحة دخول الطلاب ويختار «اختار كلمة السر بتاعتك»، يكتب رقمه ويحدد كلمة سر بنفسه.';
+      render();
+    };
+    /* the cache on this device can be behind the server, so ask the server before adding:
+       one phone number is one student under a teacher, never two */
+    sbRest('students?select=id&teacher_id=eq.' + t5.id + '&phone=eq.' + encodeURIComponent(d.phone)).then(function (r) {
+      if (r && r.ok && r.body && r.body.length) {
+        ui.err.phone = 'الرقم مسجل قبل كده.';
+        render(); toast('راجع الحقول');
+        return;
+      }
+      pushStudent();
+    }).catch(pushStudent);
     return;
   }
 
