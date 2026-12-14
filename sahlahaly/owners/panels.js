@@ -7,7 +7,7 @@
 import {
   state, db, soft, esc, num, egp, when, todayInput, toast, productLabel,
   statusPill, emptyState, loading, failNote, signProof
-} from './core.js?v=9';
+} from './core.js?v=10';
 
 export const panels = [
   { id: 'requests', label: 'الطلبات', icon: 'M4 5h16v14H4zM8 9h8M8 13h8M8 17h5', mount: requests },
@@ -584,9 +584,11 @@ function faqForm(item, sort) {
 const PLAN_KEYS = ['149', '249', '449', '699'];
 
 async function teachers(el) {
-  const [rows, subsRows] = await Promise.all([
-    soft('teachers', 'select=id,name,phone,subject,slug,plan,data,created_at,powered_by_hidden&order=created_at.desc').catch(() => []),
-    soft('v_subscriptions', 'select=*&product=eq.teachers').catch(() => [])
+  const [rows, subsRows, stuRows, fileRows] = await Promise.all([
+    soft('teachers', 'select=id,name,phone,subject,slug,plan,status,data,created_at,powered_by_hidden&order=created_at.desc').catch(() => []),
+    soft('v_subscriptions', 'select=*&product=eq.teachers').catch(() => []),
+    soft('students', 'select=id').catch(() => []),
+    soft('teacher_files', 'select=bytes').catch(() => [])
   ]);
   if (!rows.length) {
     el.innerHTML = '<div class="card">' + emptyState('مفيش مدرسين مسجلين',
@@ -595,23 +597,50 @@ async function teachers(el) {
   }
   const subOf = id => subsRows.find(s => s.teacher_id === id) || null;
 
+  const st = t => String(t.status || 'active');
+  const activeCount = rows.filter(t => st(t) === 'active').length;
+  const suspendedCount = rows.filter(t => st(t) === 'suspended').length;
+  const pendingCount = rows.filter(t => st(t) === 'pending').length;
+  const sites = rows.filter(t => t.slug).length;
+  const bytes = fileRows.reduce((a, f) => a + Number(f.bytes || 0), 0);
+  const storage = bytes >= 1073741824 ? (bytes / 1073741824).toFixed(1) + ' جيجا'
+    : bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' ميجا'
+    : Math.round(bytes / 1024) + ' كيلو';
+
+  const kpi = (label, value, tone) => '<div class="kpi' + (tone ? ' ' + tone : '') + '"><b>' + value + '</b><span>' + label + '</span></div>';
+
   el.innerHTML =
+    '<div class="card"><div class="card-head"><h2>المنصة</h2><span class="muted">أرقام حقيقية من قاعدة البيانات</span></div>' +
+      '<div class="kpis">' +
+        kpi('مدرسين', num(rows.length)) +
+        kpi('مفعّلين', num(activeCount), 'ok') +
+        kpi('موقوفين', num(suspendedCount), suspendedCount ? 'bad' : '') +
+        kpi('مستنيين موافقة', num(pendingCount), pendingCount ? 'warn' : '') +
+        kpi('طلبة على المنصة', num(stuRows.length)) +
+        kpi('صفحات منشورة', num(sites)) +
+        kpi('مساحة الملفات', storage) +
+      '</div></div>' +
     '<div class="card">' +
       '<div class="card-head"><h2>المدرسين</h2><span class="muted">' + num(rows.length) + ' مدرس</span></div>' +
       '<div class="table-wrap"><table class="data">' +
-        '<thead><tr><th>المدرس</th><th>الباقة</th><th>الاشتراك</th><th>ينتهي</th><th>تحكم</th></tr></thead><tbody>' +
+        '<thead><tr><th>المدرس</th><th>الحالة</th><th>الباقة</th><th>الاشتراك</th><th>ينتهي</th><th>تحكم</th></tr></thead><tbody>' +
         rows.map(t => {
           const s = subOf(t.id);
           const plan = String(t.plan || (t.data && t.data.plan && t.data.plan.key) || '149').replace(/[^0-9]/g, '') || '149';
           return '<tr>' +
             '<td><b>' + esc(t.name || '') + '</b><br><span class="muted">' + esc(t.phone || '') + ' · ' + esc(t.subject || '') + '</span></td>' +
+            '<td>' + statusPill(st(t) === 'active' ? 'active' : st(t)) + '</td>' +
             '<td>' + esc(plan) + ' ج.م</td>' +
             '<td>' + (s ? statusPill(s.effective_status) : '<span class="muted">—</span>') + '</td>' +
             '<td class="nowrap">' + esc(s && s.renews_at ? when(s.renews_at, false) : '—') + '</td>' +
             '<td class="actions">' +
               '<button class="btn sm" data-t="activate" data-id="' + esc(t.id) + '" data-plan="' + esc(plan) + '">تفعيل</button>' +
               '<button class="btn ghost sm" data-t="extend" data-id="' + esc(t.id) + '" data-plan="' + esc(plan) + '">+30 يوم</button>' +
-              '<button class="btn ghost sm" data-t="cancel" data-id="' + esc(t.id) + '" data-plan="' + esc(plan) + '">إيقاف</button>' +
+              '<button class="btn ghost sm" data-t="cancel" data-id="' + esc(t.id) + '" data-plan="' + esc(plan) + '">إيقاف الاشتراك</button>' +
+              (st(t) === 'active'
+                ? '<button class="btn ghost sm" data-s="suspended" data-id="' + esc(t.id) + '">إيقاف الحساب</button>'
+                : '<button class="btn sm" data-s="active" data-id="' + esc(t.id) + '">تفعيل الحساب</button>') +
+              (st(t) === 'pending' ? '<button class="btn ghost sm" data-s="rejected" data-id="' + esc(t.id) + '">رفض الطلب</button>' : '') +
             '</td></tr>';
         }).join('') + '</tbody></table></div>' +
       '<p class="note">التفعيل من هنا بيحرّك حالة الاشتراك في نفس اللحظة، وبيفتح للمدرس النشر في تطبيقه.</p>' +
@@ -648,6 +677,25 @@ async function teachers(el) {
           }]);
         }
         toast('اتعدّل.', 'ok');
+        teachers(el);
+      } catch (e) {
+        toast('التغيير ماحصلش: ' + failNote(e), 'bad');
+        b.disabled = false;
+      }
+    });
+  });
+
+  /* account status: approve, suspend, reactivate, reject */
+  el.querySelectorAll('[data-s]').forEach(b => {
+    b.addEventListener('click', async () => {
+      const id = b.dataset.id;
+      const next = b.dataset.s;
+      const label = next === 'active' ? 'تفعيل الحساب' : next === 'suspended' ? 'إيقاف الحساب' : 'رفض الطلب';
+      if (!confirm(label + '؟')) return;
+      b.disabled = true;
+      try {
+        await db.update('teachers', 'id=eq.' + id, { status: next });
+        toast(label + ' تم.', 'ok');
         teachers(el);
       } catch (e) {
         toast('التغيير ماحصلش: ' + failNote(e), 'bad');

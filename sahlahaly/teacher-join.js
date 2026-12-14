@@ -431,8 +431,8 @@
     var raw = digits(val(inputId)).replace(/^0+/, '');
     var sel = document.getElementById(ccId);
     var code = (sel && sel.value) || 'EG';
-    var country = COUNTRIES.filter(function (c) { return c.code === code; })[0] || COUNTRIES[0];
-    return raw ? { ok: raw.length >= 7 && raw.length <= 11, e164: country.dial + raw, country: country.code } : { ok: false, e164: '', country: code };
+    var country = countryBy(code);
+    return raw ? { ok: raw.length >= 7 && raw.length <= 11, e164: country.d + raw, country: country.c } : { ok: false, e164: '', country: country.c };
   }
 
   var EMAIL_CODE_READY = false;  /* the email-code way in switches on when Brevo exists */
@@ -1442,8 +1442,9 @@
     sendBtn.disabled = true;
     sendBtn.textContent = t('بنجهّز نظامك…', 'Setting your system up…');
 
-    var phoneE164 = phoneValue('tj-phone', 'tj-cc').e164;
-    var phone = phoneE164 || digits(val('tj-phone'));
+    var phoneInfo = phoneValue('tj-phone', 'tj-cc');
+    var phone = digits(val('tj-phone')).replace(/^0+/, '');
+    phone = phoneInfo.ok ? '0' + phone : digits(val('tj-phone'));
     var plan = plans.filter(function (p) { return p.key === planKey; })[0] || plans[0];
     var slug = slugValue();
     var id = uuid();

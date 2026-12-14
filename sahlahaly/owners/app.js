@@ -11,7 +11,7 @@ import {
   toast, productLabel, statusPill, csv, download, emptyState, loading,
   failNote, loadSession, saveSession, clearSession, tokensFromUrl,
   refreshSession, signProof
-} from './core.js?v=9';
+} from './core.js?v=10';
 
 import { panels as morePanels } from './panels.js?v=14';
 

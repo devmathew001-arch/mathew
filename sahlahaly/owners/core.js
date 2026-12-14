@@ -286,6 +286,7 @@ export function statusPill(status) {
     awaiting_payment: ['warn', 'مستني الدفع'],
     approved: ['ok', 'مقبول'],
     active: ['ok', 'مفعّل'],
+    suspended: ['bad', 'موقوف'],
     trialing: ['info', 'تجربة'],
     trial_ended: ['warn', 'التجربة خلصت'],
     past_due: ['warn', 'متأخر'],
