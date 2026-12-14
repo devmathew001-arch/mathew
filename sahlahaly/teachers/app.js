@@ -3010,7 +3010,8 @@ function viewTeacher(tab) {
     live: ['الحصص المباشرة', 'غرفك ولينكات الحصص'],
     reports: ['التقارير', 'أرقامك في مكان واحد'],
     staff: ['الصلاحيات', 'المساعد وصلاحياته'],
-    help: ['المساعدة', 'الدعم والأسئلة الشائعة']
+    help: ['المساعدة', 'الدعم والأسئلة الشائعة'],
+    reviews: ['آراء الطلبة', 'اللي بيكتبه طلبتك عن حصصك']
   };
   if (T_HEADS[tab]) {
     html += '<section class="pg-head"><div class="pg-head-t"><h1>' + T_HEADS[tab][0] + '</h1><p>' + T_HEADS[tab][1] + '</p></div></section>';
@@ -4371,7 +4372,7 @@ function tReviews(t) {
     return '<div class="post-stars" aria-label="' + n + ' من 5">' + out + '</div>';
   }
 
-  var stats = '<div class="stats s4" style="max-width:760px;margin:0 auto 16px">' +
+  var stats = '<div class="stats s4" style="margin:0 0 16px">' +
     statCell(feed.length, 'رأي من الطلبة', '#/teacher/reviews') +
     statCell(avg ? avg.toFixed(1) : '—', 'متوسط التقييم', '#/teacher/reviews') +
     statCell(rated.length, 'رأي بتقييم', '#/teacher/reviews') +
