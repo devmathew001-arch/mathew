@@ -792,3 +792,8 @@ details.faq p{margin:8px 0 0;font-size:.84rem;color:#475569;line-height:1.75}
 .s-hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
 .lesson-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:12px}
 .lesson-grid .row-item{border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:14px}
+
+/* the student lessons page takes the whole width, not one column of two */
+.s-lessons{grid-column:1 / -1;display:grid;gap:14px;width:100%}
+.s-lessons .t-card,.s-lessons .s-hero-lesson{width:100%;box-sizing:border-box}
+@media (min-width:900px){.s-lessons .lesson-grid{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}}

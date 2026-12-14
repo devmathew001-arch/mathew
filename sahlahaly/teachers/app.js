@@ -5075,7 +5075,7 @@ function sLessons(s) {
   var live = lessons.filter(function (l) { return l.kind !== 'recorded'; });
   var rec = lessons.filter(function (l) { return l.kind === 'recorded'; });
   var filter = ui.lessonFilter || 'all';
-  var html = '<section class="t-card"><div class="card-head"><h3>حصصي</h3><span class="pill">' + lessons.length + '</span></div>' +
+  var html = '<div class="s-lessons"><section class="t-card"><div class="card-head"><h3>حصصي</h3><span class="pill">' + lessons.length + '</span></div>' +
     '<div class="seg lesson-filter"><button type="button" class="' + (filter === 'all' ? 'on' : '') + '" data-act="lesson-filter" data-kind="all">الكل</button>' +
     '<button type="button" class="' + (filter === 'live' ? 'on' : '') + '" data-act="lesson-filter" data-kind="live">بث مباشر</button>' +
     '<button type="button" class="' + (filter === 'recorded' ? 'on' : '') + '" data-act="lesson-filter" data-kind="recorded">مسجلة</button></div></section>';
@@ -5108,7 +5108,7 @@ function sLessons(s) {
     html += '<section class="t-card"><h3>باقي الحصص</h3><div class="lesson-grid">' +
       rest.map(function (l) { return lessonCard(l, s, false); }).join('') + '</div></section>';
   }
-  return html;
+  return html + '</div>';
 }
 function sWork(s) {
   var exams = db.exams.filter(function (e) { return e.teacherId === s.teacherId && e.published && workVisibleTo(e, s); }).sort(function (a, b) { return byDate(a.dueAt, b.dueAt); });
