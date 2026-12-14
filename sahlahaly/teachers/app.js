@@ -733,7 +733,8 @@ function sbPublicTeacher(slug) {
          address, hours, description, subjects, grades */
       sbRest('public_teacher_page?select=pub&id=eq.' + row.id).catch(function () { return { body: [] }; }),
       sbRest('public_lesson_showcase?select=title,kind,stage_name,starts_at,price&teacher_id=eq.' + row.id + '&order=starts_at.desc&limit=6').catch(function () { return { body: [] }; }),
-      sbRest('public_top_students?select=first_name,stage_name,pct,n&teacher_id=eq.' + row.id + '&order=pct.desc&limit=5').catch(function () { return { body: [] }; })
+      sbRest('public_top_students?select=first_name,stage_name,pct,n&teacher_id=eq.' + row.id + '&order=pct.desc&limit=5').catch(function () { return { body: [] }; }),
+      sbRest('rpc/public_reg_form', 'POST', { p_slug: slug }).catch(function () { return { body: null }; })
     ]).then(function (a) {
       var sr = a[0], cr = a[1], pr = a[2];
       var st = sr.body || [];
@@ -748,6 +749,7 @@ function sbPublicTeacher(slug) {
         desc: pub.desc || '', subjects: pub.subjects || [], grades: pub.grades || [],
         address: pub.address || '', hours: pub.hours || '', mapUrl: pub.mapUrl || '', hoursGrid: pub.hoursGrid || [],
         colors: pub.colors || {}, social: pub.social || {},
+        regForm: (a[5] && a[5].body) || {},
         collect: pub.collect || { bank: {}, instapay: {}, wallet: {}, fawry: {} },
         pay: pub.pay || { model: 'monthly', perLesson: 0, monthly: 0, term: { from: '', to: '', price: 0 } } };
       if (t.faq === undefined) delete t.faq;
@@ -2113,13 +2115,55 @@ function viewStudentLogin() {
 
 /* ---------- public teacher page ---------- */
 
+/* ---------- the «سجّل معايا» form, as the teacher sets it up ---------- */
+/* phone and the password stay: the phone is the login itself, so switching it
+   off would lock every student out. Everything else is his to show or hide. */
+var REG_FIELDS = [
+  { k: 'name', label: 'اسم الطالب', hint: '', req: true },
+  { k: 'phone', label: 'رقم الموبايل', hint: '', req: true, locked: true },
+  { k: 'email', label: 'الإيميل', hint: 'لو ضفت إيميلك، أي تأكيد أو إشعار بعد الاشتراك هيوصلك عليه.' },
+  { k: 'guardian', label: 'اسم ولي الأمر', hint: '' },
+  { k: 'guardianPhone', label: 'رقم ولي الأمر', hint: 'المدرس بيكلم ولي الأمر على الرقم ده.' },
+  { k: 'grade', label: 'المرحلة', hint: '' }
+];
+function regFormOf(t) {
+  var raw = (t && t.regForm) || {};
+  var out = {};
+  REG_FIELDS.forEach(function (f) {
+    var r = raw[f.k] || {};
+    out[f.k] = { on: f.locked ? true : (r.on === undefined ? true : !!r.on),
+      hint: r.hint === undefined ? f.hint : String(r.hint || '') };
+  });
+  return out;
+}
+function regSeq(t) { return regFormOf(t).grade.on ? [1, 2, 3, 4, 5] : [1, 3, 4, 5]; }
+
+function regFormCard(t) {
+  var rf = regFormOf(t);
+  var rows = REG_FIELDS.map(function (f) {
+    var x = rf[f.k];
+    return '<div class="att-row" style="display:block;align-items:stretch">' +
+      '<label class="check-row"><input type="checkbox" name="rf_on_' + f.k + '"' + (x.on ? ' checked' : '') + (f.locked ? ' disabled' : '') + ' /> ' +
+        '<b>' + esc(f.label) + '</b>' + (f.locked ? ' <span class="muted-line" style="font-size:.74rem">(ده رقم الدخول، مش بيتقفل)</span>' : '') + '</label>' +
+      '<div class="field-block" style="margin-top:6px"><label for="rf_hint_' + f.k + '">السطر اللي تحت الحقل</label>' +
+        '<input type="text" id="rf_hint_' + f.k + '" name="rf_hint_' + f.k + '" maxlength="140" value="' + esc(x.hint) + '" placeholder="' + esc(f.hint || 'سطر توضيحي تحت الحقل') + '" /></div>' +
+    '</div>';
+  }).join('');
+  return '<section class="t-card"><div class="card-head"><h3>حقول «سجّل معايا»</h3></div>' +
+    '<p class="muted-line">اختار الحقول اللي تظهر للطالب في فورم التسجيل، واكتب السطر اللي تحت كل حقل. اللي تقفله مش هيظهر له.</p>' +
+    '<form data-form="regform-save" novalidate>' + rows +
+    '<div class="form-actions"><button class="btn btn-solid btn-sm" type="submit">احفظ الحقول</button></div></form></section>';
+}
+
 function studentRegisterForm(teacher, d) {
   d = d || {};
-  var step = ui.swStep || 1;
-  var steps = ['بياناتك', 'مرحلتك', 'صورتك', 'الباقة', 'الدفع'];
-  var dots = '<div class="wiz-dots">' + steps.map(function (x, n) {
-    var k = n + 1;
-    return '<span class="wiz-dot' + (k === step ? ' on' : k < step ? ' done' : '') + '"><i>' + k + '</i><b>' + esc(x) + '</b></span>';
+  var rf = regFormOf(teacher);
+  var seq = regSeq(teacher);
+  var step = seq.indexOf(ui.swStep || 1) > -1 ? (ui.swStep || 1) : seq[0];
+  var labels = { 1: 'بياناتك', 2: 'مرحلتك', 3: 'صورتك', 4: 'الباقة', 5: 'الدفع' };
+  var at = seq.indexOf(step);
+  var dots = '<div class="wiz-dots">' + seq.map(function (k, n) {
+    return '<span class="wiz-dot' + (k === step ? ' on' : n < at ? ' done' : '') + '"><i>' + (n + 1) + '</i><b>' + esc(labels[k]) + '</b></span>';
   }).join('') + '</div>';
   var pay = teacher.pay || {};
   var models = [
@@ -2139,20 +2183,21 @@ function studentRegisterForm(teacher, d) {
 
   var body = '';
   if (step === 1) {
-    body += '<div data-step="1"><div class="form-grid2">' +
-      field({ name: 'name', label: 'اسمك', placeholder: 'يوسف شريف', value: d.name || '', required: true, min: 3 }) +
-      field({ name: 'phone', label: 'رقم موبايلك', placeholder: '01xxxxxxxxx', value: d.phone || '', required: true }) +
-      field({ name: 'guardian', label: 'اسم ولي الأمر', placeholder: 'شريف محمود', value: d.guardian || '', required: true }) +
-      field({ name: 'guardianPhone', label: 'رقم ولي الأمر', placeholder: '01xxxxxxxxx', value: d.guardianPhone || '', required: true, hint: 'المدرس بيكلم ولي الأمر عليه.' }) +
-      field({ name: 'password', type: 'password', label: 'كلمة السر بتاعتك', required: true, min: 6, hint: '6 حروف أو أرقام على الأقل. هتستخدمها مع رقمك للدخول.' }) +
-      field({ name: 'password2', type: 'password', label: 'تأكيد كلمة السر', required: true, min: 6 }) +
-    '</div></div>';
+    var f1 = '';
+    if (rf.name.on) f1 += field({ name: 'name', label: 'اسمك', placeholder: 'يوسف شريف', value: d.name || '', required: true, min: 3, hint: rf.name.hint });
+    f1 += field({ name: 'phone', label: 'رقم موبايلك', placeholder: '01xxxxxxxxx', value: d.phone || '', required: true, hint: rf.phone.hint });
+    if (rf.email.on) f1 += field({ name: 'email', type: 'email', label: 'إيميلك (اختياري)', placeholder: 'you@example.com', value: d.email || '', hint: rf.email.hint });
+    if (rf.guardian.on) f1 += field({ name: 'guardian', label: 'اسم ولي الأمر', placeholder: 'شريف محمود', value: d.guardian || '', required: true, hint: rf.guardian.hint });
+    if (rf.guardianPhone.on) f1 += field({ name: 'guardianPhone', label: 'رقم ولي الأمر', placeholder: '01xxxxxxxxx', value: d.guardianPhone || '', required: true, hint: rf.guardianPhone.hint });
+    f1 += field({ name: 'password', type: 'password', label: 'كلمة السر بتاعتك', required: true, min: 6, hint: '6 حروف أو أرقام على الأقل. هتستخدمها مع رقمك للدخول.' }) +
+      field({ name: 'password2', type: 'password', label: 'تأكيد كلمة السر', required: true, min: 6 });
+    body += '<div data-step="1"><div class="form-grid2">' + f1 + '</div></div>';
   }
   if (step === 2) {
     body += '<div data-step="2">' +
       selectField({ name: 'grade', label: 'مرحلتك', required: true, value: d.grade || '', empty: 'اختار المرحلة',
         options: stageList(teacher).map(function (x) { return { value: x, label: x }; }) }) +
-      '<p class="fhint">دي المراحل اللي ' + esc(teacher.name) + ' بيدرّسها. هتشوف حصص ومهام ومذكرات مرحلتك بس.</p>' +
+      '<p class="fhint">' + (rf.grade.hint ? esc(rf.grade.hint) : 'دي المراحل اللي ' + esc(teacher.name) + ' بيدرّسها. هتشوف حصص ومهام ومذكرات مرحلتك بس.') + '</p>' +
     '</div>';
   }
   if (step === 3) {
@@ -5106,7 +5151,7 @@ function socialCard(t) {
 }
 function tSettings(t) {
   return '<section class="pg-head"><div class="pg-head-t"><h1>الإعدادات</h1><p>بياناتك، طرق التحصيل، وإيميلك</p></div></section>' +
-    '<div class="set-stack">' + tSettingsBody(t) + faqCard(t) + socialCard(t) + '<section class="t-card">' + planCardVisa(t) + '</section></div>';
+    '<div class="set-stack">' + tSettingsBody(t) + regFormCard(t) + faqCard(t) + socialCard(t) + '<section class="t-card">' + planCardVisa(t) + '</section></div>';
 }
 
 /* the subscription as a card he carries, not a table row */
@@ -6397,9 +6442,17 @@ function newActs(el, act, id) {
     if (scur === 5 && !ssnap.payShot) { ui.err.payShot = 'ارفع صورة التحويل.'; sok = false; }
     ui.draft = Object.assign({}, ui.draft || {}, ssnap);
     if (!sok) { render(); toast('كمّل الحقول المطلوبة'); return true; }
-    ui.swStep = scur + 1; render(); return true;
+    var sq = regSeq(getTeacher(sf ? (sf.querySelector('[name="teacherId"]') || {}).value : ''));
+    ui.swStep = sq[Math.min(sq.length - 1, sq.indexOf(scur) + 1)] || 5;
+    render(); return true;
   }
-  if (act === 'sw-back') { ui.swStep = Math.max(1, (ui.swStep || 1) - 1); render(); return true; }
+  if (act === 'sw-back') {
+    var sfb = document.querySelector('form[data-form=student-signup]');
+    var sqb = regSeq(getTeacher(sfb ? (sfb.querySelector('[name="teacherId"]') || {}).value : ''));
+    var ib = sqb.indexOf(ui.swStep || 1);
+    ui.swStep = sqb[Math.max(0, ib - 1)] || 1;
+    render(); return true;
+  }
   if (act === 'wiz-back') { ui.wizStep = Math.max(1, (ui.wizStep || 1) - 1); render(); return true; }
   if (act === 'pending-proof') {
     var pt = getTeacher(sess && sess.id);
@@ -6759,12 +6812,16 @@ function onSubmit(e) {
     }
     var t2 = getTeacher(d.teacherId);
     if (!t2) { ui.err.signup = 'مفيش مدرس.'; paintErrors(form); return; }
+    var rf2 = regFormOf(t2);
+    if (!rf2.name.on) d.name = 'طالب ' + String(d.phone || '').slice(-4);
+    if (!rf2.grade.on) d.grade = stageList(t2)[0] || '';
     if (!d['s-photo']) ui.err['s-photo'] = 'ارفع صورتك.';
-    if (!d.name || d.name.length < 3) ui.err.name = 'اكتب اسمك.';
+    if (rf2.name.on && (!d.name || d.name.length < 3)) ui.err.name = 'اكتب اسمك.';
     if (!phoneOk(d.phone)) ui.err.phone = 'رقم مصري صحيح، 11 رقم.';
-    if (!d.grade) ui.err.grade = 'اختار الصف.';
-    if (!d.guardian || d.guardian.length < 3) ui.err.guardian = 'اكتب اسم ولي الأمر.';
-    if (!phoneOk(d.guardianPhone)) ui.err.guardianPhone = 'رقم ولي الأمر لازم يكون رقم مصري صحيح.';
+    if (rf2.email.on && d.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(d.email))) ui.err.email = 'الإيميل مش مظبوط.';
+    if (rf2.grade.on && !d.grade) ui.err.grade = 'اختار الصف.';
+    if (rf2.guardian.on && (!d.guardian || d.guardian.length < 3)) ui.err.guardian = 'اكتب اسم ولي الأمر.';
+    if (rf2.guardianPhone.on && !phoneOk(d.guardianPhone)) ui.err.guardianPhone = 'رقم ولي الأمر لازم يكون رقم مصري صحيح.';
     if (!d.payShot) ui.err.payShot = 'ارفع صورة التحويل.';
     if (!d.payFrom) ui.err.payFrom = 'اكتب الاسم اللي بتحوّل منه.';
     db.students.forEach(function (s) { if (s.phone === d.phone && s.teacherId === t2.id) ui.err.phone = 'الرقم ده مسجل قبل كده.'; });
@@ -6776,7 +6833,7 @@ function onSubmit(e) {
     hashPass(d.payPhone || d.phone).then(function (hash) {
       db.requests.push({
         id: uuidv4(), teacherId: t2.id, name: d.name, phone: d.phone, photo: d['s-photo'] || '',
-        grade: d.grade, guardian: d.guardian || '', guardianPhone: d.guardianPhone || '',
+        email: d.email || '', grade: d.grade, guardian: d.guardian || '', guardianPhone: d.guardianPhone || '',
         pass: '', at: nowISO(), status: 'pending',
         pkg: d.pkg || '', payFrom: d.payFrom || '', payPhone: d.payPhone || '', payTime: d.payTime || '',
         payShot: d.payShot === 'proof' ? '' : (d.payShot || '')
@@ -6789,7 +6846,7 @@ function onSubmit(e) {
         phone: rq0.phone, guardian: rq0.guardian || '', guardian_phone: rq0.guardianPhone || '', grade: rq0.grade || '',
         photo_url: rq0.photo || '', status: 'pending', created_at: rq0.at,
         data: { payFrom: rq0.payFrom || '', payPhone: rq0.payPhone || '', payTime: rq0.payTime || '', pkg: rq0.pkg || '',
-          proof: ui.proofShot || '' } }]);
+          email: rq0.email || '', proof: ui.proofShot || '' } }]);
       sbAuth('signup', { email: sbEmail('s', d.phone), password: d.password }).then(function (r) {
         if (!r.ok || !r.body.access_token) {
           ui.err.signup = 'مشكلة في إنشاء الحساب: ' + ((r.body && r.body.msg) || 'جرب تاني.');
@@ -6803,7 +6860,8 @@ function onSubmit(e) {
           (sr.body || []).forEach(function (row) { if (row.name === d.grade) stageId = row.id; });
           var row = { teacher_id: t2.id, user_id: SB.uid, name: d.name, phone: d.phone,
             guardian_phone: d.guardianPhone || '', stage_id: stageId, subscription_state: 'pending',
-            data: { grade: d.grade, guardian: d.guardian || '', photo: d['s-photo'] || '', payShot: d.payShot || '' } };
+            data: { grade: d.grade, guardian: d.guardian || '', email: d.email || '', photo: d['s-photo'] || '',
+              payShot: d.payShot === 'proof' ? '' : (d.payShot || '') } };
           if (st) row.id = st.id;
           sbRest('students?on_conflict=id', 'POST', [row], { Prefer: 'resolution=merge-duplicates' }).then(function (rr) {
             if (!rr.ok) { ui.err.signup = 'مشكلة في حفظ الطلب: ' + ((rr.body && rr.body.message) || ''); render(); return; }
@@ -7077,6 +7135,15 @@ function onSubmit(e) {
     ui.flash = 'الطالب اتضاف. مفيش باسورد بنعمله: قوله يفتح صفحة دخول الطلاب ويختار «اختار كلمة السر بتاعتك»، يكتب رقمه ويحدد كلمة سر بنفسه.';
     render();
     return;
+  }
+
+  if (kind === 'regform-save') {
+    var trg = getTeacher(sess.id);
+    var rfs = {};
+    REG_FIELDS.forEach(function (f) {
+      rfs[f.k] = { on: f.locked ? true : !!d['rf_on_' + f.k], hint: String(d['rf_hint_' + f.k] || '').trim().slice(0, 140) };
+    });
+    trg.regForm = rfs; saveDB(); toast('حقول الفورم اتحفظت'); render(); return;
   }
 
   if (kind === 'social-save') {
