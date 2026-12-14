@@ -1064,3 +1064,4 @@ html.reg-lock,html.reg-lock body{overflow:hidden}
 .pv-a-foot-so,.pv-a-foot-sup{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 .pv-a-foot-so a{padding:6px 14px;border:1px solid var(--pv-line);border-radius:999px;text-decoration:none;color:inherit;font-size:.9rem}
 .pv-a-foot-sup span{font-weight:700;font-size:.9rem}.pv-a-foot-sup a{color:var(--pv-soft);text-decoration:none;font-size:.9rem}
+.pv-a-foot-brand img{background:#0b1e46;padding:7px;border-radius:12px;width:44px;height:44px;box-sizing:border-box;object-fit:contain}
