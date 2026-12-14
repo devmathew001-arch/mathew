@@ -5322,39 +5322,41 @@ function drawCert(t, student, course, kind) {
   x.strokeStyle = 'rgba(15,118,110,.35)'; x.lineWidth = 2;
   x.strokeRect(62, 62, W - 124, H - 124);
   var g = x.createLinearGradient(0, 0, W, 0);
-  g.addColorStop(0, 'rgba(14,165,233,.10)'); g.addColorStop(.5, 'rgba(20,184,166,.14)'); g.addColorStop(1, 'rgba(14,165,233,.10)');
-  x.fillStyle = g; x.fillRect(64, 64, W - 128, 150);
+  g.addColorStop(0, 'rgba(14,165,233,.08)'); g.addColorStop(.5, 'rgba(20,184,166,.12)'); g.addColorStop(1, 'rgba(14,165,233,.08)');
+  x.fillStyle = g; x.fillRect(64, 64, W - 128, 118);
 
   var fam = '"IBM Plex Sans Arabic","Segoe UI",system-ui,sans-serif';
-  function line(txt, y, size, weight, color) {
+  function line(txt, y, size, weight, color, cx) {
     x.font = (weight || 400) + ' ' + size + 'px ' + fam;
     x.fillStyle = color || '#0f172a';
-    x.fillText(txt, W / 2, y);
+    x.fillText(txt, (cx === undefined ? W / 2 : cx), y);
   }
-  line('شهادة ' + (kind || 'إتمام'), 175, 62, 700, '#0f766e');
-  line('تُمنح هذه الشهادة إلى', 300, 38, 400, '#64748b');
-  line(student.name || '', 420, 88, 700, '#0f172a');
-  line('لإتمامه بنجاح', 500, 38, 400, '#64748b');
-  line(course || '', 600, 66, 700, '#0f766e');
-  line('مع ' + (t.name || ''), 690, 42, 600, '#334155');
-  var d = new Date();
-  line('التاريخ: ' + d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }), 810, 34, 400, '#64748b');
+  var courseTxt = course || t.stage || (t.stages || [])[0] || '';
 
-  x.strokeStyle = 'rgba(15,23,42,.25)'; x.lineWidth = 2;
-  x.beginPath(); x.moveTo(W - 480, 940); x.lineTo(W - 160, 940); x.stroke();
-  line(t.name || '', 930, 40, 700, '#0f172a');
-  line('المدرس', 985, 28, 400, '#94a3b8');
-  x.beginPath(); x.moveTo(160, 940); x.lineTo(480, 940); x.stroke();
-  line(d.toLocaleDateString('ar-EG'), 930, 34, 600, '#334155');
-  line('التاريخ', 985, 28, 400, '#94a3b8');
-  line('سهلها لي · sahlahaly.com', H - 90, 28, 500, '#94a3b8');
+  line('شهادة ' + (kind || 'إتمام'), 268, 62, 700, '#0f766e');
+  line('تُمنح هذه الشهادة إلى', 366, 36, 400, '#64748b');
+  line(student.name || '', 474, 86, 700, '#0f172a');
+  line('لإتمامه بنجاح', 552, 36, 400, '#64748b');
+  if (courseTxt) line(courseTxt, 646, 62, 700, '#0f766e');
+  line('مع ' + (t.name || ''), 720, 38, 600, '#334155');
+  var d = new Date();
+  line('التاريخ: ' + d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }), 800, 32, 400, '#64748b');
+
+  x.strokeStyle = 'rgba(15,23,42,.22)'; x.lineWidth = 2;
+  x.beginPath(); x.moveTo(W - 500, 946); x.lineTo(W - 180, 946); x.stroke();
+  line(t.name || '', 936, 38, 700, '#0f172a', W - 340);
+  line('المدرس', 992, 26, 400, '#94a3b8', W - 340);
+  x.beginPath(); x.moveTo(180, 946); x.lineTo(500, 946); x.stroke();
+  line(d.toLocaleDateString('ar-EG'), 936, 32, 600, '#334155', 340);
+  line('التاريخ', 992, 26, 400, '#94a3b8', 340);
+  line('سهلها لي · sahlahaly.com', H - 84, 26, 500, '#94a3b8');
   if (t.logo || t.photo) {
     var img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = function () {
-      var k = Math.min(120 / (img.naturalHeight || 1), 320 / (img.naturalWidth || 1));
+      var k = Math.min(92 / (img.naturalHeight || 1), 250 / (img.naturalWidth || 1));
       var w = (img.naturalWidth || 1) * k, h = (img.naturalHeight || 1) * k;
-      x.drawImage(img, W / 2 - w / 2, 86, w, h);
+      x.drawImage(img, W / 2 - w / 2, 78, w, h);
     };
     img.src = t.logo || t.photo;
   }
