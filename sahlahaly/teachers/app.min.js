@@ -708,11 +708,9 @@ function markPushError(what) {
   t.serverWarn = true;
   db.pushFailed = what || 'sync';
   saveLocalOnly();
-  if (!ui.pushToastShown) {
-    ui.pushToastShown = true;
-    toast('فيه تغييرات مش اتحفظت على السيرفر. البيانات على الجهاز ده بس لحد ما تتحل.');
-    try { render(); } catch (e) {}
-  }
+  ui.pushToastShown = true;
+  toast('فيه تغييرات مش اتحفظت على السيرفر. البيانات على الجهاز ده بس لحد ما تتحل.');
+  try { render(); } catch (e) {}
 }
 
 /* deleting on one device has to delete on the server too */
@@ -1020,7 +1018,18 @@ function payFromRow(r) {
   var d = r.data || {};
   return { id: r.id, teacherId: r.teacher_id, studentId: r.student_id, model: r.method || d.model || 'perLesson',
     amount: Number(r.amount_egp || 0), fileId: r.file_id || '', at: r.created_at,
-    status: r.status || r.state || 'pending', decidedAt: r.decided_at || null, proof: d.proof || '' };
+    status: r.status || r.state || 'pending', decidedAt: r.decided_at || null, proof: d.proof || '',
+    manual: !!d.manual, method: d.method || '', period: d.period || '', note: d.note || '' };
+}
+
+/* one payment row, exactly as the database wants it */
+function payRowOf(t, r) {
+  if (!isUuid(r.id)) r.id = uuidv4();
+  return { id: r.id, teacher_id: t.id, student_id: r.studentId, amount_egp: Number(r.amount || 0),
+    method: r.model || 'perLesson', state: r.status || 'pending', status: r.status || 'pending',
+    decided_at: r.decidedAt || null, created_at: r.at || nowISO(), file_id: isUuid(r.fileId) ? r.fileId : null,
+    data: { model: r.model || 'perLesson', proof: r.proof || proofOf(r.fileId), method: r.method || '',
+      period: r.period || '', note: r.note || '', manual: r.manual ? true : false } };
 }
 
 /* teacher side: classrooms, announcements, the registration list, chat, payments */
@@ -1065,11 +1074,7 @@ function sbPushModules(t) {
   if (msgs.length) push('chat_messages', sbRest('chat_messages?on_conflict=id', 'POST', msgs, { Prefer: 'resolution=merge-duplicates' }));
 
   var prs = (db.payReqs || []).filter(function (r) { return r.teacherId === t.id && isUuid(r.studentId); }).map(function (r) {
-    if (!isUuid(r.id)) r.id = uuidv4();
-    return { id: r.id, teacher_id: t.id, student_id: r.studentId, amount_egp: Number(r.amount || 0),
-      method: r.method || r.model || 'perLesson', state: r.status || 'pending', status: r.status || 'pending',
-      decided_at: r.decidedAt || null, created_at: r.at || nowISO(), file_id: isUuid(r.fileId) ? r.fileId : null,
-      data: { model: r.model || 'perLesson', proof: r.proof || proofOf(r.fileId), method: r.method || '', period: r.period || '', note: r.note || '' } };
+    return payRowOf(t, r);
   });
   if (prs.length) push('payment_requests', sbRest('payment_requests?on_conflict=id', 'POST', prs, { Prefer: 'resolution=merge-duplicates' }));
 
@@ -2834,7 +2839,7 @@ function viewTeacher(tab) {
   var html = '';
   if (ui.flash) { html += '<div class="note"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>' + ui.flash + '</span></div>'; ui.flash = ''; }
   if (!t.demo && planPublishBlocked(t)) { html += paywallBanner(t); }
-  if (t.serverWarn) { html += '<div class="warn-line"><b>بياناتك مش محفوظة على السيرفر.</b> الحساب اتعمل، بس آخر مرة حاولنا نرفع بياناتك ما اتحفظتش، فمتعتمدش على الدخول من جهاز تاني لحد ما تتحل. <button type="button" class="btn btn-glass btn-sm" data-act="push-server" style="margin-inline-start:8px">ارفع تاني</button></div>'; }
+  if (t.serverWarn) { html += '<div class="warn-line"><b>فيه تغييرات مش اتحفظت على السيرفر.</b> يعني مش هتلاقيها لو دخلت من جهاز تاني، واللي دفع دلوقتي ممكن ميبانش في حسابك. ' + (db.pushFailed ? '<span class="mono" style="opacity:.7">(' + esc(db.pushFailed) + ')</span> ' : '') + '<button type="button" class="btn btn-glass btn-sm" data-act="push-server" style="margin-inline-start:8px">جرّب ترفع تاني</button></div>'; }
   var T_HEADS = {
     classrooms: ['الفصول', 'مراحلك ومواعيدها وأماكنها'],
     requests: ['الطلبات', 'طلبة طالبين ينضموا ليك'],
@@ -4316,6 +4321,7 @@ function tPay(t) {
     html += '<section class="card"><div class="card-h"><div><h3>دفعة جديدة</h3>' +
       '<p class="card-sub">للدفعات اللي بتاخدها بنفسك: كاش في السنتر، تحويل، أو محفظة.</p></div></div>' +
       (studs.length ? '<form data-form="pay-manual" novalidate>' +
+        (ui.err.pm_form ? '<div class="warn-line"><b>الدفعة ما اتسجلتش.</b> ' + esc(ui.err.pm_form) + '</div>' : '') +
         selectField({ name: 'pm_student', label: 'الطالب', required: true, value: '', empty: 'اختار الطالب',
           options: studs.map(function (x) { return { value: x.id, label: x.name + (x.grade ? ' · ' + x.grade : '') }; }) }) +
         '<div class="row-inline" style="gap:10px">' +
@@ -4327,7 +4333,7 @@ function tPay(t) {
         selectField({ name: 'pm_method', label: 'طريقة الدفع', value: 'cash', options: [
           { value: 'cash', label: 'كاش' }, { value: 'transfer', label: 'تحويل بنكي أو انستاباي' }, { value: 'wallet', label: 'محفظة موبايل' }] }) +
         field({ name: 'pm_note', label: 'ملاحظة (اختياري)', placeholder: 'دفعة شهر ديسمبر' }) +
-        '<div class="form-actions"><button class="btn btn-solid btn-sm" type="submit">احفظ الدفعة</button>' +
+        '<div class="form-actions"><button class="btn btn-solid btn-sm" type="submit"' + (ui.paySaving ? ' disabled' : '') + '>' + (ui.paySaving ? 'بيتحفظ…' : 'احفظ الدفعة') + '</button>' +
         '<button class="btn btn-glass btn-sm" type="button" data-act="pay-cancel">إلغاء</button></div>' +
       '</form>' : '<p class="muted-line">ضيف طالب الأول، وبعدها تقدر تسجل له دفعة.</p>') +
     '</section>';
@@ -4366,8 +4372,8 @@ function tPay(t) {
       done.map(function (r) {
         var st = getStudent(r.studentId) || {};
         return '<tr data-row data-text="' + esc(st.name || '') + '"><td><div class="cell-u"><img src="' + esc(st.photo || 'img/avatar-blank.svg') + '" alt=""><span>' + esc(st.name || '—') + '</span></div></td>' +
-          '<td class="muted">' + esc(payModelLabel(r.model)) +
-            (r.method ? ' · ' + esc(payMethodLabel(r.method)) : '') +
+          '<td class="muted">' + esc(r.manual ? 'دفعة يدوية' : payModelLabel(r.model)) +
+            (r.manual && r.method ? ' · ' + esc(payMethodLabel(r.method)) : '') +
             (r.period ? ' · ' + esc(payPeriodLabel(r.period)) : '') + '</td>' +
           '<td>' + Number(r.amount || 0).toLocaleString('en-US') + ' ج.م</td>' +
           '<td class="muted">' + esc(parseTS(r.at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })) + '</td>' +
@@ -6512,18 +6518,35 @@ function onSubmit(e) {
   }
 
   if (kind === 'pay-manual') {
+    if (ui.paySaving) return;
     var tpm = getTeacher(sess.id);
     var stm = d.pm_student ? getStudent(d.pm_student) : null;
     if (!stm) ui.err.pm_student = 'اختار الطالب.';
     var amt = Number(d.pm_amount);
     if (!amt || amt <= 0) ui.err.pm_amount = 'اكتب المبلغ.';
     if (Object.keys(ui.err).length) { render(); return; }
-    db.payReqs.push({ id: uuidv4(), teacherId: tpm.id, studentId: stm.id, model: 'manual',
+    var prow = { id: uuidv4(), teacherId: tpm.id, studentId: stm.id,
+      model: d.pm_period ? 'monthly' : 'perLesson', manual: true,
       method: d.pm_method || 'cash', period: d.pm_period || '', note: d.pm_note || '',
-      amount: amt, at: nowISO(), status: 'confirmed', decidedAt: nowISO(), by: 'teacher' });
-    saveDB(); ui.compose = null;
-    toast('الدفعة اتسجلت — ' + stm.name + ' · ' + amt + ' ج.م');
-    render(); return;
+      amount: amt, at: nowISO(), status: 'confirmed', decidedAt: nowISO(), by: 'teacher' };
+    db.payReqs.push(prow);
+    saveLocalOnly();
+    ui.paySaving = true; render();
+    /* the payment only counts once the database has it: a rejected write takes the row back off the list */
+    sbRest('payment_requests?on_conflict=id', 'POST', [payRowOf(tpm, prow)], { Prefer: 'resolution=merge-duplicates' })
+      .then(function (res) {
+        ui.paySaving = false;
+        if (res && res.ok) {
+          ui.compose = null; ui.err = {};
+          saveDB();
+          toast('الدفعة اتسجلت — ' + stm.name + ' · ' + amt + ' ج.م');
+          render(); return;
+        }
+        db.payReqs = db.payReqs.filter(function (x) { return x.id !== prow.id; });
+        ui.err.pm_form = 'الدفعة مش اتحفظت على السيرفر' + (res && res.status ? ' (خطأ ' + res.status + ')' : ' — يمكن مفيش نت') + '. مفيش حاجة اتسجلت، جرّب تاني.';
+        saveLocalOnly(); render();
+      });
+    return;
   }
 
   if (kind === 'comment-add') {
