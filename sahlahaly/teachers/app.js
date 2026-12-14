@@ -25,15 +25,24 @@ function uid(p) {
 function nowISO() { return new Date().toISOString(); }
 function pad(n) { return n < 10 ? '0' + n : '' + n; }
 
+/* one parser for every timestamp: a value without a timezone designator is
+   UTC from the database, never local, so nothing is shown two hours off */
+function parseTS(v) {
+  if (v instanceof Date) return v;
+  var s2 = String(v == null ? '' : v).trim();
+  if (!s2) return new Date(NaN);
+  if (/[zZ]$/.test(s2) || /[+-]\d{2}:?\d{2}$/.test(s2)) return new Date(s2);
+  return new Date(s2.replace(' ', 'T') + 'Z');
+}
 function fmtDT(iso) {
   if (!iso) return '—';
-  var d = new Date(iso);
+  var d = parseTS(iso);
   if (isNaN(d)) return '—';
   return d.toLocaleString(AR, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 }
 function fmtDate(iso) {
   if (!iso) return '—';
-  var d = new Date(iso);
+  var d = parseTS(iso);
   if (isNaN(d)) return '—';
   return d.toLocaleDateString(AR, { weekday: 'long', day: 'numeric', month: 'long' });
 }
@@ -45,7 +54,7 @@ function fmtShort(iso) {
 }
 function fmtTime(iso) {
   if (!iso) return '—';
-  var d = new Date(iso);
+  var d = parseTS(iso);
   if (isNaN(d)) return '—';
   return d.toLocaleTimeString(AR, { hour: 'numeric', minute: '2-digit' });
 }
@@ -53,7 +62,7 @@ function dayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.g
 
 function when(iso) {
   if (!iso) return '—';
-  var d = new Date(iso); if (isNaN(d)) return '—';
+  var d = parseTS(iso); if (isNaN(d)) return '—';
   var today = dayKey(), that = dayKey(d);
   var y = new Date(); y.setDate(y.getDate() - 1);
   if (that === today) return 'النهاردة ' + fmtTime(iso);
