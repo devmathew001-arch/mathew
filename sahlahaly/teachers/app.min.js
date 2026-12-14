@@ -5837,27 +5837,24 @@ function sGrades(s, heading, whoWord) {
   var html = '<section class="t-card"><h3>' + esc(heading || 'درجاتي') + '</h3>';
   if (!subs.length) html += emptyBox('مفيش درجات لسه', 'لما تسلّم امتحان أو واجب، درجتك تظهر هنا.');
   else {
-    var got = 0, max = 0;
-    html += '<div class="table-wrap"><table class="t-table"><thead><tr><th>الحاجة</th><th>سلّمت</th><th>موضوعي</th><th>مقالي</th><th>الإجمالي</th></tr></thead><tbody>';
+    var got = 0, max = 0, rows = '';
     subs.forEach(function (x) {
       var w = x.kind === 'exam' ? getExam(x.refId) : getHw(x.refId);
       if (!w) return;
-      /* a submission can arrive without a score or a max: those must read as
-         dashes, never as "undefined" or NaN in a total */
       var auto = Number(x.autoScore) || 0;
       var teach = (x.teacherScore === null || x.teacherScore === undefined || x.teacherScore === '') ? null : (Number(x.teacherScore) || 0);
       var maxAuto = Number(x.maxAuto);
       var total = (w.questions || []).reduce(function (a, q) { return a + (Number(q.points) || 1); }, 0);
       var essayPoints = (w.questions || []).filter(function (q) { return q.type === 'essay'; }).reduce(function (a, q) { return a + (Number(q.points) || 1); }, 0);
       got += auto + (teach || 0); max += total;
-      html += '<tr><td class="wrap-cell"><b class="g-title">' + esc(w.title) + '</b></td>' +
-        '<td><i class="ml">سلّمت</i><span>' + esc(fmtShort(x.submittedAt)) + '</span></td>' +
-        '<td><i class="ml">موضوعي</i><span>' + auto + ' / ' + (isNaN(maxAuto) || !maxAuto ? '—' : maxAuto) + '</span></td>' +
-        '<td><i class="ml">مقالي</i><span>' + (essayPoints ? (teach === null ? '<span class="pill warn">مستني</span>' : teach + ' / ' + essayPoints) : '—') + '</span></td>' +
-        '<td><i class="ml">الإجمالي</i><b>' + (auto + (teach || 0)) + ' / ' + total + '</b></td></tr>';
+      rows += pRow(w.title,
+        (x.kind === 'exam' ? 'امتحان' : 'واجب') + ' · ' + fmtShort(x.submittedAt),
+        '<b class="p-score">' + (auto + (teach || 0)) + '<i>/' + total + '</i></b>',
+        [['موضوعي', auto + ' / ' + (isNaN(maxAuto) || !maxAuto ? '—' : maxAuto)],
+         ['مقالي', essayPoints ? (teach === null ? '<span class="pill warn">مستني</span>' : teach + ' / ' + essayPoints) : '—']]);
     });
-    html += '</tbody></table></div>';
-    if (max) html += '<p style="font-size:.84rem;color:var(--muted);margin:10px 0 0">إجمالي ' + esc(word) + ': <b style="color:#fff">' + got + ' من ' + max + '</b></p>';
+    html += rows;
+    if (max) html += '<p style="font-size:.84rem;color:var(--muted);margin:14px 0 0">إجمالي ' + esc(word) + ': <b style="color:#1b2431">' + got + ' من ' + max + '</b></p>';
   }
   html += '</section>' + noteBox('الدرجة بتيجي من المدرس: الموضوعي بيتصحح لوحده، والمقالي المدرس بيحطه.');
   return html;

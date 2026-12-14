@@ -1437,25 +1437,7 @@ body.s-shell .t-footer,
 body.s-shell .sz-powered { background: transparent !important; color: #7a8698 !important; border-color: rgba(24,34,51,.07) !important; }
 body.s-shell .t-footer a, body.s-shell .sz-powered a { color: #445266 !important; }
 
-/* tables become stacked rows on a phone: every cell keeps its label */
-@media (max-width: 560px) {
-  body.s-shell .t-table thead { display: none !important; }
-  body.s-shell .t-table, body.s-shell .t-table tbody, body.s-shell .t-table tr, body.s-shell .t-table td { display: block !important; width: 100% !important; }
-  body.s-shell .t-table tr {
-    padding: 12px 0; border-bottom: 1px solid #eef2f7 !important;
-  }
-  body.s-shell .t-table tr:last-child { border-bottom: 0 !important; }
-  body.s-shell .t-table td {
-    display: flex !important; align-items: baseline; justify-content: space-between; gap: 12px;
-    padding: 4px 0 !important; border: 0 !important; text-align: start;
-  }
-  body.s-shell .t-table td::before {
-    content: attr(data-l); color: #8590a2; font-size: .75rem; font-weight: 700; flex: 0 0 auto;
-  }
-  body.s-shell .t-table td.wrap-cell { font-weight: 700; font-size: .95rem; }
-  body.s-shell .t-table td.wrap-cell::before { content: none; }
-  body.s-shell .table-wrap { overflow-x: visible !important; }
-}
+
 
 @media (max-width: 560px) {
   body.s-shell .t-table td > span,
@@ -1463,27 +1445,17 @@ body.s-shell .t-footer a, body.s-shell .sz-powered a { color: #445266 !important
   body.s-shell .t-table td.wrap-cell { justify-content: flex-start; }
 }
 
-/* grades on a phone: a clean sideways scroll with a visible hint, never a clipped row */
-@media (max-width: 560px) {
-  body.s-shell .table-wrap {
-    overflow-x: auto !important; -webkit-overflow-scrolling: touch;
-    padding-bottom: 8px;
-    background: linear-gradient(to left, rgba(24,34,51,.06), rgba(24,34,51,0) 22px) left center / 22px 100% no-repeat;
-  }
-  body.s-shell .table-wrap::after {
-    content: 'اسحب الجدول لليسار تشوف باقي الأعمدة'; display: block;
-    font-size: .72rem; color: #8590a2; padding: 6px 2px 0;
-  }
-  body.s-shell .t-table td span,
-  body.s-shell .t-table td b,
-  body.s-shell .t-table td i { color: #22303f !important; }
-  body.s-shell .t-table td .ml { display: none !important; }
-  body.s-shell .t-table { min-width: 460px; }
-  body.s-shell .t-table td .ml { display: none; }
-}
+
 
 @media (max-width: 560px) {
   /* cells must stay table cells: a flex td inside a table row paints nothing */
   body.s-shell .t-table td { display: table-cell !important; text-align: start !important; }
   body.s-shell .t-table td.wrap-cell { padding-bottom: 0 !important; }
 }
+
+/* the student footer and the strip under it belong to the light page */
+body.s-shell .t-footer, body.s-shell .sz-powered, body.s-shell .app-foot {
+  background: transparent !important; border-color: rgba(24,34,51,.07) !important; color: #7a8698 !important;
+}
+body.s-shell .t-footer a, body.s-shell .sz-powered a, body.s-shell .t-footer .in { color: #5b6676 !important; }
+html:has(body.s-shell) { background: #f4f7fb !important; }
