@@ -1486,8 +1486,10 @@ body.app-body:not(.s-shell) .card, body.app-body:not(.s-shell) .t-card, body.app
 body.app-body:not(.s-shell) table thead th { background: #f7f9fc !important; color: #5f6c7f !important; border-color: #e8edf4 !important; }
 body.app-body:not(.s-shell) table tbody td { border-color: #eef2f7 !important; color: #22303f !important; }
 body.app-body:not(.s-shell) table tbody tr:hover td { background: #f9fbff !important; }
-/* status colours keep their punch on the light surface */
-body.app-body:not(.s-shell) .pill.ok, body.app-body:not(.s-shell) .pill.green, body.app-body:not(.s-shell) .pill.done { background: #e6f7ee !important; color: #1f7a51 !important; border-color: #c9ecdb !important; }
-body.app-body:not(.s-shell) .pill.warn, body.app-body:not(.s-shell) .pill.pending, body.app-body:not(.s-shell) .pill.wait { background: #fdf0dd !important; color: #a8690f !important; border-color: #f2ddba !important; }
-body.app-body:not(.s-shell) .pill.bad, body.app-body:not(.s-shell) .pill.red, body.app-body:not(.s-shell) .pill.declined { background: #fdeaea !important; color: #b02b2b !important; border-color: #f6cfcf !important; }
+/* status colours keep their punch on the light surface: these are the classes the rows really use */
+body.app-body:not(.s-shell) .pill-s { background: #eef2f7 !important; border-color: #e2e8f0 !important; color: #55616f !important; font-weight: 600 !important; }
+body.app-body:not(.s-shell) .pill-s.ok { background: #ddf6e8 !important; border-color: #a9e8c6 !important; color: #126b45 !important; }
+body.app-body:not(.s-shell) .pill-s.live { background: #e2eaff !important; border-color: #bccdff !important; color: #2440c9 !important; }
+body.app-body:not(.s-shell) .pill-s.centre { background: #fdeed3 !important; border-color: #f2d59d !important; color: #8a5406 !important; }
+body.app-body:not(.s-shell) .pill-s.bad, body.app-body:not(.s-shell) .pill-s.danger { background: #fde3e3 !important; border-color: #f4c2c2 !important; color: #a51f1f !important; }
 body.app-body:not(.s-shell) input, body.app-body:not(.s-shell) select, body.app-body:not(.s-shell) textarea { background: #fff !important; border-color: #dde5ef !important; color: #1b2431 !important; }
