@@ -3593,74 +3593,50 @@ function tRequests(t) {
 
 function acceptRequest(id, gid) {
   console.log('[accept] id=' + id + ' gid=' + gid + ' students=' + (db.students || []).length + ' requests=' + (db.requests || []).length);
+  /* the server is the only truth here: one PATCH by phone accepts the person
+     and every duplicate row of his at once, and nothing local can write it back */
   var cloudSt = null;
-  db.students.forEach(function (x) { if (x.id === id && x.state === 'pending') cloudSt = x; });
-  if (cloudSt) {
-    console.log('[accept] path=student-row state=' + cloudSt.state);
-    cloudSt.state = 'active';
-    if (gid) cloudSt.grade = gid;
-    /* the same person may have a second pending row: clear it too */
-    db.students.forEach(function (x) {
-      if (x.id !== cloudSt.id && x.teacherId === cloudSt.teacherId && x.state === 'pending' && x.phone && x.phone === cloudSt.phone) {
-        x.state = 'active'; x.grade = cloudSt.grade;
-        sbRest('students?id=eq.' + x.id, 'PATCH', { subscription_state: 'active', data: x }, { Prefer: 'return=minimal' });
-      }
-    });
-    saveDB();
-    sbRest('students?id=eq.' + cloudSt.id, 'PATCH', { subscription_state: 'active', data: cloudSt }, { Prefer: 'return=minimal' });
-    toast('تم القبول — ' + cloudSt.name + ' بقى طالب عندك');
-    render();
-    return;
-  }
+  db.students.forEach(function (x) { if (x.id === id) cloudSt = x; });
   var r = null;
   (db.requests || []).forEach(function (x) { if (x.id === id) r = x; });
-  if (!r || r.status !== 'pending') {
-    console.log('[accept] bail=no-pending-request r=' + (r ? r.status : 'null'));
-    toast(r ? 'الطلب ده اتراجع بالفعل' : 'الطلب مش موجود في الصفحة، بنحدّثها');
+  var who = cloudSt || (r && r.status === 'pending' ? { teacherId: r.teacherId, name: r.name, phone: r.phone, grade: r.grade } : null);
+  if (!who) {
+    console.log('[accept] bail=unknown-id');
+    toast('الطلب مش موجود في الصفحة، بنحدّثها');
     var t9 = getTeacher(sess.id);
     if (t9) sbPullModules(t9).then(function () { saveLocalOnly(); render(); });
     return;
   }
-  var tcap = getTeacher(r.teacherId);
-  if (tcap && planAtCap(tcap)) {
+  var tid = who.teacherId || sess.id;
+  var tcap = getTeacher(tid);
+  if (tcap && planAtCap(tcap) && !cloudSt) {
     toast('وصلت لحد خطتك: ' + planOf(tcap).cap + ' طالب. الطلب بيفضل مستني لحد ما تترقّى.');
     return;
   }
-  gid = gid || r.groupId || '';
-  if (!gid || !getGroup(gid)) { toast('اختار المرحلة اللي الطالب يدخلها الأول.'); return; }
-  /* the applicant already has a pending student row from signup: accept that
-     one instead of inserting a second row for the same person */
-  var existing = null;
-  db.students.forEach(function (x) { if (x.teacherId === r.teacherId && x.phone === r.phone) existing = x; });
-  if (existing) {
-    console.log('[accept] path=existing-student id=' + existing.id + ' state=' + existing.state);
-    existing.state = 'active'; existing.grade = gid || existing.grade;
-    r.status = 'approved'; r.decidedAt = nowISO();
-    saveDB();
-    sbRest('students?id=eq.' + existing.id, 'PATCH', { subscription_state: 'active', data: existing }, { Prefer: 'return=minimal' });
-    var pinE = String(Math.floor(100000 + Math.random() * 900000));
-    ui.flash = 'تم القبول — ' + esc(existing.name) + ' بقى طالب عندك في ' + esc((getGroup(gid) || {}).name || 'المرحلة') + '.';
-    render();
-    sbEnsureStudentAuth(existing.phone, pinE).then(function (uidv) {
-      if (!uidv) return;
-      sbLinkStudent(existing.teacherId, existing.phone, uidv);
-      ui.flash = 'تم القبول — ' + esc(existing.name) + ' بقى طالب عندك. كلمة السر بتاعته: <b>' + pinE + '</b> — قولهاله يدخل بيها من موبايله.';
+  gid = gid || who.grade || '';
+  var pin = String(Math.floor(100000 + Math.random() * 900000));
+  console.log('[accept] path=by-phone phone=' + who.phone + ' teacher=' + tid);
+  sbRest('students?teacher_id=eq.' + tid + '&phone=eq.' + encodeURIComponent(who.phone), 'PATCH',
+    { subscription_state: 'active' }, { Prefer: 'return=minimal' }).then(function (pr) {
+    console.log('[accept] patch=' + (pr && pr.status) + ' ok=' + !!(pr && pr.ok));
+    if (!pr || !pr.ok) { toast('مقدرناش نقبل الطالب، جرّب تاني'); return; }
+    db.students.forEach(function (x) {
+      if (x.teacherId === tid && x.phone === who.phone) { x.state = 'active'; if (gid) x.grade = gid; }
+    });
+    if (r) { r.status = 'approved'; r.decidedAt = nowISO(); }
+    saveLocalOnly(); render();
+    toast('تم القبول — ' + who.name + ' بقى طالب عندك');
+    return sbEnsureStudentAuth(who.phone, pin).then(function (uidv) {
+      console.log('[accept] auth=' + (uidv || 'none'));
+      if (!uidv) {
+        ui.flash = 'تم القبول — ' + esc(who.name) + ' بقى طالب عندك. الحساب موجود بالفعل، وهو داخل بكلمة السر اللي اختارها وقت التسجيل.';
+        render();
+        return;
+      }
+      sbLinkStudent(tid, who.phone, uidv);
+      ui.flash = 'تم القبول — ' + esc(who.name) + ' بقى طالب عندك. كلمة السر بتاعته: <b>' + pin + '</b> — قولهاله يدخل بيها من موبايله.';
       render();
     });
-    return;
-  }
-  var pin = String(Math.floor(100000 + Math.random() * 900000));
-  hashPass(pin).then(function (pinHash) {
-    var st = {
-      id: uid('s-'), teacherId: r.teacherId, name: r.name, phone: r.phone, photo: r.photo || '',
-      grade: gid || r.grade || '', pass: r.pass || pinHash, pin: pinHash,
-      guardian: r.guardian || '', guardianPhone: r.guardianPhone || '', createdAt: nowISO()
-    };
-    db.students.push(st);
-    r.status = 'approved'; r.decidedAt = nowISO();
-    saveDB();
-    ui.flash = 'اتقبل ' + esc(st.name) + ' في ' + esc((getGroup(gid) || {}).name || 'المرحلة') + '. كلمة السر بتاعته: <b>' + pin + '</b> — قولهاله، أو هو يدخل بكلمة السر اللي اختارها.';
-    render();
   });
 }
 
