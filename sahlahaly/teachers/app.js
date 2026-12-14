@@ -5374,7 +5374,7 @@ function drawCert(t, student, course, kind) {
   }
   var courseTxt = course || t.stage || (t.stages || [])[0] || '';
 
-  line('شهادة ' + (kind || 'إتمام'), 268, 62, 700, '#0f766e');
+  line('شهادة ' + (kind || 'إتمام'), 286, 62, 700, '#0f766e');
   line('تُمنح هذه الشهادة إلى', 366, 36, 400, '#64748b');
   line(student.name || '', 474, 86, 700, '#0f172a');
   line('لإتمامه بنجاح', 552, 36, 400, '#64748b');
@@ -5408,14 +5408,14 @@ function drawCert(t, student, course, kind) {
         if (n) lum = sum / n;
       } catch (e) {}
       var lightLogo = lum > 190;
-      var bw = 400, bh = 120, bx = W / 2 - bw / 2, by = 78;
+      var bw = 380, bh = 104, bx = W / 2 - bw / 2, by = 70;
       x.save();
       x.fillStyle = lightLogo ? '#0f766e' : '#ffffff';
       if (x.roundRect) { x.beginPath(); x.roundRect(bx, by, bw, bh, 26); x.fill(); }
       else { x.fillRect(bx, by, bw, bh); }
       if (!lightLogo) { x.strokeStyle = 'rgba(15,118,110,.28)'; x.lineWidth = 2; x.stroke(); }
       x.restore();
-      var k = Math.min(74 / (img.naturalHeight || 1), 300 / (img.naturalWidth || 1));
+      var k = Math.min(62 / (img.naturalHeight || 1), 280 / (img.naturalWidth || 1));
       var w = (img.naturalWidth || 1) * k, h = (img.naturalHeight || 1) * k;
       x.drawImage(img, W / 2 - w / 2, by + (bh - h) / 2, w, h);
     };
