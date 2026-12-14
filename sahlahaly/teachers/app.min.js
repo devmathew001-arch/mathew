@@ -4182,6 +4182,14 @@ function qModelAnswer(q) {
 }
 
 
+/* the folder name travels on the handout itself: the student's view of the
+   teacher does not carry the folder list, so each file knows where it sits */
+function folderNameOf(t, id) {
+  if (!id) return '';
+  var f = ((t && t.folders) || []).filter(function (x) { return x.id === id; })[0];
+  return f ? f.name : '';
+}
+
 function tHandouts(t) {
   var all = (db.handouts || []).filter(function (h) { return h.teacherId === t.id; }).sort(function (a, b) { return byDate(b.at, a.at); });
   var folders = (t.folders || []).slice();
@@ -4244,14 +4252,14 @@ function sHandouts(s) {
   var list = (db.handouts || []).filter(function (h) { return h.teacherId === s.teacherId && (!h.groupId || studentGroupIds(s).indexOf(h.groupId) > -1); }).sort(function (a, b) { return byDate(b.at, a.at); });
   if (!list.length) return '<section class="t-card">' + emptyBox('مفيش ملازم لسه', 'المدرس لسه مارفعش ملازم.') + '</section>';
   var t = getTeacher(s.teacherId) || {};
-  var folders = (t.folders || []).slice();
-  var groups = [];
-  folders.forEach(function (f) {
-    var items = list.filter(function (h) { return h.folderId === f.id; });
-    if (items.length) groups.push({ name: f.name, items: items });
+  var order = [];
+  list.forEach(function (h) {
+    var nm = h.folderName || folderNameOf(t, h.folderId) || '';
+    if (order.indexOf(nm) < 0) order.push(nm);
   });
-  var loose = list.filter(function (h) { return !h.folderId || !folders.filter(function (f) { return f.id === h.folderId; }).length; });
-  if (loose.length) groups.push({ name: folders.length ? 'ملازم تانية' : 'الملازم', items: loose });
+  var groups = order.map(function (nm) {
+    return { name: nm || 'الملازم', items: list.filter(function (h) { return (h.folderName || folderNameOf(t, h.folderId) || '') === nm; }) };
+  });
 
   return groups.map(function (g) {
     return '<section class="t-card"><div class="card-head"><h3>' + esc(g.name) + '</h3><span class="pill">' + g.items.length + '</span></div>' +
@@ -6943,7 +6951,7 @@ function onClick(e) {
       var tfd = getTeacher(sess.id);
       if (!confirm('تمسح الفولدر؟ الملازم هتفضل موجودة من غير فولدر.')) break;
       tfd.folders = (tfd.folders || []).filter(function (x) { return x.id !== id; });
-      (db.handouts || []).forEach(function (h) { if (h.folderId === id) h.folderId = ''; });
+      (db.handouts || []).forEach(function (h) { if (h.folderId === id) { h.folderId = ''; h.folderName = ''; } });
       if (ui.hFolder === id) ui.hFolder = '';
       saveDB(); toast('الفولدر اتمسح، والملازم فضلت'); render();
       break;
@@ -7268,7 +7276,11 @@ function onChange(e) {
   /* a package is picked from a select, so the change event carries the action */
   if (el && el.matches && el.matches('[data-act="h-move"]')) {
     var hMove = (db.handouts || []).filter(function (x) { return x.id === el.getAttribute('data-id'); })[0];
-    if (hMove) { hMove.folderId = el.value || ''; saveDB(); toast(hMove.folderId ? 'اتنقلت للفولدر' : 'بقت من غير فولدر'); render(); }
+    if (hMove) {
+      hMove.folderId = el.value || '';
+      hMove.folderName = folderNameOf(getTeacher(sess.id), hMove.folderId);
+      saveDB(); toast(hMove.folderId ? 'اتنقلت للفولدر' : 'بقت من غير فولدر'); render();
+    }
     return;
   }
 
@@ -7910,7 +7922,7 @@ function onSubmit(e) {
     if (!d.hgroup) ui.err.hgroup = 'اختار المرحلة.';
     if (!d.hfile) ui.err.hfile = 'ارفع الملف.';
     if (Object.keys(ui.err).length) { render(); toast('كمّل الحقول'); return; }
-    db.handouts.push({ id: uid('hd-'), teacherId: t6.id, groupId: d.hgroup, folderId: d.hfolder || '', title: d.htitle, fileId: d.hfile, at: nowISO() });
+    db.handouts.push({ id: uid('hd-'), teacherId: t6.id, groupId: d.hgroup, folderId: d.hfolder || '', folderName: folderNameOf(t6, d.hfolder || ''), title: d.htitle, fileId: d.hfile, at: nowISO() });
     saveDB(); toast('الملزمة اترفعت'); render(); return;
   }
 
