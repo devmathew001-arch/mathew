@@ -2538,6 +2538,8 @@ function viewPublicTeacher(slug) {
     '</section>';
   }
 
+  var waDigits = String(t.whatsapp || '').replace(/[^0-9]/g, '');
+  var waLink = waDigits ? 'https://wa.me/' + (waDigits.indexOf('20') === 0 ? waDigits : '20' + waDigits.replace(/^0/, '')) : '';
   var faqBlock = '<section class="tp-faq pv-a-faq"><h3>أسئلة قبل ما تبدأ</h3>' +
     '<details><summary>إزاي أشترك مع المدرس؟</summary><p>اختار مرحلتك من الفورم اللي تحت، اكتب اسمك ورقمك، حوّل على طريقة الدفع اللي المدرس حاططها، وارفع صورة التحويل. الطلب بيوصل للمدرس وهو بيقبله.</p></details>' +
     '<details><summary>إزاي أدفع؟</summary><p>الطرق اللي المدرس بيقبلها مكتوبة في صفحته (انستاباي أو محفظة أو فوري أو تحويل بنكي). بتحوّل وتصوّر إيصال التحويل وترفعه مع الطلب.</p></details>' +
