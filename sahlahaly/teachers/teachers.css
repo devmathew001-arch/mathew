@@ -797,3 +797,13 @@ details.faq p{margin:8px 0 0;font-size:.84rem;color:#475569;line-height:1.75}
 .s-lessons{grid-column:1 / -1;display:grid;gap:14px;width:100%}
 .s-lessons .t-card,.s-lessons .s-hero-lesson{width:100%;box-sizing:border-box}
 @media (min-width:900px){.s-lessons .lesson-grid{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}}
+
+/* phone bottom bar: eight even icon cells, nothing scrolls, nothing clips */
+@media (max-width:560px){
+  .s-shell .tabs{display:flex;flex-wrap:nowrap;overflow:hidden;justify-content:space-between;gap:0;padding:6px 6px}
+  .s-shell .tabs .tab{flex:1 1 0;min-width:0;display:flex;justify-content:center;align-items:center;padding:10px 0}
+  .s-shell .tabs .tab span{display:none}
+  .s-shell .tabs .tab .tab-ic{width:20px;height:20px}
+  .s-shell .who .avatar-ini{width:38px;height:38px;font-size:1rem;padding:0;overflow:hidden;text-align:center}
+}
+.avatar-ini{padding:0;overflow:hidden;text-align:center;font-size:1rem}

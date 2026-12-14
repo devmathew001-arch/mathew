@@ -1386,7 +1386,7 @@ function setTabs(items) {
       (t.n ? '<i class="tab-badge">' + t.n + '</i>' : '') + '</button>';
   }).join('');
   var onTab = nav.querySelector('.tab.on');
-  if (onTab && nav.scrollWidth > nav.clientWidth + 4) {
+  if (onTab && window.innerWidth > 560 && nav.scrollWidth > nav.clientWidth + 4) {
     try { onTab.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {}
   }
 }
@@ -3504,7 +3504,7 @@ function pendingRequests(tid) { return myRequests(tid).filter(function (r) { ret
 
 function avatarInitials(name) {
   var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-  var ini = (parts[0] || '').slice(0, 1) + (parts[1] || '').slice(0, 1);
+  var ini = (parts[0] || '').slice(0, 1);
   return '<span class="avatar avatar-ini" aria-hidden="true">' + esc(ini || '؟') + '</span>';
 }
 
