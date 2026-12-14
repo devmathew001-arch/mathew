@@ -3626,6 +3626,13 @@ function acceptRequest(id, gid) {
     if (r) { r.status = 'approved'; r.decidedAt = nowISO(); }
     saveLocalOnly(); render();
     toast('تم القبول — ' + who.name + ' بقى طالب عندك');
+    var stRow = null;
+    db.students.forEach(function (x) { if (x.teacherId === tid && x.phone === who.phone) stRow = x; });
+    if (stRow) {
+      ui.flash = 'تم القبول — ' + esc(who.name) + ' بقى طالب عندك. ' +
+        '<a class="btn btn-solid btn-sm" style="margin-inline-start:10px" href="#/teacher/student/' + esc(stRow.id) + '">افتح ملف الطالب</a>';
+      render();
+    }
     return sbEnsureStudentAuth(who.phone, pin).then(function (uidv) {
       console.log('[accept] auth=' + (uidv || 'none'));
       if (!uidv) {
@@ -4684,8 +4691,29 @@ function readHoursGrid() {
 }
 
 function tSettings(t) {
-  return '<section class="pg-head"><div class="pg-head-t"><h1>الإعدادات</h1><p>الخطة، الإيميل، بياناتك، وطرق التحصيل</p></div></section>' +
-    '<div class="set-stack">' + tSettingsBody(t) + '</div>';
+  return '<section class="pg-head"><div class="pg-head-t"><h1>الإعدادات</h1><p>بياناتك، طرق التحصيل، وإيميلك</p></div></section>' +
+    '<div class="set-stack">' + tSettingsBody(t) + '<section class="t-card">' + planCardVisa(t) + '</section></div>';
+}
+
+/* the subscription as a card he carries, not a table row */
+function planCardVisa(t) {
+  var p = planOf(t), used = planUsed(t), days = planDaysLeft(t);
+  var plan = t.plan || {};
+  var ends = plan.expiresAt ? new Date(plan.expiresAt) : null;
+  var starts = plan.startedAt ? new Date(plan.startedAt) : null;
+  var fmt = function (d) { return d && !isNaN(d) ? d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear() : '—'; };
+  var state = !p.active ? 'مش مفعّلة' : (days !== null && days < 0 ? 'متأخرة' : 'شغّالة');
+  return '<div class="card-head"><h3>اشتراكك</h3><span class="pill ' + (p.active && !(days !== null && days < 0) ? 'ok' : 'warn') + '">' + state + '</span></div>' +
+    '<div class="visa-card">' +
+      '<div class="visa-top"><span class="visa-chip"></span><span class="visa-brand">سهلها لي</span></div>' +
+      '<div class="visa-plan">' + esc(p.cap + ' طالب') + '</div>' +
+      '<div class="visa-row"><span>من</span><b dir="ltr">' + fmt(starts) + '</b><span>لـ</span><b dir="ltr">' + fmt(ends) + '</b></div>' +
+      '<div class="visa-row"><span>مستخدم</span><b>' + used + ' من ' + p.cap + ' طالب</b></div>' +
+      '<div class="visa-foot"><div><span class="visa-label">صاحب الحساب</span><b>' + esc(t.name || '') + '</b></div>' +
+        '<div><span class="visa-label">الرقم</span><b dir="ltr">' + esc(t.phone || '—') + '</b></div></div>' +
+    '</div>' +
+    (days !== null ? '<p class="muted-line" style="margin-top:10px">' + (days >= 0 ? 'باقي ' + days + ' يوم على انتهاء الاشتراك.' : 'الاشتراك خلص من ' + Math.abs(days) + ' يوم.') + '</p>' : '') +
+    '<div style="margin-top:14px">' + tPlans(t) + '</div>';
 }
 
 function tSettingsBody(t) {
@@ -4693,7 +4721,6 @@ function tSettingsBody(t) {
   var used = dbSize();
   var pct = Math.min(100, Math.round((used / 5e6) * 100));
   return '' +
-  '<section class="t-card">' + tPlans(t) + '</section>' +
   '<section class="t-card"><h3>الإيميل</h3>' +
     '<p class="muted-line" style="margin:0 0 8px">إيميلك الحالي: <b dir="ltr">' + esc(t.email || '—') + '</b></p>' +
     (ui.emailPending
@@ -4717,7 +4744,6 @@ function tSettingsBody(t) {
         field({ name: 'years', label: 'سنين الخبرة', type: 'number', value: t.years || '', hint: 'بتظهر على صفحتك للطلبة.' }) +
       '</div>' +
       field({ name: 'bio', label: 'النبذة', textarea: true, value: t.bio || '' }) +
-      '<div class="field-block" style="margin-top:12px"><label>أيام العمل</label>' + hoursGridHtml(t.hoursGrid) + '</div>' +
       field({ name: 'stream', label: 'لينك البث الافتراضي', value: t.stream || '', hint: 'بيتكتب تلقائي في أي حصة أونلاين جديدة.' }) +
       field({ name: 'whatsapp', label: 'رقم واتساب', value: t.whatsapp || '', attrs: 'dir="ltr" inputmode="numeric"', hint: 'بيظهر في آخر صفحتك كزرار واتساب.' }) +
       '<div class="form-actions"><button class="btn btn-solid" type="submit">احفظ</button></div>' +
