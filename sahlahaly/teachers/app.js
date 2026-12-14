@@ -5970,12 +5970,31 @@ function newActs(el, act, id) {
   if (act === 'pay-confirm' || act === 'pay-reject') {
     var pr = null;
     (db.payReqs || []).forEach(function (r) { if (r.id === id) pr = r; });
-    if (!pr) return true;
+    if (!pr || ui.payBusy) return true;
+    var tp = getTeacher(sess.id);
+    var wasStatus = pr.status, wasDecided = pr.decidedAt;
     pr.status = act === 'pay-confirm' ? 'confirmed' : 'declined';
     pr.decidedAt = nowISO();
     var pst = getStudent(pr.studentId);
+    var wasBlocked = pst ? pst.blocked : null;
     if (pst) pst.blocked = (act === 'pay-reject');
-    saveDB(); toast(act === 'pay-confirm' ? 'الدفع اتأكد' : 'الدفع اترفض'); render(); return true;
+    saveLocalOnly(); ui.payBusy = true; render();
+    /* the decision only stands once the database took it */
+    sbRest('payment_requests?on_conflict=id', 'POST', [payRowOf(tp, pr)], { Prefer: 'resolution=merge-duplicates' })
+      .then(function (res) {
+        ui.payBusy = false;
+        if (res && res.ok) {
+          saveDB();
+          toast(act === 'pay-confirm' ? 'الدفع اتأكد' : 'الدفع اترفض');
+          render(); return;
+        }
+        pr.status = wasStatus; pr.decidedAt = wasDecided;
+        if (pst) pst.blocked = wasBlocked;
+        saveLocalOnly();
+        toast('القرار مش اتحفظ على السيرفر' + (res && res.status ? ' (خطأ ' + res.status + ')' : '') + ' — جرب تاني');
+        render();
+      });
+    return true;
   }
   if (act === 'stage-del') {
     var t9 = getTeacher(sess.id);

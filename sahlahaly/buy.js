@@ -417,7 +417,7 @@ function wirePayMethod() {
     planSelect.innerHTML = plans.length
       ? plans.map(p => '<option value="' + p.id + '" data-price="' + p.price_egp + '">' +
           String(p.name_ar).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]) +
-          ' — ' + p.price_egp + ' ' + (p.billing === 'month' ? 'شهري' : 'مرة واحدة') + '</option>').join('')
+          ' — ' + p.price_egp + ' ج.م ' + (p.billing === 'month' ? 'شهري' : 'مرة واحدة') + '</option>').join('')
       : '<option value="">مفيش باقة متاحة للنظام ده</option>';
     if (system === 'invites' && chosenPack && planSelect.querySelector('option[value="invite_' + chosenPack + '"]')) {
       planSelect.value = 'invite_' + chosenPack;

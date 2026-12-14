@@ -927,15 +927,15 @@
     var prices = [];
     if (billingType === 'lesson' && num('tj-price-lesson')) {
       var lp = finalPrice(num('tj-price-lesson'), discValue('lesson'));
-      prices.push(t('الحصة ', 'lesson ') + lp + (discValue('lesson') ? ' (-' + discValue('lesson') + '%)' : ''));
+      prices.push(t('الحصة ', 'lesson ') + lp + ' ' + t('ج.م', 'EGP') + (discValue('lesson') ? ' (-' + discValue('lesson') + '%)' : ''));
     } else if (billingType === 'month') {
-      readPkgs('tj-month-pkgs').forEach(function (p) { if (p.name || p.price) prices.push((p.name || t('باقة', 'package')) + ' ' + p.price); });
+      readPkgs('tj-month-pkgs').forEach(function (p) { if (p.name || p.price) prices.push((p.name || t('باقة', 'package')) + ' ' + p.price + ' ' + t('ج.م', 'EGP')); });
     } else if (billingType === 'term') {
       if (num('tj-price-term')) {
         var tp = finalPrice(num('tj-price-term'), discValue('term'));
-        prices.push(t('الترم ', 'term ') + tp + (discValue('term') ? ' (-' + discValue('term') + '%)' : ''));
+        prices.push(t('الترم ', 'term ') + tp + ' ' + t('ج.م', 'EGP') + (discValue('term') ? ' (-' + discValue('term') + '%)' : ''));
       }
-      readPkgs('tj-term-pkgs').forEach(function (p) { if (p.name || p.price) prices.push((p.name || t('باقة', 'package')) + ' ' + p.price); });
+      readPkgs('tj-term-pkgs').forEach(function (p) { if (p.name || p.price) prices.push((p.name || t('باقة', 'package')) + ' ' + p.price + ' ' + t('ج.م', 'EGP')); });
     }
     return [
       [t('اسمك', 'Your name'), val('tj-owner-name'), 0],
