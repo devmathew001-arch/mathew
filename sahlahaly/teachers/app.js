@@ -31,8 +31,8 @@ function parseTS(v) {
   if (v instanceof Date) return v;
   if (typeof v === 'number') return new Date(v);
   var s2 = String(v == null ? '' : v).trim();
-  if (!s2) return parseTS(NaN);
-  if (/[zZ]$/.test(s2) || /[+-]\d{2}:?\d{2}$/.test(s2)) return parseTS(s2);
+  if (!s2) return new Date(NaN);
+  if (/[zZ]$/.test(s2) || /[+-]\d{2}:?\d{2}$/.test(s2)) return new Date(s2);
   return new Date(s2.replace(' ', 'T') + 'Z');
 }
 function fmtDT(iso) {
