@@ -1551,6 +1551,19 @@ function render() {
     location.href = '/teacher-join'; return;
   }
 
+  // public page layout previews
+  if (p[0] === 'tv') {
+    setTop(''); setTabs(null);
+    var vSlug = p[2] || '';
+    if (!teacherBySlug(vSlug) && ui.pubTry !== vSlug) {
+      ui.pubTry = vSlug;
+      app.innerHTML = '<section class="t-card" style="margin:16px"><p class="muted-line" style="margin:0">بنجيب صفحة المدرس…</p></section>';
+      sbPublicTeacher(vSlug).then(function () { render(); });
+      return;
+    }
+    app.innerHTML = viewPublicVariant(vSlug, p[1] || 'a'); afterRender(); return;
+  }
+
   // public teacher page
   if (p[0] === 't') {
     setTop(''); setTabs(null);
@@ -2322,6 +2335,159 @@ function hydratePubMaps() {
       })
       .catch(function () {});
   });
+}
+
+function pubShared(t) {
+  var groups = myGroups(t.id);
+  var lessons = myLessons(t.id).slice().sort(function (a, b) { return byDate(a.startsAt, b.startsAt); });
+  var upcoming = lessons.filter(function (l) { return parseTS(l.startsAt) > new Date(); }).slice(0, 4);
+  var c = t.collect || {};
+  var ways = [];
+  if (c.bank && c.bank.v) ways.push(['bank', 'تحويل بنكي', c.bank.v]);
+  if (c.instapay && c.instapay.v) ways.push(['instapay', 'إنستا باي', c.instapay.v]);
+  if (c.wallet && c.wallet.v) ways.push(['wallet', 'محفظة إلكترونية', c.wallet.v]);
+  if (c.fawry && c.fawry.code) ways.push(['fawry', 'فوري', c.fawry.code]);
+  return { groups: groups, upcoming: upcoming, ways: ways, pkgs: myPackages(t) };
+}
+
+function pubHeadBits(t) {
+  var photo = t.photo || '';
+  var subject = t.subject || '';
+  var stage = (stageList(t)[0] || '');
+  return { photo: photo, subject: subject, stage: stage };
+}
+
+function pubPriceLine(t, d) {
+  if (d.pkgs.length) return Number(d.pkgs[0].price || 0) + ' ج.م';
+  var p = t.pay || {};
+  var v = Number(p.monthly || 0) || Number(p.perLesson || 0) || Number((p.term || {}).price || 0) || 0;
+  return v ? v + ' ج.م' : '';
+}
+
+/* A — editorial: full-bleed cover, huge type, big photo, numbered stages */
+function pubLayoutA(t, d) {
+  var h = pubHeadBits(t);
+  var cover = t.cover || '';
+  var html = '<div class="pv pv-a">' +
+    '<header class="pv-a-hero" style="' + (cover ? 'background-image:linear-gradient(180deg,rgba(6,10,24,.35),rgba(6,10,24,.92)),url(' + esc(cover) + ');' : 'background:linear-gradient(150deg,#0b1e46,#123a63 60%,#1b5f8a);') + '">' +
+      '<div class="pv-a-in">' +
+        '<span class="pv-kicker">' + esc(h.stage || 'مدرس') + '</span>' +
+        '<h1>' + esc(t.name || '') + '</h1>' +
+        '<p class="pv-a-sub">' + esc(h.subject || '') + (t.years ? ' · ' + esc(String(t.years)) + ' سنة خبرة' : '') + '</p>' +
+        '<div class="pv-a-cta"><a class="pv-btn" href="#pv-reg">سجّل معايا</a>' +
+          (pubPriceLine(t, d) ? '<span class="pv-a-price">من ' + esc(pubPriceLine(t, d)) + '</span>' : '') + '</div>' +
+      '</div>' +
+      (h.photo ? '<img class="pv-a-photo" src="' + esc(h.photo) + '" alt="' + esc(t.name || '') + '" />' : '') +
+    '</header>' +
+    '<section class="pv-a-strip">' +
+      '<div><b>' + d.groups.length + '</b><span>مرحلة</span></div>' +
+      '<div><b>' + (d.pkgs.length || d.ways.length) + '</b><span>باقة</span></div>' +
+      '<div><b>' + d.upcoming.length + '</b><span>حصة قادمة</span></div>' +
+    '</section>';
+
+  if (t.desc) html += '<section class="pv-a-desc"><p>' + esc(String(t.desc).slice(0, 220)) + '</p></section>';
+
+  if (d.groups.length) {
+    html += '<section class="pv-a-sec"><h2>المراحل اللي بدرّسها</h2><div class="pv-a-stages">' +
+      d.groups.map(function (g, i) {
+        return '<a class="pv-a-stage" href="#pv-reg"><i>' + (i + 1) + '</i><div><b>' + esc(g.name) + '</b>' +
+          '<span>' + groupStudents(g.id).length + ' طالب معايا</span></div></a>';
+      }).join('') + '</div></section>';
+  }
+
+  if (d.pkgs.length) {
+    html += '<section class="pv-a-sec pv-a-sec-dark"><h2>الباقات</h2><div class="pv-a-pkgs">' +
+      d.pkgs.map(function (p) {
+        return '<div class="pv-a-pkg"><b>' + esc(p.name) + '</b><span class="pv-a-num">' + Number(p.price || 0) + ' <small>ج.م</small></span>' +
+          '<span class="pv-a-per">' + esc(pkgPeriodText(p.period)) + '</span>' +
+          (p.note ? '<span class="pv-a-note">' + esc(p.note) + '</span>' : '') + '</div>';
+      }).join('') + '</div></section>';
+  }
+
+  if (d.ways.length) {
+    html += '<section class="pv-a-sec"><h2>الدفع</h2><div class="pv-a-ways">' +
+      d.ways.map(function (w) {
+        return '<div class="pv-a-way"><span class="pv-a-logo">' + payMark(w[0], payLogoOf(t, w[0])) + '</span>' +
+          '<div><b>' + esc(w[1]) + '</b><span dir="ltr">' + esc(w[2]) + '</span></div></div>';
+      }).join('') + '</div></section>';
+  }
+
+  if (d.upcoming.length) {
+    html += '<section class="pv-a-sec"><h2>حصص جاية</h2>' + d.upcoming.map(function (l) {
+      return '<div class="pv-a-lesson"><b>' + esc(l.title) + '</b><span>' + esc(when(l.startsAt)) + ' · ' + esc(lessonKindLabel(l.kind)) + '</span></div>';
+    }).join('') + '</section>';
+  }
+
+  html += '<section class="pv-a-sec pv-a-reg" id="pv-reg"><h2>سجّل معايا</h2>' + studentRegisterForm(t, ui.draft || {}) + '</section>';
+  if (t.whatsapp) html += '<a class="pv-a-wa" href="https://wa.me/2' + esc(String(t.whatsapp).replace(/^0/, '')) + '" target="_blank" rel="noopener">كلّمني على واتساب</a>';
+  return html + '</div>';
+}
+
+/* B — split screen: booking card held beside the content */
+function pubLayoutB(t, d) {
+  var h = pubHeadBits(t);
+  var html = '<div class="pv pv-b"><div class="pv-b-grid">' +
+    '<aside class="pv-b-side">' +
+      (h.photo ? '<img class="pv-b-photo" src="' + esc(h.photo) + '" alt="" />' : '') +
+      '<h2>' + esc(t.name || '') + '</h2>' +
+      '<p>' + esc(h.subject || '') + (h.stage ? ' · ' + esc(h.stage) : '') + '</p>' +
+      (pubPriceLine(t, d) ? '<div class="pv-b-price">' + esc(pubPriceLine(t, d)) + '<small>الشهر</small></div>' : '') +
+      '<a class="pv-btn pv-b-btn" href="#pv-reg">احجز مكانك</a>' +
+      (d.ways.length ? '<div class="pv-b-ways">' + d.ways.map(function (w) {
+        return '<span class="pv-b-way">' + payMark(w[0], payLogoOf(t, w[0])) + '<b>' + esc(w[1]) + '</b></span>';
+      }).join('') + '</div>' : '') +
+    '</aside>' +
+    '<main class="pv-b-main">' +
+      '<h1 class="pv-b-h1">' + esc(t.name || '') + '</h1>' +
+      '<p class="pv-b-lede">' + esc(t.desc ? String(t.desc).slice(0, 180) : 'حصص منظمة، ملازم، وامتحانات بتتصحح.') + '</p>' +
+      (d.groups.length ? '<div class="pv-b-rows">' + d.groups.map(function (g) {
+        return '<div class="pv-b-row"><b>' + esc(g.name) + '</b><span>' + groupStudents(g.id).length + ' طالب</span><a href="#pv-reg">سجّل</a></div>';
+      }).join('') + '</div>' : '') +
+      (d.pkgs.length ? '<div class="pv-b-pkgs">' + d.pkgs.map(function (p) {
+        return '<div class="pv-b-pkg"><b>' + esc(p.name) + '</b><span>' + Number(p.price || 0) + ' ج.م · ' + esc(pkgPeriodText(p.period)) + '</span></div>';
+      }).join('') + '</div>' : '') +
+      (d.upcoming.length ? '<div class="pv-b-lessons">' + d.upcoming.map(function (l) {
+        return '<div class="pv-b-lesson"><b>' + esc(l.title) + '</b><span>' + esc(when(l.startsAt)) + '</span></div>';
+      }).join('') + '</div>' : '') +
+      '<div id="pv-reg" class="pv-b-reg">' + studentRegisterForm(t, ui.draft || {}) + '</div>' +
+    '</main>' +
+  '</div></div>';
+  return html;
+}
+
+/* C — catalogue: a grid of stage cards with colour bands */
+function pubLayoutC(t, d) {
+  var h = pubHeadBits(t);
+  var html = '<div class="pv pv-c">' +
+    '<header class="pv-c-top">' +
+      '<div class="pv-c-id">' + (h.photo ? '<img src="' + esc(h.photo) + '" alt="" />' : '') +
+        '<div><b>' + esc(t.name || '') + '</b><span>' + esc(h.subject || '') + '</span></div></div>' +
+      '<a class="pv-btn" href="#pv-reg">سجّل</a>' +
+    '</header>' +
+    '<h1 class="pv-c-h1">اختار مرحلتك وابدأ</h1>' +
+    '<div class="pv-c-grid">' +
+      (d.groups.length ? d.groups.map(function (g, i) {
+        var tone = ['#0e7490', '#1d4ed8', '#7c3aed', '#b45309', '#0f766e'][i % 5];
+        return '<a class="pv-c-card" href="#pv-reg"><span class="pv-c-band" style="background:' + tone + '"></span>' +
+          '<b>' + esc(g.name) + '</b><span class="pv-c-count">' + groupStudents(g.id).length + ' طالب</span>' +
+          '<span class="pv-c-go">سجّل في المرحلة</span></a>';
+      }).join('') : '<div class="pv-c-empty">لسه مفيش مراحل مضافة.</div>') +
+    '</div>' +
+    (d.pkgs.length ? '<div class="pv-c-pkgs">' + d.pkgs.map(function (p) {
+      return '<div class="pv-c-pkg"><b>' + esc(p.name) + '</b><span>' + Number(p.price || 0) + ' ج.م</span><i>' + esc(pkgPeriodText(p.period)) + '</i></div>';
+    }).join('') + '</div>' : '') +
+    '<div id="pv-reg" class="pv-c-reg">' + studentRegisterForm(t, ui.draft || {}) + '</div>' +
+  '</div>';
+  return html;
+}
+
+function viewPublicVariant(slug, variant) {
+  var t = teacherBySlug(slug);
+  if (!t) return '<section class="t-card">' + emptyBox('الصفحة مش موجودة', 'اتأكد من اللينك.') + '</section>';
+  var d = pubShared(t);
+  if (variant === 'b') return pubLayoutB(t, d);
+  if (variant === 'c') return pubLayoutC(t, d);
+  return pubLayoutA(t, d);
 }
 
 function viewPublicTeacher(slug) {
