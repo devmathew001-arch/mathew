@@ -6907,6 +6907,19 @@ function newActs(el, act, id) {
 function onChange(e) {
   var el = e.target;
 
+  /* a package is picked from a select, so the change event carries the action */
+  if (el && el.matches && el.matches('[data-act="pkg-assign"]')) {
+    var stuA2 = getStudent(el.getAttribute('data-id')), pkgA2 = el.value || '';
+    if (stuA2) {
+      stuA2.pkgId = pkgA2;
+      if (pkgA2) { stuA2.plan = 'package'; stuA2.state = 'active'; }
+      saveDB();
+      toast(pkgA2 ? 'الطالب بقى على الباقة' : 'الطالب خرج من الباقة');
+      render();
+    }
+    return;
+  }
+
   if (el.matches('[data-receipt]')) {
     var rc = el.files && el.files[0];
     if (!rc) return;
