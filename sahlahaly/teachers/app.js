@@ -867,6 +867,9 @@ function sbHydrateStudent() {
       sbRest('exams?select=*&teacher_id=eq.' + srow.teacher_id),
       sbRest('homework?select=*&teacher_id=eq.' + srow.teacher_id),
       sbRest('handouts?select=*&teacher_id=eq.' + srow.teacher_id),
+      /* the file records themselves: without them the student saw a name and
+         had nothing to open or download */
+      sbRest('teacher_files?select=*&teacher_id=eq.' + srow.teacher_id).catch(function () { return { body: [] }; }),
       /* the student's own attendance: without this every lesson looked missed,
          on the student portal and on the parent's view alike */
       sbRest('attendance?select=*').catch(function () { return { body: [] }; })
@@ -874,6 +877,7 @@ function sbHydrateStudent() {
       var trow = (a[0].body && a[0].body[0]) || null; if (!trow) return null;
       var st = a[1].body || [], ls = a[2].body || [];
       var exRows = arr(a[3] && a[3].body), hwRows = arr(a[4] && a[4].body), hdRows = arr(a[5] && a[5].body);
+      var flRows = arr(a[7] && a[7].body);
       var names = st.map(function (x) { return x.name; });
       var byId = {}; st.forEach(function (x) { byId[x.id] = x.name; });
       var t = Object.assign({}, trow.data || {}, { id: trow.id, name: trow.name, phone: trow.phone || '', subject: trow.subject,
@@ -899,6 +903,10 @@ function sbHydrateStudent() {
       db.attendance = arr(a[6] && a[6].body).filter(function (r) { return r && r.lesson_id; }).map(function (r) {
         return Object.assign({}, r.data || {}, { id: r.id, lessonId: r.lesson_id, studentId: r.student_id,
           status: r.state || (r.data && r.data.status) || 'present', at: r.marked_at });
+      });
+      flRows.forEach(function (r) {
+        db.files[r.id] = Object.assign({}, r.data || {}, { id: r.id, name: r.name, size: r.bytes,
+          type: r.mime, url: r.url, path: r.path, at: r.created_at });
       });
       db.handouts = hdRows.map(function (r) {
         return Object.assign({}, r.data || {}, { id: r.id, teacherId: trow.id, title: r.title,
