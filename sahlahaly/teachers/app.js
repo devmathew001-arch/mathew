@@ -5671,7 +5671,10 @@ function lessonPaid(l, s) {
    and the local cache on a phone may not have the teacher's pay block at all,
    so the student's own plan is the fallback rather than a silent "monthly" */
 function lessonBasis(s) {
-  /* a student on a package paid once for a set of lessons: never charge him per lesson as well */
+  /* a student on a package paid once for a set of lessons: never charge him per lesson as well.
+     the assignment lives on the student's own row, so it holds even when this device has not
+     pulled the teacher's package list yet */
+  if (s && s.pkgId) return 'package';
   if (pkgOfStudent(s)) return 'package';
   var t = getTeacher(s.teacherId) || {};
   var m = (t.pay && t.pay.model) || s.plan || '';
