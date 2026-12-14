@@ -550,7 +550,7 @@ export function moreViews(ctx) {
         ${card(t('customize_url'), `<div class="card-pad stack" style="gap:12px">
           <label class="cell-sub">${t('url_rules')}</label>
           <div class="row" style="gap:8px">
-            <span class="badge mono tiny">${esc(location.origin + location.pathname.replace(/[^/]*$/, ''))}site.html#/r/</span>
+            <span class="badge mono tiny">${esc(L.publicSitePrefix())}</span>
             <input class="input grow" id="slugInput" value="${esc(rest.slug)}" maxlength="42" spellcheck="false" dir="ltr">
           </div>
           <div class="row" style="gap:8px">

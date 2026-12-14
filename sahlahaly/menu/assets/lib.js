@@ -660,7 +660,13 @@ export async function copyText(s) {
 function siteBase() {
   return location.origin + location.pathname.replace(/[^/]*$/, '');
 }
+const CANON_BASE = 'https://sahlahaly.com/menu/';
+function onCanonical() { return /(^|\.)sahlahaly\.com$/i.test(location.hostname); }
+export function publicSitePrefix() {
+  return onCanonical() ? CANON_BASE : `${siteBase()}site.html#/r/`;
+}
 export function publicSiteURL(slug) {
+  if (onCanonical()) return `${CANON_BASE}${slug}`;
   return `${siteBase()}site.html#/r/${slug}`;
 }
 export function cardURL(token) {
