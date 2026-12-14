@@ -5360,10 +5360,9 @@ function drawStudentShell(tab) {
   var rest = S_TABS.filter(function (x) { return S_PRIMARY.indexOf(x[0]) < 0; });
   ui.sRest = rest;
   var tabs = prim.map(function (x) { return { label: x[1], icon: x[2], href: '#/student/' + x[0], on: x[0] === tab }; });
-  tabs.push({ label: 'المزيد', icon: 'M4 7h16M4 12h16M4 17h16', href: '#/student/more', on: false });
+  /* five icons only, as a floating pill: the rest of the sections stay reachable
+     from their own links on the dashboard */
   setTabs(tabs);
-  var mt = document.querySelector('#app-tabs .tab:last-child');
-  if (mt) { mt.removeAttribute('data-go'); mt.setAttribute('data-act', 's-more'); }
 }
 
 function viewStudent(tab) {
