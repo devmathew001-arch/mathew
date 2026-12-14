@@ -866,7 +866,10 @@ function sbHydrateStudent() {
       sbRest('lessons?select=*&teacher_id=eq.' + srow.teacher_id + '&order=publish_at'),
       sbRest('exams?select=*&teacher_id=eq.' + srow.teacher_id),
       sbRest('homework?select=*&teacher_id=eq.' + srow.teacher_id),
-      sbRest('handouts?select=*&teacher_id=eq.' + srow.teacher_id)
+      sbRest('handouts?select=*&teacher_id=eq.' + srow.teacher_id),
+      /* the student's own attendance: without this every lesson looked missed,
+         on the student portal and on the parent's view alike */
+      sbRest('attendance?select=*').catch(function () { return { body: [] }; })
     ]).then(function (a) {
       var trow = (a[0].body && a[0].body[0]) || null; if (!trow) return null;
       var st = a[1].body || [], ls = a[2].body || [];
@@ -892,6 +895,10 @@ function sbHydrateStudent() {
       db.homeworks = hwRows.map(function (r) {
         return Object.assign({}, r.data || {}, { id: r.id, teacherId: trow.id, title: r.title,
           groupId: byId[r.stage_id] || ((r.data && (r.data.groupId || (r.data.target && r.data.target.stage))) || '') });
+      });
+      db.attendance = arr(a[6] && a[6].body).filter(function (r) { return r && r.lesson_id; }).map(function (r) {
+        return Object.assign({}, r.data || {}, { id: r.id, lessonId: r.lesson_id, studentId: r.student_id,
+          status: r.state || (r.data && r.data.status) || 'present', at: r.marked_at });
       });
       db.handouts = hdRows.map(function (r) {
         return Object.assign({}, r.data || {}, { id: r.id, teacherId: trow.id, title: r.title,
