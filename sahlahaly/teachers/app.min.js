@@ -1415,6 +1415,23 @@ function setTabs(items) {
   }
 }
 
+function studentMoreSheet() {
+  var old = document.querySelector('.more-sheet');
+  if (old) { old.parentNode.removeChild(old); return; }
+  var items = (ui.sRest || []).map(function (x) {
+    return '<a href="#/student/' + x[0] + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px"><path d="' + x[2] + '"/></svg><span>' + esc(x[1]) + '</span></a>';
+  }).join('');
+  var box = document.createElement('div');
+  box.className = 'more-sheet';
+  box.innerHTML = '<div class="ms-card" role="dialog" aria-label="المزيد">' +
+    '<div class="ms-head"><b>المزيد</b><button type="button" class="ms-x" aria-label="اقفل">×</button></div>' +
+    '<div class="ms-grid">' + items + '</div></div>';
+  box.addEventListener('click', function (e) {
+    if (e.target === box || e.target.classList.contains('ms-x') || e.target.closest('.ms-x')) box.parentNode.removeChild(box);
+  });
+  document.body.appendChild(box);
+}
+
 function copyText(text) {
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(function () { toast('اتنسخ اللينك'); }, function () { toast(text); });
@@ -5336,7 +5353,17 @@ function drawStudentShell(tab) {
     '<div class="spacer"></div>' +
     accountChip(s)
   );
-  setTabs(S_TABS.map(function (x) { return { label: x[1], icon: x[2], href: '#/student/' + x[0], on: x[0] === tab }; }));
+  /* five destinations on the bar, the rest behind «المزيد»: eight buttons on a
+     phone is what made it feel crowded */
+  var S_PRIMARY = ['home', 'lessons', 'work', 'chat', 'profile'];
+  var prim = S_PRIMARY.map(function (k) { return S_TABS.filter(function (x) { return x[0] === k; })[0]; }).filter(Boolean);
+  var rest = S_TABS.filter(function (x) { return S_PRIMARY.indexOf(x[0]) < 0; });
+  ui.sRest = rest;
+  var tabs = prim.map(function (x) { return { label: x[1], icon: x[2], href: '#/student/' + x[0], on: x[0] === tab }; });
+  tabs.push({ label: 'المزيد', icon: 'M4 7h16M4 12h16M4 17h16', href: '#/student/more', on: false });
+  setTabs(tabs);
+  var mt = document.querySelector('#app-tabs .tab:last-child');
+  if (mt) { mt.removeAttribute('data-go'); mt.setAttribute('data-act', 's-more'); }
 }
 
 function viewStudent(tab) {
@@ -6411,6 +6438,7 @@ function newActs(el, act, id) {
     if (!ok) { render(); toast('كمّل الحقول المطلوبة'); return true; }
     ui.wizStep = dcur + 1; render(); return true;
   }
+  if (act === 's-more') { studentMoreSheet(); return true; }
   if (act === 'sw-next') {
     var sf = document.querySelector('form[data-form=student-signup]');
     var scur = ui.swStep || 1;
