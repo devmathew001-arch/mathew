@@ -908,7 +908,7 @@ form[data-form="work-new"] .field-block textarea{min-height:160px!important;max-
 .pv-a-sub{font-size:1.05rem;color:#d7e3f6;margin:0 0 26px}
 .pv-a-cta{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 .pv-a-price{font-size:.95rem;color:#cfe0ff}
-.pv-a-photo{position:absolute;inset-inline-start:40px;bottom:-70px;width:210px;height:210px;border-radius:50%;object-fit:cover;border:6px solid #fff;box-shadow:0 30px 60px -30px rgba(0,0,0,.6);z-index:3}
+.pv-a-photo{position:absolute;inset-inline-end:40px;bottom:-70px;width:210px;height:210px;border-radius:50%;object-fit:cover;border:6px solid #fff;box-shadow:0 30px 60px -30px rgba(0,0,0,.6);z-index:3}
 .pv-a-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:110px auto 0;max-width:1000px;border:1px solid var(--pv-line);border-radius:22px;overflow:hidden}
 .pv-a-strip>div{padding:26px 20px;text-align:center;border-inline-end:1px solid var(--pv-line)}
 .pv-a-strip>div:last-child{border:0}
@@ -992,7 +992,7 @@ form[data-form="work-new"] .field-block textarea{min-height:160px!important;max-
 
 @media (max-width:860px){
   .pv-a-hero{min-height:440px;padding:38px 20px 54px}
-  .pv-a-photo{width:132px;height:132px;bottom:-56px;inset-inline-start:20px}
+  .pv-a-photo{width:132px;height:132px;bottom:-56px;inset-inline-end:20px}
   .pv-a-strip{margin-top:84px;grid-template-columns:1fr}
   .pv-a-strip>div{border-inline-end:0;border-bottom:1px solid var(--pv-line);padding:18px}
   .pv-a-strip>div:last-child{border-bottom:0}
@@ -1001,3 +1001,10 @@ form[data-form="work-new"] .field-block textarea{min-height:160px!important;max-
   .pv-b-main{padding:24px}
   .pv-c-top{flex-wrap:wrap}
 }
+
+/* C gets a colour head so it does not read as bare cards */
+.pv-c-head{background:linear-gradient(120deg,#0b1e46,#1d4ed8 70%,#2f6fd0);color:#fff;padding:34px 24px 42px;margin:-26px -24px 26px}
+.pv-c-head-in{max-width:1040px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.pv-c-head b{font-size:clamp(1.5rem,3.4vw,2.2rem);font-weight:800;display:block}
+.pv-c-head span{color:#cfe0ff;font-size:.95rem}
+.pv-c-head .pv-btn{background:#fff;color:#123a63!important}

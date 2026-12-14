@@ -2459,11 +2459,11 @@ function pubLayoutB(t, d) {
 function pubLayoutC(t, d) {
   var h = pubHeadBits(t);
   var html = '<div class="pv pv-c">' +
-    '<header class="pv-c-top">' +
+    '<header class="pv-c-head"><div class="pv-c-head-in">' +
       '<div class="pv-c-id">' + (h.photo ? '<img src="' + esc(h.photo) + '" alt="" />' : '') +
-        '<div><b>' + esc(t.name || '') + '</b><span>' + esc(h.subject || '') + '</span></div></div>' +
-      '<a class="pv-btn" href="#pv-reg">سجّل</a>' +
-    '</header>' +
+        '<div><b>' + esc(t.name || '') + '</b><span>' + esc(h.subject || '') + (h.stage ? ' · ' + esc(h.stage) : '') + '</span></div></div>' +
+      '<a class="pv-btn" href="#pv-reg">سجّل معايا</a>' +
+    '</div></header>' +
     '<h1 class="pv-c-h1">اختار مرحلتك وابدأ</h1>' +
     '<div class="pv-c-grid">' +
       (d.groups.length ? d.groups.map(function (g, i) {
