@@ -753,3 +753,9 @@ details.faq p{margin:8px 0 0;font-size:.84rem;color:#475569;line-height:1.75}
   .s-shell .tabs .tab span{white-space:nowrap}
   .s-shell .tabs .tab .tab-ic{width:16px;height:16px}
 }
+
+/* phone bottom bar: icon over label so all items fit without clipping */
+@media (max-width:560px){
+  .s-shell .tabs .tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 7px;font-size:.6rem;min-width:44px}
+  .s-shell .tabs{gap:2px;padding:6px 8px}
+}

@@ -4849,7 +4849,7 @@ function drawStudentShell(tab) {
   document.body.classList.add('s-shell');
   setTop(
     '<a class="brand" href="#/student/home" aria-label="سهلها لي"><img class="brand-mark" src="../assets/logo-256.png" alt="" /></a>' +
-    '<div class="who"><img src="' + esc(s.photo || '') + '" alt="" /><div class="txt"><b>' + esc(s.name) + '</b><span>طالب' + (t ? ' · ' + esc(t.subject) : '') + '</span></div></div>' +
+    '<div class="who">' + (s.photo ? '<img src="' + esc(s.photo) + '" alt="" />' : avatarInitials(s.name)) + '<div class="txt"><b>' + esc(s.name) + '</b><span>طالب' + (t ? ' · ' + esc(t.subject) : '') + '</span></div></div>' +
     '<div class="spacer"></div>' +
     accountChip(s)
   );
