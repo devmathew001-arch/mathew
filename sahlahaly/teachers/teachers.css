@@ -1598,5 +1598,6 @@ html.pub-page .pv-a-in, html.pub-page .pv-a-hero::before, html.pub-page .pv-a-he
 .st-thread { max-height: 460px; }
 
 /* on a phone the thread's input must clear the pill bar, or «ابعت» hides behind it */
-.s-shell .chat-input { padding-bottom: 96px; }
+.s-shell .chat-input { position: sticky; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 6;
+  background: #fff; padding-bottom: 10px; border-radius: 16px; }
 .s-shell .chat-thread { padding-bottom: 6px; }
