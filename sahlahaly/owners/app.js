@@ -14,7 +14,7 @@ import {
   refreshSession, signProof
 } from './core.js?v=11';
 
-import { panels as morePanels } from './panels.js?v=15';
+import { panels as morePanels } from './panels.js?v=16';
 
 const root = document.getElementById('app');
 

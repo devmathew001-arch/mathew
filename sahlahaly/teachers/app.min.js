@@ -1590,17 +1590,9 @@ function render() {
     app.innerHTML = viewPublicTeacher(pubSlug); afterRender(); return;
   }
 
-  // demo login shortcuts
-  if (p[0] === 'demo') {
-    var t = teacherBySlug('mahmoud-physics');
-    if (t) { login('teacher', t.id); location.replace('#/teacher/overview'); return; }
-    location.replace('#/'); return;
-  }
-  if (p[0] === 'demo-student') {
-    var s1 = getStudent('s1');
-    if (s1) { login('student', s1.id); location.replace('#/student/home'); return; }
-    location.replace('#/'); return;
-  }
+  /* the demo shortcuts are gone: an old link lands on a real login */
+  if (p[0] === 'demo') { location.replace('#/teacher/login'); return; }
+  if (p[0] === 'demo-student') { location.replace('#/student/login'); return; }
 
   if (p[0] === 'teacher' && p[1] === 'signup') {
     /* one onboarding: the Google-gated page on the main site */
@@ -1862,11 +1854,6 @@ function viewGate() {
       '<a class="btn btn-glass" href="#/student/login">أنا طالب</a>' +
     '</div>' +
   '</section>' +
-  '<section class="gate-grid">' +
-    '<a class="gate-card" href="#/demo"><b>الحساب التجريبي</b><p>مدرس فيزياء بمرحلتين وتلات طلبة وحصص وامتحان ودرجات وشات. اتفرج على النظام كله من غير ما تسجل.</p><span class="pill ok">افتح الحساب التجريبي</span></a>' +
-    '<a class="gate-card" href="#/demo-student"><b>ادخل كطالب</b><p>نفس البيانات، من ناحية الطالب: يشوف الحصص والملفات، يدخل البث، يمتحن، ويسلّم الواجب.</p><span class="pill">ادخل كطالب تجريبي</span></a>' +
-  '</section>' +
-  (t ? '<div class="t-card"><h3>صفحة المدرس التجريبي</h3><p style="color:var(--muted);font-size:.86rem;margin:0 0 12px">دي الصفحة اللي الطالب بيشوفها لما المدرس يبعتله اللينك.</p><a class="btn btn-glass btn-sm" href="#/t/' + esc(t.slug) + '">افتح صفحة أ. محمود</a></div>' : '') +
   noteBox('البيانات بتتحفظ على السيرفر: صفحة المدرس وحصصه وطلبه بيتفتحوا من أي جهاز.');
 }
 
@@ -2109,8 +2096,7 @@ function viewStudentLogin() {
       '<p class="fhint">لو المدرس ضافك بنفسه ومفيش عندك كلمة سر، <a href="#/student/set-pass" style="font-weight:700">اختار كلمة السر بتاعتك من هنا</a>.</p>' +
       '<div class="form-actions"><button class="btn btn-solid" type="submit">دخول</button><a class="btn btn-glass" href="' + (backHref() === '#/' ? '#/student/signup' : backHref() + '" data-go-reg="1') + '">حساب جديد</a></div>' +
     '</form>' +
-  '</section>' +
-  '<section class="t-card"><p style="margin:0 0 10px;font-size:.86rem;color:var(--muted)">بتجرب النظام؟ ادخل بحساب الطالب التجريبي.</p><a class="btn btn-glass btn-sm" href="#/demo-student">ادخل كطالب تجريبي</a></section>';
+  '</section>';
 }
 
 /* ---------- public teacher page ---------- */
@@ -5321,7 +5307,6 @@ function tSettingsBody(t) {
 
   '<section class="t-card"><h3>حاجات خطيرة</h3>' +
     '<div class="form-actions">' +
-      '<button type="button" class="btn btn-glass btn-sm" data-act="reset-demo">رجّع بيانات العرض التجريبية</button>' +
       '<button type="button" class="btn btn-glass btn-sm" data-act="wipe">امسح كل حاجة على الجهاز</button>' +
     '</div>' +
     '<p style="font-size:.78rem;color:var(--muted);margin:10px 0 0">مسح البيانات مش بيرجع. نزّل نسخة الأول لو محتاجها.</p>' +

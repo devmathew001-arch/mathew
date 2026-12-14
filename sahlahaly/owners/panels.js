@@ -95,6 +95,14 @@ async function requests(el) {
     b.addEventListener('click', async () => {
       const id = b.dataset.id;
       const approve = b.dataset.req === 'approve';
+      /* accepting a transfer turns a subscription on and cannot be undone from
+         here, so the owner gets asked once before it happens */
+      const row = rows.find(r => r.id === id) || {};
+      const who = (row.name || '') + (row.contact ? ' · ' + row.contact : '') + (row.amount ? ' · ' + row.amount + ' ج.م' : '');
+      const ask = approve
+        ? 'تقبل الطلب ده وتفعّل الاشتراك؟\n' + who
+        : 'ترفض الطلب ده؟\n' + who;
+      if (!window.confirm(ask)) return;
       b.disabled = true;
       try {
         await db.rpc('decide_request', { p_request_id: id, p_approve: approve, p_note: null });
