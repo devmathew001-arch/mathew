@@ -3786,7 +3786,7 @@ function tRequests(t) {
           '<div><span>ولي الأمر</span><b>' + esc(r.guardian || '—') + '</b></div>' +
           '<div><span>رقم ولي الأمر</span><b>' + esc(r.guardianPhone || '—') + '</b></div>' +
         '</div>' +
-        (r.payShot ? '<div class="pay-proof"><p class="muted-line sm">حوّل من: <b>' + esc(r.payFrom || '—') + '</b>' + (r.payPhone ? ' · ' + esc(r.payPhone) : '') + (r.payTime ? ' · ' + esc(when(r.payTime)) : '') + '</p>' +
+        ((r.payShot || r.proof) ? '<div class="pay-proof"><p class="muted-line sm">حوّل من: <b>' + esc(r.payFrom || '—') + '</b>' + (r.payPhone ? ' · ' + esc(r.payPhone) : '') + (r.payTime ? ' · ' + esc(when(r.payTime)) : '') + '</p>' +
           (r.proof || getFile(r.payShot) ? '<button type="button" class="pay-shot-btn" data-act="proof-open" data-src="' + esc(r.proof || getFile(r.payShot).url || getFile(r.payShot).dataUrl) + '">' +
             '<img class="pay-shot" src="' + esc(r.proof || getFile(r.payShot).url || getFile(r.payShot).dataUrl) + '" alt="إثبات التحويل" />' +
             '<span class="pay-shot-zoom">اضغط لعرض الصورة بالحجم الكامل</span></button>' : '') + '</div>' : '') +
