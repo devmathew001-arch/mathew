@@ -1459,3 +1459,7 @@ body.s-shell .t-footer, body.s-shell .sz-powered, body.s-shell .app-foot {
 }
 body.s-shell .t-footer a, body.s-shell .sz-powered a, body.s-shell .t-footer .in { color: #5b6676 !important; }
 html:has(body.s-shell) { background: #f4f7fb !important; }
+/* the phone pill bar floats over the page, so the strip under it keeps clear of it */
+@media (max-width:560px){
+  body.s-shell .sz-powered, body.s-shell .app-foot, body.s-shell .t-footer { padding-bottom: 96px !important; }
+}
