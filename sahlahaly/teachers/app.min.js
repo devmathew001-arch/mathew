@@ -1545,6 +1545,12 @@ function applyPoweredBy() {
 
 function render() {
   document.documentElement.classList.remove('pub-page');
+  /* an old link or a missed tap that lands on #pv-reg means: open the form on the teacher page, never the dashboard */
+  if (/^#\/?pv-reg\/?$/.test(location.hash)) {
+    var lastT = '';
+    try { lastT = sessionStorage.getItem('sahlahaly.lastT') || ''; } catch (e) {}
+    if (lastT && teacherBySlug(lastT)) { ui.regOpen = true; document.documentElement.classList.add('reg-lock'); location.replace('#/t/' + lastT); return; }
+  }
   var p = routeParts();
   var app = $('#app');
   ui.sticky = null;
