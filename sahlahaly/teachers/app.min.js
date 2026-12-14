@@ -1404,7 +1404,7 @@ function setTabs(items) {
   nav.innerHTML = items.map(function (t) {
     var ic = t.icon ? '<svg class="tab-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="' + t.icon + '"/></svg>' : '';
     var compact = window.innerWidth <= 560;
-    return '<button type="button" class="tab' + (t.on ? ' on' : '') + (t.icon ? ' has-ic' : '') + '" data-go="' + esc(t.href) + '" title="' + esc(t.label) + '">' + ic + (compact ? '' : '<span>' + esc(t.label) + '</span>') +
+    return '<button type="button" class="tab' + (t.on ? ' on' : '') + (t.icon ? ' has-ic' : '') + '" data-go="' + esc(t.href) + '" aria-label="' + esc(t.label) + '">' + ic + (compact ? '' : '<span>' + esc(t.label) + '</span>') +
       (t.n ? '<i class="tab-badge">' + t.n + '</i>' : '') + '</button>';
   }).join('');
   var onTab = nav.querySelector('.tab.on');
@@ -2913,7 +2913,7 @@ function drawTeacherShell(tab) {
       if (x[0] === 'pay') n = (db.payReqs || []).filter(function (r) { return r.teacherId === t.id && r.status === 'pending'; }).length;
       var href = x[0] === '__site' ? '#/t/' + t.slug : '#/teacher/' + x[0];
       var on = x[0] === tab;
-      return '<button type="button" class="tab' + (on ? ' on' : '') + '" data-go="' + esc(href) + '" title="' + esc(x[1]) + '">' +
+      return '<button type="button" class="tab' + (on ? ' on' : '') + '" data-go="' + esc(href) + '" aria-label="' + esc(x[1]) + '">' +
         '<svg class="tab-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="' + x[2] + '"/></svg>' +
         '<span>' + esc(x[1]) + '</span>' + (n ? '<i class="tab-badge">' + n + '</i>' : '') + '</button>';
     }).join('');
