@@ -1602,6 +1602,10 @@ function render() {
     var tab = p[1] || 'overview';
     if (sess.role === 'staff' && !staffAllowed(tab)) { location.replace('#/teacher/' + staffHome()); return; }
     ui.tab = tab;
+    if (tab === 'staff' && SB.tok && Date.now() - (ui.staffPullAt || 0) > 5000) {
+      ui.staffPullAt = Date.now();
+      loadStaff(sess.id);
+    }
     if (tab === 'requests' && SB.tok && Date.now() - (ui.reqPullAt || 0) > 5000) {
       ui.reqPullAt = Date.now();
       sbRest('students?select=*&teacher_id=eq.' + sess.id + '&subscription_state=eq.pending').then(function (r) {
@@ -2582,50 +2586,66 @@ function tReports(t) {
 }
 
 /* ---------- staff and permissions ---------- */
+function loadStaff(teacherId) {
+  return sbRest('staff_members?select=*&teacher_id=eq.' + encodeURIComponent(teacherId) + '&order=created_at').then(function (r) {
+    if (r && r.ok && Array.isArray(r.body)) { db.staffMembers = r.body; saveLocalOnly(); }
+    render();
+  }).catch(function () { render(); });
+}
+
 function tStaff(t) {
-  var asst = t.assistant || {};
-  var perms = t.perms || { students: true, exams: true, messages: true, payments: false, reports: false };
-  var onCount = Object.keys(perms).filter(function (k) { return perms[k]; }).length;
+  var staff = db.staffMembers || [];
+  var counts = { manager: 0, assistant: 0, accountant: 0 };
+  staff.forEach(function (m) { if (counts[m.role] != null) counts[m.role] += 1; });
 
   var stats = '<div class="stats s4">' +
-    statCell(asst.name ? 1 : 0, 'مساعد مسجل', '#/teacher/staff') +
-    statCell(onCount, 'صلاحية مفتوحة', '#/teacher/staff') +
-    statCell(5 - onCount, 'صلاحية مقفولة', '#/teacher/staff') +
-    statCell(perms.payments ? 'بيشوف' : 'مش بيشوف', 'المدفوعات', '#/teacher/staff') +
+    statCell(staff.length, 'في الفريق', '#/teacher/staff') +
+    statCell(counts.manager, 'مدير', '#/teacher/staff') +
+    statCell(counts.assistant, 'مساعد', '#/teacher/staff') +
+    statCell(counts.accountant, 'محاسب', '#/teacher/staff') +
   '</div>';
 
-  var assistantCard = '<section class="t-card"><div class="card-head"><h3>المساعد</h3>' +
-      (asst.name ? '<span class="pill ok">مربوط</span>' : '<span class="pill ghost">مفيش</span>') + '</div>' +
-    '<p class="muted-line">المساعد بيساعدك في الحضور والتصحيح والرد على الطلبة.</p>' +
-    '<form data-form="staff-save" novalidate style="margin-top:12px">' +
-      field({ name: 'sname', label: 'اسم المساعد', value: asst.name || '', placeholder: 'محمد سعيد' }) +
-      field({ name: 'sphone', label: 'موبايل المساعد', value: asst.phone || '', placeholder: '01012345678' }) +
-      '<div class="form-actions"><button class="btn btn-solid btn-sm" type="submit">احفظ</button></div>' +
-    '</form>' +
-    noteBox('الدخول المنفصل للمساعد لسه مش مبني. دلوقتي البيانات بتتحفظ هنا، والمساعد بيدخل بحسابك لحد ما نفتح له حساب لوحده.') +
-  '</section>';
-
-  var permRows = [
-    ['students', 'الطلبة', 'يضيف ويعدل بيانات الطلبة والطلبات'],
-    ['exams', 'الامتحانات والواجبات', 'يعمل امتحانات ويصحح'],
-    ['messages', 'الرسائل والإعلانات', 'يبعت للطلبة وينشر إعلانات'],
-    ['payments', 'المدفوعات', 'يشوف ويأكد التحويلات'],
-    ['reports', 'التقارير', 'يشوف الأرقام والإيرادات']
-  ];
-  var permCard = '<section class="t-card"><div class="card-head"><h3>الصلاحيات</h3><span class="pill">' + onCount + ' / 5</span></div>' +
-    '<p class="muted-line">اللي المساعد يقدر يعمله في حسابك.</p>' +
-    '<form data-form="perms-save" novalidate style="margin-top:12px">' +
-      '<div class="check-list" style="grid-template-columns:1fr">' +
-        permRows.map(function (r) {
-          return '<label class="check-row"><input type="checkbox" name="perm-' + r[0] + '"' + (perms[r[0]] ? ' checked' : '') + ' />' +
-            '<span class="grow"><b>' + r[1] + '</b><em>' + r[2] + '</em></span></label>';
-        }).join('') +
-      '</div>' +
-      '<div class="form-actions"><button class="btn btn-solid btn-sm" type="submit">احفظ الصلاحيات</button></div>' +
+  var addCard = '<section class="t-card"><div class="card-head"><h3>ضيف حد للفريق</h3>' +
+      '<span class="pill ghost">' + staff.length + ' عضو</span></div>' +
+    '<p class="muted-line">الفريق بيدخل بنفس زرار جوجل، كل واحد بإيميله هو. وكل واحد بيشوف الصفحات اللي إنت فاتحهاله بس.</p>' +
+    '<form data-form="staff-add" novalidate style="margin-top:12px">' +
+      field({ name: 'smname', label: 'الاسم', placeholder: 'محمد سعيد' }) +
+      field({ name: 'semail', label: 'إيميل جوجل بتاعه', placeholder: 'name@gmail.com' }) +
+      selectField({ name: 'srole', label: 'الدور', value: 'assistant', options: [
+        { value: 'manager', label: 'مدير — كل الصلاحيات' },
+        { value: 'assistant', label: 'مساعد — الطلبة والامتحانات والرسايل' },
+        { value: 'accountant', label: 'محاسب — المدفوعات والتقارير' }
+      ] }) +
+      '<div class="form-actions"><button class="btn btn-solid btn-sm" type="submit">ضيفه للفريق</button></div>' +
     '</form>' +
   '</section>';
 
-  return stats + '<div class="t-split even">' + assistantCard + permCard + '</div>';
+  var permRows = [['students', 'الطلبة'], ['exams', 'الامتحانات'], ['messages', 'الرسائل'], ['payments', 'المدفوعات'], ['reports', 'التقارير']];
+  var listCard = '<section class="t-card"><div class="card-head"><h3>الفريق وصلاحياته</h3>' +
+      '<span class="pill">' + staff.length + '</span></div>' +
+    (staff.length ? staff.map(function (m) {
+      var p = m.perms || {};
+      return '<div class="att-row" style="flex-direction:column;align-items:stretch">' +
+        '<div style="display:flex;align-items:center;gap:8px">' +
+          '<div class="grow"><b>' + esc(m.name || m.email) + '</b><p dir="ltr">' + esc(m.email) + '</p></div>' +
+          '<span class="pill">' + esc(staffRoleLabel(m.role)) + '</span>' +
+          '<span class="pill ' + (m.status === 'active' ? 'ok' : 'bad') + '">' + (m.status === 'active' ? 'مفعّل' : 'موقوف') + '</span>' +
+          '<button type="button" class="btn btn-glass btn-sm" data-act="staff-del" data-id="' + esc(m.id) + '">شيله</button>' +
+        '</div>' +
+        '<form data-form="staff-perms" data-id="' + esc(m.id) + '" style="margin-top:8px">' +
+          '<div class="check-list" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">' +
+            permRows.map(function (r) {
+              return '<label class="check-row"><input type="checkbox" name="sp-' + r[0] + '"' + (p[r[0]] ? ' checked' : '') + ' />' +
+                '<span class="grow"><b>' + r[1] + '</b></span></label>';
+            }).join('') +
+          '</div>' +
+          '<div class="form-actions"><button class="btn btn-glass btn-sm" type="submit">احفظ صلاحياته</button></div>' +
+        '</form>' +
+      '</div>';
+    }).join('') : '<div style="margin-top:12px">' + emptyBox('مفيش حد في الفريق', 'ضيف مساعد أو محاسب من الفورم اللي جنب، وهيخش بإيميله هو.') + '</div>') +
+  '</section>';
+
+  return stats + '<div class="t-split even">' + addCard + listCard + '</div>';
 }
 
 /* ---------- help ---------- */
@@ -5622,6 +5642,14 @@ function updateAttCounts(lessonId) {
 
 function newActs(el, act, id) {
   if (act === 'ics') { downloadIcs(id); return true; }
+  if (act === 'staff-del') {
+    if (!window.confirm('تشيله من الفريق؟ مش هيقدر يدخل تاني.')) return true;
+    sbRest('staff_members?id=eq.' + encodeURIComponent(id), 'DELETE').then(function (r) {
+      toast(r && r.ok ? 'اتشال من الفريق' : 'مقدرناش نشيله، جرّب تاني');
+      loadStaff(sess.id);
+    });
+    return true;
+  }
   if (act === 'scroll-reg') { var reg1 = document.getElementById('reg'); if (reg1) reg1.scrollIntoView({ behavior: 'smooth', block: 'start' }); return true; }
   if (act === 'reg-group') {
     var sel = document.querySelector('#reg select[name="groupId"]');
@@ -6175,6 +6203,38 @@ function onSubmit(e) {
     keys.forEach(function (k) { perms[k] = form.querySelector('[name="perm-' + k + '"]').checked; });
     tP.perms = perms;
     saveDB(); toast('الصلاحيات اتحفظت'); render(); return;
+  }
+
+  if (kind === 'staff-add') {
+    var tS = getTeacher(sess.id);
+    var mail = String(d.semail || '').trim().toLowerCase();
+    if (!d.smname || String(d.smname).trim().length < 3) ui.err.smname = 'اكتب اسمه.';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) ui.err.semail = 'اكتب إيميل صح، هو اللي هيخش بيه.';
+    if (Object.keys(ui.err).length) { render(); return; }
+    var role = d.srole || 'assistant';
+    var preset = role === 'manager' ? { students: true, exams: true, messages: true, payments: true, reports: true }
+      : role === 'accountant' ? { students: false, exams: false, messages: false, payments: true, reports: true }
+      : { students: true, exams: true, messages: true, payments: false, reports: false };
+    sbRest('staff_members', 'POST', [{ teacher_id: tS.id, name: String(d.smname).trim(), email: mail, role: role, perms: preset, status: 'active' }])
+      .then(function (r) {
+        if (!r || !r.ok) { toast(r && r.status === 409 ? 'الإيميل ده في الفريق بالفعل' : 'مقدرناش نضيفه، جرّب تاني'); return; }
+        toast('اتضاف للفريق');
+        loadStaff(tS.id);
+      });
+    return;
+  }
+
+  if (kind === 'staff-perms') {
+    var memberId = form.getAttribute('data-id');
+    var staffPerms = {};
+    ['students', 'exams', 'messages', 'payments', 'reports'].forEach(function (k) {
+      staffPerms[k] = !!form.querySelector('[name="sp-' + k + '"]').checked;
+    });
+    sbRest('staff_members?id=eq.' + encodeURIComponent(memberId), 'PATCH', { perms: staffPerms }).then(function (r) {
+      toast(r && r.ok ? 'الصلاحيات اتحفظت' : 'مقدرناش نحفظ، جرّب تاني');
+      loadStaff(sess.id);
+    });
+    return;
   }
 
   if (kind === 'support-add') {
