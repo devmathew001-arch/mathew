@@ -1830,12 +1830,12 @@ function photoPicker(id, current, label) {
   '</div>';
 }
 function fileSlot(id, label, hint, currentId, extraAttr) {
-  var f = getFile(currentId);
+  var f = currentId === 'proof' ? { name: 'صورة التحويل جاهزة', size: 0 } : getFile(currentId);
   return '<div class="field-block"><label>' + esc(label) + '</label>' +
     '<div class="upload">' +
       '<label class="btn btn-glass btn-sm" for="' + id + '">ارفع ملف</label>' +
       '<input type="file" id="' + id + '" data-file="' + id + '"' + (extraAttr ? ' ' + extraAttr : '') + ' accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.txt" />' +
-      '<span class="fname" id="' + id + '-name">' + (f ? esc(f.name) + ' · ' + fmtSize(f.size) : 'مفيش ملف') + '</span>' +
+      '<span class="fname" id="' + id + '-name">' + (f ? esc(f.name) + (f.size ? ' · ' + fmtSize(f.size) : '') : 'مفيش ملف') + '</span>' +
     '</div>' +
     '<input type="hidden" name="' + id + '" id="' + id + '-val" value="' + esc(currentId || '') + '" />' +
     '<p style="font-size:.74rem;color:var(--muted);margin:2px 0 0">' + esc(hint || 'PDF أو صورة، لحد 1.5 ميجا') + '</p>' +
@@ -2244,9 +2244,9 @@ function studentRegisterForm(teacher, d) {
     '<div class="form-actions wiz-actions">' +
       (step > 1 ? '<button type="button" class="btn btn-glass" data-act="sw-back">السابق</button>' : '') +
       (step < 5 ? '<button type="button" class="btn btn-solid" data-act="sw-next">التالي</button>'
-                : '<button class="btn btn-solid" type="submit">ابعت الطلب</button>') +
+                : '<button class="btn btn-solid" type="submit">ابعت طلبك للمدرس</button>') +
     '</div>' +
-    '<p class="req-line">سيُرسَل طلبك إلى المدرّب للمراجعة، ومش بيتعمل حساب غير لما يقبله.</p>' +
+    '<p class="req-line">الزرار ده بيبعت طلبك للمدرس، وهو اللي بيقبله. مش بيتعمل حساب غير لما يقبله.</p>' +
   '</form>';
 }
 
@@ -6612,12 +6612,17 @@ function onChange(e) {
     var pf = el.files && el.files[0];
     if (!pf) return;
     if (!/^image\//.test(pf.type || '')) { toast('ارفع صورة التحويل نفسها، مش ملف.'); return; }
+    /* the picture is shrunk on a canvas, which takes a moment on a phone: the
+       file is kept so the submit can finish the job if he presses it right away */
+    ui.proofFile = pf;
+    ui.proofShot = null;
+    var hidden0 = $('#payShot-val');
+    if (hidden0) hidden0.value = 'proof';
+    var nm0 = $('#payShot-name');
+    if (nm0) nm0.textContent = 'بنجهّز صورة التحويل…';
     readImageFile(pf, 1000, function (url) {
       ui.proofShot = url;
-      var hidden = $('#payShot-val');
-      if (hidden) hidden.value = 'proof';
-      var nm = $('#payShot-name');
-      if (nm) nm.textContent = 'صورة التحويل جاهزة · بتوصل للمدرس مع الطلب';
+      if (nm0) nm0.textContent = 'صورة التحويل جاهزة · بتوصل للمدرس مع الطلب';
       toast('صورة التحويل جاهزة');
     });
     return;
@@ -6803,6 +6808,16 @@ function onSubmit(e) {
   }
 
   if (kind === 'student-signup') {
+    if (ui.proofFile && !ui.proofShot) {
+      var pfw = ui.proofFile;
+      toast('بنجهّز صورة التحويل وبعدها بنبعت الطلب');
+      readImageFile(pfw, 1000, function (url) {
+        ui.proofShot = url; ui.proofFile = null;
+        var fw = document.querySelector('form[data-form="student-signup"]');
+        if (fw) onSubmit({ target: fw, preventDefault: function () {} });
+      });
+      return;
+    }
     d = Object.assign({}, ui.draft || {}, d);
     var t2d = getTeacher(d.teacherId);
     if (t2d && t2d.demo) {
@@ -6903,24 +6918,44 @@ function onSubmit(e) {
   }
 
   if (kind === 'student-login') {
+    /* +20, 0020, spaces: the login is built from the digits only, so clean the
+       number here instead of failing a login he typed correctly */
+    var phn = String(d.phone || '').replace(/\D/g, '');
+    if (phn.length > 11) phn = phn.replace(/^0*20/, '');
+    if (phn.length === 10 && phn.charAt(0) === '1') phn = '0' + phn;
+    d.phone = phn;
+    var lbtn = form.querySelector('button[type=submit]');
+    if (lbtn) { lbtn.disabled = true; lbtn.textContent = 'بندخل…'; }
+    var lstop = function (msg) {
+      if (lbtn) { lbtn.disabled = false; lbtn.textContent = 'دخول'; }
+      ui.err.login = msg; paintErrors(form);
+    };
+    if (!phn) { lstop('اكتب رقم الموبايل اللي سجلت بيه.'); return; }
+    if (!d.password) { lstop('اكتب كلمة السر.'); return; }
     var st2 = null;
     db.students.forEach(function (s) { if (s.phone === d.phone) st2 = s; });
     if (st2 && st2.pass) {
       hashPass(d.password).then(function (hash) {
-        if (hash !== st2.pass && hash !== st2.pin) { ui.err.login = 'كلمة السر غلط.'; paintErrors(form); return; }
+        if (hash !== st2.pass && hash !== st2.pin) { lstop('كلمة السر غلط.'); return; }
         login('student', st2.id); go('#/student/home');
       });
       return;
     }
     sbAuth('token?grant_type=password', { email: sbEmail('s', d.phone), password: d.password }).then(function (r) {
-      if (!r.ok) { ui.err.login = 'الرقم أو كلمة السر غلط، أو لسه المدرس ما قبلش طلبك.'; paintErrors(form); return; }
+      if (!r.ok) {
+        var why = (r.body && (r.body.error_description || r.body.msg || r.body.error)) || '';
+        lstop(/invalid/i.test(why)
+          ? 'الرقم أو كلمة السر مش مطابقين. لو لسه مسجلتش، سجّل من صفحة المدرس الأول.'
+          : ('مش قادرين ندخلك دلوقتي' + (why ? ': ' + why : '. جرّب تاني.')));
+        return;
+      }
       SB.tok = r.body.access_token; SB.uid = r.body.user.id;
       sbHydrateStudent().then(function (st) {
-        if (!st) { ui.err.login = 'الحساب موجود بس لسه مستني موافقة المدرس.'; paintErrors(form); return; }
-        if (st.state && st.state !== 'active') { ui.err.login = 'طلبك لسه عند المدرس. هتقدر تدخل لما يقبله.'; paintErrors(form); return; }
+        if (!st) { lstop('الحساب موجود بس لسه مستني موافقة المدرس، أو بياناتك مش متسجلة على السيرفر.'); return; }
+        if (st.state && st.state !== 'active') { lstop('طلبك لسه عند المدرس. هتقدر تدخل لما يقبله.'); return; }
         login('student', st.id, SB.tok, SB.uid); go('#/student/home');
-      });
-    });
+      }).catch(function () { lstop('دخلت، بس الصفحة مش قادرة تجيب بياناتك. جرّب تحدّث.'); });
+    }).catch(function () { lstop('النت قطع. جرّب تاني.'); });
     return;
   }
   if (kind === 'lesson') {
