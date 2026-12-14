@@ -3641,7 +3641,10 @@ function acceptRequest(id, gid) {
         return;
       }
       sbLinkStudent(tid, who.phone, uidv);
-      ui.flash = 'تم القبول — ' + esc(who.name) + ' بقى طالب عندك. كلمة السر بتاعته: <b>' + pin + '</b> — قولهاله يدخل بيها من موبايله.';
+      var srow = null;
+      db.students.forEach(function (x) { if (x.teacherId === tid && x.phone === who.phone) srow = x; });
+      ui.flash = 'تم القبول — ' + esc(who.name) + ' بقى طالب عندك. كلمة السر بتاعته: <b>' + pin + '</b> — قولهاله يدخل بيها من موبايله.' +
+        (srow ? ' <a class="btn btn-solid btn-sm" style="margin-inline-start:10px" href="#/teacher/student/' + esc(srow.id) + '">افتح ملف الطالب</a>' : '');
       render();
     });
   });
