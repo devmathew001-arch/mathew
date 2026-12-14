@@ -3742,7 +3742,18 @@ function tRequests(t) {
     statCell(done.length - approvedN, 'اترفضوا', '#/teacher/requests') +
     statCell(myStudents(t.id).length, 'طلبة عندك', '#/teacher/students') +
   '</div>';
-  var html = stats + '<section class="t-card">' +
+  var accNote = '';
+  if (ui.acceptNote) {
+    var an = ui.acceptNote;
+    accNote = '<div class="note" style="margin-bottom:14px"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>' +
+      'تم القبول — <b>' + esc(an.name) + '</b> بقى طالب عندك. ' +
+      (an.hasLogin
+        ? 'يدخل من «تسجيل الدخول» برقم موبايله وكلمة السر اللي كتبها بنفسه وقت التسجيل — مفيش باسورد تبعتهوله.'
+        : 'لسه ماعملش كلمة سر: قوله يفتح صفحة الدخول ويختار «اختار كلمة السر بتاعتك»، يكتب رقمه ويحدد كلمة سر بنفسه.') +
+      (an.id ? ' <a class="btn btn-solid btn-sm" style="margin-inline-start:10px" href="#/teacher/student/' + esc(an.id) + '">افتح ملف الطالب</a>' : '') +
+      '</span></div>';
+  }
+  var html = accNote + stats + '<section class="t-card">' +
     '<div class="card-head"><h3>طلبات التسجيل</h3><span class="pill ' + (pending.length ? 'warn' : 'ok') + '">' + pending.length + ' مستني</span></div>' +
     '<p class="muted-line">الطالب بيبعت طلب، وإنت اللي بتقبله. مش بيتعمل حساب غير لما توافق.</p>' +
     (planAtCap(t) ? '<p class="warn-line">وصلت لحد خطتك: ' + planOf(t).cap + ' طالب. الطلبات الجديدة بتستنى هنا، وتقدر تترقّى من <a href="#/teacher/settings">الإعدادات</a>.</p>' : '');
@@ -3853,6 +3864,7 @@ function acceptRequest(id, gid) {
     toast('تم القبول — ' + who.name + ' بقى طالب عندك');
     var stRow = null;
     db.students.forEach(function (x) { if (x.teacherId === tid && x.phone === who.phone) stRow = x; });
+    ui.acceptNote = { name: who.name, hasLogin: hasLogin, id: stRow ? stRow.id : '' };
     var openBtn = stRow ? ' <a class="btn btn-solid btn-sm" style="margin-inline-start:10px" href="#/teacher/student/' + esc(stRow.id) + '">افتح ملف الطالب</a>' : '';
     ui.flash = hasLogin
       ? 'تم القبول — ' + esc(who.name) + ' بقى طالب عندك. يدخل من «تسجيل الدخول» برقم موبايله وكلمة السر اللي كتبها بنفسه وقت التسجيل — مفيش باسورد تبعتهوله.' + openBtn
@@ -3865,7 +3877,7 @@ function declineRequest(id) {
   var r = null;
   (db.requests || []).forEach(function (x) { if (x.id === id) r = x; });
   if (!r) return;
-  r.status = 'declined'; r.decidedAt = nowISO();
+  r.status = 'declined'; r.decidedAt = nowISO(); ui.acceptNote = null;
   sbRest('teacher_registrations?id=eq.' + r.id, 'PATCH', { status: 'declined', decided_at: nowISO() }, { Prefer: 'return=minimal' });
   saveDB(); toast('الطلب اترفض'); render();
 }
