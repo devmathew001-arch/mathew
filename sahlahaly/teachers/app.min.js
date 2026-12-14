@@ -5970,7 +5970,9 @@ function sbFileUrl(path) { return SB.url + '/storage/v1/object/public/teacher-fi
    session) it falls back to the old on-device copy so nothing is lost. */
 function storeFile(file, cb) {
   if (file.size > 10 * 1024 * 1024) { toast('الملف كبير: الحد ١٠ ميجا.'); return; }
-  var t = getTeacher(sess.id);
+  /* a student filling the registration form on the public page is not signed in:
+     the upload must still land instead of throwing on a missing session */
+  var t = sess ? getTeacher(sess.id) : null;
   var id = uid('f-');
   var ext = (String(file.name).split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 6) || 'bin';
   var path = (SB.uid || 'anon') + '/' + id + '.' + ext;
@@ -6001,6 +6003,7 @@ function storeFile(file, cb) {
       var rec = { id: id, name: file.name, size: file.size, type: type || file.type, url: url, path: path, at: nowISO() };
       db.files[id] = rec;
       if (!saveDB()) { delete db.files[id]; return; }
+      if (!t) return;
       sbRest('teacher_files?on_conflict=id', 'POST', [{ id: id, teacher_id: t.id, name: file.name,
         mime: type || file.type, bytes: file.size, path: path, url: url, data: rec }],
         { Prefer: 'resolution=merge-duplicates' });
