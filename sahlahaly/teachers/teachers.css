@@ -991,12 +991,19 @@ form[data-form="work-new"] .field-block textarea{min-height:160px!important;max-
 .pv-c-reg{max-width:1040px;margin:0 auto;background:#fff;border:1px solid var(--pv-line);border-radius:22px;padding:28px}
 
 @media (max-width:860px){
-  .pv-a-hero{min-height:440px;padding:38px 20px 54px}
+  .pv-a-hero{min-height:440px;padding:34px 16px 46px}
+  .pv-a-in{background:linear-gradient(180deg,rgba(6,10,24,.05),rgba(6,10,24,.82));border-radius:20px;padding:18px 16px 20px;backdrop-filter:blur(2px)}
+  .pv-a-hero h1{text-shadow:0 2px 18px rgba(0,0,0,.55)}
+  .pv-a-sub{margin-bottom:18px;color:#e6eefb}
+  .pv-a-cta{gap:12px;row-gap:10px}
+  .pv-a-price{background:rgba(255,255,255,.14);padding:6px 12px;border-radius:999px;color:#fff}
   .pv-a-photo{width:84px;height:84px;bottom:auto;top:16px;inset-inline-end:16px;border-width:3px}
   .pv-a-cta{margin-top:6px}
-  .pv-a-strip{margin-top:84px;grid-template-columns:1fr}
-  .pv-a-strip>div{border-inline-end:0;border-bottom:1px solid var(--pv-line);padding:18px}
-  .pv-a-strip>div:last-child{border-bottom:0}
+  .pv-a-strip{margin-top:76px;grid-template-columns:repeat(3,1fr);max-width:100%;border-radius:18px}
+  .pv-a-strip>div{padding:12px 6px;border-inline-end:1px solid var(--pv-line);border-bottom:0}
+  .pv-a-strip>div:last-child{border-inline-end:0}
+  .pv-a-strip b{font-size:1.2rem;line-height:1.2}
+  .pv-a-strip span{font-size:.7rem;line-height:1.3;display:block}
   .pv-b-grid{grid-template-columns:1fr}
   .pv-b-side{position:static;order:-1}
   .pv-b-main{padding:24px}
