@@ -1950,7 +1950,7 @@ function viewTeacherSignup() {
 
   return '' +
   '<section class="t-card">' +
-    '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.86rem"><a href="#/teacher/login" style="color:var(--text)">عندي حساب، ادخل</a><a href="#/demo" style="color:var(--muted)">جرّب الحساب التجريبي</a></div>' +
+    '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.86rem"><a href="#/teacher/login" style="color:var(--text)">عندي حساب، ادخل</a></div>' +
     '<h2 style="font-size:1.35rem;margin:10px 0 4px">سجّل كمدرس</h2>' +
     '<p style="color:var(--muted);font-size:.86rem;margin:0 0 10px">خمس خطوات، والحساب بيفتح في الآخر.</p>' +
     '<p class="warn-line" style="margin:0 0 12px">حسابك وبياناتك بيتحفظوا على السيرفر، فتقدر تدخل من أي جهاز. جرّب ببيانات تجريبية لحد ما تبدأ بطلبتك الحقيقيين.</p>' +
@@ -6885,8 +6885,8 @@ function onSubmit(e) {
           ui.signupBusy = false;
           ui.draft = d; ui.swStep = 5;
           ui.err.signup = (r2.ok && r2.body.access_token)
-            ? 'الرقم ده مسجل قبل كده وليه حساب شغال. ادخل بكلمة السر بتاعتك من صفحة «تسجيل الدخول» — مش ينفع تسجل تاني بنفس الرقم.'
-            : 'الرقم ده مسجل قبل كده بكلمة سر تانية. ادخل بكلمة السر اللي اخترتها وقت التسجيل، ولو نسيتها كلّم المدرس.';
+            ? 'فيه حساب على الرقم ده.'
+            : 'فيه حساب على الرقم ده.';
           render();
         });
       });
