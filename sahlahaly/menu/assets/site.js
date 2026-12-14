@@ -319,10 +319,23 @@ function openCart() {
     m.close(); st.cart.length ? openCart() : render();
   });
   m.el.querySelector('[data-send]').onclick = async () => {
+    /* an order with no name and no phone reaches the kitchen with nobody to call,
+       so a customer ordering off a link has to leave a mobile number first */
+    const nameEl = m.el.querySelector('#oname');
+    const phoneEl = m.el.querySelector('#ophone');
+    const cName = (nameEl.value || '').trim();
+    const cPhone = (phoneEl.value || '').replace(/\s+/g, '');
+    const phoneOk = /^01[0125]\d{8}$/.test(cPhone);
+    if (!st.table) {
+      if (cName.length < 2) { L.toast(tr('اكتب اسمك الأول.', 'Write your name first.'), 'bad'); nameEl.focus(); return; }
+      if (!phoneOk) { L.toast(tr('اكتب رقم موبايل صح (٠١…) عشان المطعم يوصلك.', 'Write a valid mobile number (01…) so the restaurant can reach you.'), 'bad'); phoneEl.focus(); return; }
+    } else if (cPhone && !phoneOk) {
+      L.toast(tr('رقم الموبايل مش مظبوط.', 'That mobile number does not look right.'), 'bad'); phoneEl.focus(); return;
+    }
     const payload = {
       type: m.el.querySelector('#otype').value,
       table_token: st.table || undefined,
-      customer: { name: m.el.querySelector('#oname').value || null, phone: m.el.querySelector('#ophone').value || null },
+      customer: { name: cName || null, phone: cPhone || null },
       notes: m.el.querySelector('#onotes').value || null,
       offer_code: m.el.querySelector('#ocode').value || null,
       items: st.cart.map(i => ({ product_id: i.product_id, qty: i.qty, options: i.options }))

@@ -138,7 +138,7 @@ function loginView(message) {
         note.textContent = 'بعتنا لينك على ' + email + '. افتحه من نفس المتصفح وهتدخل على طول.';
         note.className = 'hint ok';
       } else {
-        note.textContent = 'مش عارف أبعت اللينك دلوقتي. جرّب تاني بعد شوية.';
+        note.textContent = 'مقدرناش نبعت اللينك للإيميل ده. اتأكد إنه إيميل المالك، وجرّب تاني بعد شوية.';
         note.className = 'hint';
       }
     } catch (e) {
