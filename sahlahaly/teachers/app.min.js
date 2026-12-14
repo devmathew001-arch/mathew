@@ -2363,6 +2363,14 @@ function viewPublicTeacher(slug) {
     '</section>';
 
 
+  /* a light FAQ for the visitor, not the dashboard version */
+  html += '<section class="tp-faq"><h3>أسئلة قبل ما تبدأ</h3>' +
+    '<details><summary>إزاي أشترك مع المدرس؟</summary><p>اختار مرحلتك من الفورم اللي تحت، اكتب اسمك ورقمك، حوّل على طريقة الدفع اللي المدرس حاططها، وارفع صورة التحويل. الطلب بيوصل للمدرس وهو بيقبله.</p></details>' +
+    '<details><summary>إزاي أدفع؟</summary><p>الطرق اللي المدرس بيقبلها مكتوبة في صفحته (انستاباي أو محفظة أو فوري أو تحويل بنكي). بتحوّل وتصوّر إيصال التحويل وترفعه مع الطلب.</p></details>' +
+    '<details><summary>بعد ما أتشترك، أشوف إيه؟</summary><p>بتدخل بحسابك برقم موبايلك، وتلاقي حصص مرحلتك، الملازم، الامتحانات والواجبات، درجاتك، وحضورك. كل ده في مكان واحد.</p></details>' +
+    (waLink ? '<div class="tp-faq-cta"><a class="btn btn-glass btn-sm" href="' + esc(waLink) + '" target="_blank" rel="noopener noreferrer">اسأل المدرس على واتساب</a></div>' : '') +
+  '</section>';
+
   html += '</div>';   /* /pub-wrap: closed before the registration form */
   if (t.demo) {
     html += '<section class="pub-block"><p class="demo-line">الصفحة دي تجريبية: الأسماء والأرقام والصور فيها أمثلة للعرض. صفحة المدرس الحقيقية بتعرض بياناته هو ومحتواه.</p></section>';
