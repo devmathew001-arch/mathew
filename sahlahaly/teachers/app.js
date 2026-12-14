@@ -6796,7 +6796,7 @@ function onSubmit(e) {
       var unanswered = (w3.questions || []).filter(function (q) { return q.type !== 'essay' && (answers[q.id] === '' || answers[q.id] === undefined); });
       if (unanswered.length && !confirm('فيه ' + unanswered.length + ' سؤال موضوعي من غير إجابة. تسلّم كده؟')) return;
     }
-    db.subs.push({
+    var subRow = {
       id: uuidv4(), kind: isExam ? 'exam' : 'homework', refId: w3.id, studentId: st3.id,
       answers: answers, autoScore: sc.autoScore, maxAuto: sc.maxAuto,
       shortScore: sc.shortScore, shortMax: sc.shortMax, manualPoints: sc.manualPoints,
@@ -6806,9 +6806,33 @@ function onSubmit(e) {
       instant: w3.release === 'instant',
       textAnswer: d.answerText || '',
       submittedAt: nowISO(), fileId: d.answerFile || ''
-    });
-    saveDB(); ui.flash = 'تم التسليم. ' + (sc.pending.length ? 'فيه إجابات مكتوبة هتتصحح من المدرس قبل ما الدرجة تظهر.' : 'درجتك ظهرت.');
-    go('#/student/' + (isExam ? 'exam' : 'hw') + '/' + w3.id);
+    };
+    db.subs.push(subRow);
+    saveLocalOnly();
+    /* the hand-in counts only once the database has it */
+    var subScore = (Number(subRow.autoScore) || 0) + (Number(subRow.teacherScore) || 0);
+    var subOut = isExam
+      ? { id: subRow.id, exam_id: subRow.refId, student_id: subRow.studentId, answers: subRow.answers || {},
+          file_url: '', score: subScore, state: subRow.releasedAt ? 'released' : 'submitted',
+          submitted_at: subRow.submittedAt, released_at: subRow.releasedAt || null, data: subRow }
+      : { id: subRow.id, homework_id: subRow.refId, student_id: subRow.studentId, answer_text: subRow.textAnswer || '',
+          file_url: '', score: subScore, state: subRow.releasedAt ? 'released' : 'submitted',
+          submitted_at: subRow.submittedAt, released_at: subRow.releasedAt || null, data: subRow };
+    ui.subSaving = true; render();
+    sbRest((isExam ? 'exam_submissions' : 'homework_submissions') + '?on_conflict=id', 'POST', [subOut], { Prefer: 'resolution=merge-duplicates' })
+      .then(function (res) {
+        ui.subSaving = false;
+        if (res && res.ok) {
+          saveDB();
+          ui.flash = 'تم التسليم. ' + (sc.pending.length ? 'فيه إجابات مكتوبة هتتصحح من المدرس قبل ما الدرجة تظهر.' : 'درجتك ظهرت.');
+          go('#/student/' + (isExam ? 'exam' : 'hw') + '/' + w3.id);
+          return;
+        }
+        db.subs = db.subs.filter(function (x) { return x.id !== subRow.id; });
+        saveLocalOnly();
+        toast('تسليمك مش اتحفظ على السيرفر' + (res && res.status ? ' (خطأ ' + res.status + ')' : '') + ' — جرب تاني');
+        render();
+      });
     return;
   }
 

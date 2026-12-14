@@ -22,7 +22,10 @@
   var CSS = '.sz-powered{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px 12px;' +
     'text-align:center;padding:16px 12px calc(14px + env(safe-area-inset-bottom));' +
     'font-size:11.5px;letter-spacing:.02em;color:currentColor;opacity:.55;line-height:1.8;' +
-    'font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}' +
+    'font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;' +
+    /* the home page footer is a stacking context at z-index 2 and its box reaches
+       the end of the page; the bar has to paint over it, not under it */
+    'position:relative;z-index:5}' +
     '.sz-powered a{color:inherit;text-decoration:none;transition:opacity .2s;white-space:nowrap}' +
     '.sz-powered a:hover,.sz-powered a:focus-visible{opacity:.85;text-decoration:underline}' +
     '.sz-powered .sz-sep{opacity:.45;user-select:none}' +
