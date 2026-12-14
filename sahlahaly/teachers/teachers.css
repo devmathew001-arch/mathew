@@ -1029,3 +1029,9 @@ form[data-form="work-new"] .field-block textarea{min-height:160px!important;max-
 .pv-a-faq summary{cursor:pointer;font-weight:700;font-size:1rem}
 .pv-a-faq p{margin:10px 0 0;color:#3a4757;line-height:1.8}
 @media (max-width:560px){ .pv-a-stage{flex-wrap:wrap;gap:10px} .pv-a-stage em{width:100%;text-align:start} }
+
+/* what the assistant thinks of an answer, beside the mark box */
+.ai-note{margin:6px 0 0;font-size:.78rem;line-height:1.6;border-radius:10px;padding:7px 10px;max-width:420px}
+.ai-note.sure{background:#eafaf1;color:#0d6b3f;border:1px solid #c9efdb}
+.ai-note.unsure{background:#fff7e6;color:#8a5a00;border:1px solid #ffe1a8}
+.ai-note b{font-weight:700}

@@ -4692,7 +4692,14 @@ function pendingMarks(tid) {
     if (!(w.questions || []).length && w.type === 'paper') { out.push({ sub: sub, work: w, student: st, pending: ['__paper__'] }); return; }
     var pend = sub.pending && sub.pending.length ? sub.pending : (w.questions || []).filter(function (q) { return q && isManual(q); }).map(function (q) { return q.id; });
     pend = pend.filter(function (qid) { return qid && !(sub.qscores && sub.qscores[qid] !== undefined); });
-    if (!pend.length) return;
+    if (!pend.length) {
+      /* marked on its own, waiting for one tap to reach the student */
+      if (sub.aiMarked && !sub.releasedAt) {
+        out.push({ sub: sub, work: w, student: st, review: true,
+          pending: (w.questions || []).filter(function (q) { return q && isManual(q); }).map(function (q) { return q.id; }) });
+      }
+      return;
+    }
     out.push({ sub: sub, work: w, student: st, pending: pend });
   });
   return out.sort(function (a, b) { return byDate(a.sub.submittedAt, b.sub.submittedAt); });
@@ -4719,6 +4726,9 @@ function tGrades(t) {
       '<div class="card-head"><div class="mc-title"><b>' + esc(st.name) + '</b>' +
         '<p class="muted-line sm">' + esc(w.title) + ' · ' + (sub.kind === 'exam' ? 'امتحان' : 'واجب') + ' · سلّم ' + esc(when(sub.submittedAt)) + '</p></div>' +
         '<span class="pill">موضوعي ' + ((sub.autoScore || 0) + (sub.shortScore || 0)) + ' / ' + ((sub.maxAuto || 0) + (sub.shortMax || 0)) + '</span></div>' +
+      (item.review
+        ? '<p class="ai-note sure" style="margin:0 0 10px"><b>المساعد صحّح ' + (sub.aiSure || 0) + ' إجابة لوحده</b> · الدرجة جاهزة، اعتمدها تحت أو عدّل أي درجة الأول.</p>'
+        : (sub.aiMarks ? '<p class="ai-note unsure" style="margin:0 0 10px"><b>المساعد مش متأكد من ' + ((sub.aiTotal || 0) - (sub.aiSure || 0)) + ' إجابة</b> · الدرجة المقترحة موجودة في الخانة، غيّرها لو مش موافق.</p>' : '')) +
       '<form data-form="release-mark" data-sub="' + esc(sub.id) + '" novalidate>' +
         item.pending.map(function (qid) {
           if (qid === '__paper__') {
@@ -4737,8 +4747,18 @@ function tGrades(t) {
               '<div><span class="mq-label">إجابة الطالب</span><p class="mq-ans">' + esc(sub.answers[q.id] || '—') + '</p></div>' +
               (accepted ? '<div><span class="mq-label">' + (q.type === 'short' ? 'إجابات مقبولة' : 'الإجابة النموذجية') + '</span><p class="mq-model">' + esc(accepted) + '</p></div>' : '') +
             '</div>' +
-            '<div class="field-block" style="max-width:150px"><label>من ' + (q.points || 1) + '</label>' +
-              '<input type="number" name="qs_' + esc(q.id) + '" min="0" max="' + (q.points || 1) + '" step="0.5" value="' + (q.points || 1) + '" required /></div>' +
+            (function () {
+              var sug = (sub.aiMarks && sub.aiMarks[q.id]) ? sub.aiMarks[q.id] : null;
+              var val = (sub.qscores && sub.qscores[q.id] !== undefined) ? sub.qscores[q.id] : (sug ? sug.mark : (q.points || 1));
+              var note = sug
+                ? '<p class="ai-note ' + (sug.confidence === 'high' && sug.flag === 'ok' ? 'sure' : 'unsure') + '">' +
+                    '<b>' + (sug.confidence === 'high' && sug.flag === 'ok' ? 'المساعد صحّحها لوحده' : 'المساعد مش متأكد — راجعها') + '</b>' +
+                    (sug.reason ? ' · ' + esc(sug.reason) : '') + '</p>'
+                : '';
+              return '<div class="field-block" style="max-width:150px"><label>من ' + (q.points || 1) + '</label>' +
+                '<input type="number" name="qs_' + esc(q.id) + '" min="0" max="' + (q.points || 1) + '" step="0.5" value="' + val + '" required />' +
+                '</div>' + note;
+            })() +
           '</div>';
         }).join('') +
         '<div class="field-block" style="margin-top:12px"><label>تعليق للطالب (اختياري)</label>' +
@@ -5528,6 +5548,56 @@ function scoreSub(work, answers) {
   return { autoScore: auto, maxAuto: maxAuto, shortScore: shortScore, shortMax: shortMax,
            manualPoints: longPoints, pending: pending, essayPending: pending.length > 0 };
 }
+/* ---------- automatic marking ----------
+   After a hand-in, each written answer goes to the ai-grade function.
+   A mark it is sure about is recorded on its own; the ones it is not sure about
+   stay in the teacher's queue with the suggested mark already in the box, and the
+   teacher can change any mark, sure or not. */
+function aiGradeOne(q, answer) {
+  var model = (q.type === 'short' || q.type === 'fill')
+    ? (q.accepted && q.accepted.length ? q.accepted : [q.answer]).filter(Boolean).join(' / ')
+    : (q.answer || '');
+  return fetch(SB.url + '/functions/v1/ai-grade', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + SB.key, 'apikey': SB.key },
+    body: JSON.stringify({ question: q.text || '', modelAnswer: model, answer: String(answer || ''), max: q.points || 1 })
+  }).then(function (r) { return r.json().catch(function () { return null; }); })
+    .catch(function () { return null; });
+}
+function aiMarkSub(sub, work) {
+  var qids = (sub.pending || []).filter(function (qid) { return qid !== '__paper__'; });
+  if (!qids.length) return Promise.resolve(false);
+  var qs = work.questions || [];
+  var jobs = qids.map(function (qid) {
+    var q = qs.filter(function (x) { return x.id === qid; })[0];
+    if (!q) return Promise.resolve(null);
+    return aiGradeOne(q, sub.answers ? sub.answers[qid] : '').then(function (r) {
+      if (!r || r.error || r.mark === null || r.mark === undefined) return null;
+      return { qid: qid, mark: Number(r.mark), confidence: r.confidence || 'low', reason: r.reason || '', flag: r.flag || 'unsure' };
+    });
+  });
+  return Promise.all(jobs).then(function (rows) {
+    var marks = {}, total = 0, sure = 0;
+    rows.forEach(function (row) {
+      if (!row) return;
+      marks[row.qid] = row; total++;
+      if (row.confidence === 'high' && row.flag === 'ok') sure++;
+    });
+    if (!total) return false;
+    sub.aiMarks = marks; sub.aiSure = sure; sub.aiTotal = total;
+    if (sure === (sub.pending || []).length) {
+      var qscores = sub.qscores || {}, sum = 0;
+      Object.keys(marks).forEach(function (qid) { qscores[qid] = marks[qid].mark; sum += marks[qid].mark; });
+      sub.qscores = qscores; sub.teacherScore = sum;
+      sub.pending = []; sub.essayPending = false; sub.aiMarked = true; sub.markedAt = nowISO();
+      if (work.release === 'instant') sub.releasedAt = nowISO();
+    } else {
+      sub.aiMarked = false;
+    }
+    return true;
+  });
+}
+
 function resultBlock(work, sub, kind) {
   var total = workMax(work);
   var released = !!sub.releasedAt;
@@ -7065,8 +7135,23 @@ function onSubmit(e) {
         ui.subSaving = false;
         if (res && res.ok) {
           saveDB();
-          ui.flash = 'تم التسليم. ' + (sc.pending.length ? 'فيه إجابات مكتوبة هتتصحح من المدرس قبل ما الدرجة تظهر.' : 'درجتك ظهرت.');
+          ui.flash = 'تم التسليم. ' + (sc.pending.length ? 'فيه إجابات مكتوبة بتتصحح دلوقتي.' : 'درجتك ظهرت.');
           go('#/student/' + (isExam ? 'exam' : 'hw') + '/' + w3.id);
+          /* the written answers get marked straight away */
+          aiMarkSub(subRow, w3).then(function (did) {
+            if (!did) return;
+            saveDB();
+            var score2 = (Number(subRow.autoScore) || 0) + (Number(subRow.teacherScore) || 0);
+            var patch = { id: subRow.id, score: score2, state: subRow.releasedAt ? 'released' : 'submitted',
+                          released_at: subRow.releasedAt || null, data: subRow };
+            sbRest((isExam ? 'exam_submissions' : 'homework_submissions') + '?id=eq.' + subRow.id, 'PATCH', patch);
+            if (subRow.aiMarked) {
+              ui.flash = 'تم التسليم. المساعد صحّح الإجابات المكتوبة' + (subRow.releasedAt ? ' ودرجتك ظهرت.' : '، والمدرس بيعتمدها.');
+            } else {
+              ui.flash = 'تم التسليم. فيه ' + ((subRow.aiTotal || 0) - (subRow.aiSure || 0)) + ' إجابة محتاجة مراجعة المدرس.';
+            }
+            render();
+          });
           return;
         }
         db.subs = db.subs.filter(function (x) { return x.id !== subRow.id; });
