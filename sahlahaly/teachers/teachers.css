@@ -1426,3 +1426,28 @@ body.s-shell .auth-note, body.s-shell .req-line { color: #7a8698 !important; }
     box-shadow: 0 8px 20px rgba(75, 123, 253, .16) !important;
   }
 }
+
+/* the student footer belongs to the light page too */
+body.s-shell .t-footer,
+body.s-shell .sz-powered { background: transparent !important; color: #7a8698 !important; border-color: rgba(24,34,51,.07) !important; }
+body.s-shell .t-footer a, body.s-shell .sz-powered a { color: #445266 !important; }
+
+/* tables become stacked rows on a phone: every cell keeps its label */
+@media (max-width: 560px) {
+  body.s-shell .t-table thead { display: none !important; }
+  body.s-shell .t-table, body.s-shell .t-table tbody, body.s-shell .t-table tr, body.s-shell .t-table td { display: block !important; width: 100% !important; }
+  body.s-shell .t-table tr {
+    padding: 12px 0; border-bottom: 1px solid #eef2f7 !important;
+  }
+  body.s-shell .t-table tr:last-child { border-bottom: 0 !important; }
+  body.s-shell .t-table td {
+    display: flex !important; align-items: baseline; justify-content: space-between; gap: 12px;
+    padding: 4px 0 !important; border: 0 !important; text-align: start;
+  }
+  body.s-shell .t-table td::before {
+    content: attr(data-l); color: #8590a2; font-size: .75rem; font-weight: 700; flex: 0 0 auto;
+  }
+  body.s-shell .t-table td.wrap-cell { font-weight: 700; font-size: .95rem; }
+  body.s-shell .t-table td.wrap-cell::before { content: none; }
+  body.s-shell .table-wrap { overflow-x: visible !important; }
+}
