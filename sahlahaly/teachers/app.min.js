@@ -4697,7 +4697,36 @@ function pendingMarks(tid) {
   return out.sort(function (a, b) { return byDate(a.sub.submittedAt, b.sub.submittedAt); });
 }
 
+function persistAiSub(sub) {
+  var isEx = sub.kind === 'exam';
+  var score = (Number(sub.autoScore) || 0) + (Number(sub.teacherScore) || 0);
+  var patch = { score: score, state: sub.releasedAt ? 'released' : 'submitted', released_at: sub.releasedAt || null, data: sub };
+  return sbRest((isEx ? 'exam_submissions' : 'homework_submissions') + '?id=eq.' + sub.id, 'PATCH', patch);
+}
+/* hand-ins the student's browser never got to mark are marked when the teacher opens the queue */
+function aiCatchUp(t) {
+  ui.aiTried = ui.aiTried || {};
+  var todo = pendingMarks(t.id).filter(function (it) {
+    return !it.sub.aiMarks && !it.review && !ui.aiTried[it.sub.id] && isUuid(it.sub.id) &&
+      it.pending.some(function (q) { return q !== '__paper__'; });
+  });
+  if (!todo.length) return;
+  todo.forEach(function (it) { ui.aiTried[it.sub.id] = 1; });
+  Promise.all(todo.map(function (it) {
+    return aiMarkSub(it.sub, it.work).then(function (did) {
+      if (!did) return false;
+      return persistAiSub(it.sub).then(function (r) {
+        if (!(r && r.ok)) toast('التصحيح الأوتوماتيك اتعمل بس ماتسجلش (خطأ ' + (r && r.status) + ')');
+        return true;
+      });
+    });
+  })).then(function (a) {
+    if (a.some(Boolean)) { saveLocalOnly(); if (/\/teacher\/grades/.test(location.hash)) render(); }
+  });
+}
+
 function tGrades(t) {
+  setTimeout(function () { aiCatchUp(t); }, 50);
   var queue = pendingMarks(t.id);
   var done = (db.subs || []).filter(function (sub) {
     var st = getStudent(sub.studentId);
@@ -7168,7 +7197,7 @@ function onSubmit(e) {
             var score2 = (Number(subRow.autoScore) || 0) + (Number(subRow.teacherScore) || 0);
             var patch = { id: subRow.id, score: score2, state: subRow.releasedAt ? 'released' : 'submitted',
                           released_at: subRow.releasedAt || null, data: subRow };
-            sbRest((isExam ? 'exam_submissions' : 'homework_submissions') + '?id=eq.' + subRow.id, 'PATCH', patch);
+            sbRest((isExam ? 'exam_submissions' : 'homework_submissions') + '?id=eq.' + subRow.id, 'PATCH', patch).then(function (pr) { if (pr && !pr.ok) subRow.aiMarkUnsaved = true; });
             if (subRow.aiMarked) {
               ui.flash = 'تم التسليم. المساعد صحّح الإجابات المكتوبة' + (subRow.releasedAt ? ' ودرجتك ظهرت.' : '، والمدرس بيعتمدها.');
             } else {
