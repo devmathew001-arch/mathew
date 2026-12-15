@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — landing page + auth */
-import * as L from './lib.js?v=18';
+import * as L from './lib.js?v=20';
 
 const { ic, t, esc } = L;
 let lang = L.store.get('lang', 'ar');

@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — customer loyalty card */
-import * as L from './lib.js?v=18';
+import * as L from './lib.js?v=20';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');
@@ -43,8 +43,17 @@ async function boot() {
     return;
   }
   const r = await L.api.rpc('card_by_token', { p_token: tk });
+  if (r.ok && r.body && r.body.error === 'plan_required') {
+    app.innerHTML = `<div class="card card-pad stack" style="gap:12px;max-width:520px;margin:40px auto">
+      <h2 style="margin:0">${tr('الكارت مش متاح دلوقتي', 'The card is not available right now')}</h2>
+      <p class="muted small" style="margin:0">${tr('المطعم مش مفعّل عنده كارت الولاء في باقته الحالية. بياناتك ونقاطك محفوظة.', 'This restaurant does not have the loyalty card on its current plan. Your points and history are kept.')}</p>
+      <a class="btn sm" href="./index.html">${ic('globe')} ${tr('رجوع', 'Back')}</a>
+    </div>`;
+    return;
+  }
   if (!r.ok || !r.body?.ok) { app.innerHTML = `<div class="card card-pad"><h2>${tr('الكارت غير موجود', 'Card not found')}</h2></div>`; return; }
   const d = r.body, c = d.customer, rest = d.restaurant, s = d.loyalty || {};
+  const features = d.features || [];
   if (rest.slug) L.store.set('card_' + rest.slug, tk);
   lang = L.store.get('site_lang', 'ar');
   L.setLang(lang);
@@ -122,6 +131,7 @@ async function boot() {
       <div class="qr-box" id="qr"></div>
       <p class="small muted" style="margin:12px 0 8px">${tr('احفظ اللينك ده أو ابعتـه لنفسك — الكارت هيتفتح منه في أي وقت.', 'Save this link or send it to yourself — it opens this card any time.')}</p>
       <button class="btn sm" id="copyBtn">${ic('copy')} ${tr('نسخ لينك الكارت', 'Copy card link')}</button>
+      ${features.includes('wallet') ? `<button class="btn sm" id="walletBtn" style="margin-top:8px">${ic('card')} ${tr('ضيفه على Google Wallet', 'Add to Google Wallet')}</button>` : ''}
     </div>
     <div class="card card-pad">
       <h3>${tr('السجل', 'History')}</h3>
@@ -145,6 +155,14 @@ async function boot() {
     L.store.set('site_lang', next);
     L.setLang(next);
     location.reload();
+  };
+  const wb = document.getElementById('walletBtn');
+  if (wb) wb.onclick = async () => {
+    wb.disabled = true;
+    const link = await L.walletSaveLink(tk);
+    wb.disabled = false;
+    if (!link) return L.toast(tr('محفظة جوجل مش متاحة دلوقتي', 'Google Wallet is not available right now'), 'bad');
+    window.open(link, '_blank');
   };
   L.makeQR(document.getElementById('qr'), tk, 200);
 

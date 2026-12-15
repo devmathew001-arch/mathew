@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — public restaurant site + digital menu */
-import * as L from './lib.js?v=18';
+import * as L from './lib.js?v=20';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');
@@ -52,6 +52,10 @@ async function boot() {
   document.documentElement.style.setProperty('--accent', rest.primary_color || '#8b5cf6');
   document.documentElement.style.setProperty('--accent-2', rest.accent_color || '#22d3ee');
   document.title = `${pick(rest, 'name')} — ${pick(rest, 'tagline') || ''}`;
+  try {
+    const pr = await L.api.rpc('restaurant_plan', { p_slug: st.slug });
+    st.features = (pr.ok && pr.body && pr.body.features) || [];
+  } catch (e) { st.features = []; }
   L.api.rpc('track', { p_slug: st.slug, p_kind: st.table ? 'qr_scan' : 'menu_view', p_entity: st.table || null, p_session: st.session, p_meta: st.table ? { table: st.table } : {} });
   render();
 }
@@ -89,7 +93,7 @@ function render() {
         <p class="lead">${esc(pick(rest, 'tagline') || '')}</p>
       </div>
       <div class="row" style="gap:8px">
-        ${savedCard ? `<a class="btn sm primary" href="${L.cardURL(savedCard)}">${ic('card')} ${tr('كارتـي', 'My card')}</a>` : ''}
+        ${savedCard && (st.features || []).includes('loyalty_card') ? `<a class="btn sm primary" href="${L.cardURL(savedCard)}">${ic('card')} ${tr('كارتـي', 'My card')}</a>` : ''}
         <button class="btn sm" id="langBtn">${st.lang === 'ar' ? 'EN' : 'ع'}</button>
         ${rest.phone ? `<a class="btn sm" href="tel:${esc(rest.phone)}">${ic('phone')}</a>` : ''}
         ${rest.maps_url ? `<a class="btn sm" href="${esc(rest.maps_url)}" target="_blank">${ic('pin')}</a>` : ''}
@@ -126,7 +130,7 @@ function render() {
       ${!visible.length ? `<div class="card card-pad"><div class="empty">${ic('search')}<b>${tr('مفيش نتايج', 'No results')}</b></div></div>` : ''}
     </div>
 
-    ${(d.loyalty && d.loyalty.is_active) ? `<section class="mt loyalty-band">
+    ${(d.loyalty && d.loyalty.is_active && (st.features || []).includes('loyalty_card')) ? `<section class="mt loyalty-band">
       <div>
         <span class="badge accent">${ic('card')} ${tr('كارت الولاء', 'Loyalty card')}</span>
         <h2 style="margin-top:10px">${tr('اجمع نقاط أو أختام مع كل طلب', 'Earn points or stamps on every order')}</h2>

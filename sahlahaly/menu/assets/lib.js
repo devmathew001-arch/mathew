@@ -640,6 +640,16 @@ export function makeQR(node, text, size = 220) {
   new window.QRCode(node, { text, width: size, height: size, correctLevel: window.QRCode.CorrectLevel.M, colorDark: '#0b0b10', colorLight: '#ffffff' });
 }
 
+const WALLET_FN = 'https://jnyyjbezwmmliosktxsa.supabase.co/functions/v1/wallet-pass';
+export async function walletSaveLink(token) {
+  try {
+    const r = await fetch(WALLET_FN + '?token=' + encodeURIComponent(token));
+    if (!r.ok) return null;
+    const j = await r.json();
+    return j && j.saveUrl ? j.saveUrl : null;
+  } catch (e) { return null; }
+}
+
 export async function copyText(s) {
   let ok = false;
   try {

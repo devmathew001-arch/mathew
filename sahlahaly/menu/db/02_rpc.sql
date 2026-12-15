@@ -86,8 +86,8 @@ begin
           jsonb_build_object('sub', v_uid::text, 'email', v_email, 'email_verified', true),
           now(), now(), now());
 
-  v_slug := case when coalesce(trim(p_slug),'') = '' then menu.unique_slug(p_restaurant_name)
-                 else menu.unique_slug(p_slug) end;
+  v_slug := case when coalesce(trim(p_slug),'') = '' then menu.unique_slug(menu.slug_from_name(p_restaurant_name))
+                 else menu.unique_slug(menu.slug_from_name(p_slug)) end;
 
   insert into menu.restaurants (slug, name_ar, name_en, email, settings)
   values (v_slug, trim(p_restaurant_name), null, v_email,

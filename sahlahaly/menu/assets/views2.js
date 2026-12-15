@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=18';
+import * as L from './lib.js?v=20';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable } = ctx;
@@ -9,6 +9,22 @@ export function moreViews(ctx) {
 
   /* ------------------------------------------------------------- loyalty */
   async function loyalty(host) {
+    const pl = await L.api.rpc('plan_of', { p_restaurant: rid() });
+    const plan = (pl.ok && pl.body) || {};
+    const feats = plan.features || [];
+    if (!feats.includes('loyalty_card')) {
+      host.innerHTML = card(t('loyalty'), `<div class="card-pad stack" style="gap:14px;align-items:flex-start">
+        <span class="badge warn">${esc(String(pick(plan, 'name') || plan.plan || ''))}</span>
+        <h3 style="margin:0">${tr('كارت الولاء في باقة برو', 'The loyalty card is on the Pro plan')}</h3>
+        <p class="muted small" style="margin:0">${tr('النقاط والأختام والكروت والمكافآت والمسح للكاشير كلها بتفتح مع باقة برو بـ 349 ج.م شهريًا. بياناتك اللي موجودة مش بتتمسح.',
+          'Points, stamps, cards, rewards and the staff scanner all come with the Pro plan at 349 EGP a month. Nothing you already have is deleted.')}</p>
+        <div class="row" style="gap:8px">
+          <a class="btn primary sm" href="#/settings">${ic('cog')} ${tr('الباقة والفواتير', 'Plan and billing')}</a>
+          <a class="btn sm" href="#/menu">${ic('book')} ${t('menu')}</a>
+        </div>
+      </div>`);
+      return;
+    }
     const [s, camps, rewards, levels, stats] = await Promise.all([
       L.api.one('loyalty_settings', { restaurant_id: `eq.${rid()}`, select: '*' }),
       L.api.sel('stamp_campaigns', { restaurant_id: `eq.${rid()}`, select: '*', order: 'created_at.desc' }),
