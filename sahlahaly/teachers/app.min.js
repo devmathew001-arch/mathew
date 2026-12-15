@@ -368,7 +368,7 @@ function sbHdr(extra) {
 /* ---------- sign in: Google only, with an email code behind a flag ---------- */
 
 var GOOGLE_CLIENT_ID = '549502960824-gmcaqmqh65s0h1bp6p6bhm367jkvntc6.apps.googleusercontent.com';
-var EMAIL_CODE_READY = false;   /* the email-code way in appears once Brevo is connected */
+var EMAIL_CODE_READY = true;   /* any normal email works: Google, or a link/code to that inbox */
 var gisLoading = false;
 var PENDKEY = 'sahlahaly.pending.v1';
 
@@ -381,6 +381,21 @@ function loadGis(cb) {
   s.async = true; s.defer = true;
   s.onload = cb;
   document.head.appendChild(s);
+}
+
+/* a sign-in link that lands back on the app carries the session in the hash */
+function adoptHashSession() {
+  var h = location.hash || '';
+  if (h.indexOf('access_token=') < 0) return false;
+  var q = {};
+  h.replace(/^#/, '').split('&').forEach(function (kv) {
+    var p = kv.split('=');
+    if (p[0]) q[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || '');
+  });
+  if (!q.access_token) return false;
+  keepSession({ access_token: q.access_token, refresh_token: q.refresh_token || '', user: { id: q.user_id || '', email: '', user_metadata: {} } });
+  history.replaceState(null, '', location.pathname + '#/');
+  return true;
 }
 
 function keepSession(j) {
@@ -2101,7 +2116,8 @@ function viewTeacherLogin() {
             ? '<div class="field-block"><label for="ec-code">الكود اللي وصلك</label>' +
                 '<input type="text" id="ec-code" inputmode="numeric" placeholder="123456" /></div>' +
               '<div class="form-actions"><button type="button" class="btn btn-solid" data-act="email-code-check">دخول</button></div>'
-            : '<div class="form-actions"><button type="button" class="btn btn-solid" data-act="email-code-send">ابعتلي كود</button></div>') +
+            : '<div class="form-actions"><button type="button" class="btn btn-solid" data-act="email-code-send">ابعتلي لينك الدخول</button></div>' +
+              '<p class="fhint">هيوصلك على الإيميل لينك، تدوس عليه ويدخلك على طول. ولو الرسالة فيها كود ٦ أرقام، اكتبه في الخانة اللي بعدها.</p>') +
           errFor('emailcode') +
         '</div>'
       : '<div class="email-code"><p class="muted-line" style="margin:0">الوصول بالإيميل لسه مش متفعّل. استخدم جوجل دلوقتي، وهنفتح الوصول بالإيميل قريب.</p></div>';
@@ -2111,7 +2127,7 @@ function viewTeacherLogin() {
   '<section class="t-card">' +
     '<a href="#/" style="font-size:.8rem;color:var(--muted)">→ رجوع</a>' +
     '<h2 style="font-size:1.35rem;margin:10px 0 4px">دخول المدرس</h2>' +
-    '<p style="color:var(--muted);font-size:.86rem;margin:0 0 16px">بجوجل بس — مفيش كلمة سر.</p>' +
+    '<p style="color:var(--muted);font-size:.86rem;margin:0 0 16px">بجوجل، أو بإيميلك العادي — مفيش كلمة سر ومفيش إيميل إجباري.</p>' +
     '<div id="gsi-btn" class="gsi-wrap"></div>' +
     '<p class="muted-line" id="gsi-hint" style="margin:10px 0 0">الدخول بجوجل بيتظبط دلوقتي. جرّب بعد شوية.</p>' +
     '<p style="margin:12px 0 0"><button type="button" data-act="email-code-toggle" style="background:none;border:0;padding:0;font:inherit;font-size:.84rem;color:#9fb2d6;text-decoration:underline;text-underline-offset:3px;cursor:pointer">استخدام إيميل تاني</button></p>' +
@@ -9006,6 +9022,8 @@ document.addEventListener('click', onClick);
 document.addEventListener('change', onChange);
 document.addEventListener('submit', onSubmit);
 document.addEventListener('input', onInput);
+/* an emailed sign-in link lands here with the session in the hash */
+try { if (adoptHashSession()) { /* signed in from the link */ } } catch (e) {}
 render();
 setTimeout(checkReminders, 1200);
 
