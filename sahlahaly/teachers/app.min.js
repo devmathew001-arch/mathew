@@ -3870,6 +3870,7 @@ function tLessons(t) {
     var editing = ui.editId ? getLesson(ui.editId) : null;
     var L = editing || {};
     var kind = L.kind || 'live';
+    var paidMode = L.paidMode || (Number(L.price) > 0 ? 'paid' : 'sub');
     function seg(k, label, hint) {
       return '<label class="kind-card' + (kind === k ? ' on' : '') + '">' +
         '<input type="radio" name="kind" value="' + k + '"' + (kind === k ? ' checked' : '') + ' />' +
@@ -3906,16 +3907,24 @@ function tLessons(t) {
           field({ name: 'location', label: 'مكان المركز', placeholder: 'مركز النور — شارع الجيش', value: L.location || '' }) +
           field({ name: 'mapUrl', label: 'لينك موقع المركز', placeholder: 'https://maps.google.com/…', value: L.mapUrl || '', hint: 'الطالب بيفتحه من حصصه عشان يوصل.' }) +
         '</div>' +
-        '<div class="field-block" style="margin-top:6px"><label>سعر الحصة دي</label>' +
-          '<div class="row-inline" style="gap:10px;align-items:flex-end">' +
-            field({ name: 'price', label: 'بالجنيه (0 = مجانية)', type: 'number', value: L.price || 0, placeholder: '0' }) +
+        '<div class="field-block" style="margin-top:6px"><label>الحصة دي داخلة في الاشتراك ولا بفلوس؟</label>' +
+          '<div class="kind-grid">' +
+            '<label class="kind-card' + (paidMode === 'sub' ? ' on' : '') + '"><input type="radio" name="paidMode" value="sub"' + (paidMode === 'sub' ? ' checked' : '') + ' />' +
+              '<b>داخلة في الاشتراك</b><span>مفيش سعر، والطالب بيدخل باشتراكه</span></label>' +
+            '<label class="kind-card' + (paidMode === 'paid' ? ' on' : '') + '"><input type="radio" name="paidMode" value="paid"' + (paidMode === 'paid' ? ' checked' : '') + ' />' +
+              '<b>بفلوس</b><span>سعر للحصة، والطالب بيدفعه لوحده</span></label>' +
           '</div>' +
-          '<div class="field-block" style="margin-top:10px"><label>طرق الدفع اللي تقبلها في الحصة دي</label>' +
-            '<div class="check-grid">' + [['bank', 'تحويل بنكي'], ['instapay', 'إنستا باي'], ['wallet', 'محفظة إلكترونية'], ['fawry', 'فوري']].map(function (m) {
-              var on = !L.payMethods || L.payMethods.indexOf(m[0]) > -1;
-              return '<label class="check-row"><input type="checkbox" name="payMethod" value="' + m[0] + '"' + (on ? ' checked' : '') + ' /> ' + m[1] + '</label>';
-            }).join('') + '</div>' +
-            '<p class="fhint">الطالب بيدفع ويصوّر التحويل، والحصة بتفتح بعد ما توافق على الدفع.</p>' +
+          '<div data-when="paid"' + (paidMode === 'paid' ? '' : ' hidden') + '>' +
+            '<div class="field-block" style="margin-top:10px">' +
+              field({ name: 'price', label: 'سعر الحصة (ج.م)', type: 'number', value: L.price || '', placeholder: '150' }) +
+            '</div>' +
+            '<div class="field-block" style="margin-top:10px"><label>طرق الدفع اللي تقبلها في الحصة دي</label>' +
+              '<div class="check-grid">' + [['bank', 'تحويل بنكي'], ['instapay', 'إنستا باي'], ['wallet', 'محفظة إلكترونية'], ['fawry', 'فوري']].map(function (m) {
+                var on = !L.payMethods || L.payMethods.indexOf(m[0]) > -1;
+                return '<label class="check-row"><input type="checkbox" name="payMethod" value="' + m[0] + '"' + (on ? ' checked' : '') + ' /> ' + m[1] + '</label>';
+              }).join('') + '</div>' +
+              '<p class="fhint">الطالب بيدفع ويصوّر التحويل، والحصة بتفتح بعد ما توافق على الدفع.</p>' +
+            '</div>' +
           '</div>' +
         '</div>' +
         field({ name: 'desc', label: 'وصف الحصة', textarea: true, value: L.desc || '', placeholder: 'هنشرح إيه، وإيه المطلوب قبل الحصة.' }) +
@@ -3965,7 +3974,7 @@ function tLessons(t) {
         '</div>' +
         '<div class="post-head">' +
           '<div class="grow"><h4>' + esc(l.title) + '</h4>' +
-            '<p>' + (g ? esc(g.name) : 'بدون مرحلة') + ' · ' + esc(lessonKindLabel(l.kind)) + (Number(l.price) > 0 ? ' · ' + Number(l.price) + ' ج.م' : '') + '</p></div>' +
+            '<p>' + (g ? esc(g.name) : 'بدون مرحلة') + ' · ' + esc(lessonKindLabel(l.kind)) + (lessonIsPaid(l) && Number(l.price) > 0 ? ' · ' + Number(l.price) + ' ج.م' : '') + '</p></div>' +
         '</div>' +
         '<div class="post-meta">' +
           '<span>🗓 ' + esc(when(l.startsAt)) + '</span>' +
@@ -6047,10 +6056,17 @@ function lessonBasis(s) {
   var m = (t.pay && t.pay.model) || s.plan || '';
   return m === 'perLesson' ? 'perLesson' : 'monthly';
 }
+function lessonIsPaid(l) {
+  if (l && l.paidMode) return l.paidMode === 'paid';
+  return Number(l && l.price) > 0;
+}
 function lessonUnlocked(l, s) {
-  if (lessonBasis(s) !== 'perLesson') return true;
-  /* a lesson he priced at zero is free even when the account charges per lesson */
-  if (!(Number(l.price) > 0)) return true;
+  if (!lessonIsPaid(l)) {
+    /* covered by the subscription: nothing is charged, and the student's own
+       account has to be in good standing */
+    var pst = studentPayState(s);
+    return s.state !== 'blocked' && !pst.pending;
+  }
   return lessonPaid(l, s);
 }
 function lockedLessonCard(l, s) {
@@ -7557,8 +7573,13 @@ function onChange(e) {
     });
     return;
   }
+  if (el.name === 'paidMode' && el.form && el.form.getAttribute('data-form') === 'lesson') {
+    $$('[data-when="paid"]', el.form).forEach(function (b) { b.hidden = el.value !== 'paid'; });
+    $$('.kind-card', el.form).forEach(function (c) { var i = c.querySelector('input[name="paidMode"]'); if (i) c.classList.toggle('on', i.value === el.value); });
+    return;
+  }
   if (el.name === 'kind' && el.form && el.form.getAttribute('data-form') === 'lesson') {
-    $$('[data-when]', el.form).forEach(function (b) { var w = b.getAttribute('data-when'); if (w === 'youtube' || w === 'upload') return; b.hidden = w.split(' ').indexOf(el.value) < 0; });
+    $$('[data-when]', el.form).forEach(function (b) { var w = b.getAttribute('data-when'); if (w === 'youtube' || w === 'upload' || w === 'paid') return; b.hidden = w.split(' ').indexOf(el.value) < 0; });
     $$('.kind-card', el.form).forEach(function (c) { c.classList.toggle('on', c.querySelector('input').value === el.value); });
     return;
   }
@@ -7888,12 +7909,13 @@ function onSubmit(e) {
       startsAt: fromDTLocal(d.startsAt), duration: Number(d.duration || 60), desc: d.desc || '',
       streamUrl: d.streamUrl || '', videoUrl: d.videoUrl || '', location: d.location || '', cover: d['l-cover'] || '',
       mapUrl: d.mapUrl || '', trial: false, capacity: Number(d.capacity || 0),
+      paidMode: d.paidMode === 'paid' ? 'paid' : 'sub',
       audience: d.audience || 'all',
       payMethods: [].slice.call(form.querySelectorAll('[name="payMethod"]:checked')).map(function (x) { return x.value; }),
       publishAt: d.publishAt ? fromDTLocal(d.publishAt) : (d.kind === 'live' && d.startsAt ? new Date(parseTS(fromDTLocal(d.startsAt)).getTime() - 15 * 60000).toISOString() : ''),
       videoSource: d.videoSource || 'youtube', videoFileId: d.videoFileId || '',
       handoutId: d.handoutId || '', bookId: d.bookId || '',
-      price: (d.price !== undefined && Number(d.price) > 0) ? Number(d.price) : 0
+      price: (d.paidMode === 'paid' && Number(d.price) > 0) ? Number(d.price) : 0
     };
     if (ui.editId) {
       var ex = getLesson(ui.editId);
