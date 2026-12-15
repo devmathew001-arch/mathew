@@ -103,7 +103,8 @@ begin
   select lc.* into card from menu.loyalty_cards lc
     join menu.customers c on c.id = lc.customer_id
    where lc.restaurant_id = v_rid and c.phone = v_phone
-     and upper(lc.card_no) = upper(trim(p_card_no))
+     and (upper(lc.card_no) = upper(trim(p_card_no))
+          or upper(coalesce(c.membership_no, '')) = upper(trim(p_card_no)))
    limit 1;
   if card.id is null then return jsonb_build_object('ok', false, 'error', 'no_match'); end if;
   return jsonb_build_object('ok', true, 'token', card.token);

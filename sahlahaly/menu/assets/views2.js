@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=22';
+import * as L from './lib.js?v=23';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable } = ctx;

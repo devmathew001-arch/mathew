@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — public restaurant site + digital menu */
-import * as L from './lib.js?v=22';
+import * as L from './lib.js?v=23';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');
@@ -394,7 +394,7 @@ function openJoin() {
 function openRecover() {
   const fields = [
     { name: 'phone', label: tr('رقم الموبايل اللي سجلت بيه', 'The phone you joined with'), placeholder: '01xxxxxxxxx' },
-    { name: 'card_no', label: tr('رقم الكارت المطبوع على كارتك', 'Card number printed on your card'), placeholder: 'C1234567' }
+    { name: 'card_no', label: tr('رقم الكارت المطبوع على كارتك', 'Card number printed on your card'), placeholder: 'M1234567' }
   ];
   const m = L.modal({
     title: tr('استرجع كارتك', 'Get your card back'),
