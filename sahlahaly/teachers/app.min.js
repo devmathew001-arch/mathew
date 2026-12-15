@@ -3140,7 +3140,63 @@ function tReports(t) {
 
   var stageCard = '<section class="t-card"><div class="card-head"><h3>أداء المراحل</h3><span class="pill">' + stageKeys.length + '</span></div>' + stageTable + '</section>';
 
-  return stats + '<div class="t-split">' + chartCard + topCard + '</div>' + stageCard;
+  /* how much of each lesson the class actually watched */
+  var recLessons = lessons.filter(function (l) { return l.kind === 'recorded'; });
+  var watchRows = recLessons.map(function (l) {
+    var durS = Math.max(0, Math.round(Number(l.duration || 0) * 60));
+    var group = l.groupId ? groupStudents(l.groupId) : studs;
+    var done = 0, half = 0, none = 0;
+    group.forEach(function (st) {
+      var v = viewOf(l.id, st.id);
+      var secs = v ? v.s : 0;
+      var pct = durS ? Math.min(1, secs / durS) : (secs ? 1 : 0);
+      if (!v || secs < 5) none++; else if (pct >= 0.9) done++; else half++;
+    });
+    var total = group.length || 1;
+    return { l: l, done: done, half: half, none: none, total: group.length };
+  }).filter(function (x) { return x.total; }).sort(function (a, b) { return byDate(b.l.startsAt, a.l.startsAt); }).slice(0, 6);
+
+  var watchCard = '<section class="t-card"><div class="card-head"><div><h3>مين بيتفرج فعلاً</h3>' +
+      '<p class="card-sub">كل حصة مسجلة، وكام طالب خلّصها وكام وقف في النص وكام مفتحهاش.</p></div>' +
+      '<span class="pill">' + watchRows.length + ' حصة</span></div>' +
+    (watchRows.length ? watchRows.map(function (x) {
+      var d = Math.round(x.done / x.total * 100), h = Math.round(x.half / x.total * 100), n = 100 - d - h;
+      return '<div class="watch-stat"><div class="ws-head"><b>' + esc(x.l.title) + '</b>' +
+          '<span class="muted sm">' + x.done + '/' + x.total + ' خلّصوها</span></div>' +
+        '<div class="ws-bar"><i class="ok" style="width:' + d + '%"></i><i class="half" style="width:' + h + '%"></i><i class="none" style="width:' + n + '%"></i></div>' +
+        '<div class="ws-legend"><span><i class="ok"></i>خلّصها ' + x.done + '</span><span><i class="half"></i>في النص ' + x.half + '</span><span><i class="none"></i>مافتحهاش ' + x.none + '</span></div>' +
+      '</div>';
+    }).join('') : emptyBox('مفيش حصص مسجلة', 'أول ما تحط حصة مسجلة، نسبة المشاهدة تظهر هنا.')) +
+  '</section>';
+
+  /* who is drifting: no watch in a week, or missing lessons */
+  var weekAgo = Date.now() - 7 * 86400000;
+  var drift = studs.map(function (st) {
+    var lastWatch = null;
+    recLessons.forEach(function (l) {
+      var v = viewOf(l.id, st.id);
+      if (v && v.at && parseTS(v.at).getTime() > (lastWatch || 0)) lastWatch = parseTS(v.at).getTime();
+    });
+    var mineAtt = att.filter(function (a) { return a.studentId === st.id; });
+    var absents = mineAtt.filter(function (a) { return a.status === 'absent'; }).length;
+    var rate = mineAtt.length ? Math.round((mineAtt.length - absents) / mineAtt.length * 100) : null;
+    return { st: st, lastWatch: lastWatch, rate: rate, absents: absents };
+  }).filter(function (x) { return (!x.lastWatch || x.lastWatch < weekAgo) || (x.rate !== null && x.rate < 60); })
+    .sort(function (a, b) { return (a.lastWatch || 0) - (b.lastWatch || 0); }).slice(0, 6);
+
+  var driftCard = '<section class="t-card"><div class="card-head"><div><h3>محتاجين متابعة</h3>' +
+      '<p class="card-sub">مفتحوش حصة الأسبوع ده، أو حضورهم أقل من ٦٠٪.</p></div>' +
+      '<span class="pill ' + (drift.length ? 'warn' : 'ok') + '">' + drift.length + '</span></div>' +
+    (drift.length ? drift.map(function (x) {
+      return '<div class="att-row"><img class="avatar" src="' + esc(x.st.photo || 'img/avatar-blank.svg') + '" alt="" />' +
+        '<div class="grow"><b>' + esc(x.st.name) + '</b><p class="muted-line sm">' +
+          (x.lastWatch ? 'آخر مشاهدة ' + esc(when(new Date(x.lastWatch).toISOString())) : 'مافتحش أي حصة') +
+          (x.rate !== null ? ' · حضور ' + x.rate + '%' : '') + '</p></div>' +
+        '<a class="btn btn-glass btn-sm" href="#/chat/dm:' + esc(t.id) + ':' + esc(x.st.id) + '">كلّمه</a></div>';
+    }).join('') : '<p class="muted-line">مفيش حد متأخر. الكل متابع.</p>') +
+  '</section>';
+
+  return stats + '<div class="t-split">' + chartCard + topCard + '</div>' + watchCard + '<div class="t-split">' + stageCard + driftCard + '</div>';
 }
 
 /* ---------- staff and permissions ---------- */

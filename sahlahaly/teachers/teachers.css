@@ -1722,3 +1722,15 @@ body.s-shell #app { min-height: 100vh; }
 .ann-pop-card img { width: 100%; border-radius: 16px; margin-bottom: 12px; display: block; }
 @keyframes annIn { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
 .ann-img { width: 100%; max-height: 320px; object-fit: cover; border-radius: 14px; margin: 6px 0 10px; }
+
+/* reports: a stacked bar per lesson */
+.watch-stat { padding: 12px 0; border-top: 1px solid rgba(15,23,42,.06); }
+.watch-stat:first-of-type { border-top: 0; }
+.ws-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.ws-bar { display: flex; height: 12px; border-radius: 99px; overflow: hidden; background: rgba(15,23,42,.06); }
+.ws-bar i.ok { background: #10b981; }
+.ws-bar i.half { background: #f59e0b; }
+.ws-bar i.none { background: rgba(15,23,42,.14); }
+.ws-legend { display: flex; gap: 14px; margin-top: 7px; font-size: .76rem; color: var(--muted); }
+.ws-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 5px; }
+.ws-legend i.ok { background: #10b981; } .ws-legend i.half { background: #f59e0b; } .ws-legend i.none { background: rgba(15,23,42,.2); }
