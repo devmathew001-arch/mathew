@@ -3487,6 +3487,7 @@ function viewTeacher(tab) {
     case 'help': html += tHelp(t); break;
 
     case 'settings': html += tSettings(t); break;
+    case 'site': html += tSettings(t); break;
     default: html += tOverview(t);
   }
   return html;
