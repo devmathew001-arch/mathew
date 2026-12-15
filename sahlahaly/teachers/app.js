@@ -3350,7 +3350,7 @@ function drawTeacherShell(tab) {
       if (x[0] === 'requests') n = pendingRequests(t.id).length;
       if (x[0] === 'grades') n = pendingMarks(t.id).length;
       if (x[0] === 'pay') n = (db.payReqs || []).filter(function (r) { return r.teacherId === t.id && r.status === 'pending'; }).length;
-      var href = x[0] === '__site' ? '#/t/' + t.slug : '#/teacher/' + x[0];
+      var href = x[0] === '__site' ? '#/teacher/site' : '#/teacher/' + x[0];
       var on = x[0] === tab;
       return '<button type="button" class="tab' + (on ? ' on' : '') + '" data-go="' + esc(href) + '" aria-label="' + esc(x[1]) + '">' +
         '<svg class="tab-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="' + x[2] + '"/></svg>' +
@@ -6030,9 +6030,104 @@ function socialCard(t) {
     SOCIAL_KEYS.map(function (k) { return field({ name: 'so_' + k[0], label: k[1], placeholder: 'https://', value: so[k[0]] || '' }); }).join('') +
     '<div class="form-actions"><button class="btn btn-solid btn-sm" type="submit">احفظ الروابط</button></div></form></section>';
 }
+/* ---------- his page on the site: everything editable in one place ---------- */
+function siteEditorCard(t) {
+  var c = t.colors || {};
+  return '<section class="t-card" id="set-page"><div class="card-head"><div><h3>صفحتي على الموقع</h3>' +
+      '<p class="card-sub">كل حاجة الطالب يشوفها على صفحتك: الصور، الكلام، والألوان. التغيير يظهر على طول.</p></div>' +
+      '<a class="btn btn-glass btn-sm" href="#/t/' + esc(t.slug || '') + '" target="_blank" rel="noopener">شوف صفحتك</a></div>' +
+    '<form data-form="site-save" novalidate style="margin-top:12px">' +
+      '<div class="site-edit-grid">' +
+        '<div>' + photoPicker('site_photo', t.photo || '', 'صورتك') + '</div>' +
+        '<div>' + photoPicker('site_cover', t.cover || '', 'صورة الغلاف') + '</div>' +
+        '<div>' + photoPicker('site_logo', t.logo || '', 'اللوجو') + '</div>' +
+      '</div>' +
+      '<div class="form-grid2">' +
+        field({ name: 'site_name', label: 'الاسم اللي يظهر', value: t.name || '' }) +
+        field({ name: 'site_subject', label: 'المادة', value: t.subject || '' }) +
+        field({ name: 'site_years', label: 'سنين الخبرة', value: t.years || '', placeholder: '12 سنة' }) +
+        field({ name: 'site_phone', label: 'رقم الواتساب', value: t.whatsapp || '', attrs: 'dir="ltr"' }) +
+        field({ name: 'site_address', label: 'العنوان', value: t.address || '' }) +
+        field({ name: 'site_map', label: 'لينك الموقع على الخريطة', value: t.mapUrl || '', attrs: 'dir="ltr"' }) +
+      '</div>' +
+      '<div class="field-block" style="margin-top:10px"><label>نبذة عنك</label>' +
+        '<textarea name="site_bio" rows="3" placeholder="مدرس فيزياء بخبرة ١٢ سنة، بشرح بأسلوب مبسط">' + esc(t.bio || '') + '</textarea></div>' +
+      '<div class="form-grid2" style="margin-top:10px">' +
+        '<div class="field-block"><label>اللون الأساسي</label>' +
+          '<input type="color" name="site_primary" value="' + esc(c.primary || '#2563eb') + '" /></div>' +
+        '<div class="field-block"><label>اللون التاني</label>' +
+          '<input type="color" name="site_accent" value="' + esc(c.accent || '#0f766e') + '" /></div>' +
+      '</div>' +
+      '<div class="form-actions"><button class="btn btn-solid" type="submit">احفظ صفحتي</button></div>' +
+      '<p class="fhint">الصور بتتصغّر تلقائي، والألوان بتغيّر شكل صفحتك عند الطلبة.</p>' +
+    '</form></section>';
+}
+
+/* the teacher's own collection methods and billing shape, in one card */
+function collectCard(t) {
+  var payNow = t.pay || {};
+  var shape = payNow.model || 'monthly';
+  return '<section class="t-card" id="set-collect"><div class="card-head"><div><h3>طرق التحصيل بتاعتك</h3>' +
+      '<p class="card-sub">الطالب بيحوّل على واحدة منها، ويرفع صورة التحويل، وإنت تأكدها.</p></div></div>' +
+    '<form data-form="collect" novalidate>' +
+      '<div class="field-block" style="margin-top:12px"><label>تحويل بنكي</label>' +
+        '<div class="form-grid2">' +
+          '<input type="text" name="bkBank" placeholder="اسم البنك" value="' + esc(((t.collect || {}).bank || {}).bank_name || '') + '" />' +
+          '<input type="text" name="bkName" placeholder="اسم صاحب الحساب" value="' + esc(((t.collect || {}).bank || {}).holder || '') + '" />' +
+        '</div>' +
+        '<input type="text" name="bkAcc" placeholder="رقم الحساب أو IBAN" style="margin-top:8px;width:100%" value="' + esc(((t.collect || {}).bank || {}).v || '') + '" />' +
+      '</div>' +
+      '<div class="field-block"><label>إنستاباي</label>' +
+        '<div class="form-grid2">' +
+          '<input type="text" name="ipV" placeholder="رقم أو يوزر أو لينك" value="' + esc(((t.collect || {}).instapay || {}).v || '') + '" />' +
+          '<input type="text" name="ipH" placeholder="اسم صاحب الحساب" value="' + esc(((t.collect || {}).instapay || {}).holder || '') + '" />' +
+        '</div></div>' +
+      '<div class="field-block"><label>فودافون كاش / محفظة</label>' +
+        '<div class="form-grid2">' +
+          '<input type="text" name="wV" placeholder="رقم المحفظة" value="' + esc(((t.collect || {}).wallet || {}).v || '') + '" />' +
+          '<input type="text" name="wH" placeholder="الاسم على المحفظة" value="' + esc(((t.collect || {}).wallet || {}).holder || '') + '" />' +
+        '</div></div>' +
+      '<div class="field-block"><label>فوري</label>' +
+        '<div class="form-grid2">' +
+          '<input type="text" name="fC" placeholder="كود فوري" value="' + esc(((t.collect || {}).fawry || {}).code || '') + '" />' +
+          '<input type="text" name="fH" placeholder="الاسم" value="' + esc(((t.collect || {}).fawry || {}).holder || '') + '" />' +
+        '</div></div>' +
+      '<div class="form-actions"><button class="btn btn-solid" type="submit">احفظ طرق التحصيل</button></div>' +
+    '</form>' +
+    '<form data-form="pay-model" novalidate style="margin-top:16px">' +
+      '<div class="qtype-grid">' +
+        [['perLesson', 'بالحصة', 'سعر كل حصة لوحدها'], ['term', 'بالترم', 'مبلغ واحد وميعاد الترم'], ['monthly', 'شهري', 'مبلغ ثابت كل شهر']].map(function (x) {
+          return '<label class="qtype-card' + (shape === x[0] ? ' on' : '') + '"><input type="radio" name="model" value="' + x[0] + '"' + (shape === x[0] ? ' checked' : '') + ' /><b>' + x[1] + '</b><span>' + x[2] + '</span></label>';
+        }).join('') +
+      '</div>' +
+      '<div class="form-grid2" style="margin-top:12px">' +
+        field({ name: 'perLesson', label: 'سعر الحصة (ج.م)', type: 'number', value: payNow.perLesson || '' }) +
+        field({ name: 'monthly', label: 'الاشتراك الشهري (ج.م)', type: 'number', value: payNow.monthly || '' }) +
+        field({ name: 'termPrice', label: 'سعر الترم (ج.م)', type: 'number', value: (payNow.term || {}).price || '' }) +
+        field({ name: 'termFrom', label: 'الترم من', type: 'date', value: (payNow.term || {}).from || '' }) +
+        field({ name: 'termTo', label: 'الترم لـ', type: 'date', value: (payNow.term || {}).to || '' }) +
+      '</div>' +
+      '<div class="form-actions"><button class="btn btn-solid" type="submit">احفظ شكل الفاتورة</button></div>' +
+    '</form></section>';
+}
+
 function tSettings(t) {
-  return '<section class="pg-head"><div class="pg-head-t"><h1>الإعدادات</h1><p>بياناتك، طرق التحصيل، وإيميلك</p></div></section>' +
-    '<div class="set-stack">' + tSettingsBody(t) + regFormCard(t) + faqCard(t) + socialCard(t) + '<section class="t-card">' + planCardVisa(t) + '</section></div>';
+  var tab = (location.hash.indexOf('/teacher/site') > -1) ? 'page' : (ui.setTab || 'account');
+  var tabs = [['account', 'حسابي'], ['page', 'صفحتي'], ['collect', 'التحصيل'],
+              ['reg', 'التسجيل'], ['plan', 'الاشتراك'], ['help', 'المساعدة']];
+  var body = '';
+  if (tab === 'account') body = tSettingsBody(t) + socialCard(t);
+  else if (tab === 'page') body = siteEditorCard(t);
+  else if (tab === 'collect') body = collectCard(t);
+  else if (tab === 'reg') body = regFormCard(t);
+  else if (tab === 'plan') body = '<section class="t-card">' + planCardVisa(t) + '</section>';
+  else body = faqCard(t);
+  return '<section class="pg-head"><div class="pg-head-t"><h1>الإعدادات</h1>' +
+      '<p>كل حاجة في مكانها: حسابك، صفحتك، تحصيلك، وتسجيل الطلبة.</p></div></section>' +
+    '<div class="set-tabs">' + tabs.map(function (x) {
+      return '<button type="button" class="set-tab' + (tab === x[0] ? ' on' : '') + '" data-act="set-tab" data-kind="' + x[0] + '">' + x[1] + '</button>';
+    }).join('') + '</div>' +
+    '<div class="set-stack">' + body + '</div>';
 }
 
 /* the subscription as a card he carries, not a table row */
@@ -6137,48 +6232,7 @@ function tSettingsBody(t) {
     '</form>' +
   '</section>' +
 
-  '<section class="t-card"><h3>طرق التحصيل بتاعتك</h3>' +
-    '<p class="muted-line">الطالب بيحوّل على واحدة منها، ويرفع صورة التحويل، وإنت تأكدها.</p>' +
-    '<form data-form="collect" novalidate>' +
-      '<div class="field-block" style="margin-top:12px"><label>تحويل بنكي</label>' +
-        '<div class="form-grid2">' +
-          '<input type="text" name="bkBank" placeholder="اسم البنك" value="' + esc(((t.collect || {}).bank || {}).bank_name || '') + '" />' +
-          '<input type="text" name="bkName" placeholder="اسم صاحب الحساب" value="' + esc(((t.collect || {}).bank || {}).holder || '') + '" />' +
-        '</div>' +
-        '<input type="text" name="bkAcc" placeholder="رقم الحساب أو IBAN" style="margin-top:8px;width:100%" value="' + esc(((t.collect || {}).bank || {}).v || '') + '" />' +
-      '</div>' +
-      '<div class="field-block"><label>إنستاباي</label>' +
-        '<div class="form-grid2">' +
-          '<input type="text" name="ipV" placeholder="رقم أو يوزر أو لينك" value="' + esc(((t.collect || {}).instapay || {}).v || '') + '" />' +
-          '<input type="text" name="ipH" placeholder="اسم صاحب الحساب" value="' + esc(((t.collect || {}).instapay || {}).holder || '') + '" />' +
-        '</div></div>' +
-      '<div class="field-block"><label>فودافون كاش / محفظة</label>' +
-        '<div class="form-grid2">' +
-          '<input type="text" name="wV" placeholder="رقم المحفظة" value="' + esc(((t.collect || {}).wallet || {}).v || '') + '" />' +
-          '<input type="text" name="wH" placeholder="الاسم على المحفظة" value="' + esc(((t.collect || {}).wallet || {}).holder || '') + '" />' +
-        '</div></div>' +
-      '<div class="field-block"><label>فوري</label>' +
-        '<div class="form-grid2">' +
-          '<input type="text" name="fC" placeholder="كود فوري" value="' + esc(((t.collect || {}).fawry || {}).code || '') + '" />' +
-          '<input type="text" name="fH" placeholder="الاسم" value="' + esc(((t.collect || {}).fawry || {}).holder || '') + '" />' +
-        '</div></div>' +
-      '<div class="field-block"><label>شعار طرق الدفع (اختياري)</label>' +
-        '<p class="fhint" style="font-size:.78rem;color:var(--muted);margin:0 0 8px">لو عندك شعار لطريقة معينة ارفعه، وهيبان بدل الشعار الافتراضي على صفحتك.</p>' +
-        [['instapay', 'إنستا باي'], ['wallet', 'محفظة'], ['fawry', 'فوري'], ['bank', 'تحويل بنكي']].map(function (m) {
-          var cur = payLogoOf(t, m[0]);
-          return '<div class="pay-logo-row" style="display:flex;align-items:center;gap:10px;margin-bottom:8px">' +
-            '<span class="pay-logo" style="width:64px;height:40px;flex:0 0 auto;display:inline-flex">' + payMark(m[0], cur) + '</span>' +
-            '<span style="flex:1;font-size:.85rem">' + esc(m[1]) + '</span>' +
-            '<label class="btn btn-glass btn-sm" for="pl-' + m[0] + '">' + (cur ? 'غيّر' : 'ارفع') + '</label>' +
-            '<input type="file" id="pl-' + m[0] + '" accept="image/*" data-paylogo="' + m[0] + '" style="display:none" />' +
-            (cur ? '<button type="button" class="btn btn-glass btn-sm" data-act="paylogo-clear" data-kind="' + m[0] + '">امسح</button>' : '') +
-          '</div>';
-        }).join('') +
-      '</div>' +
-      '<div class="form-actions"><button class="btn btn-solid" type="submit">احفظ طرق التحصيل</button></div>' +
-    '</form>' +
-  '</section>' +
-
+  '<span></span>'+ 
   '<section class="t-card"><h3>الباقة</h3>' +
     '<p style="font-size:.86rem;color:var(--muted);margin:0 0 10px">الباقة الحالية: <b style="color:#fff">' + esc(packName(t.package)) + '</b>. الأسعار بتتفق عليها مع سهلها لي على واتساب.</p>' +
     '<div class="pick-grid">' + PACKS.map(function (p) {
@@ -7447,6 +7501,7 @@ function onClick(e) {
       break;
     }
     case 'pay-filter': ui.payFilter = el.getAttribute('data-kind') || 'all'; render(); break;
+    case 'set-tab': ui.setTab = el.getAttribute('data-kind') || 'account'; render(); break;
     case 'ann-seen': {
       var seenNow = {};
       try { seenNow = JSON.parse(localStorage.getItem('sahlahaly.ann.seen.v1') || '{}') || {}; } catch (e2) { seenNow = {}; }
@@ -8602,6 +8657,25 @@ function onSubmit(e) {
     tp.pay = { model: d.model || 'perLesson', perLesson: Number(d.perLesson || 0), monthly: Number(d.monthly || 0),
       term: { from: d.termFrom || '', to: d.termTo || '', price: Number(d.termPrice || 0) } };
     saveDB(); toast('طريقة الدفع اتحفظت'); render(); return;
+  }
+
+  if (kind === 'site-save') {
+    var stt = getTeacher(sess.id);
+    if (d.site_name) stt.name = String(d.site_name).trim();
+    stt.subject = d.site_subject || '';
+    stt.years = d.site_years || '';
+    stt.whatsapp = d.site_phone || '';
+    stt.address = d.site_address || '';
+    stt.mapUrl = d.site_map || '';
+    stt.bio = d.site_bio || '';
+    if (d.site_photo) stt.photo = d.site_photo;
+    if (d.site_cover) stt.cover = d.site_cover;
+    if (d.site_logo) stt.logo = d.site_logo;
+    stt.colors = Object.assign({}, stt.colors || {}, { primary: d.site_primary || '#2563eb', accent: d.site_accent || '#0f766e' });
+    saveDB();
+    toast('صفحتك اتحفظت');
+    render();
+    return;
   }
 
   if (kind === 'cert-send') {
