@@ -1,3 +1,12 @@
+// STATUS: this is a reference implementation, NOT what is deployed.
+// The live issuer is already deployed in project jnyyjbezwmmliosktxsa as `wallet-pass`
+// (secret WALLET_SA_KEY), and its contract is:
+//   POST /functions/v1/wallet-pass  body {"token": "<card token>"}
+//   headers: apikey + Authorization: Bearer <publishable key>
+//   -> {"ok": true, "objectId": "3388000000023251323.<token>", "saveUrl": "https://pay.google.com/gp/v/save/<jwt>"}
+// The client (assets/lib.js walletSaveLink) calls that contract. If this file is ever
+// deployed, align the secret name (GOOGLE_WALLET_SA -> WALLET_SA_KEY) and the method first.
+//
 // Supabase Edge Function: wallet-pass
 // Issues (creates or updates) a Google Wallet generic pass for a loyalty card token
 // and returns a signed "Save to Google Wallet" link.
