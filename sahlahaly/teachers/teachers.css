@@ -2252,3 +2252,18 @@ html body.app-body:not(.s-shell) .tabs .tab.on .tab-ic{
   }
   html body.s-shell .s-stat:hover{transform:translateY(-3px)}
 }
+
+/* the student greeting and its progress ring keep their own space */
+.s-hero{position:relative !important}
+.s-hero > *{position:relative;z-index:1}
+.s-hero-kicker,.s-hero-title,.s-hero-sub{padding-inline-end:86px}
+.s-hero .s-ring{position:absolute;z-index:2;top:22px;inset-inline-end:20px;bottom:auto;right:auto;left:auto}
+@media (max-width:900px){
+  .s-hero-kicker,.s-hero-title,.s-hero-sub{padding-inline-end:64px}
+  .s-hero .s-ring{top:16px;inset-inline-end:14px;width:48px;height:48px}
+}
+/* student cards fill the band instead of leaving a page that looks half-loaded */
+@media (min-width:901px){
+  html body.s-shell .app-main > .t-card{min-height:210px;display:flex;flex-direction:column}
+  html body.s-shell .app-main > .t-card .empty{margin-top:auto;margin-bottom:auto}
+}
