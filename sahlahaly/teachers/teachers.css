@@ -2059,3 +2059,48 @@ html body.app-body.s-shell {
     radial-gradient(820px 700px at 60% 116%, #fbcfe8 0%, transparent 58%),
     linear-gradient(160deg, #e0f2fe, #eef2ff 50%, #fdf2f8) !important;
 }
+
+/* more glass, more colour, more movement */
+html body.app-body .t-card, html body.app-body .card, html body.app-body .st,
+html body.app-body .pay-hero-main, html body.app-body .s-hero, html body.app-body .watch-col {
+  background:
+    radial-gradient(120% 100% at 0% 0%, rgba(255,255,255,.55), rgba(255,255,255,.12) 60%),
+    linear-gradient(160deg, rgba(255,255,255,.40), rgba(255,255,255,.16)) !important;
+  backdrop-filter: blur(34px) saturate(2);
+  -webkit-backdrop-filter: blur(34px) saturate(2);
+  border: 1.5px solid rgba(255,255,255,.95) !important;
+  box-shadow:
+    0 34px 80px -46px rgba(49,46,129,.85),
+    0 10px 24px -18px rgba(99,102,241,.35),
+    0 1px 0 rgba(255,255,255,1) inset !important;
+}
+html body.app-body .st-ic {
+  animation: icFloat 5.5s ease-in-out infinite;
+}
+html body.app-body .st:nth-child(2) .st-ic { animation-delay: .4s; }
+html body.app-body .st:nth-child(3) .st-ic { animation-delay: .8s; }
+html body.app-body .st:nth-child(4) .st-ic { animation-delay: 1.2s; }
+html body.app-body .st:nth-child(5) .st-ic { animation-delay: 1.6s; }
+@keyframes icFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+/* sidebar: every item carries its icon in a circle */
+.sidenav a svg, .side a svg, .rail a svg {
+  width: 20px; height: 20px; padding: 6px; box-sizing: content-box; border-radius: 50%;
+  background: rgba(255,255,255,.75);
+  box-shadow: 0 8px 18px -14px rgba(49,46,129,.9), 0 0 0 1px rgba(255,255,255,.9) inset;
+  transition: transform .25s ease, background .25s ease, box-shadow .25s ease;
+}
+.sidenav a:hover svg, .side a:hover svg, .rail a:hover svg { transform: scale(1.08) rotate(-4deg); }
+.sidenav a.on svg, .side a.on svg, .rail a.on svg {
+  background: linear-gradient(140deg, #6366f1, #22d3ee); color: #fff;
+  box-shadow: 0 12px 24px -14px rgba(99,102,241,1);
+}
+/* tables and lists: rows lift and glow */
+html body.app-body .tbl tbody tr:hover { background: rgba(255,255,255,.78) !important; box-shadow: 0 12px 26px -22px rgba(49,46,129,.9); }
+html body.app-body .row-item, html body.app-body .att-row { border-radius: 16px; padding-inline: 8px; }
+/* buttons get a coloured ring on hover */
+.btn-solid:hover { box-shadow: 0 20px 40px -18px rgba(99,102,241,1), 0 0 0 4px rgba(99,102,241,.18) !important; }
+/* the header of every page: a glass banner with the gradient title */
+.pg-head {
+  background: linear-gradient(140deg, rgba(255,255,255,.62), rgba(255,255,255,.28)) !important;
+  padding: 18px 20px !important;
+}
