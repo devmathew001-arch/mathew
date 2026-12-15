@@ -725,6 +725,45 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spa
 .contact-list .label { color: var(--muted); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; }
 .contact-list a:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
 
+/* email + copy */
+.mail-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px 14px; }
+.copy-mail {
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: inherit; font-size: 0.72rem; font-weight: 500;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line-strong);
+  border-radius: 99px;
+  padding: 7px 13px;
+  cursor: pointer;
+  transition: color 0.3s var(--ease), border-color 0.3s var(--ease), background 0.3s var(--ease);
+}
+.copy-mail:hover { color: #fff; border-color: rgba(255, 255, 255, 0.35); background: rgba(255, 255, 255, 0.08); }
+.copy-mail:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.copy-mail.is-done { color: var(--mint); border-color: rgba(110, 240, 208, 0.5); background: rgba(110, 240, 208, 0.09); }
+
+/* whatsapp */
+.btn-wa {
+  gap: 10px;
+  margin-top: 26px;
+  border: 1px solid rgba(37, 211, 102, 0.42);
+  background: rgba(37, 211, 102, 0.10);
+  color: #eafff4;
+  box-shadow: 0 12px 36px -20px rgba(37, 211, 102, 0.6);
+}
+.btn-wa svg { width: 18px; height: 18px; flex: none; }
+.btn-wa:hover {
+  border-color: rgba(37, 211, 102, 0.75);
+  background: rgba(37, 211, 102, 0.17);
+  transform: translateY(-2px);
+  box-shadow: 0 18px 44px -20px rgba(37, 211, 102, 0.75);
+}
+.btn-wa:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+
+/* a row kept in the markup but switched off */
+.contact-list li[hidden] { display: none; }
+
 /* footer */
 .foot {
   position: relative;
@@ -825,6 +864,7 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spa
   .hero-title .line:nth-child(2) { padding-left: 0; }
   .hero-facts { gap: 8px 18px; font-size: 0.76rem; }
   .cert { min-height: 0; }
+  .btn-wa { display: flex; width: 100%; }
   .section { padding-top: 64px; padding-bottom: 64px; }
   .foot { padding-bottom: 28px; }
 }
