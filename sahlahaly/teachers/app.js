@@ -6554,7 +6554,7 @@ function sHome(s) {
   }
 
   html += '<section class="t-card"><h3>إعلانات المدرس</h3>';
-  if (!anns.length) html += '<p class="muted-line">مفيش إعلانات.</p>';
+  if (!anns.length) html += emptyBox('مفيش إعلانات', 'إعلانات المدرس هتظهر هنا أول ما ينزلها.');
   else anns.slice(0, 4).forEach(function (a) {
     html += '<div class="row-item"><div class="grow"><h4>' + esc(a.title) + '</h4><p>' + esc(a.body) + '</p>' +
       '<div class="meta"><span>' + esc(when(a.at)) + '</span></div></div></div>';
