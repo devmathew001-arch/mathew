@@ -1698,8 +1698,18 @@ function render() {
   if (p[0] === 'demo-student') { location.replace('#/student/login'); return; }
 
   if (p[0] === 'student' && sess && sess.role === 'student' && !getStudent(sess.id)) {
-    app.innerHTML = '<section class="t-card"><p class="muted-line" style="margin:0">بنجهّز حسابك…</p></section>';
-    if (sess.tok) { sbHydrateStudent().then(function () { saveLocalOnly(); render(); }).catch(function () {}); }
+    /* first paint before the account is on this device: show progress once,
+       and if the row really is gone say so instead of spinning forever */
+    app.innerHTML = '<section class="t-card"><p class="muted-line" style="margin:0">' +
+      (ui.stuMissing ? 'حسابك مش موجود على النظام دلوقتي. لو المدرس شالك، كلّمه. ولو ده غلط، سجّل خروج وجرّب تدخل تاني.' : 'بنجهّز حسابك…') +
+      '</p>' + (ui.stuMissing ? '<div class="form-actions" style="margin-top:14px"><button type="button" class="btn btn-glass" data-act="logout">تسجيل خروج</button></div>' : '') + '</section>';
+    if (sess.tok && !ui.stuMissing) {
+      sbHydrateStudent().then(function (st) {
+        if (st) { saveLocalOnly(); }
+        else { ui.stuMissing = true; }
+        render();
+      }).catch(function () { ui.stuMissing = true; render(); });
+    }
     return;
   }
 
