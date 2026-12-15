@@ -153,7 +153,7 @@ function migrateDB() {
   db.teachers.forEach(function (t) {
     if (!t.stages) { t.stages = t.stage ? [t.stage] : []; changed = true; }
     if (!t.pay) { t.pay = { model: 'perLesson', perLesson: 0, monthly: 0, term: { from: '', to: '', price: 0 } }; changed = true; }
-    if (!t.collect) { t.collect = { instapay: { v: '', holder: '' }, wallet: { v: '', holder: '' }, fawry: { code: '', holder: '' } }; changed = true; }
+    if (!t.collect) { t.collect = { bank: { v: '', holder: '', bank_name: '' }, instapay: { v: '', holder: '' }, wallet: { v: '', holder: '' }, fawry: { code: '', holder: '' } }; changed = true; }
   });
   db.groups.forEach(function (g) {
     if (g.from === undefined) { g.from = g.time || ''; g.to = ''; g.capacity = 0; g.mapUrl = ''; changed = true; }
@@ -5197,7 +5197,7 @@ function sPay(s) {
   function allow(k) { return !allowWays || allowWays.indexOf(k) > -1; }
   html += '<section class="t-card"><h3>طرق التحصيل</h3>' +
     ((t && t.demo) ? '<p class="muted-line">دي بيانات تجريبية للعرض. المدرس الحقيقي هو اللي بيعرض طرق التحصيل بتاعته.</p>' :
-    ((allow('bank') ? line('تحويل بنكي', col.bank) : '') + (allow('instapay') ? line('إنستاباي', col.instapay) : '') +
+    ((allow('bank') ? line('تحويل بنكي' + (col.bank && col.bank.bank_name ? ' — ' + col.bank.bank_name : ''), col.bank) : '') + (allow('instapay') ? line('إنستاباي', col.instapay) : '') +
       (allow('wallet') ? line('فودافون كاش / محفظة', col.wallet) : '') + (allow('fawry') ? line('فوري', col.fawry) : '') ||
       '<p class="muted-line">المدرس لسه مضافش طرق تحصيل. كلمه على واتساب.</p>')) +
   '</section>';
@@ -5915,7 +5915,14 @@ function tSettingsBody(t) {
   '<section class="t-card"><h3>طرق التحصيل بتاعتك</h3>' +
     '<p class="muted-line">الطالب بيحوّل على واحدة منها، ويرفع صورة التحويل، وإنت تأكدها.</p>' +
     '<form data-form="collect" novalidate>' +
-      '<div class="field-block" style="margin-top:12px"><label>إنستاباي</label>' +
+      '<div class="field-block" style="margin-top:12px"><label>تحويل بنكي</label>' +
+        '<div class="form-grid2">' +
+          '<input type="text" name="bkBank" placeholder="اسم البنك" value="' + esc(((t.collect || {}).bank || {}).bank_name || '') + '" />' +
+          '<input type="text" name="bkName" placeholder="اسم صاحب الحساب" value="' + esc(((t.collect || {}).bank || {}).holder || '') + '" />' +
+        '</div>' +
+        '<input type="text" name="bkAcc" placeholder="رقم الحساب أو IBAN" style="margin-top:8px;width:100%" value="' + esc(((t.collect || {}).bank || {}).v || '') + '" />' +
+      '</div>' +
+      '<div class="field-block"><label>إنستاباي</label>' +
         '<div class="form-grid2">' +
           '<input type="text" name="ipV" placeholder="رقم أو يوزر أو لينك" value="' + esc(((t.collect || {}).instapay || {}).v || '') + '" />' +
           '<input type="text" name="ipH" placeholder="اسم صاحب الحساب" value="' + esc(((t.collect || {}).instapay || {}).holder || '') + '" />' +
@@ -8310,6 +8317,7 @@ function onSubmit(e) {
   if (kind === 'collect') {
     var tc = getTeacher(sess.id);
     tc.collect = {
+      bank: { v: d.bkAcc || '', holder: d.bkName || '', bank_name: d.bkBank || '' },
       instapay: { v: d.ipV || '', holder: d.ipH || '' },
       wallet: { v: d.wV || '', holder: d.wH || '' },
       fawry: { code: d.fC || '', holder: d.fH || '' }
