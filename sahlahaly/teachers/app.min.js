@@ -9021,10 +9021,32 @@ document.addEventListener('error', function (ev) {
 document.addEventListener('click', onClick);
 document.addEventListener('change', onChange);
 document.addEventListener('submit', onSubmit);
+/* the way back up: a glass pill with a progress ring, not a grey square */
+function ensureTopBtn() {
+  if (document.getElementById('glass-top')) return;
+  var b = document.createElement('button');
+  b.id = 'glass-top';
+  b.className = 'glass-top';
+  b.setAttribute('aria-label', 'ارجع لفوق');
+  b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
+  b.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  document.body.appendChild(b);
+  var tick = function () {
+    var el = document.scrollingElement || document.documentElement;
+    var max = Math.max(1, el.scrollHeight - el.clientHeight);
+    var p = Math.min(1, Math.max(0, el.scrollTop / max));
+    b.style.setProperty('--p', Math.round(p * 360) + 'deg');
+    b.classList.toggle('on', el.scrollTop > 220);
+  };
+  window.addEventListener('scroll', tick, { passive: true });
+  window.addEventListener('resize', tick);
+  tick();
+}
 document.addEventListener('input', onInput);
 /* an emailed sign-in link lands here with the session in the hash */
 try { if (adoptHashSession()) { /* signed in from the link */ } } catch (e) {}
 render();
+ensureTopBtn();
 setTimeout(checkReminders, 1200);
 
 if ('serviceWorker' in navigator) {
