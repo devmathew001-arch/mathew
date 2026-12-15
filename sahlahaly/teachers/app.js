@@ -4816,6 +4816,27 @@ function tSubs(t) {
     '<div class="pg-actions"><button type="button" class="btn btn-solid btn-sm" data-act="pkg-new">باقة جديدة</button>' +
     '<a class="btn btn-glass btn-sm" href="#/teacher/pay">المدفوعات</a></div></section>';
 
+  /* how the money is shaped: per lesson, per term with its dates, or monthly */
+  var payNow = t.pay || {};
+  var shape = payNow.model || 'monthly';
+  html += '<section class="card"><div class="card-h"><div><h3>شكل الفاتورة</h3>' +
+      '<p class="card-sub">إزاي بتحاسب طلبتك. اللي تختاره هنا هو اللي الطالب يشوفه في صفحته.</p></div></div>' +
+    '<form data-form="pay-model" novalidate>' +
+      '<div class="qtype-grid" style="margin-top:6px">' +
+        [['perLesson', 'بالحصة', 'سعر كل حصة لوحدها'], ['term', 'بالترم', 'مبلغ واحد وميعاد الترم'], ['monthly', 'شهري', 'مبلغ ثابت كل شهر']].map(function (x) {
+          return '<label class="qtype-card' + (shape === x[0] ? ' on' : '') + '"><input type="radio" name="model" value="' + x[0] + '"' + (shape === x[0] ? ' checked' : '') + ' /><b>' + x[1] + '</b><span>' + x[2] + '</span></label>';
+        }).join('') +
+      '</div>' +
+      '<div class="form-grid2" style="margin-top:12px">' +
+        field({ name: 'perLesson', label: 'سعر الحصة (ج.م)', type: 'number', value: payNow.perLesson || '' }) +
+        field({ name: 'monthly', label: 'الاشتراك الشهري (ج.م)', type: 'number', value: payNow.monthly || '' }) +
+        field({ name: 'termPrice', label: 'سعر الترم (ج.م)', type: 'number', value: (payNow.term || {}).price || '' }) +
+        field({ name: 'termFrom', label: 'الترم من', type: 'date', value: (payNow.term || {}).from || '' }) +
+        field({ name: 'termTo', label: 'الترم لـ', type: 'date', value: (payNow.term || {}).to || '' }) +
+      '</div>' +
+      '<div class="form-actions"><button class="btn btn-solid btn-sm" type="submit">احفظ شكل الفاتورة</button></div>' +
+    '</form></section>';
+
   var pkgs = myPackages(t);
   html += '<section class="card"><div class="card-h"><div><h3>الباقات</h3>' +
     '<p class="card-sub">اللي بتعرضها على صفحتك وبيختار منها الطالب وقت التسجيل. باقة لكل مرحلة زي ما تحب.</p></div></div>';
@@ -4832,6 +4853,7 @@ function tSubs(t) {
       '</div>' +
       field({ name: 'pk_lessons', label: 'عدد الحصص اللي بتغطيها (اختياري)', type: 'number', placeholder: '8', value: edp && edp.lessons ? String(edp.lessons) : '' }) +
       field({ name: 'pk_note', label: 'تفاصيل قصيرة (اختياري)', placeholder: '٨ حصص + ملازم + امتحانات', value: edp ? (edp.note || '') : '' }) +
+      photoPicker('pk_img', edp ? (edp.photo || '') : '', 'صورة الباقة') +
       '<div class="form-actions"><button class="btn btn-solid btn-sm" type="submit">' + (edp ? 'احفظ التعديل' : 'ضيف الباقة') + '</button>' +
       '<button class="btn btn-glass btn-sm" type="button" data-act="pkg-cancel">إلغاء</button></div></form>';
   }
@@ -4840,7 +4862,8 @@ function tSubs(t) {
   } else {
     html += '<table class="tbl"><thead><tr><th>الباقة</th><th>المرحلة</th><th>السعر</th><th>المدة</th><th>عليها</th><th></th></tr></thead><tbody>' +
       pkgs.map(function (p) {
-        return '<tr><td><b>' + esc(p.name) + '</b>' + (p.note ? '<div class="muted" style="font-size:.78rem">' + esc(p.note) + '</div>' : '') + '</td>' +
+        return '<tr><td><div class="cell-u">' + (p.photo ? '<img src="' + esc(p.photo) + '" alt="" style="width:44px;height:44px;border-radius:12px;object-fit:cover">' : '') +
+          '<span><b>' + esc(p.name) + '</b>' + (p.note ? '<div class="muted" style="font-size:.78rem">' + esc(p.note) + '</div>' : '') + '</span></div></td>' +
           '<td class="muted">' + esc(p.stage || 'كل المراحل') + '</td>' +
           '<td>' + (Number(p.price) || 0) + ' ج.م</td>' +
           '<td class="muted">' + esc(pkgPeriodText(p.period)) + (Number(p.lessons) ? ' · ' + Number(p.lessons) + ' حصة' : '') + '</td>' +
@@ -4857,23 +4880,38 @@ function tSubs(t) {
     kpi('خطتك', plan ? plan.cap : '—', 'طالب', (t.plan && t.plan.active ? 'مفعّلة' : 'مش مفعّلة') + (expires ? ' · لحد ' + expires.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }) : ''), 'b', 'M4 7h16v10H4zM4 11h16') +
   '</section>';
 
-  html += '<section class="card"><div class="card-h"><div><h3>اشتراك كل طالب</h3><p class="card-sub">الحالة بتتغير لما تأكد الدفع</p></div>' +
-    (studs.length ? '<input class="inp" type="search" placeholder="دوّر باسم الطالب" data-search="#subs-rows" style="max-width:240px">' : '') + '</div>';
-  if (!studs.length) {
-    html += '<div class="empty"><b>مفيش طلبة لسه</b><span>لما طالب يسجل من صفحتك، اشتراكه يظهر هنا.</span></div>';
-  } else {
-    html += '<table class="tbl" id="subs-rows"><thead><tr><th>الطالب</th><th>المرحلة</th><th>الحالة</th><th>الباقة</th><th>آخر دفعة</th><th></th></tr></thead><tbody>' +
-      studs.map(function (st) {
-        var lab = stLabel(st);
-        var p = studentPayState(st);
-        return '<tr data-row data-text="' + esc(st.name || '') + '"><td><div class="cell-u"><img src="' + esc(st.photo || 'img/avatar-blank.svg') + '" alt=""><span>' + esc(st.name) + '</span></div></td>' +
-          '<td class="muted">' + esc(st.grade || '—') + '</td>' +
-          '<td><span class="pill-s ' + lab[1] + '">' + lab[0] + '</span></td>' +
-          '<td>' + pkgPickerFor(t, st) + pkgBadge(st) + '</td>' +
-          '<td class="muted">' + (p.last && p.last.at ? esc(parseTS(p.last.at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })) + ' · ' + Number(p.last.amount || 0).toLocaleString('en-US') + ' ج.م' : '—') + '</td>' +
-          '<td style="text-align:end"><button type="button" class="btn btn-glass btn-sm" data-act="open-student" data-id="' + esc(st.id) + '">افتح</button></td></tr>';
-      }).join('') + '</tbody></table>';
+  /* who is subscribed, whose subscription ran out, and who never started */
+  function subsRow(st) {
+    var lab = stLabel(st);
+    var p = studentPayState(st);
+    var left = pkgLeftOf(st);
+    var endedTxt = left.out ? (left.expired ? 'الوقت خلص' : 'الباقة خلصت') : '';
+    return '<tr data-row data-text="' + esc(st.name || '') + '"><td><div class="cell-u"><img src="' + esc(st.photo || 'img/avatar-blank.svg') + '" alt=""><span>' + esc(st.name) + '</span></div></td>' +
+      '<td class="muted">' + esc(st.grade || '—') + '</td>' +
+      '<td><span class="pill-s ' + lab[1] + '">' + lab[0] + '</span>' + (endedTxt ? ' <span class="pill-s">' + endedTxt + '</span>' : '') + '</td>' +
+      '<td>' + pkgPickerFor(t, st) + pkgBadge(st) + '</td>' +
+      '<td class="muted">' + (p.last && p.last.at ? esc(parseTS(p.last.at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })) + ' · ' + Number(p.last.amount || 0).toLocaleString('en-US') + ' ج.م' : '—') + '</td>' +
+      '<td style="text-align:end"><button type="button" class="btn btn-glass btn-sm" data-act="open-student" data-id="' + esc(st.id) + '">افتح</button></td></tr>';
   }
+  function subsGroup(title, sub, rows, tone, emptyTxt) {
+    return '<section class="card"><div class="card-h"><div><h3>' + title + '</h3><p class="card-sub">' + sub + '</p></div>' +
+        '<span class="pill ' + tone + '">' + rows.length + '</span></div>' +
+      (rows.length ? '<table class="tbl"><thead><tr><th>الطالب</th><th>المرحلة</th><th>الحالة</th><th>الباقة</th><th>آخر دفعة</th><th></th></tr></thead><tbody>' +
+        rows.map(subsRow).join('') + '</tbody></table>' : '<div class="empty"><b>' + emptyTxt + '</b></div>') +
+    '</section>';
+  }
+  var bucketOn = [], bucketOut = [], bucketNone = [];
+  studs.forEach(function (st) {
+    var p = studentPayState(st);
+    var left = pkgLeftOf(st);
+    if (left.out || (st.pkgEndsAt && parseTS(st.pkgEndsAt) < new Date())) bucketOut.push(st);
+    else if (p.paid && st.state !== 'pending') bucketOn.push(st);
+    else if (p.pending) bucketOn.push(st);
+    else bucketNone.push(st);
+  });
+  html += subsGroup('مشتركين', 'دفعهم متأكد أو مستني تأكيدك، واشتراكهم لسه شغال.', bucketOn, 'ok', 'مفيش مشتركين لسه.');
+  html += subsGroup('اشتراكهم خلص', 'الباقة خلصت أو الوقت عدّى، محتاجين تجديد.', bucketOut, 'warn', 'محدش اشتراكه خلص.');
+  html += subsGroup('مش مشتركين', 'مسجلين ومعملوش اشتراك لحد دلوقتي.', bucketNone, 'ghost', 'الكل مشترك.');
   html += '</section>';
   return html;
 }
@@ -8361,9 +8399,11 @@ function onSubmit(e) {
       editing2.name = String(d.pk_name).trim(); editing2.stage = d.pk_stage || ''; editing2.price = price2;
       editing2.period = d.pk_period || 'monthly'; editing2.note = d.pk_note || '';
       editing2.lessons = Number(d.pk_lessons) || 0;
+      if (d.pk_img) editing2.photo = d.pk_img;
     } else {
       tp2.packages.push({ id: uuidv4(), name: String(d.pk_name).trim(), stage: d.pk_stage || '', price: price2,
-        period: d.pk_period || 'monthly', note: d.pk_note || '', lessons: Number(d.pk_lessons) || 0, at: nowISO() });
+        period: d.pk_period || 'monthly', note: d.pk_note || '', lessons: Number(d.pk_lessons) || 0,
+        photo: d.pk_img || '', at: nowISO() });
     }
     ui.compose = null; ui.editPkg = null; ui.err = {};
     saveDB(); toast(editing2 ? 'الباقة اتعدلت' : 'الباقة اتضافت'); render();
