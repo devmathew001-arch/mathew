@@ -1738,3 +1738,6 @@ body.s-shell #app { min-height: 100vh; }
 /* cards side by side keep their own height instead of stretching into a void */
 .t-split { align-items: start; }
 .chart { min-height: 180px; }
+
+/* keep side-by-side cards from stretching into empty space */
+.t-split { align-items: start !important; }
