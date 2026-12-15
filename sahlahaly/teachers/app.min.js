@@ -6392,6 +6392,20 @@ function sHome(s) {
   var pctDone = lessons.length ? Math.round(doneLessons / lessons.length * 100) : 0;
   var firstName = String(s.name || '').trim().split(' ')[0] || '';
   var ring = Math.round(pctDone * 1.13);
+  /* the newest announcement opens with the page, once: it is the first thing
+     the teacher wants a student to see */
+  var seenAnns = {};
+  try { seenAnns = JSON.parse(localStorage.getItem('sahlahaly.ann.seen.v1') || '{}') || {}; } catch (e) { seenAnns = {}; }
+  var fresh = anns.filter(function (a) { return !seenAnns[a.id]; })[0];
+  var annPopup = fresh ? '<div class="ann-pop" role="dialog" aria-modal="true"><div class="ann-pop-card">' +
+      '<div class="ann-pop-top"><span class="pill">إعلان من ' + esc(t ? t.name : 'المدرس') + '</span>' +
+        '<button type="button" class="ann-pop-x" data-act="ann-seen" data-id="' + esc(fresh.id) + '">✕</button></div>' +
+      '<h3>' + esc(fresh.title) + '</h3>' +
+      (fresh.body ? '<p>' + esc(fresh.body) + '</p>' : '') +
+      (fresh.photo ? '<img src="' + esc(fresh.photo) + '" alt="" />' : '') +
+      '<button type="button" class="btn btn-solid" data-act="ann-seen" data-id="' + esc(fresh.id) + '">تمام</button>' +
+    '</div></div>' : '';
+
   var html = annPopup + '<section class="s-hero">' +
       '<p class="s-hero-kicker">' + esc(t ? t.subject : '') + '</p>' +
       '<h1 class="s-hero-title">أهلاً ' + esc(firstName) + '، جاهز تكمل؟</h1>' +
@@ -6414,20 +6428,6 @@ function sHome(s) {
     '<div class="grow"><b>' + esc(t ? t.name : '') + '</b>' +
     '<p>' + esc(t ? t.subject + ' · ' + t.stage : '') + '</p></div>' +
     '<a class="btn btn-glass btn-sm" href="#/chat/dm:' + esc(s.teacherId) + ':' + esc(s.id) + '">شات</a></section>';
-
-  /* the newest announcement opens with the page, once: it is the first thing
-     the teacher wants a student to see */
-  var seenAnns = {};
-  try { seenAnns = JSON.parse(localStorage.getItem('sahlahaly.ann.seen.v1') || '{}') || {}; } catch (e) { seenAnns = {}; }
-  var fresh = anns.filter(function (a) { return !seenAnns[a.id]; })[0];
-  var annPopup = fresh ? '<div class="ann-pop" role="dialog" aria-modal="true"><div class="ann-pop-card">' +
-      '<div class="ann-pop-top"><span class="pill">إعلان من ' + esc(t ? t.name : 'المدرس') + '</span>' +
-        '<button type="button" class="ann-pop-x" data-act="ann-seen" data-id="' + esc(fresh.id) + '">✕</button></div>' +
-      '<h3>' + esc(fresh.title) + '</h3>' +
-      (fresh.body ? '<p>' + esc(fresh.body) + '</p>' : '') +
-      (fresh.photo ? '<img src="' + esc(fresh.photo) + '" alt="" />' : '') +
-      '<button type="button" class="btn btn-solid" data-act="ann-seen" data-id="' + esc(fresh.id) + '">تمام</button>' +
-    '</div></div>' : '';
 
   var myCerts = (db.certs || []).filter(function (c) { return c.studentId === s.id; }).sort(function (a, b) { return byDate(b.at, a.at); });
   if (myCerts.length) {
