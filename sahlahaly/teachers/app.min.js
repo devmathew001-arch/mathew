@@ -440,7 +440,7 @@ function staffAllowed(k) {
   return !need || !!(sess.perms && sess.perms[need]);
 }
 function staffHome() {
-  var order = ['overview', 'students', 'exams', 'grades', 'pay', 'reports', 'chat', 'announcements', 'help'];
+  var order = ['overview', 'students', 'exams', 'grades', 'pay', 'reports', 'announcements', 'help'];
   for (var i = 0; i < order.length; i += 1) if (staffAllowed(order[i])) return order[i];
   return 'overview';
 }
@@ -1762,7 +1762,8 @@ function render() {
   }
 
   // chat (both roles)
-  if (p[0] === 'chat' && p[1]) {
+  if (p[0] === 'chat' && p[1]) { location.replace(sess && sess.role === 'student' ? '#/student/home' : '#/teacher/announcements'); return; }
+  if (false && p[0] === 'chat' && p[1]) {
     var threadId = decodeURIComponent(p.slice(1).join('/'));
     if (!sess) { location.replace('#/'); return; }
     if (sess.role === 'teacher' || sess.role === 'staff') {
@@ -2951,7 +2952,6 @@ var T_NAV = [
   { g: 'إدارة الأعمال', items: [
     ['pay', 'المدفوعات', 'M3 7h18v10H3zM3 11h18'],
     ['subs', 'الاشتراكات', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.6-4 4.4-6 8-6s6.4 2 8 6'],
-    ['chat', 'الرسائل', 'M4 5h16v10H9l-5 4z'],
     ['announcements', 'الإعلانات', 'M4 10v4l12 5V5L4 10zM18 9v6'],
     ['reports', 'التقارير', 'M4 20V10M10 20V4M16 20v-7M22 20H2']
   ]},
@@ -3389,7 +3389,7 @@ function viewTeacher(tab) {
     case 'reports': html += tReports(t); break;
     case 'staff': html += tStaff(t); break;
     case 'help': html += tHelp(t); break;
-    case 'chat': html += tChat(t); break;
+
     case 'settings': html += tSettings(t); break;
     default: html += tOverview(t);
   }
@@ -4412,6 +4412,8 @@ function tWork(t, kind) {
         '<div data-when="students" hidden><div class="check-list">' + myStudents(t.id).map(function (st) {
             return '<label class="check-row"><input type="checkbox" name="targetStudent" value="' + esc(st.id) + '" /><span>' + esc(st.name) + (st.grade ? ' · ' + esc(st.grade) : '') + '</span></label>';
           }).join('') + '</div>' + errFor('targets') + '</div>' +
+        selectField({ name: 'lessonId', label: 'تابع لحصة (اختياري)', value: '', empty: 'مش تابع لحصة',
+          options: myLessons(t.id).map(function (l) { return { value: l.id, label: l.title + ' · ' + fmtShort(l.startsAt) }; }) }) +
         field({ name: 'desc', label: 'تعليمات', textarea: true, placeholder: 'امتحان على الحصص 3 و4. الأسئلة الموضوعية بتتصحح لوحدها.' }) +
         fileSlot('paperFileId', 'ورقة الامتحان الممسوحة', 'لو النوع ورقي، ارفع الصورة أو PDF هنا', '') +
         '<div class="form-actions"><button class="btn btn-solid" type="submit">اعمل ' + (isExam ? 'الامتحان' : 'الواجب') + '</button>' +
@@ -4564,28 +4566,36 @@ function workEditor(t, w, kind) {
   html += '</section>';
 
   if (w.type !== 'paper') {
-    html += '<section class="t-card"><h3>ضيف سؤال</h3>' +
+    html += (!ui.qPanel
+      ? '<section class="t-card"><div class="card-head"><div><h3>الأسئلة</h3>' +
+          '<p class="card-sub">' + qs.length + ' سؤال · ' + total + ' درجة</p></div>' +
+          '<button type="button" class="btn btn-solid btn-sm" data-act="q-panel">ضيف سؤال</button></div></section>'
+      : '<section class="t-card qpanel"><div class="card-head"><h3>ضيف سؤال</h3>' +
+          '<button type="button" class="btn btn-glass btn-sm" data-act="q-close">خلصت</button></div>' +
       '<form data-form="add-q" data-kind="' + kind + '" data-id="' + esc(w.id) + '" novalidate>' +
         '<div class="field-block"><label>نوع السؤال *</label><div class="qtype-grid">' +
-          [['mcq', 'اختيار من متعدد', '٣ أو ٤ اختيارات'], ['tf', 'صح أو غلط', 'بتحدد الصح'], ['fill', 'أكمل', 'جملة فيها فراغ'], ['short', 'إجابة قصيرة', 'كلمة أو قانون'], ['long', 'إجابة طويلة', 'شرح أو مسألة'], ['file', 'مشروع', 'الطالب يرفع ملف']].map(function (x) {
-            return '<label class="qtype-card' + (x[0] === 'mcq' ? ' on' : '') + '"><input type="radio" name="qtype" value="' + x[0] + '"' + (x[0] === 'mcq' ? ' checked' : '') + ' /><b>' + x[1] + '</b><span>' + x[2] + '</span></label>';
+          [['tf', 'صح وغلط', 'بتحدد الإجابة الصح'], ['mcq', 'اختيار من متعدد', 'لحد ٥ اختيارات'], ['short', 'إجابة نصية قصيرة', 'كلمة أو قانون'], ['long', 'إجابة نصية طويلة', 'شرح أو مسألة']].map(function (x) {
+            return '<label class="qtype-card' + (x[0] === (ui.qtype || 'tf') ? ' on' : '') + '"><input type="radio" name="qtype" value="' + x[0] + '"' + (x[0] === (ui.qtype || 'tf') ? ' checked' : '') + ' /><b>' + x[1] + '</b><span>' + x[2] + '</span></label>';
           }).join('') +
         '</div></div>' +
         field({ name: 'qtext', label: 'نص السؤال', textarea: true, required: true }) +
         field({ name: 'points', label: 'الدرجة', type: 'number', value: 1, required: true }) +
-        '<div data-when="mcq">' +
+        '<div data-when="mcq"' + ((ui.qtype || 'tf') === 'mcq' ? '' : ' hidden') + '>' +
           '<div class="choice-list">' +
-            [1, 2, 3, 4].map(function (n) {
+            Array.apply(null, Array(ui.mcqN || 2)).map(function (_, i) { var n = i + 1;
               return '<div class="choice-row"><input type="radio" name="answer" value="' + (n - 1) + '"' + (n === 1 ? ' checked' : '') + ' title="الإجابة الصح" />' +
                 '<div class="field-block"><label>الاختيار ' + n + '</label><input type="text" name="c' + n + '" placeholder="' + (n <= 2 ? 'مطلوب' : 'اختياري') + '" /></div></div>';
             }).join('') +
           '</div>' +
+          '<div class="form-actions" style="margin-top:8px">' +
+            ((ui.mcqN || 2) < 5 ? '<button type="button" class="btn btn-glass btn-sm" data-act="mcq-plus">+ اختيار كمان</button>' : '<span class="pill">٥ اختيارات — أقصى حاجة</span>') +
+          '</div>' +
           '<p class="fhint">علّم الدايرة اللي جنب الإجابة الصح.</p>' +
         '</div>' +
-        '<div data-when="tf" hidden>' + selectField({ name: 'tfanswer', label: 'الإجابة الصح', value: 'true', empty: '', options: [
+        '<div data-when="tf"' + ((ui.qtype || 'tf') === 'tf' ? '' : ' hidden') + '>' + selectField({ name: 'tfanswer', label: 'الإجابة الصح', value: 'true', empty: '', options: [
           { value: 'true', label: 'صح' }, { value: 'false', label: 'غلط' }
         ] }) + '</div>' +
-        '<div data-when="short fill" hidden>' +
+        '<div data-when="short"' + ((ui.qtype || 'tf') === 'short' ? '' : ' hidden') + '>' +
           '<div class="form-grid2">' +
             field({ name: 'acc1', label: 'إجابة مقبولة 1', placeholder: 'المركزية' }) +
             field({ name: 'acc2', label: 'إجابة مقبولة 2', placeholder: 'اختياري' }) +
@@ -4594,14 +4604,15 @@ function workEditor(t, w, kind) {
           '<p class="fhint">بنقارن إجابة الطالب بأي واحدة منهم بعد ما نشيل التشكيل ونوحّد الألف والهاء والياء، فـ«المركزية» و«المركزيه» بيعدّوا. لو ماطابقتش ولا واحدة، السؤال بيروح لطابور التصحيح.</p>' +
         '</div>' +
         '<div data-when="file" hidden><p class="fhint">مفيش إجابة صح تتحدد هنا. الطالب بيرفع ملف المشروع وإنت بتحط الدرجة في التصحيح.</p></div>' +
-        '<div data-when="long" hidden>' +
+        '<div data-when="long"' + ((ui.qtype || 'tf') === 'long' ? '' : ' hidden') + '>' +
           field({ name: 'lmodel', label: 'الإجابة النموذجية (اختياري)', textarea: true, hint: 'بتظهرلك وانت بتصحح، وبتساعدك تقارن. مفيش تصحيح أوتوماتيك للسؤال الطويل.' }) +
         '</div>' +
         errFor('q') +
-        '<div class="form-actions"><button class="btn btn-solid" type="submit">ضيف السؤال</button></div>' +
+        '<div class="form-actions"><button class="btn btn-solid" type="submit">ضيف السؤال</button>' +
+        '<button type="button" class="btn btn-glass" data-act="q-close">خلصت</button></div>' +
       '</form>' +
-      noteBox('اختيار من متعدد وصح/غلط بيتصححوا لوحدهم. الإجابة القصيرة والطويلة بيروحوا لطابور التصحيح عندك.') +
-    '</section>';
+      noteBox('صح وغلط واختيار من متعدد بيتصححوا لوحدهم على طول. الإجابة القصيرة والطويلة بيروحوا للتصحيح عندك.') +
+    '</section>');
   }
   return html;
 }
@@ -5972,7 +5983,6 @@ var S_TABS = [
   ['work', 'الامتحانات', 'M7 3h10v18H7zM10 8h4M10 12h4M10 16h2'],
   ['grades', 'درجاتي', 'M4 20V10M10 20V4M16 20v-7M22 20H2'],
   ['pay', 'الدفع', 'M3 7h18v10H3zM3 11h18'],
-  ['chat', 'الشات', 'M4 5h16v10H9l-5 4z'],
   ['profile', 'بياناتي', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.6-4 4.4-6 8-6s6.4 2 8 6']
 ];
 
@@ -5988,7 +5998,7 @@ function drawStudentShell(tab) {
   );
   /* five destinations on the bar, the rest behind «المزيد»: eight buttons on a
      phone is what made it feel crowded */
-  var S_PRIMARY = ['home', 'lessons', 'work', 'chat', 'profile'];
+  var S_PRIMARY = ['home', 'lessons', 'work', 'grades', 'profile'];
   var prim = S_PRIMARY.map(function (k) { return S_TABS.filter(function (x) { return x[0] === k; })[0]; }).filter(Boolean);
   var rest = S_TABS.filter(function (x) { return S_PRIMARY.indexOf(x[0]) < 0; });
   ui.sRest = rest;
@@ -6015,7 +6025,7 @@ function viewStudent(tab) {
     case 'work': html += sWork(s); break;
     case 'grades': html += sGrades(s); break;
     case 'pay': html += sPay(s); break;
-    case 'chat': html += sChat(s); break;
+
     case 'profile': html += sProfile(s); break;
     default: html += sHome(s) + sCommentBox(s);
   }
@@ -6984,7 +6994,25 @@ function onClick(e) {
     case 'toggle-publish':
       var wk2 = el.getAttribute('data-kind');
       var w2 = wk2 === 'exam' ? getExam(id) : getHw(id);
-      if (w2) { w2.published = !w2.published; saveDB(); toast(w2.published ? 'بقى ظاهر للطلبة' : 'اتخبى عن الطلبة'); render(); }
+      if (w2) {
+        var publishNow = !w2.published;
+        var wcard = el.closest('.row-item') || el.closest('.t-card');
+        if (publishNow && wcard) {
+          wcard.classList.add('rel-out');
+          var wdot = document.createElement('div');
+          wdot.className = 'rel-dot';
+          var wr = wcard.getBoundingClientRect();
+          wdot.style.left = Math.round(wr.left + wr.width / 2) + 'px';
+          wdot.style.top = Math.round(wr.top + wr.height / 2) + 'px';
+          document.body.appendChild(wdot);
+          setTimeout(function () { if (wdot.parentNode) wdot.parentNode.removeChild(wdot); }, 1400);
+          setTimeout(function () {
+            w2.published = publishNow; saveDB(); toast('بقى ظاهر للطلبة'); render();
+          }, 850);
+          break;
+        }
+        w2.published = publishNow; saveDB(); toast(w2.published ? 'بقى ظاهر للطلبة' : 'اتخبى عن الطلبة'); render();
+      }
       break;
     case 'del-student':
       if (confirm('تمسح الطالب ده من قايمتك؟')) {
@@ -7050,6 +7078,9 @@ function onClick(e) {
     case 'new-ann': ui.compose = 'ann'; render(); break;
     case 'folder-new': ui.compose = 'folder'; render(); break;
     case 'h-new': ui.compose = 'handout'; render(); break;
+    case 'q-panel': ui.qPanel = true; render(); break;
+    case 'q-close': ui.qPanel = false; ui.mcqN = 2; render(); break;
+    case 'mcq-plus': ui.mcqN = Math.min(5, (ui.mcqN || 2) + 1); render(); break;
     case 'h-cancel': ui.compose = null; render(); break;
     case 'h-view': ui.hView = id; render(); break;
     case 'h-close': ui.hView = null; render(); break;
@@ -7573,6 +7604,12 @@ function onChange(e) {
     });
     return;
   }
+  if (el.name === 'qtype' && el.form && el.form.getAttribute('data-form') === 'add-q') {
+    ui.qtype = el.value;
+    $$('[data-when]', el.form).forEach(function (b) { var w = b.getAttribute('data-when'); if (w === 'mcq' || w === 'tf' || w === 'short' || w === 'long') b.hidden = w !== el.value; });
+    $$('.qtype-card', el.form).forEach(function (c) { var i = c.querySelector('input[name="qtype"]'); if (i) c.classList.toggle('on', i.value === el.value); });
+    return;
+  }
   if (el.name === 'paidMode' && el.form && el.form.getAttribute('data-form') === 'lesson') {
     $$('[data-when="paid"]', el.form).forEach(function (b) { b.hidden = el.value !== 'paid'; });
     $$('.kind-card', el.form).forEach(function (c) { var i = c.querySelector('input[name="paidMode"]'); if (i) c.classList.toggle('on', i.value === el.value); });
@@ -7940,6 +7977,7 @@ function onSubmit(e) {
     if (planPublishBlocked(getTeacher(sess.id))) { toast('النشر مقفول: التجربة أو الاشتراك خلص. طلبتك القديمة زي ما هي — جدّد من الإعدادات أو كلّمنا على واتساب.'); return; }
     var wk = form.getAttribute('data-kind');
     var t4 = getTeacher(sess.id);
+    var workLessonId = d.lessonId || '';
     var tmode = d.targetMode || 'stage';
     var tstudents = [].slice.call(form.querySelectorAll('[name="targetStudent"]:checked')).map(function (x) { return x.value; });
     if (!d.title) ui.err.title = 'اكتب العنوان.';
@@ -7955,7 +7993,8 @@ function onSubmit(e) {
       target: { mode: tmode, groupId: '', stage: tmode === 'stage' ? (d.stage || '') : '', studentIds: tmode === 'students' ? tstudents : [] },
       release: d.release || 'review', paperMax: Number(d.paperMax || 0),
       desc: d.desc || '', opensAt: fromDTLocal(d.opensAt), dueAt: fromDTLocal(d.dueAt),
-      published: false, paperFileId: d.paperFileId || '', questions: [], createdAt: nowISO()
+      published: false, paperFileId: d.paperFileId || '', questions: [], createdAt: nowISO(),
+      lessonId: workLessonId
     };
     if (wk === 'exam') db.exams.push(item); else db.homeworks.push(item);
     saveLocalOnly();
@@ -7996,7 +8035,7 @@ function onSubmit(e) {
     if (!pts || pts <= 0) ui.err.q = 'الدرجة لازم تكون رقم أكبر من صفر.';
     var q = { id: uid('q-'), type: d.qtype, text: d.qtext, points: pts, answer: '' };
     if (d.qtype === 'mcq') {
-      var raw = [d.c1, d.c2, d.c3, d.c4];
+      var raw = [d.c1, d.c2, d.c3, d.c4, d.c5];
       var picked = Number(d.answer || 0);
       var ch = [], map = [];
       raw.forEach(function (x, ix) { if (x && x.trim()) { ch.push(x.trim()); map.push(ix); } });
@@ -8012,7 +8051,9 @@ function onSubmit(e) {
       else { q.accepted = acc; q.answer = acc[0]; }
     }
     if (Object.keys(ui.err).length) { render(); toast('راجع السؤال'); return; }
-    work.questions.push(q); saveDB(); toast('السؤال اتضاف'); render();
+    work.questions.push(q);
+    ui.mcqN = 2; ui.err = {};
+    saveDB(); toast('السؤال اتضاف — ضيف اللي بعده'); render();
     return;
   }
 
