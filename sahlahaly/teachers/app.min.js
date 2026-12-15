@@ -883,7 +883,13 @@ function sbHydrateStudent() {
       var t = Object.assign({}, trow.data || {}, { id: trow.id, name: trow.name, phone: trow.phone || '', subject: trow.subject,
         slug: trow.slug || '', bio: trow.bio || '', years: trow.years || '', stage: names[0] || trow.stage_label || '',
         stages: names.length ? names : [], email: trow.email || '', demo: false,
-        photo: trow.photo_url || (trow.data && trow.data.photo) || '', cover: trow.cover_url || '', logo: trow.logo_url || (trow.data && trow.data.logo) || '' });
+        photo: trow.photo_url || (trow.data && trow.data.photo) || '', cover: trow.cover_url || '', logo: trow.logo_url || (trow.data && trow.data.logo) || '',
+        /* the teacher's own collection details and prices: the student pays the
+           teacher, so these come from that teacher's record, never from a
+           platform-wide value */
+        collect: trow.collect || { bank: {}, instapay: {}, wallet: {}, fawry: {} },
+        pay: trow.pay || { model: 'monthly', perLesson: 0, monthly: 0, term: { from: '', to: '', price: 0 } },
+        packages: Array.isArray(trow.packages) ? trow.packages : [] });
       db = blankDB(); db.seeded = true; db.teachers = [t];
       db.students = [Object.assign({}, srow.data || {}, { id: srow.id, teacherId: trow.id, name: srow.name, phone: srow.phone,
         guardianPhone: srow.guardian_phone || '', grade: byId[srow.stage_id] || '', pass: '', state: srow.subscription_state })];
