@@ -1643,3 +1643,27 @@ body.s-shell #app { min-height: 100vh; }
   35%  { opacity: 1; }
   100% { transform: translateY(-46vh) scale(1); opacity: 0; }
 }
+
+/* a student page must clear the floating nav at full scroll, or the last line hides under it */
+.s-shell .app-main { padding-bottom: 176px; }
+
+/* one place for الملازم: the details of a file, and the bin that swallows it */
+.hview-rows { display: grid; gap: 2px; margin-top: 4px; }
+.hview-row { display: flex; justify-content: space-between; gap: 14px; font-size: .9rem; padding: 9px 0; border-bottom: 1px solid rgba(15, 23, 42, .07); }
+.hview-row:last-child { border-bottom: 0; }
+.hview-row span { color: #64748b; }
+.hview-row b { color: #0f172a; font-weight: 700; text-align: end; }
+.trash-bin { position: fixed; inset-inline-start: 50%; bottom: -96px; transform: translateX(-50%); width: 66px; height: 66px;
+  border-radius: 22px; display: grid; place-items: center; background: #fee2e2; color: #b91c1c; z-index: 95;
+  box-shadow: 0 16px 44px -14px rgba(185, 28, 28, .55); transition: bottom .28s cubic-bezier(.4, 0, .2, 1); }
+.trash-bin svg { width: 30px; height: 30px; }
+.trash-bin.open { bottom: 34px; }
+.hrow { transition: transform .55s cubic-bezier(.4, 0, .2, 1), opacity .55s; }
+.hrow.into-bin { transform: translateY(70px) scale(.1); opacity: .15; }
+.hrow.gone { display: none; }
+
+/* the sidebar opens and closes with motion instead of jumping */
+#app-tabs, .app-main, .app-top { transition: width .3s cubic-bezier(.4, 0, .2, 1), margin-inline-start .3s cubic-bezier(.4, 0, .2, 1),
+  padding .3s cubic-bezier(.4, 0, .2, 1), transform .32s cubic-bezier(.4, 0, .2, 1), opacity .26s; }
+#app-tabs .tab span, #app-tabs .tab-ic { transition: opacity .22s, transform .3s; }
+.nav-collapsed #app-tabs .tab span { opacity: 0; transform: scale(.85); }

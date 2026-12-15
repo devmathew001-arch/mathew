@@ -4284,20 +4284,42 @@ function tHandouts(t) {
   }
 
   var html = '<section class="t-card"><div class="card-head"><h3>الملازم</h3><span class="pill">' + list.length + '</span></div>' +
-    '<p class="muted-line">ارفع الملزمة مرة، والطالب يشوفها على الموقع أو ينزّلها PDF.</p>' +
-    '<form data-form="handout-add" novalidate style="margin-top:14px">' +
+    '<p class="muted-line">كل الملازم في مكان واحد: اللي رفعتها من هنا، واللي رفعتها من جوّه حصة. اضغط «التفاصيل» على أي ملزمة تشوف كل حاجة عنها.</p>' +
+    '<div class="form-actions" style="margin-top:10px"><button type="button" class="btn btn-solid btn-sm" data-act="h-new">ارفع ملزمة</button></div>' +
+    (ui.compose === 'handout' ? '<form data-form="handout-add" novalidate style="margin-top:14px">' +
       field({ name: 'htitle', label: 'اسم الملزمة', placeholder: 'مذكرة الفصل الأول — الحركة الدائرية', required: true }) +
       selectField({ name: 'hgroup', label: 'لمرحلة إيه؟', required: true, value: '', empty: 'اختار المرحلة', options: myGroups(t.id).map(function (g) { return { value: g.id, label: g.name }; }) }) +
       (folders.length ? selectField({ name: 'hfolder', label: 'الفولدر', value: cur, empty: 'من غير فولدر',
         options: folders.map(function (f) { return { value: f.id, label: f.name }; }) }) : '') +
       fileSlot('hfile', 'الملف', 'PDF أو صورة، لحد 1.5 ميجا', '') +
-      '<div class="form-actions"><button class="btn btn-solid" type="submit">ارفع الملزمة</button></div>' +
-    '</form></section>';
+      '<div class="form-actions"><button class="btn btn-solid" type="submit">ارفع الملزمة</button>' +
+      '<button type="button" class="btn btn-glass" data-act="h-cancel">إلغاء</button></div>' +
+    '</form>' : '') + '</section>';
+
+  var view = ui.hView ? list.filter(function (x) { return x.id === ui.hView; })[0] : null;
+  var details = '';
+  if (view) {
+    var vf = getFile(view.fileId) || (view.fileUrl ? { url: view.fileUrl, name: view.fileName, size: view.fileSize } : null);
+    details = '<section class="t-card hview"><div class="card-head"><h3>' + esc(view.title) + '</h3>' +
+      '<button type="button" class="btn btn-glass btn-sm" data-act="h-close">إغلاق</button></div>' +
+      '<div class="hview-rows">' +
+        '<div class="hview-row"><span>الملف</span><b>' + esc(vf ? vf.name : 'الملف مش موجود') + '</b></div>' +
+        '<div class="hview-row"><span>الحجم</span><b>' + esc(vf && vf.size ? fmtSize(vf.size) : '—') + '</b></div>' +
+        '<div class="hview-row"><span>المرحلة</span><b>' + esc(view.groupId || 'كل المراحل') + '</b></div>' +
+        '<div class="hview-row"><span>الفولدر</span><b>' + esc(view.folderName || 'من غير فولدر') + '</b></div>' +
+        '<div class="hview-row"><span>اترفعت</span><b>' + esc(when(view.at)) + '</b></div>' +
+      '</div>' +
+      '<div class="form-actions" style="margin-top:12px">' +
+        (vf ? '<a class="btn btn-solid btn-sm" href="' + esc(vf.url || vf.dataUrl) + '" target="_blank" rel="noopener">افتحها</a>' +
+             '<a class="btn btn-glass btn-sm" href="' + esc(vf.url || vf.dataUrl) + '" download="' + esc(vf.name) + '">نزّلها</a>' : '') +
+        '<button type="button" class="btn btn-glass btn-sm" data-act="h-del" data-id="' + esc(view.id) + '">امسح الملزمة</button>' +
+      '</div></section>';
+  }
 
   var rows = list.length ? list.map(function (h) {
     var f = getFile(h.fileId) || (h.fileUrl ? { url: h.fileUrl, name: h.fileName, size: h.fileSize } : null);
     var fld = h.folderId ? folders.filter(function (x) { return x.id === h.folderId; })[0] : null;
-    return '<div class="row-item"><div class="grow"><h4>' + esc(h.title) + '</h4>' +
+    return '<div class="row-item hrow" data-hrow="' + esc(h.id) + '"><div class="grow"><h4>' + esc(h.title) + '</h4>' +
       '<p>' + (h.groupId && getGroup(h.groupId) ? esc(getGroup(h.groupId).name) + ' · ' : '') + (f ? esc(f.name) + ' · ' + fmtSize(f.size) : 'الملف مش موجود') + ' · ' + esc(when(h.at)) + '</p>' +
       (folders.length ? '<div class="form-actions" style="margin-top:8px">' +
         '<select class="inp" style="max-width:200px" data-act="h-move" data-id="' + esc(h.id) + '">' +
@@ -4307,11 +4329,12 @@ function tHandouts(t) {
       '<div class="form-actions" style="margin-top:8px">' +
         (f ? '<a class="btn btn-glass btn-sm" href="' + esc(f.url || f.dataUrl) + '" target="_blank" rel="noopener">افتح</a>' +
              '<a class="btn btn-glass btn-sm" href="' + esc(f.url || f.dataUrl) + '" download="' + esc(f.name) + '">نزّل</a>' : '') +
+        '<button type="button" class="btn btn-glass btn-sm" data-act="h-view" data-id="' + esc(h.id) + '">التفاصيل</button>' +
         '<button type="button" class="btn btn-glass btn-sm" data-act="h-del" data-id="' + esc(h.id) + '">امسح</button>' +
       '</div></div></div>';
   }).join('') : emptyBox(cur ? 'الفولدر فاضي' : 'مفيش ملازم لسه', cur ? 'انقل ملزمة للفولدر ده من القايمة، أو ارفع واحدة جديدة.' : 'ارفع أول ملزمة من الفورم.');
 
-  return '<div class="t-split even">' + rail + '<section class="t-card"><h3>' + (cur ? esc((folders.filter(function (x) { return x.id === cur; })[0] || {}).name || 'الملازم') : 'كل الملازم') + '</h3>' + rows + '</section></div>' + html;
+  return '<div class="t-split even">' + rail + '<div>' + details + '<section class="t-card"><h3>' + (cur ? esc((folders.filter(function (x) { return x.id === cur; })[0] || {}).name || 'الملازم') : 'كل الملازم') + '</h3>' + rows + '</section></div></div>' + html;
 }
 function sHandouts(s) {
   var list = (db.handouts || []).filter(function (h) { return h.teacherId === s.teacherId && (!h.groupId || studentGroupIds(s).indexOf(h.groupId) > -1); }).sort(function (a, b) { return byDate(b.at, a.at); });
@@ -7010,6 +7033,10 @@ function onClick(e) {
     case 'close-mark': ui.markId = null; render(); break;
     case 'new-ann': ui.compose = 'ann'; render(); break;
     case 'folder-new': ui.compose = 'folder'; render(); break;
+    case 'h-new': ui.compose = 'handout'; render(); break;
+    case 'h-cancel': ui.compose = null; render(); break;
+    case 'h-view': ui.hView = id; render(); break;
+    case 'h-close': ui.hView = null; render(); break;
     case 'hfolder': ui.hFolder = id || ''; render(); break;
     case 'folder-del': {
       var tfd = getTeacher(sess.id);
@@ -7024,8 +7051,24 @@ function onClick(e) {
       var hd = (db.handouts || []).filter(function (x) { return x.id === id; })[0];
       if (!hd) break;
       if (!confirm('تمسح الملزمة؟')) break;
-      db.handouts = (db.handouts || []).filter(function (x) { return x.id !== id; });
-      saveDB(); toast('الملزمة اتمسحت'); render();
+      var rowEl = document.querySelector('[data-hrow="' + id + '"]');
+      var bin = document.createElement('div');
+      bin.className = 'trash-bin';
+      bin.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 4h4M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
+      document.body.appendChild(bin);
+      setTimeout(function () { bin.classList.add('open'); }, 20);
+      if (rowEl) {
+        rowEl.classList.add('into-bin');
+        setTimeout(function () { rowEl.classList.add('gone'); }, 620);
+      }
+      setTimeout(function () {
+        db.handouts = (db.handouts || []).filter(function (x) { return x.id !== id; });
+        if (ui.hView === id) ui.hView = null;
+        saveDB();
+        if (bin.parentNode) bin.parentNode.removeChild(bin);
+        toast('الملزمة اتمسحت');
+        render();
+      }, 780);
       break;
     }
     case 'new-ann-stage': ui.compose = 'ann'; ui.annStage = id || ui.annStage; go('#/teacher/announcements'); break;
@@ -7857,6 +7900,15 @@ function onSubmit(e) {
       if (ex) { Object.keys(payload).forEach(function (k) { ex[k] = payload[k]; }); }
     } else {
       payload.id = uid('l-'); payload.createdAt = nowISO(); db.lessons.push(payload);
+    }
+    var lf = payload.handoutId ? getFile(payload.handoutId) : null;
+    if (lf) {
+      var alreadyHd = (db.handouts || []).some(function (h) { return h.fileId === payload.handoutId; });
+      if (!alreadyHd) {
+        db.handouts.push({ id: uid('hd-'), teacherId: t3.id, title: (payload.title || 'ورقة حصة'), groupId: payload.groupId || '',
+          folderId: '', folderName: '', fileId: payload.handoutId, fileUrl: lf.url || lf.dataUrl || '',
+          fileName: lf.name || '', fileSize: lf.size || 0, at: nowISO() });
+      }
     }
     saveDB(); ui.compose = null; ui.editId = null; toast('الحصة اتحفظت'); render();
     return;
