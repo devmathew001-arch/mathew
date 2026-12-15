@@ -1843,3 +1843,113 @@ body.app-body {
     linear-gradient(180deg, #eaf0f9, #dfe8f4) !important;
 }
 .t-card, .card, .st, .pg-head { border-color: rgba(255,255,255,.9) !important; }
+
+/* ==========================================================================
+   GLASS II — louder. Vivid field, deeper panes, motion on everything.
+   ========================================================================== */
+body.app-body {
+  background:
+    radial-gradient(1100px 700px at 92% -16%, rgba(56,189,248,.42), transparent 58%),
+    radial-gradient(980px 660px at -6% -10%, rgba(16,185,129,.40), transparent 56%),
+    radial-gradient(900px 760px at 72% 118%, rgba(236,72,153,.34), transparent 58%),
+    radial-gradient(760px 620px at 12% 96%, rgba(129,140,248,.34), transparent 60%),
+    linear-gradient(160deg, #e7eefc, #dbe6f7 55%, #e6e2fb) !important;
+  background-attachment: fixed !important;
+}
+body.app-body::before {
+  content: ""; position: fixed; inset: -20% -10%; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(38% 32% at 30% 30%, rgba(99,102,241,.28), transparent 70%),
+    radial-gradient(34% 30% at 70% 62%, rgba(14,165,233,.26), transparent 70%);
+  filter: blur(40px);
+  animation: liquidFloat 22s ease-in-out infinite alternate;
+}
+@keyframes liquidFloat {
+  0%   { transform: translate3d(-2%, -1%, 0) scale(1); }
+  50%  { transform: translate3d(2%, 2%, 0) scale(1.06); }
+  100% { transform: translate3d(-1%, 3%, 0) scale(1.02); }
+}
+.app-main, .app-top, .sidenav, .side { position: relative; z-index: 1; }
+
+/* panes: more transparent, brighter edge, coloured sheen on top */
+.t-card, .card, .st, .pg-head, .pay-hero-main, .pay-mini, .watch-col, .ann-block,
+.s-hero, .teacher-strip, .s-stat, .pay-row {
+  position: relative;
+  background: linear-gradient(150deg, rgba(255,255,255,.58), rgba(255,255,255,.30)) !important;
+  backdrop-filter: blur(26px) saturate(1.7);
+  -webkit-backdrop-filter: blur(26px) saturate(1.7);
+  border: 1.5px solid rgba(255,255,255,.85) !important;
+  box-shadow: 0 26px 60px -34px rgba(30,41,90,.55), 0 2px 0 rgba(255,255,255,.6) inset !important;
+  border-radius: 26px !important;
+  overflow: hidden;
+}
+.t-card::after, .card::after, .st::after, .s-hero::after {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.95), transparent);
+  pointer-events: none;
+}
+.t-card:hover, .card:hover, .st:hover, .pay-row:hover {
+  transform: translateY(-4px) scale(1.004);
+  box-shadow: 0 34px 74px -34px rgba(30,41,90,.6), 0 0 0 1px rgba(255,255,255,.7) inset !important;
+}
+/* entrance: panes arrive one after another */
+@keyframes paneIn { from { opacity: 0; transform: translateY(16px) scale(.985); } to { opacity: 1; transform: none; } }
+.app-main .t-card, .app-main .card, .app-main .st { animation: paneIn .5s cubic-bezier(.2,.9,.3,1) both; }
+.app-main .t-card:nth-child(2), .app-main .card:nth-child(2), .app-main .st:nth-child(2) { animation-delay: .04s; }
+.app-main .t-card:nth-child(3), .app-main .card:nth-child(3), .app-main .st:nth-child(3) { animation-delay: .08s; }
+.app-main .t-card:nth-child(4), .app-main .card:nth-child(4), .app-main .st:nth-child(4) { animation-delay: .12s; }
+.app-main .t-card:nth-child(5), .app-main .st:nth-child(5) { animation-delay: .16s; }
+
+/* the sidebar: a stronger pane with a lit active item */
+.sidenav, .side, .rail {
+  background: linear-gradient(180deg, rgba(255,255,255,.66), rgba(255,255,255,.42)) !important;
+  backdrop-filter: blur(30px) saturate(1.8);
+  -webkit-backdrop-filter: blur(30px) saturate(1.8);
+  border-inline-start: 1.5px solid rgba(255,255,255,.9) !important;
+  box-shadow: -26px 0 70px -50px rgba(30,41,90,.65) !important;
+}
+.sidenav a.on, .side a.on, .rail a.on {
+  background: linear-gradient(135deg, rgba(59,130,246,.18), rgba(16,185,129,.16)) !important;
+  box-shadow: 0 10px 24px -16px rgba(37,99,235,.8), inset 0 0 0 1px rgba(255,255,255,.8) !important;
+  font-weight: 700 !important;
+}
+.sidenav a, .side a, .rail a { transition: background .22s ease, transform .22s ease, box-shadow .22s ease; }
+
+/* titles get a gradient, the way his own site does it */
+.pg-head h1, .view-title, .s-hero-title {
+  background: linear-gradient(100deg, #1d4ed8, #0f766e 55%, #be185d);
+  -webkit-background-clip: text; background-clip: text; color: transparent !important;
+  font-weight: 800 !important;
+}
+/* buttons: gradient, shine sweep, real press */
+.btn { position: relative; overflow: hidden; border-radius: 16px !important; }
+.btn::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-120%);
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent);
+  transition: transform .55s ease;
+}
+.btn:hover::after { transform: translateX(120%); }
+.btn-solid { background: linear-gradient(135deg, #60a5fa, #2563eb 55%, #4f46e5) !important; border: 0 !important;
+  box-shadow: 0 16px 34px -18px rgba(37,99,235,1) !important; }
+.btn:active { transform: scale(.955); }
+/* stat tiles: a coloured glow per tone */
+.st-ic { box-shadow: 0 10px 22px -14px currentColor; }
+.st:hover .st-ic { transform: translateY(-2px) rotate(-4deg); transition: transform .3s ease; }
+/* tables float */
+.tbl { background: rgba(255,255,255,.42) !important; backdrop-filter: blur(18px); border-radius: 20px !important; }
+.tbl th { background: rgba(255,255,255,.5) !important; }
+.tbl tbody tr { transition: background .2s ease, transform .2s ease; }
+.tbl tbody tr:hover { background: rgba(255,255,255,.72) !important; transform: translateX(-2px); }
+/* pills get a glassy sheen */
+.pill, .pill-s, .s-chip { background: rgba(255,255,255,.6) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.9); }
+/* the student hero: the loudest pane on the site */
+.s-hero {
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(56,189,248,.35), transparent 60%),
+    radial-gradient(120% 140% at 0% 100%, rgba(236,72,153,.28), transparent 60%),
+    linear-gradient(150deg, rgba(255,255,255,.62), rgba(255,255,255,.34)) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  body.app-body::before { animation: none; }
+  .app-main .t-card, .app-main .card, .app-main .st { animation: none !important; }
+}
