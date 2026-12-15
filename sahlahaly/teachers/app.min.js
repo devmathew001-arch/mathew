@@ -6375,7 +6375,13 @@ function sHome(s) {
   var upcoming = lessons.filter(function (l) { return parseTS(l.startsAt) > new Date(); }).sort(function (a, b) { return byDate(a.startsAt, b.startsAt); });
   var next = upcoming[0];
   var groups = studentGroupIds(s).map(function (gid) { return getGroup(gid); }).filter(Boolean);
-  var anns = db.announcements.filter(function (a) { return a.teacherId === s.teacherId && (!a.groupId || studentGroupIds(s).indexOf(a.groupId) > -1); }).sort(function (a, b) { return byDate(b.at, a.at); });
+  var anns = db.announcements.filter(function (a) {
+    if (a.teacherId !== s.teacherId) return false;
+    if (!a.groupId) return true;
+    if (studentGroupIds(s).indexOf(a.groupId) > -1) return true;
+    /* announcements are addressed by stage name as well as by class */
+    return String(a.groupId) === String(s.grade || '');
+  }).sort(function (a, b) { return byDate(b.at, a.at); });
   var openExams = db.exams.filter(function (e) { return e.teacherId === s.teacherId && e.published && workVisibleTo(e, s) && parseTS(e.dueAt) > new Date(); });
   var openHws = db.homeworks.filter(function (h) { return h.teacherId === s.teacherId && h.published && workVisibleTo(h, s) && parseTS(h.dueAt) > new Date(); });
   var todo = 0;
