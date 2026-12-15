@@ -1734,3 +1734,7 @@ body.s-shell #app { min-height: 100vh; }
 .ws-legend { display: flex; gap: 14px; margin-top: 7px; font-size: .76rem; color: var(--muted); }
 .ws-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 5px; }
 .ws-legend i.ok { background: #10b981; } .ws-legend i.half { background: #f59e0b; } .ws-legend i.none { background: rgba(15,23,42,.2); }
+
+/* cards side by side keep their own height instead of stretching into a void */
+.t-split { align-items: start; }
+.chart { min-height: 180px; }

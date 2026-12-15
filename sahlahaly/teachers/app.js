@@ -3066,7 +3066,8 @@ function tReports(t) {
     return pays.filter(function (r) { return mk(r.at) === k; }).reduce(function (a, r) { return a + Number(r.amount || 0); }, 0);
   });
   var maxRev = Math.max.apply(null, revenue.concat([1]));
-  var chart = '<div class="chart">' + revenue.map(function (v, idx) {
+  var anyRev = revenue.some(function (v) { return v > 0; });
+  var chart = !anyRev ? '<div class="empty sm"><b>مفيش إيراد مسجل آخر ٦ شهور</b><span>أول دفعة تتأكد، الرسم البياني يبدأ يتحرك.</span></div>' : '<div class="chart">' + revenue.map(function (v, idx) {
     var pct = Math.round((v / maxRev) * 100);
     return '<div class="chart-col"><span class="chart-val">' + (v ? v.toLocaleString('en-US') : '0') + '</span>' +
       '<div class="chart-track"><i style="height:' + (v ? Math.max(pct, 4) : 0) + '%' + (v ? '' : ';display:none') + '"></i></div>' +
