@@ -3172,7 +3172,7 @@ function tHelp(t) {
   '</section>';
 
   var faq = [
-    ['إزاي أضيف طالب؟', 'من صفحة الطلبة، اضغط «ضيف طالب» واكتب الاسم والموبايل وولي الأمر والمرحلة. النظام بيطلعله كلمة سر تدخله صفحته.'],
+    ['إزاي الطالب يشترك؟', 'الطالب بيدخل صفحتك العامة، يختار المرحلة والباقة، ويعمل حسابه بنفسه. الطلب بيوصلك في «الطلبات» وتقبله، وبعدها بيظهر في «الطلبة» بكل بياناته.'],
     ['إزاي الطالب يشوف حصصه؟', 'الطالب بيدخل من صفحتك على الموقع بنفس الموبايل وكلمة السر، وبيشوف حصص ومهام وملازم مرحلته بس.'],
     ['إزاي أستلم فلوس؟', 'حدد طريقتك في الإعدادات (انستاباي أو محفظة أو فوري)، والطالب بيبعت إثبات التحويل وإنت بتأكده من صفحة المدفوعات.'],
     ['إزاي أصحح امتحان؟', 'الأسئلة الموضوعية بتتصحح لوحدها. المقالي بتظهر في صفحة التصحيح، بتحط الدرجة وتضغط «اعتمد الدرجة».'],
@@ -3471,7 +3471,6 @@ function tOverview(t) {
       '<p>' + esc(now.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + ' · ده ملخص شغلك النهاردة</p></div>' +
     '<div class="pg-actions">' +
       '<button type="button" class="btn btn-solid btn-sm" data-act="new-lesson">حصة جديدة</button>' +
-      '<button type="button" class="btn btn-glass btn-sm" data-act="new-student">ضيف طالب</button>' +
       '<button type="button" class="btn btn-glass btn-sm" data-act="new-work" data-kind="exam">امتحان جديد</button>' +
     '</div></section>';
 
@@ -4140,7 +4139,7 @@ function acceptRequest(id, gid) {
          student stays pending no matter what this screen says */
       toast('مفيش طالب مسجل بالرقم ده على السيرفر — الطلب مش مكتمل');
       ui.flash = 'الطلب مش مقبول: مفيش صف للطالب بالرقم <b>' + esc(who.phone) + '</b> على السيرفر. ' +
-        'يعني التسجيل وقف قبل ما يتسجل. قوله يسجل تاني من صفحتك، أو ضيفه انت من «إضافة طالب».';
+        'يعني التسجيل وقف قبل ما يتسجل. قوله يسجل تاني من صفحتك العامة.';
       render();
       return;
     }
@@ -4716,7 +4715,7 @@ function tSubs(t) {
   html += '<section class="card"><div class="card-h"><div><h3>اشتراك كل طالب</h3><p class="card-sub">الحالة بتتغير لما تأكد الدفع</p></div>' +
     (studs.length ? '<input class="inp" type="search" placeholder="دوّر باسم الطالب" data-search="#subs-rows" style="max-width:240px">' : '') + '</div>';
   if (!studs.length) {
-    html += '<div class="empty"><b>مفيش طلبة لسه</b><span>لما طالب يسجل، اشتراكه يظهر هنا.</span><button type="button" class="btn btn-solid btn-sm" data-act="new-student">ضيف طالب</button></div>';
+    html += '<div class="empty"><b>مفيش طلبة لسه</b><span>لما طالب يسجل من صفحتك، اشتراكه يظهر هنا.</span></div>';
   } else {
     html += '<table class="tbl" id="subs-rows"><thead><tr><th>الطالب</th><th>المرحلة</th><th>الحالة</th><th>الباقة</th><th>آخر دفعة</th><th></th></tr></thead><tbody>' +
       studs.map(function (st) {
@@ -4887,24 +4886,8 @@ function tStudents(t) {
   var shown = cur ? studs.filter(function (x) { return x.grade === cur; }) : studs;
 
   var html = '<section class="pg-head">' +
-    '<div class="pg-head-t"><h1>الطلبة</h1><p>' + studs.length + ' طالب مسجل على النظام</p></div>' +
-    '<div class="pg-actions"><button type="button" class="btn btn-solid btn-sm" data-act="new-student">ضيف طالب</button></div>' +
+    '<div class="pg-head-t"><h1>الطلبة</h1><p>' + studs.length + ' طالب مسجل على النظام · الطلبة بيسجلوا نفسهم من صفحتك</p></div>' +
   '</section>';
-
-  if (ui.compose === 'student') {
-    html += '<section class="card" style="margin-bottom:14px"><div class="card-h"><div><h3>طالب جديد</h3><p class="card-sub">الاسم والموبايل مطلوبين، والباقي اختياري</p></div></div>' +
-      '<form data-form="student-add" novalidate>' +
-      '<div class="form-grid2">' +
-        field({ name: 'name', label: 'اسم الطالب', required: true }) +
-        field({ name: 'phone', label: 'رقم الطالب', placeholder: '01xxxxxxxxx', required: true }) +
-        field({ name: 'guardian', label: 'اسم ولي الأمر', required: true }) +
-        field({ name: 'guardianPhone', label: 'رقم ولي الأمر', placeholder: '01xxxxxxxxx', required: true }) +
-        selectField({ name: 'grade', label: 'المرحلة', value: stages[0] || '', empty: 'اختار', options: stages.map(function (x) { return { value: x, label: x }; }) }) +
-      '</div>' +
-      photoPicker('ns-photo', '', 'صورة الطالب (اختياري)') +
-      '<div class="form-actions"><button class="btn btn-solid" type="submit">ضيف الطالب</button>' +
-      '<button type="button" class="btn btn-glass" data-act="cancel">إلغاء</button></div></form></section>';
-  }
 
   html += '<section class="card">' +
     '<div class="card-h"><div><h3>كل الطلبة</h3><p class="card-sub">' + (shown.length ? shown.length + ' في القايمة' : 'مفيش طلبة') + '</p></div>' +
@@ -4927,8 +4910,7 @@ function tStudents(t) {
             '<td>' + payPill + '</td>' +
             '<td style="text-align:end"><button type="button" class="btn btn-glass btn-sm" data-act="open-student" data-id="' + esc(st.id) + '">افتح</button></td></tr>';
         }).join('') + '</tbody></table>'
-      : '<div class="empty"><b>مفيش طلبة في المرحلة دي</b><span>ضيف طالب واختار مرحلته، أو انقله من ملفه.</span>' +
-        '<button type="button" class="btn btn-solid btn-sm" data-act="new-student">ضيف طالب</button></div>') +
+      : '<div class="empty"><b>مفيش طلبة في المرحلة دي</b><span>لما طالب يسجل من صفحتك ويختار المرحلة دي، هيظهر هنا.</span></div>') +
   '</section>';
   return html;
 }
@@ -5004,7 +4986,7 @@ function tPay(t) {
         field({ name: 'pm_note', label: 'ملاحظة (اختياري)', placeholder: 'دفعة شهر ديسمبر' }) +
         '<div class="form-actions"><button class="btn btn-solid btn-sm" type="submit"' + (ui.paySaving ? ' disabled' : '') + '>' + (ui.paySaving ? 'بيتحفظ…' : 'احفظ الدفعة') + '</button>' +
         '<button class="btn btn-glass btn-sm" type="button" data-act="pay-cancel">إلغاء</button></div>' +
-      '</form>' : '<p class="muted-line">ضيف طالب الأول، وبعدها تقدر تسجل له دفعة.</p>') +
+      '</form>' : '<p class="muted-line">لما طالب يشترك من صفحتك، تقدر تسجل له دفعة من هنا.</p>') +
     '</section>';
   }
 
@@ -6890,7 +6872,6 @@ function onClick(e) {
       var w2 = wk2 === 'exam' ? getExam(id) : getHw(id);
       if (w2) { w2.published = !w2.published; saveDB(); toast(w2.published ? 'بقى ظاهر للطلبة' : 'اتخبى عن الطلبة'); render(); }
       break;
-    case 'new-student': ui.compose = 'student'; render(); break;
     case 'del-student':
       if (confirm('تمسح الطالب ده من قايمتك؟')) {
         db.students = db.students.filter(function (x) { return x.id !== id; });
@@ -7935,39 +7916,6 @@ function onSubmit(e) {
       folderName: folderNameOf(t6, d.hfolder || ''), title: d.htitle, fileId: d.hfile,
       fileUrl: hFile.url || hFile.dataUrl || '', fileName: hFile.name || '', fileSize: hFile.size || 0, at: nowISO() });
     saveDB(); toast('الملزمة اترفعت'); render(); return;
-  }
-
-  if (kind === 'student-add') {
-    var t5 = getTeacher(sess.id);
-    if (planAtCap(t5)) { toast('وصلت لحد خطتك: ' + planOf(t5).cap + ' طالب. تقدر تترقّى من الإعدادات.'); return; }
-    if (!d.name || d.name.length < 3) ui.err.name = 'اكتب اسم الطالب.';
-    if (!phoneOk(d.phone)) ui.err.phone = 'رقم مصري صحيح.';
-    if (!d.guardian || d.guardian.length < 3) ui.err.guardian = 'اكتب اسم ولي الأمر.';
-    if (!phoneOk(d.guardianPhone)) ui.err.guardianPhone = 'رقم ولي الأمر لازم يكون رقم مصري صحيح.';
-    if (!d.grade || !getGroup(d.grade)) ui.err.grade = 'اختار المرحلة.';
-    db.students.forEach(function (s) { if (s.phone === d.phone && s.teacherId === t5.id) ui.err.phone = 'الرقم مسجل قبل كده.'; });
-    if (Object.keys(ui.err).length) { render(); toast('راجع الحقول'); return; }
-    var pushStudent = function () {
-      db.students.push({
-        id: uid('s-'), teacherId: t5.id, name: d.name, phone: d.phone, photo: d['ns-photo'] || '',
-        grade: d.grade || '', pass: '',
-        guardian: d.guardian || '', guardianPhone: d.guardianPhone || '', createdAt: nowISO()
-      });
-      saveDB(); ui.compose = null;
-      ui.flash = 'الطالب اتضاف. مفيش باسورد بنعمله: قوله يفتح صفحة دخول الطلاب ويختار «اختار كلمة السر بتاعتك»، يكتب رقمه ويحدد كلمة سر بنفسه.';
-      render();
-    };
-    /* the cache on this device can be behind the server, so ask the server before adding:
-       one phone number is one student under a teacher, never two */
-    sbRest('students?select=id&teacher_id=eq.' + t5.id + '&phone=eq.' + encodeURIComponent(d.phone)).then(function (r) {
-      if (r && r.ok && r.body && r.body.length) {
-        ui.err.phone = 'الرقم مسجل قبل كده.';
-        render(); toast('راجع الحقول');
-        return;
-      }
-      pushStudent();
-    }).catch(pushStudent);
-    return;
   }
 
   if (kind === 'regform-save') {
