@@ -643,7 +643,11 @@ export function makeQR(node, text, size = 220) {
 const WALLET_FN = 'https://jnyyjbezwmmliosktxsa.supabase.co/functions/v1/wallet-pass';
 export async function walletSaveLink(token) {
   try {
-    const r = await fetch(WALLET_FN + '?token=' + encodeURIComponent(token));
+    const r = await fetch(WALLET_FN, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: CFG.key, Authorization: 'Bearer ' + CFG.key },
+      body: JSON.stringify({ token })
+    });
     if (!r.ok) return null;
     const j = await r.json();
     return j && j.saveUrl ? j.saveUrl : null;
