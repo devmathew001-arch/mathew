@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>الزيارات · سهلها لي</title>
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#04050a" />
+<link rel="icon" type="image/png" href="/assets/favicon.png" />
+<link rel="stylesheet" href="/assets/fonts.css" />
+<link rel="stylesheet" href="/assets/landing.css" />
+<style>
+  .kpis{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin:18px 0 6px}
+  .kpi{padding:20px}
+  .kpi .n{font-family:var(--en);font-size:2rem;font-weight:700;line-height:1.2}
+  .kpi .l{color:var(--muted);font-size:.85rem;margin-top:4px}
+  .bars{display:grid;gap:12px;margin-top:8px}
+  .bar-row{display:grid;grid-template-columns:150px 1fr 60px;gap:12px;align-items:center;font-size:.9rem}
+  .bar{height:12px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--blue),var(--violet),var(--pink))}
+  .bar-row b{font-family:var(--en);text-align:left}
+  table{width:100%;border-collapse:collapse;font-size:.88rem}
+  th,td{padding:9px 8px;text-align:right;border-bottom:1px solid rgba(255,255,255,.09)}
+  th{color:var(--muted);font-weight:600}
+  td.n{font-family:var(--en);text-align:left;color:var(--muted)}
+  .tabs{display:flex;gap:8px;margin:6px 0 14px;flex-wrap:wrap}
+  .tab{padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--glass);cursor:pointer;font:inherit;color:inherit}
+  .tab.on{background:linear-gradient(135deg,rgba(79,141,255,.35),rgba(255,111,174,.3));border-color:rgba(255,255,255,.35)}
+  .note{color:var(--muted);font-size:.82rem;margin-top:18px;line-height:1.9}
+</style>
+</head>
+<body>
+<header class="nav"><div class="wrap nav-in">
+  <a class="brand" href="/"><img src="/assets/logo-256.png" alt="سهلها لي" width="34" height="34" /><span>سهلها لي</span></a>
+  <nav class="nav-links"><a href="/">الرئيسية</a><a href="/owners/">لوحة المالك</a><a href="/support">الدعم</a></nav>
+</div></header>
+
+<main class="wrap">
+  <section class="hero" style="padding:44px 0 8px">
+    <p class="kicker">لوحة الزيارات</p>
+    <h1 style="font-size:clamp(1.5rem,3.4vw,2.3rem)">مين جالك منين — جوجل ولا محركات الـ AI؟</h1>
+    <p class="lead" style="font-size:.95rem">الأرقام دي متسجلة من صفحات الموقع نفسها من غير كوكيز ولا أدوات خارجية. كل زيارة بتسجّل الصفحة والمصدر اللي جالك منه.</p>
+    <div class="tabs" id="tabs">
+      <button class="tab on" data-days="7">آخر ٧ أيام</button>
+      <button class="tab" data-days="30">آخر ٣٠ يوم</button>
+      <button class="tab" data-days="90">آخر ٩٠ يوم</button>
+    </div>
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <section>
+    <h2 style="font-size:1.15rem">الزيارات حسب المصدر</h2>
+    <div class="bars" id="sources"></div>
+  </section>
+
+  <section>
+    <h2 style="font-size:1.15rem">تفصيل محركات البحث والـ AI</h2>
+    <div class="card" style="padding:8px 14px"><table id="engines"><thead><tr><th>المصدر</th><th>النوع</th><th>زيارات</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section>
+    <h2 style="font-size:1.15rem">أكتر الصفحات زيارة</h2>
+    <div class="card" style="padding:8px 14px"><table id="pages"><thead><tr><th>الصفحة</th><th>زيارات</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <p class="note">
+    ملاحظة أمانة: معظم مساعدات الـ AI (زي ChatGPT) بتفتح اللينك من غير ما تبعت مصدر، فالزيارات الجاية منها بتتحسب «مباشر» في أغلب الأحيان. يعني رقم الـ AI هنا أقل من الحقيقة، مش أكتر.
+    ولو جوجل بعت الزيارة من نتائج البحث بيظهر هنا «بحث جوجل». الزيارات المباشرة (لينك في واتساب أو كتابة العنوان) بتظهر «مباشر».
+  </p>
+</main>
+
+<footer><div class="wrap foot-in"><div>© 2026 سهلها لي</div>
+  <nav class="foot-links"><a href="/">الرئيسية</a><a href="/owners/">لوحة المالك</a></nav></div></footer>
+
+<script>
+(function () {
+  var U = 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co';
+  var K = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
+  var H = { apikey: K, Authorization: 'Bearer ' + K };
+  var days = 7;
+
+  var AI = [
+    ['chatgpt.com','ChatGPT'],['chat.openai.com','ChatGPT'],['openai.com','ChatGPT'],
+    ['perplexity.ai','Perplexity'],['gemini.google.com','Gemini'],['bard.google.com','Gemini'],
+    ['copilot.microsoft.com','Copilot'],['claude.ai','Claude'],['you.com','You.com'],
+    ['phind.com','Phind'],['poe.com','Poe'],['deepseek.com','DeepSeek'],['grok.com','Grok'],
+    ['x.ai','Grok'],['chat.mistral.ai','Le Chat'],['kagi.com','Kagi'],['andisearch.com','Andi']
+  ];
+  var SEARCH = [
+    ['google.','بحث جوجل'],['bing.com','Bing'],['search.yahoo','Yahoo'],['duckduckgo','DuckDuckGo'],
+    ['yandex','Yandex'],['baidu','Baidu'],['ecosia','Ecosia'],['brave.com','Brave Search'],['qwant','Qwant']
+  ];
+  var SOCIAL = [['facebook','فيسبوك'],['instagram','إنستجرام'],['tiktok','تيك توك'],['linkedin','لينكدإن'],['x.com','X'],['twitter','X'],['t.co','X'],['whatsapp','واتساب'],['wa.me','واتساب'],['telegram','تليجرام'],['youtube','يوتيوب'],['reddit','Reddit']];
+
+  function classify(ref) {
+    if (!ref) return { key: 'direct', label: 'مباشر', group: 'direct', engine: 'مباشر' };
+    var h = '';
+    try { h = new URL(ref).hostname.toLowerCase(); } catch (e) { h = ref.toLowerCase(); }
+    var i;
+    for (i = 0; i < AI.length; i++) if (h.indexOf(AI[i][0]) > -1) return { key: 'ai', label: 'محركات AI', group: 'ai', engine: AI[i][1] };
+    for (i = 0; i < SEARCH.length; i++) if (h.indexOf(SEARCH[i][0]) > -1) return { key: 'search', label: 'محركات بحث', group: 'search', engine: SEARCH[i][1] };
+    for (i = 0; i < SOCIAL.length; i++) if (h.indexOf(SOCIAL[i][0]) > -1) return { key: 'social', label: 'سوشيال ميديا', group: 'social', engine: SOCIAL[i][1] };
+    return { key: 'ref', label: 'مواقع تانية', group: 'ref', engine: h.replace(/^www\./, '') };
+  }
+
+  function since(d) {
+    var t = new Date(Date.now() - d * 864e5);
+    return t.toISOString();
+  }
+
+  function load(d) {
+    var q = U + '/rest/v1/page_views?select=created_at,path,referrer,visitor,device&created_at=gte.' + encodeURIComponent(since(d)) + '&limit=20000';
+    return fetch(q, { headers: H }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; });
+  }
+
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+
+  function render(rows) {
+    var total = rows.length;
+    var visitors = {};
+    var byGroup = { search: 0, ai: 0, social: 0, direct: 0, ref: 0 };
+    var byEngine = {};
+    var byPage = {};
+    rows.forEach(function (r) {
+      var c = classify(r.referrer);
+      byGroup[c.group] = (byGroup[c.group] || 0) + 1;
+      var ek = c.engine + '|' + c.label;
+      byEngine[ek] = (byEngine[ek] || 0) + 1;
+      var p = (r.path || '/').slice(0, 60);
+      byPage[p] = (byPage[p] || 0) + 1;
+      if (r.visitor) visitors[r.visitor] = 1;
+    });
+
+    var kpis = document.getElementById('kpis');
+    kpis.innerHTML = '';
+    var cards = [
+      ['إجمالي الزيارات', total],
+      ['زوّار مختلفين', Object.keys(visitors).length],
+      ['من بحث جوجل', byGroup.search || 0],
+      ['من محركات AI', byGroup.ai || 0]
+    ];
+    cards.forEach(function (c) {
+      var k = el('div', 'card kpi');
+      k.appendChild(el('div', 'n', String(c[1])));
+      k.appendChild(el('div', 'l', c[0]));
+      kpis.appendChild(k);
+    });
+
+    var order = ['search', 'ai', 'direct', 'social', 'ref'];
+    var names = { search: 'محركات بحث', ai: 'محركات AI', direct: 'مباشر', social: 'سوشيال ميديا', ref: 'مواقع تانية' };
+    var box = document.getElementById('sources');
+    box.innerHTML = '';
+    var max = Math.max.apply(null, order.map(function (k) { return byGroup[k] || 0; }).concat([1]));
+    order.forEach(function (k) {
+      var v = byGroup[k] || 0;
+      var row = el('div', 'bar-row');
+      row.appendChild(el('span', null, names[k]));
+      var b = el('span', 'bar'); var i = el('i');
+      i.style.width = Math.round((v / max) * 100) + '%';
+      b.appendChild(i); row.appendChild(b);
+      row.appendChild(el('b', null, String(v)));
+      box.appendChild(row);
+    });
+
+    var eng = document.getElementById('engines').querySelector('tbody');
+    eng.innerHTML = '';
+    Object.keys(byEngine).sort(function (a, b) { return byEngine[b] - byEngine[a]; }).slice(0, 15).forEach(function (k) {
+      var parts = k.split('|');
+      var tr = el('tr');
+      tr.appendChild(el('td', null, parts[0]));
+      tr.appendChild(el('td', null, parts[1]));
+      tr.appendChild(el('td', 'n', String(byEngine[k])));
+      eng.appendChild(tr);
+    });
+
+    var pg = document.getElementById('pages').querySelector('tbody');
+    pg.innerHTML = '';
+    Object.keys(byPage).sort(function (a, b) { return byPage[b] - byPage[a]; }).slice(0, 15).forEach(function (k) {
+      var tr = el('tr');
+      tr.appendChild(el('td', null, k));
+      tr.appendChild(el('td', 'n', String(byPage[k])));
+      pg.appendChild(tr);
+    });
+  }
+
+  function refresh() {
+    load(days).then(render);
+  }
+
+  document.getElementById('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('.tab');
+    if (!b) return;
+    Array.prototype.forEach.call(this.querySelectorAll('.tab'), function (x) { x.classList.remove('on'); });
+    b.classList.add('on');
+    days = Number(b.getAttribute('data-days')) || 7;
+    refresh();
+  });
+
+  refresh();
+})();
+</script>
+</body>
+</html>
