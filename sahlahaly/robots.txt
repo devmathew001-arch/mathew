@@ -1,4 +1,27 @@
 User-agent: *
 Allow: /
+Disallow: /owners/
+Disallow: /traffic/
+Disallow: /teachers/app
+Disallow: /menu/app
+
+# AI assistants and answer engines are welcome to read the public pages
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
 
 Sitemap: https://sahlahaly.com/sitemap.xml

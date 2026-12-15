@@ -1,0 +1,85 @@
+/* sahlahaly landing pages — one stylesheet for the public system pages */
+:root{
+  --ink:#eef2ff; --muted:#a9b3cf; --line:rgba(255,255,255,.14);
+  --glass:rgba(255,255,255,.055); --glass-2:rgba(255,255,255,.09);
+  --blue:#4f8dff; --violet:#9b6bff; --pink:#ff6fae; --mint:#4ee0c1;
+  --ar:"Noto Kufi Arabic","Noto Sans Arabic",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --en:"Space Grotesk","Noto Sans Arabic",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;color:var(--ink);font-family:var(--ar);line-height:1.9;
+  background:#04050a;
+  background-image:
+    radial-gradient(1100px 620px at 88% -8%,rgba(79,141,255,.42),transparent 60%),
+    radial-gradient(900px 560px at 8% 4%,rgba(155,107,255,.34),transparent 62%),
+    radial-gradient(1000px 700px at 50% 108%,rgba(255,111,174,.26),transparent 60%);
+  background-attachment:fixed;
+}
+img{max-width:100%;height:auto}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.nav{position:sticky;top:0;z-index:40;backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);
+  background:rgba(6,8,16,.55);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;gap:18px;min-height:66px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:700}
+.brand img{width:34px;height:34px;border-radius:10px}
+.nav-links{display:flex;gap:16px;margin-inline-start:auto;flex-wrap:wrap;font-size:.92rem}
+.nav-links a{text-decoration:none;color:var(--muted);padding:6px 2px;border-bottom:1px solid transparent;transition:.25s}
+.nav-links a:hover{color:#fff;border-color:rgba(255,255,255,.5)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 24px;border-radius:16px;text-decoration:none;font-weight:700;font-size:.98rem;
+  transition:transform .25s,box-shadow .25s,filter .25s;will-change:transform}
+.btn-solid{background:linear-gradient(135deg,var(--blue),var(--violet) 55%,var(--pink));color:#fff;
+  box-shadow:0 14px 34px rgba(99,102,241,.42),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn-solid:hover{transform:translateY(-2px);filter:brightness(1.07)}
+.btn-glass{background:var(--glass-2);border:1px solid var(--line);color:#fff;backdrop-filter:blur(14px)}
+.btn-glass:hover{transform:translateY(-2px);background:rgba(255,255,255,.15)}
+.hero{padding:74px 0 34px}
+.kicker{font-size:.78rem;letter-spacing:.16em;color:var(--muted);margin:0 0 14px}
+h1{font-size:clamp(1.85rem,4.6vw,3.35rem);line-height:1.32;margin:0 0 18px;letter-spacing:-.01em}
+h1 .grad{background:linear-gradient(100deg,#fff 10%,#bcd0ff 45%,#f5b6d6 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:clamp(1rem,1.6vw,1.15rem);color:var(--muted);max-width:64ch;margin:0 0 26px}
+.cta-row{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 18px}
+.trust{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:.85rem;padding:0;margin:0;list-style:none}
+.trust li{display:flex;align-items:center;gap:7px}
+.trust li::before{content:"";width:7px;height:7px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--pink))}
+section{padding:34px 0}
+h2{font-size:clamp(1.35rem,2.6vw,2rem);margin:0 0 8px;line-height:1.4}
+.sub{color:var(--muted);margin:0 0 24px;max-width:66ch}
+.grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(265px,1fr))}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:22px 20px;
+  backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);
+  box-shadow:0 18px 44px rgba(2,4,12,.45),inset 0 1px 0 rgba(255,255,255,.13);
+  transition:transform .3s,border-color .3s,box-shadow .3s}
+.card:hover{transform:translateY(-6px);border-color:rgba(255,255,255,.3);box-shadow:0 26px 60px rgba(2,4,12,.55),inset 0 1px 0 rgba(255,255,255,.2)}
+.card h3{margin:0 0 8px;font-size:1.06rem}
+.card p{margin:0;color:var(--muted);font-size:.93rem}
+.ico{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;margin-bottom:14px;font-size:1.2rem;
+  background:linear-gradient(135deg,rgba(79,141,255,.35),rgba(255,111,174,.3));border:1px solid rgba(255,255,255,.2)}
+.steps{counter-reset:s;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.step{counter-increment:s;position:relative;padding:22px 20px 22px 20px}
+.step::before{content:counter(s);position:absolute;inset-inline-end:18px;top:14px;font-family:var(--en);font-size:2.1rem;font-weight:700;
+  color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.28)}
+.faq{display:grid;gap:12px}
+details{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:0;backdrop-filter:blur(14px);overflow:hidden}
+details summary{cursor:pointer;list-style:none;padding:16px 20px;font-weight:600;position:relative}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"+";position:absolute;inset-inline-start:20px;color:var(--muted);font-weight:400}
+details[open] summary::after{content:"–"}
+details .a{padding:0 20px 18px;color:var(--muted);font-size:.94rem}
+.band{margin:26px 0 10px;padding:32px 26px;border-radius:26px;text-align:center;
+  background:linear-gradient(135deg,rgba(79,141,255,.24),rgba(155,107,255,.22) 50%,rgba(255,111,174,.2));
+  border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(18px);box-shadow:0 24px 60px rgba(2,4,12,.5)}
+.band h2{margin-bottom:10px}
+.band p{color:var(--muted);margin:0 auto 20px;max-width:60ch}
+footer{margin-top:40px;border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);font-size:.88rem}
+.foot-in{display:flex;gap:20px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.foot-links{display:flex;gap:16px;flex-wrap:wrap}
+.foot-links a{text-decoration:none;color:var(--muted)}
+.foot-links a:hover{color:#fff}
+.reveal{animation:rise .85s cubic-bezier(.2,.7,.2,1) both}
+.d1{animation-delay:.08s}.d2{animation-delay:.16s}.d3{animation-delay:.24s}.d4{animation-delay:.32s}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.reveal{animation:none}.card:hover,.btn:hover{transform:none}}
+@media(max-width:640px){.hero{padding:46px 0 20px}.nav-links{display:none}}

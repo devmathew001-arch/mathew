@@ -2147,3 +2147,6 @@ body.app-body:has(#gsi-btn) .field-block label{color:#334155;font-weight:600}
 .t-split > .t-card{margin-bottom:0}
 .t-split{align-items:start;min-height:0}
 .t-split>.t-card{height:auto}
+/* stat captions stack instead of colliding with the start chip */
+html body.app-body .stat span{display:block}
+html body.app-body .stat-cta{margin-top:8px;display:inline-block;align-self:flex-start;border-color:rgba(99,102,241,.45);color:#4f46e5;background:rgba(255,255,255,.6)}
