@@ -1343,6 +1343,7 @@ function lessonVisibleTo(lesson, st) {
   if (!pub && lesson.kind === 'live' && lesson.startsAt) {
     pub = new Date(parseTS(lesson.startsAt).getTime() - 15 * 60000).toISOString();
   }
+  if (lesson.hidden) return false;
   if (pub && parseTS(pub) > new Date()) return false;
   if (lesson.audience && lesson.audience !== 'all' && String(st.grade || '') !== String(lesson.audience)) return false;
   if (!lesson.groupId) return true;
@@ -2946,7 +2947,6 @@ var T_NAV = [
     ['exams', 'الامتحانات', 'M7 3h10v18H7zM10 8h4M10 12h4M10 16h2'],
     ['homework', 'الواجبات', 'M12 3v12M8 11l4 4 4-4M4 20h16'],
     ['attendance', 'الحضور', 'M4 4h16v16H4zM8.5 12l2.5 2.5L16 9'],
-    ['grades', 'التصحيح', 'M4 20V10M10 20V4M16 20v-7M22 20H2'],
     ['certs', 'الشهادات', 'M8 4h8v9a4 4 0 0 1-8 0zM12 17v3M8 21h8M16 7h3v3a3 3 0 0 1-3 3']
   ]},
   { g: 'إدارة الأعمال', items: [
@@ -3997,9 +3997,11 @@ function tLessons(t) {
             '<button type="button" class="btn btn-glass btn-sm" data-act="copy-url" data-url="' + esc(l.streamUrl) + '">انسخ اللينك</button>' : '') +
           (l.kind === 'live' && !l.streamUrl ? '<a class="btn btn-glass btn-sm" href="#/teacher/lessons/' + esc(l.id) + '">حط لينك الحصة</a>' : '') +
           (l.kind === 'recorded' && l.videoUrl ? '<a class="btn btn-glass btn-sm" href="' + esc(l.videoUrl) + '" target="_blank" rel="noopener noreferrer">الفيديو</a>' : '') +
+          (l.hidden ? '<span class="pill bad">موقوفة</span>' : '') +
           (l.kind === 'live' ? (l.released
               ? '<span class="pill ok">نزلت للطلبة</span>'
               : '<button type="button" class="btn btn-solid btn-sm" data-act="lesson-release" data-id="' + esc(l.id) + '">خلصت — نزّلها للطلبة</button>') : '') +
+          '<button type="button" class="btn ' + (l.hidden ? 'btn-solid' : 'btn-glass') + ' btn-sm" data-act="lesson-toggle" data-id="' + esc(l.id) + '">' + (l.hidden ? 'رجّعها للطلبة' : 'وقّفها') + '</button>' +
           '<a class="btn btn-glass btn-sm" href="#/teacher/attendance/' + esc(l.id) + '">الحضور</a>' +
           '<button type="button" class="btn btn-glass btn-sm" data-act="edit-lesson" data-id="' + esc(l.id) + '">تعديل</button>' +
           '<button type="button" class="btn btn-glass btn-sm" data-act="del-lesson" data-id="' + esc(l.id) + '">مسح</button>' +
@@ -4439,17 +4441,14 @@ function tWork(t, kind) {
       var st = getStudent(x.sub.studentId);
       return '<div class="att-row"><div class="grow"><b>' + esc(st ? st.name : 'طالب') + '</b>' +
         '<p>' + esc(x.w.title) + ' · ' + esc(when(x.sub.submittedAt)) + '</p></div>' +
-        '<a class="btn btn-glass btn-sm" href="#/teacher/grades">صحّح</a></div>';
+        '<a class="btn btn-glass btn-sm" href="#/teacher/' + (x.sub.kind === 'exam' ? 'exams' : 'homework') + '/' + esc(x.w.id) + '">افتح</a></div>';
     }).join('') : emptyBox('مفيش تسليمات لسه', 'أول ما طالب يسلّم، التسليم هيظهر هنا.')) +
-    '<div class="form-actions" style="margin-top:12px">' +
-      '<a class="btn btn-glass btn-sm" href="#/teacher/grades">افتح التصحيح</a>' +
-      '<a class="btn btn-glass btn-sm" href="#/teacher/grades">طابور الدرجات</a>' +
-    '</div></section>';
+    '</section>';
   var html = '<div class="stats s4">' +
     statCell(list.length, isExam ? 'امتحان' : 'واجب', base) +
     statCell(openNow, 'مفتوح دلوقتي', base) +
     statCell(publishedCount, 'منشور', base) +
-    statCell(subsTotal, 'تسليم', '#/teacher/grades') +
+    statCell(subsTotal, 'تسليم', base) +
   '</div>' +
   '<div class="t-split">' +
   '<section class="t-card"><div class="card-head"><h3>' + (isExam ? 'الامتحانات' : 'الواجبات') + ' (' + list.length + ')</h3>' +
@@ -4463,7 +4462,7 @@ function tWork(t, kind) {
       var total = qs.reduce(function (a, q) { return a + (q.points || 1); }, 0);
       var subs = subsFor(kind, w.id);
       var open = parseTS(w.opensAt) <= new Date() && parseTS(w.dueAt) > new Date();
-      html += '<div class="row-item"><div class="grow">' +
+      html += '<div class="row-item" data-wrow="' + esc(w.id) + '"><div class="grow">' +
         '<h4>' + esc(w.title) + '</h4>' +
         '<p>' + (g ? esc(g.name) + ' · ' : '') + (w.type === 'paper' ? 'ورقي ممسوح' : (qs.length + ' سؤال · ' + total + ' درجة')) + ' · يقفل ' + when(w.dueAt) + '</p>' +
         '<div class="meta">' +
@@ -4473,7 +4472,7 @@ function tWork(t, kind) {
         '</div>' +
         '<div class="form-actions" style="margin-top:8px">' +
           '<a class="btn btn-glass btn-sm" href="#/teacher/' + (isExam ? 'exams' : 'homework') + '/' + esc(w.id) + '">افتح</a>' +
-          '<a class="btn btn-glass btn-sm" href="#/teacher/grades">التصحيح</a>' +
+          '<button type="button" class="btn ' + (w.published ? 'btn-glass' : 'btn-solid') + ' btn-sm" data-act="toggle-publish" data-kind="' + kind + '" data-id="' + esc(w.id) + '">' + (w.published ? 'وقّفه' : 'نشّطه') + '</button>' +
           '<button type="button" class="btn btn-glass btn-sm" data-act="del-work" data-kind="' + kind + '" data-id="' + esc(w.id) + '">مسح</button>' +
         '</div>' +
       '</div></div>';
@@ -4534,8 +4533,8 @@ function workEditor(t, w, kind) {
     '<p class="muted-line" style="margin-top:8px">يفتح ' + esc(when(w.opensAt)) + ' · يقفل ' + esc(when(w.dueAt)) + '</p>' +
     (paper ? '<p style="font-size:.8rem;margin:8px 0 0"><a class="pill" href="' + esc(paper.url || paper.dataUrl) + '" target="_blank" rel="noopener">' + esc(paper.name) + '</a></p>' : '') +
     '<div class="form-actions">' +
-      '<button type="button" class="btn ' + (w.published ? 'btn-glass' : 'btn-solid') + ' btn-sm" data-act="toggle-publish" data-kind="' + kind + '" data-id="' + esc(w.id) + '">' + (w.published ? 'اخفيه عن الطلبة' : 'انشره للطلبة') + '</button>' +
-      '<a class="btn btn-glass btn-sm" href="#/teacher/grades">التصحيح</a>' +
+      '<button type="button" class="btn ' + (w.published ? 'btn-glass' : 'btn-solid') + ' btn-sm" data-act="toggle-publish" data-kind="' + kind + '" data-id="' + esc(w.id) + '">' + (w.published ? 'وقّفه' : 'نشّطه') + '</button>' +
+      '<button type="button" class="btn btn-glass btn-sm" data-act="del-work" data-kind="' + kind + '" data-id="' + esc(w.id) + '">امسح ' + (isExam ? 'الامتحان' : 'الواجب') + '</button>' +
     '</div>' +
   '</section>';
 
@@ -4614,6 +4613,13 @@ function workEditor(t, w, kind) {
       noteBox('صح وغلط واختيار من متعدد بيتصححوا لوحدهم على طول. الإجابة القصيرة والطويلة بيروحوا للتصحيح عندك.') +
     '</section>');
   }
+  var waiting = pendingMarks(t.id).filter(function (x) { return x.work.id === w.id; });
+  html += '<section class="t-card"><div class="card-head"><h3>تسليمات مستنية منك</h3>' +
+    '<span class="pill ' + (waiting.length ? 'warn' : 'ok') + '">' + waiting.length + '</span></div>' +
+    '<p class="muted-line">' + (waiting.length ? 'الإجابات المكتوبة بس هي اللي مستنية منك، وصح وغلط والاختيار من متعدد بيتصححوا لوحدهم على طول.' : 'مفيش حاجة مستنية. صح وغلط والاختيار من متعدد بيتصححوا لوحدهم على طول.') + '</p>' +
+  '</section>';
+  waiting.forEach(function (item) { html += markCardHTML(item); });
+
   return html;
 }
 /* ---------- student file (teacher view) ---------- */
@@ -5345,25 +5351,9 @@ function aiCatchUp(t) {
   });
 }
 
-function tGrades(t) {
-  setTimeout(function () { aiCatchUp(t); }, 50);
-  var queue = pendingMarks(t.id);
-  var done = (db.subs || []).filter(function (sub) {
-    var st = getStudent(sub.studentId);
-    return sub.releasedAt && st && st.teacherId === t.id;
-  }).sort(function (a, b) { return byDate(b.releasedAt, a.releasedAt); }).slice(0, 8);
-
-  var html = '<section class="t-card">' +
-    '<div class="card-head"><h3>طابور التصحيح</h3><span class="pill ' + (queue.length ? 'warn' : 'ok') + '">' + queue.length + ' مستني</span></div>' +
-    '<p class="muted-line">كل التسليمات اللي فيها إجابات مكتوبة، امتحانات وواجبات في مكان واحد، الأقدم الأول.</p>';
-  if (!queue.length) {
-    html += '<div style="margin-top:14px">' + emptyBox('مفيش حاجة مستنية', 'كل التسليمات اللي فيها إجابات مكتوبة اتصححت.') + '</div>';
-  }
-  html += '</section>';
-
-  queue.forEach(function (item) {
-    var sub = item.sub, w = item.work, st = item.student;
-    html += '<section class="t-card mark-card">' +
+function markCardHTML(item) {
+  var sub = item.sub, w = item.work, st = item.student;
+  return '<section class="t-card mark-card">' +
       '<div class="card-head"><div class="mc-title"><b>' + esc(st.name) + '</b>' +
         '<p class="muted-line sm">' + esc(w.title) + ' · ' + (sub.kind === 'exam' ? 'امتحان' : 'واجب') + ' · سلّم ' + esc(when(sub.submittedAt)) + '</p></div>' +
         '<span class="pill">موضوعي ' + ((sub.autoScore || 0) + (sub.shortScore || 0)) + ' / ' + ((sub.maxAuto || 0) + (sub.shortMax || 0)) + '</span></div>' +
@@ -5408,7 +5398,25 @@ function tGrades(t) {
         '<p class="muted-line sm" style="margin-top:8px">الدرجة بتظهر للطالب في صفحته، وتقدر تبعت نسخة لولي الأمر على واتساب من تحت.</p>' +
       '</form>' +
     '</section>';
-  });
+}
+
+function tGrades(t) {
+  setTimeout(function () { aiCatchUp(t); }, 50);
+  var queue = pendingMarks(t.id);
+  var done = (db.subs || []).filter(function (sub) {
+    var st = getStudent(sub.studentId);
+    return sub.releasedAt && st && st.teacherId === t.id;
+  }).sort(function (a, b) { return byDate(b.releasedAt, a.releasedAt); }).slice(0, 8);
+
+  var html = '<section class="t-card">' +
+    '<div class="card-head"><h3>طابور التصحيح</h3><span class="pill ' + (queue.length ? 'warn' : 'ok') + '">' + queue.length + ' مستني</span></div>' +
+    '<p class="muted-line">كل التسليمات اللي فيها إجابات مكتوبة، امتحانات وواجبات في مكان واحد، الأقدم الأول.</p>';
+  if (!queue.length) {
+    html += '<div style="margin-top:14px">' + emptyBox('مفيش حاجة مستنية', 'كل التسليمات اللي فيها إجابات مكتوبة اتصححت.') + '</div>';
+  }
+  html += '</section>';
+
+  queue.forEach(function (item) { html += markCardHTML(item); });
 
   if (done.length) {
     html += '<section class="t-card"><h3>اتصححت واتعتمدت</h3>' + done.map(function (sub) {
@@ -6973,16 +6981,32 @@ function onClick(e) {
       }
       break;
     case 'new-work': ui.compose = el.getAttribute('data-kind'); render(); break;
-    case 'del-work':
+    case 'del-work': {
       var kind = el.getAttribute('data-kind');
-      if (confirm('تمسح ' + (kind === 'exam' ? 'الامتحان' : 'الواجب') + ' ده وكل تسليماته؟')) {
+      if (!confirm('تمسح ' + (kind === 'exam' ? 'الامتحان' : 'الواجب') + ' ده وكل تسليماته؟')) break;
+      var wRow = document.querySelector('[data-wrow="' + id + '"]') || el.closest('.t-card');
+      var wBin = document.createElement('div');
+      wBin.className = 'trash-bin';
+      wBin.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 4h4M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
+      document.body.appendChild(wBin);
+      setTimeout(function () { wBin.classList.add('open'); }, 20);
+      if (wRow) {
+        wRow.classList.add('into-bin');
+        setTimeout(function () { wRow.classList.add('gone'); }, 620);
+      }
+      setTimeout(function () {
         if (kind === 'exam') db.exams = db.exams.filter(function (x) { return x.id !== id; });
         else db.homeworks = db.homeworks.filter(function (x) { return x.id !== id; });
         db.subs = db.subs.filter(function (x) { return !(x.kind === kind && x.refId === id); });
         sbRemove(kind === 'exam' ? 'exams' : 'homework', id);
-        saveDB(); toast('اتمسح'); render();
-      }
+        saveDB();
+        if (wBin.parentNode) wBin.parentNode.removeChild(wBin);
+        toast(kind === 'exam' ? 'الامتحان اتمسح' : 'الواجب اتمسح');
+        if (location.hash.indexOf('/' + (kind === 'exam' ? 'exams' : 'homework') + '/') > -1) go('#/teacher/' + (kind === 'exam' ? 'exams' : 'homework'));
+        else render();
+      }, 780);
       break;
+    }
     case 'del-q':
       var wk = el.getAttribute('data-kind');
       var w = wk === 'exam' ? getExam(id) : getHw(id);
@@ -7119,6 +7143,15 @@ function onClick(e) {
       break;
     }
     case 'new-ann-stage': ui.compose = 'ann'; ui.annStage = id || ui.annStage; go('#/teacher/announcements'); break;
+    case 'lesson-toggle': {
+      var lt = getLesson(id);
+      if (!lt) break;
+      lt.hidden = !lt.hidden;
+      saveDB();
+      toast(lt.hidden ? 'الحصة اتشالت من الطلبة' : 'الحصة رجعت للطلبة');
+      render();
+      break;
+    }
     case 'lesson-release': {
       var lr = getLesson(id);
       if (!lr) break;
