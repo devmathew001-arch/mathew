@@ -1194,7 +1194,8 @@ function sbPullModules(t) {
     sbRest('teacher_registrations?select=*&teacher_id=eq.' + tid + '&order=created_at'),
     sbRest('chat_messages?select=*&teacher_id=eq.' + tid + '&order=created_at'),
     sbRest('payment_requests?select=*&teacher_id=eq.' + tid + '&order=created_at'),
-    sbRest('reviews?select=*&teacher_id=eq.' + tid + '&order=created_at')
+    sbRest('reviews?select=*&teacher_id=eq.' + tid + '&order=created_at'),
+    sbRest('lesson_views?select=*').catch(function () { return { body: [] }; })
   ]).then(function (a) {
     var cls = arr(a[0].body), anns = arr(a[1].body), regs = arr(a[2].body), msgs = arr(a[3].body), prs = arr(a[4].body), revs = arr(a[5] && a[5].body);
     if (cls.length) db.groups = cls.map(function (g) {
@@ -1213,6 +1214,9 @@ function sbPullModules(t) {
     });
     if (msgs.length) db.messages = msgs.map(msgFromRow);
     if (prs.length) db.payReqs = prs.map(payFromRow);
+    var vws = arr(a[6] && a[6].body);
+    db.views = {};
+    vws.forEach(function (v) { if (v && v.lesson_id && v.student_id) db.views[v.lesson_id + '|' + v.student_id] = { s: Number(v.watched_s) || 0, at: v.last_opened_at }; });
     if (revs.length) db.comments = revs.map(function (r) {
       return Object.assign({}, r.data || {}, { id: r.id, teacherId: r.teacher_id, studentId: r.student_id,
         rating: r.rating || 0, body: r.body, at: r.created_at });
@@ -3852,6 +3856,9 @@ function sortLessonsByKind(list) {
     return byDate(b.startsAt, a.startsAt);
   });
 }
+function viewOf(lessonId, studentId) {
+  return ((db.views || {})[lessonId + '|' + studentId]) || null;
+}
 function watchProgress(l, s) {
   if (!l || !s) return 0;
   return ((db.watch || {})[l.id + '|' + s.id]) || 0;
@@ -3861,7 +3868,20 @@ function saveWatch(id, cur, dur) {
   var f = Math.min(1, Math.max(0, cur / dur));
   db.watch = db.watch || {};
   var k = id + '|' + sess.id;
-  if (f > (db.watch[k] || 0)) { db.watch[k] = f; saveDB(); }
+  if (f > (db.watch[k] || 0)) { db.watch[k] = f; saveLocalOnly(); }
+  /* the teacher can only see how far a student got if the number leaves this
+     device, so it goes to lesson_views a few seconds at a time */
+  var secs = Math.round(cur);
+  db.watchS = db.watchS || {};
+  var sent = db.watchS[k] || 0;
+  if (secs > 0 && secs - sent >= 10) {
+    db.watchS[k] = secs;
+    sbRest('lesson_views?lesson_id=eq.' + id + '&student_id=eq.' + sess.id, 'PATCH',
+      { watched_s: secs, last_opened_at: nowISO() }, { Prefer: 'return=representation' }).then(function (r) {
+      if (r && r.ok && r.body && r.body.length) return null;
+      return sbRest('lesson_views', 'POST', [{ lesson_id: id, student_id: sess.id, watched_s: secs, last_opened_at: nowISO() }], { Prefer: 'return=representation' });
+    }).catch(function () {});
+  }
 }
 
 function lessonKindLabel(k) {
@@ -5283,6 +5303,40 @@ function tAttendance(t) {
       '<div class="stat"><b id="c-late">' + counts.late + '</b><span>متأخر</span></div>' +
       '<div class="stat"><b id="c-absent">' + counts.absent + '</b><span>غايب</span></div>' +
     '</div>' +
+  '</section>';
+
+  /* who opened the lesson at all, who stopped halfway, who finished it */
+  var durS = Math.max(0, Math.round(Number(lesson.duration || 0) * 60));
+  if (!durS) { var mx = 0; studs.forEach(function (s) { var v = viewOf(lesson.id, s.id); if (v && v.s > mx) mx = v.s; }); durS = mx; }
+  var notOpen = [], halfway = [], finished = [];
+  studs.forEach(function (s) {
+    var v = viewOf(lesson.id, s.id);
+    var secs = v ? v.s : 0;
+    var pct = durS ? Math.min(1, secs / durS) : 0;
+    if (!v || secs < 5) notOpen.push({ s: s, pct: 0 });
+    else if (pct >= 0.9) finished.push({ s: s, pct: pct });
+    else halfway.push({ s: s, pct: pct });
+  });
+  function watchGroup(title, rows, tone, emptyTxt) {
+    return '<div class="watch-col"><div class="watch-head"><b>' + title + '</b><span class="pill ' + tone + '">' + rows.length + '</span></div>' +
+      (rows.length ? rows.map(function (x) {
+        return '<div class="watch-row"><img class="avatar" src="' + esc(x.s.photo || '') + '" alt="" />' +
+          '<div class="grow"><b>' + esc(x.s.name) + '</b>' +
+          (x.pct ? '<div class="lc-progress" style="margin-top:6px"><i style="width:' + Math.round(x.pct * 100) + '%"></i></div>' +
+            '<p class="muted-line sm">' + Math.round(x.pct * 100) + '% من الحصة</p>' : '') +
+          '</div></div>';
+      }).join('') : '<p class="muted-line sm">' + emptyTxt + '</p>') +
+    '</div>';
+  }
+  html += '<section class="t-card"><div class="card-head"><div><h3>متابعة المشاهدة</h3>' +
+      '<p class="card-sub">مين فتح الحصة، ومين خلّصها، ومين وقف في النص. الرقم بيتحدث من مشغّل الفيديو عند الطالب.</p></div>' +
+      '<span class="pill">' + esc(lesson.kind === 'recorded' ? 'حصة مسجلة' : lessonKindLabel(lesson.kind)) + '</span></div>' +
+    '<div class="watch-grid">' +
+      watchGroup('مافتحهاش', notOpen, 'ghost', 'الكل فتح الحصة.') +
+      watchGroup('في النص', halfway, 'warn', 'محدش واقف في النص.') +
+      watchGroup('خلّصها', finished, 'ok', 'لسه محدش خلّص.') +
+    '</div>' +
+    (durS ? '' : '<p class="muted-line sm" style="margin-top:10px">الحصة دي مش متسجل فيها مدة الفيديو، فالنسبة بتتحسب على أطول مشاهدة وصلها حد.</p>') +
   '</section>';
 
   html += '<section class="t-card"><h3>الطلبة (' + studs.length + ')</h3>';

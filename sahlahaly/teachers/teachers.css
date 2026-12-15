@@ -1670,3 +1670,12 @@ body.s-shell #app { min-height: 100vh; }
 
 /* an exam or a homework flies to the students the same way a lesson does */
 .row-item.rel-out { animation: relShrink 850ms cubic-bezier(.4, 0, .6, 1) forwards; transform-origin: 50% 40%; }
+
+/* the attendance board: three columns, one for each place a student can be */
+.watch-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.watch-col { background: rgba(255,255,255,.55); border: 1px solid rgba(15,23,42,.07); border-radius: 16px; padding: 12px 13px; }
+.watch-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: .86rem; }
+.watch-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px dashed rgba(15,23,42,.07); }
+.watch-row:first-of-type { border-top: 0; }
+.watch-row .avatar { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; background: rgba(15,23,42,.06); }
+@media (max-width: 900px) { .watch-grid { grid-template-columns: 1fr; } }
