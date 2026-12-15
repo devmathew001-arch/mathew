@@ -2041,3 +2041,21 @@ a, button, .row-item, .att-row, .pay-row, .pill { transition: transform .2s ease
 @media (prefers-reduced-motion: reduce) {
   .glass-top { transition: none; }
 }
+
+/* the light field, at the specificity it takes to win */
+html body.app-body, html body.app-body:not(.s-shell) {
+  background:
+    radial-gradient(1200px 760px at 96% -18%, #a78bfa 0%, transparent 55%),
+    radial-gradient(1000px 720px at -8% -12%, #22d3ee 0%, transparent 52%),
+    radial-gradient(980px 780px at 78% 118%, #fb7185 0%, transparent 55%),
+    radial-gradient(820px 680px at 6% 100%, #818cf8 0%, transparent 58%),
+    linear-gradient(155deg, #dbeafe, #ede9fe 48%, #fae8ff) !important;
+  background-attachment: fixed !important;
+}
+html body.app-body.s-shell {
+  background:
+    radial-gradient(1000px 700px at 90% -14%, #67e8f9 0%, transparent 55%),
+    radial-gradient(900px 680px at -6% 4%, #a5b4fc 0%, transparent 55%),
+    radial-gradient(820px 700px at 60% 116%, #fbcfe8 0%, transparent 58%),
+    linear-gradient(160deg, #e0f2fe, #eef2ff 50%, #fdf2f8) !important;
+}
