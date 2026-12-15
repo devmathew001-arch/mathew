@@ -1667,3 +1667,6 @@ body.s-shell #app { min-height: 100vh; }
   padding .3s cubic-bezier(.4, 0, .2, 1), transform .32s cubic-bezier(.4, 0, .2, 1), opacity .26s; }
 #app-tabs .tab span, #app-tabs .tab-ic { transition: opacity .22s, transform .3s; }
 .nav-collapsed #app-tabs .tab span { opacity: 0; transform: scale(.85); }
+
+/* an exam or a homework flies to the students the same way a lesson does */
+.row-item.rel-out { animation: relShrink 850ms cubic-bezier(.4, 0, .6, 1) forwards; transform-origin: 50% 40%; }
