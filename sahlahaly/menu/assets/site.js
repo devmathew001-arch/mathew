@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — public restaurant site + digital menu */
-import * as L from './lib.js?v=20';
+import * as L from './lib.js?v=21';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');
@@ -392,10 +392,14 @@ function openJoin() {
 }
 
 function openRecover() {
-  const fields = [{ name: 'phone', label: tr('رقم الموبايل اللي سجلت بيه', 'The phone you joined with'), placeholder: '01xxxxxxxxx' }];
+  const fields = [
+    { name: 'phone', label: tr('رقم الموبايل اللي سجلت بيه', 'The phone you joined with'), placeholder: '01xxxxxxxxx' },
+    { name: 'card_no', label: tr('رقم الكارت المطبوع على كارتك', 'Card number printed on your card'), placeholder: 'C1234567' }
+  ];
   const m = L.modal({
     title: tr('استرجع كارتك', 'Get your card back'),
-    body: `<p class="small muted" style="margin-bottom:12px">${tr('اكتب نفس الرقم اللي عملت بيه الكارت وهنجيبهولك.', 'Type the number you joined with and we will bring the card back.')}</p>
+    body: `<p class="small muted" style="margin-bottom:12px">${tr('اكتب رقم الموبايل ورقم الكارت اللي مطبوع على كارتك (أو اللي في رسالة الانضمام) وهنجيبهولك.',
+      'Enter your phone and the card number printed on your card (or in your join message) and we will bring it back.')}</p>
       <div class="f2">${L.buildForm(fields)}</div>`,
     footer: `<button class="btn" data-x2>${t('cancel')}</button><button class="btn primary" data-ok>${tr('هات الكارت', 'Find my card')}</button>`
   });
@@ -404,11 +408,14 @@ function openRecover() {
     const v = L.readForm(m.body, fields);
     const btn = m.el.querySelector('[data-ok]');
     btn.disabled = true;
-    const r = await L.api.rpc('card_by_phone', { p_slug: st.slug, p_phone: v.phone });
+    const r = await L.api.rpc('recover_card', { p_slug: st.slug, p_phone: v.phone, p_card_no: v.card_no });
     btn.disabled = false;
     if (!r.ok || !r.body?.ok) {
       const err = (r.body && r.body.error) || '';
-      const msg = err === 'no_card' ? tr('مفيش كارت بالرقم ده هنا. تقدر تعمل واحد جديد في ثانية.', 'No card with that number here. You can make one in a second.')
+      const msg = err === 'no_match' ? tr('الموبايل ورقم الكارت مش متطابقين. راجع الرقم، أو اعمل كارت جديد.', 'The phone and card number do not match. Check the number, or start a new card.')
+        : err === 'bad_input' ? tr('اكتب رقم الموبايل ورقم الكارت', 'Enter both your phone and your card number')
+        : err === 'plan_required' ? tr('كارت الولاء مش متاح في باقة المطعم الحالية', 'The card is not on this restaurant plan')
+        : err === 'no_card' ? tr('مفيش كارت بالرقم ده هنا. تقدر تعمل واحد جديد في ثانية.', 'No card with that number here. You can make one in a second.')
         : err === 'bad_phone' ? tr('اكتب رقم موبايل صحيح', 'Enter a valid phone number')
         : t('error');
       return L.toast(msg, 'bad');
