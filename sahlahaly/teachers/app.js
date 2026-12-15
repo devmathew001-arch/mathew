@@ -3069,7 +3069,7 @@ function tReports(t) {
     statCell(thisMonth.toLocaleString('en-US'), 'إيراد الشهر (ج.م)', '#/teacher/pay') +
     statCell(owed.toLocaleString('en-US'), 'مستني تأكيد (ج.م)', '#/teacher/pay') +
     statCell(attRate + '%', 'نسبة الحضور', '#/teacher/attendance') +
-    statCell(avgScore + '%', 'متوسط الدرجات', '#/teacher/grades') +
+    statCell(avgScore + '%', 'متوسط الدرجات', '#/teacher/exams') +
   '</div>';
 
   var byStage = {};
@@ -4699,7 +4699,7 @@ function viewStudentFile(id) {
       '<span class="pill ' + (x.teacherScore === null && x.essayPending ? 'warn' : 'ok') + '">' +
       (x.teacherScore === null && x.essayPending ? 'بيستنى تصحيح' : (x.autoScore + (x.teacherScore || 0)) + ' / ' + total) + '</span></div>';
   });
-  html += '<div class="form-actions"><a class="btn btn-glass btn-sm" href="#/teacher/grades">التصحيح</a></div></section>';
+  html += '</section>';
 
   html += '<section class="t-card"><div class="form-actions" style="margin:0">' +
     '<a class="btn btn-solid btn-sm" href="#/chat/dm:' + esc(t.id) + ':' + esc(st.id) + '">ابعت رسالة للطالب</a>' +
