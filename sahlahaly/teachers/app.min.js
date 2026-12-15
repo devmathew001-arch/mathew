@@ -873,7 +873,8 @@ function sbHydrateStudent() {
       /* the student's own attendance: without this every lesson looked missed,
          on the student portal and on the parent's view alike */
       sbRest('attendance?select=*').catch(function () { return { body: [] }; }),
-      sbRest('certificates?select=*&student_id=eq.' + srow.id + '&order=created_at').catch(function () { return { body: [] }; })
+      sbRest('certificates?select=*&student_id=eq.' + srow.id + '&order=created_at').catch(function () { return { body: [] }; }),
+      sbRest('announcements?select=*&teacher_id=eq.' + srow.teacher_id + '&order=created_at').catch(function () { return { body: [] }; })
     ]).then(function (a) {
       var trow = (a[0].body && a[0].body[0]) || null; if (!trow) return null;
       var st = a[1].body || [], ls = a[2].body || [];
@@ -907,6 +908,7 @@ function sbHydrateStudent() {
         return Object.assign({}, r.data || {}, { id: r.id, teacherId: trow.id, title: r.title,
           groupId: byId[r.stage_id] || ((r.data && (r.data.groupId || (r.data.target && r.data.target.stage))) || '') });
       });
+      db.announcements = arr(a[9] && a[9].body).map(annFromRow);
       db.certs = arr(a[8] && a[8].body).map(function (c) {
         return Object.assign({}, c.data || {}, { id: c.id, teacherId: c.teacher_id, studentId: c.student_id,
           title: c.title || '', url: c.file_url || '', at: c.created_at });
