@@ -2672,6 +2672,7 @@ function pubPriceLine(t, d) {
 function pubLayoutA(t, d, extra) {
   document.documentElement.classList.add('pub-page');
   extra = extra || {};
+  var revsHtml = extra.reviews || '';
   var h = pubHeadBits(t);
   var cover = t.cover || '';
   var html = '<div class="pv pv-a">' +
@@ -2752,6 +2753,7 @@ function pubLayoutA(t, d, extra) {
     }).join('') + '</div></section>';
   }
   if (extra.share) html += '<section class="pv-a-sec pv-a-share-wrap">' + extra.share + '</section>';
+  if (revsHtml) html += revsHtml;
   if (extra.faq) html += extra.faq;
   /* the form lives in the blurred overlay, opened by the سجّل معايا button */
   if (ui.regOpen) {
@@ -2884,7 +2886,29 @@ function viewPublicTeacher(slug) {
     (waLink ? '<a class="pv-btn pv-btn-ghost" href="' + esc(waLink) + '" target="_blank" rel="noopener noreferrer">واتساب · ' + esc(t.whatsapp) + '</a>' : '') +
     '<button type="button" class="pv-btn pv-btn-ghost" onclick=\'return waShare(' + JSON.stringify('صفحة ' + (t.name || '') + ' على سهلها لي').replace(/'/g, '&#39;') + ')\'>شارك لينك الصفحة</button>' +
   '</div>';
-  return pubLayoutA(t, pubShared(t), { top: ownBanner, faq: faqBlock, share: shareBlock, waLink: waLink });
+  var revsBlock = '';
+  if (t.pubRevs === undefined) {
+    sbRest('reviews?select=*&teacher_id=eq.' + t.id).then(function (r) {
+      t.pubRevs = (r.body || []).map(function (x) {
+        return Object.assign({}, x.data || {}, { id: x.id, teacherId: x.teacher_id, studentId: x.student_id,
+          rating: x.rating || 0, body: x.body, at: x.created_at });
+      }).filter(revShown);
+      render();
+    }).catch(function () { t.pubRevs = []; });
+    t.pubRevs = [];
+  }
+  if (t.pubRevs && t.pubRevs.length) {
+    revsBlock = '<section class="pv-a-sec pv-a-revs"><h2>آراء الطلبة</h2>' +
+      t.pubRevs.slice(0, 6).map(function (c) {
+        var st = getStudent(c.studentId) || {};
+        var stars = '';
+        for (var i = 1; i <= 5; i++) stars += (i <= Number(c.rating || 0) ? '★' : '☆');
+        return '<article class="pv-a-rev"><div class="pv-a-rev-t"><b>' + esc(st.name || 'طالب') + '</b>' +
+          (c.rating ? '<span class="pv-a-stars">' + stars + '</span>' : '') + '</div>' +
+          '<p>' + esc(c.body || '') + '</p></article>';
+      }).join('') + '</section>';
+  }
+  return pubLayoutA(t, pubShared(t), { top: ownBanner, faq: faqBlock, share: shareBlock, waLink: waLink, reviews: revsBlock });
   return html;
 }
 /* ---------- teacher shell ---------- */
@@ -4862,6 +4886,8 @@ function tReviews(t) {
           (stg ? '<span class="pill ghost">' + esc(stg) + '</span>' : '') +
           '<span class="post-time">' + esc(when(c.at)) + '</span>' +
           '<span class="grow"></span>' +
+          '<span class="pill ' + (revShown(c) ? 'ok' : 'warn') + '">' + (revShown(c) ? 'ظاهر على صفحتك' : 'مش ظاهر') + '</span>' +
+          '<button type="button" class="btn btn-solid btn-sm" data-act="rev-pub" data-id="' + esc(c.id) + '">' + (revShown(c) ? 'شيلها من الصفحة' : 'اعرضها على الصفحة') + '</button>' +
           '<button type="button" class="btn btn-glass btn-sm" data-act="open-student" data-id="' + esc(c.studentId) + '">ملف الطالب</button>' +
         '</div>' +
       '</article>';
@@ -5104,6 +5130,8 @@ function sPay(s) {
   return html;
 }
 
+function revShown(c) { return !!(c && (c.published === true || c.pub === true)); }
+
 function sCommentBox(s) {
   var t = getTeacher(s.teacherId);
   if (!t) return '';
@@ -5114,7 +5142,8 @@ function sCommentBox(s) {
     stars += '<label class="rate-star' + (i <= myRating ? ' on' : '') + '"><input type="radio" name="rating" value="' + i + '"' + (i === myRating ? ' checked' : '') + ' /><span>' + i + '</span></label>';
   }
   return '<section class="t-card"><h3>رأيك في ' + esc(t.name) + '</h3>' +
-    (mine ? '<p class="muted-line">آخر رأي كتبته: ' + esc(mine.body) + (mine.rating ? ' · ' + '★'.repeat(Number(mine.rating)) : '') + '</p>' : '') +
+    (mine ? '<p class="muted-line">آخر رأي كتبته: ' + esc(mine.body) + (mine.rating ? ' · ' + '★'.repeat(Number(mine.rating)) : '') + '</p>' +
+      '<p class="muted-line">' + (revShown(mine) ? '<span class="pill ok">ظاهر على صفحة المدرس</span>' : '<span class="pill warn">مستني موافقة المدرس ينشره</span>') + '</p>' : '') +
     '<form data-form="comment-add" novalidate>' +
       '<div class="field-block"><label>تقييمك</label><div class="rate-row">' + stars + '</div></div>' +
       '<textarea name="body" rows="2" placeholder="اكتب رأيك في الشرح والحصص…"></textarea>' +
@@ -6954,6 +6983,15 @@ function onClick(e) {
       break;
     }
     case 'new-ann-stage': ui.compose = 'ann'; ui.annStage = id || ui.annStage; go('#/teacher/announcements'); break;
+    case 'rev-pub': {
+      var rv = (db.comments || []).filter(function (x) { return x.id === id; })[0];
+      if (!rv) break;
+      rv.published = !revShown(rv);
+      saveDB();
+      toast(rv.published ? 'الرأي بقى ظاهر على صفحتك' : 'الرأي اتشال من صفحتك');
+      render();
+      break;
+    }
     case 'cert-draw': {
       var ct = getTeacher(sess.id);
       var cs = getStudent(ui.certStudent || (myStudents(ct.id)[0] || {}).id);
@@ -8003,8 +8041,9 @@ function onSubmit(e) {
   if (kind === 'comment-add') {
     var sc = getStudent(sess.id);
     if (!d.body || String(d.body).trim().length < 3) { toast('اكتب رأيك الأول'); return; }
-    db.comments.push({ id: uid('cm-'), teacherId: sc.teacherId, studentId: sc.id, rating: Number(d.rating) || 0, body: String(d.body).trim(), at: nowISO() });
-    saveDB(); toast('رأيك اتنشر للمدرس'); render(); return;
+    db.comments.push({ id: uid('cm-'), teacherId: sc.teacherId, studentId: sc.id, rating: Number(d.rating) || 0,
+      body: String(d.body).trim(), published: false, at: nowISO() });
+    saveDB(); toast('وصل رأيك للمدرس، وهينشر على صفحته لما يوافق'); render(); return;
   }
 
   if (kind === 'pay-send') {

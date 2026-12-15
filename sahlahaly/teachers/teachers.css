@@ -1617,3 +1617,12 @@ body.s-shell #app { min-height: 100vh; }
   body.app-body:not(.s-shell) .app-top-in .spacer{order:9;flex:1 1 auto;margin-inline-start:0}
   body.app-body:not(.s-shell) .app-top-in .acct{margin-inline-start:0}
 }
+
+/* what the students said, on the public page: only the reviews he published */
+.pv-a-revs h2 { font-size: clamp(1.2rem, 2.4vw, 1.6rem); margin: 0 0 14px; }
+.pv-a-revs { display: grid; gap: 12px; }
+.pv-a-rev { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 18px; padding: 16px 18px; }
+.pv-a-rev-t { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.pv-a-rev-t b { font-size: .95rem; color: #fff; }
+.pv-a-stars { color: #f5c451; letter-spacing: 2px; font-size: .95rem; }
+.pv-a-rev p { margin: 0; font-size: .92rem; line-height: 1.8; color: rgba(226,235,248,.86); }
