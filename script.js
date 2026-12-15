@@ -10,6 +10,47 @@
   var yearEl = document.getElementById("year");
   if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 
+  /* ---------------- copy email ---------------- */
+  var copyBtn = document.getElementById("copy-mail");
+  if (copyBtn) {
+    var copyLabel = copyBtn.querySelector(".copy-mail-label");
+    var copyStatus = document.getElementById("copy-status");
+    var copyTimer = 0;
+    var copyDone = function (ok) {
+      if (copyLabel) copyLabel.textContent = ok ? "Copied" : "Press to retry";
+      copyBtn.classList.toggle("is-done", ok);
+      if (copyStatus) copyStatus.textContent = ok ? "Email address copied" : "Could not copy the email address";
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(function () {
+        if (copyLabel) copyLabel.textContent = "Copy";
+        copyBtn.classList.remove("is-done");
+        if (copyStatus) copyStatus.textContent = "";
+      }, 2000);
+    };
+    var copyLegacy = function (value) {
+      var ta = document.createElement("textarea");
+      ta.value = value;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      ta.style.left = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      copyDone(ok);
+    };
+    copyBtn.addEventListener("click", function () {
+      var value = copyBtn.getAttribute("data-copy") || "";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(value).then(function () { copyDone(true); }, function () { copyLegacy(value); });
+      } else {
+        copyLegacy(value);
+      }
+    });
+  }
+
   /* ---------------- nav state ---------------- */
   var nav = document.getElementById("nav");
   var lastStuck = false;
