@@ -4397,7 +4397,7 @@ function tWork(t, kind) {
             { value: 'electronic', label: 'إلكتروني — أسئلة جوه النظام' },
             { value: 'paper', label: 'ورقي — ارفع الورقة والطالب يحلها ويصوّرها' }
           ] }) +
-          selectField({ name: 'release', label: 'الدرجة تظهر إمتى؟', required: true, value: 'review', empty: '', options: [
+          selectField({ name: 'release', label: 'درجة الإجابات المكتوبة تظهر إمتى؟', required: true, value: 'review', empty: '', hint: 'صح وغلط والاختيار من متعدد بيتصححوا وبيظهر للطالب على طول، مهما اختارت هنا.', options: [
             { value: 'review', label: 'بعد ما أراجعها وأعتمدها' },
             { value: 'instant', label: 'على طول بعد التسليم' }
           ] }) +
@@ -4524,7 +4524,8 @@ function workEditor(t, w, kind) {
     '<div class="lc-tags">' +
       '<span class="pill">' + (w.type === 'paper' ? 'ورقي' : 'إلكتروني') + '</span>' +
       '<span class="pill">' + esc(workTargetLabel(w)) + '</span>' +
-      '<span class="pill ' + (w.release === 'instant' ? 'ok' : '') + '">' + (w.release === 'instant' ? 'الدرجة على طول' : 'الدرجة بعد الاعتماد') + '</span>' +
+      '<span class="pill ok">الموضوعي على طول</span>' +
+      '<span class="pill ' + (w.release === 'instant' ? 'ok' : '') + '">' + (w.release === 'instant' ? 'المكتوب كمان على طول' : 'المكتوب بعد الاعتماد') + '</span>' +
       '<span class="pill">' + qs.length + ' سؤال · ' + total + ' درجة</span>' +
       '<span class="pill">' + subs.length + ' تسليم</span>' +
       '<span class="pill ' + (w.published ? 'ok' : 'warn') + '">' + (w.published ? 'منشور' : 'مسودة') + '</span>' +
@@ -8476,8 +8477,8 @@ function onSubmit(e) {
       shortScore: sc.shortScore, shortMax: sc.shortMax, manualPoints: sc.manualPoints,
       pending: sc.pending, essayPending: sc.pending.length > 0,
       teacherScore: sc.pending.length ? null : 0,
-      releasedAt: (w3.type === 'paper' || sc.pending.length) ? null : nowISO(),
-      instant: w3.release === 'instant',
+      releasedAt: (w3.type === 'paper' || (sc.pending.length && w3.release !== 'instant')) ? null : nowISO(),
+      instant: true,
       textAnswer: d.answerText || '',
       submittedAt: nowISO(), fileId: d.answerFile || ''
     };
