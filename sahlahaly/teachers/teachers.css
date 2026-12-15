@@ -1626,3 +1626,20 @@ body.s-shell #app { min-height: 100vh; }
 .pv-a-rev-t b { font-size: .95rem; color: #fff; }
 .pv-a-stars { color: #f5c451; letter-spacing: 2px; font-size: .95rem; }
 .pv-a-rev p { margin: 0; font-size: .92rem; line-height: 1.8; color: rgba(226,235,248,.86); }
+
+/* finishing a lesson: it shrinks into a dot, floats up, and lands with the students */
+.check-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 14px; margin-top: 6px; }
+.post.rel-out { animation: relShrink 850ms cubic-bezier(.4, 0, .6, 1) forwards; transform-origin: 50% 40%; }
+@keyframes relShrink {
+  0%   { transform: scale(1); border-radius: 22px; opacity: 1; }
+  55%  { transform: scale(.55) translateY(-40px); border-radius: 60px; opacity: .85; }
+  100% { transform: scale(.06) translateY(-220px); border-radius: 999px; opacity: 0; }
+}
+.rel-dot { position: fixed; z-index: 90; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #38bdf8, #0f766e 70%); box-shadow: 0 10px 30px -6px rgba(15,118,110,.65);
+  animation: relFly 900ms cubic-bezier(.4, 0, .6, 1) forwards; pointer-events: none; }
+@keyframes relFly {
+  0%   { transform: translateY(0) scale(2.4); opacity: 0; }
+  35%  { opacity: 1; }
+  100% { transform: translateY(-46vh) scale(1); opacity: 0; }
+}

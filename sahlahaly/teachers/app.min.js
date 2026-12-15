@@ -1337,9 +1337,26 @@ function attendanceFor(lessonId, sid) {
   return null;
 }
 function lessonVisibleTo(lesson, st) {
-  if (lesson.publishAt && parseTS(lesson.publishAt) > new Date()) return false;
+  /* a live lesson appears to students before it starts, not the moment it is
+     created: the teacher sets the time, and the rule is 15 minutes before it */
+  var pub = lesson.publishAt;
+  if (!pub && lesson.kind === 'live' && lesson.startsAt) {
+    pub = new Date(parseTS(lesson.startsAt).getTime() - 15 * 60000).toISOString();
+  }
+  if (pub && parseTS(pub) > new Date()) return false;
+  if (lesson.audience && lesson.audience !== 'all' && String(st.grade || '') !== String(lesson.audience)) return false;
   if (!lesson.groupId) return true;
   return studentGroupIds(st).indexOf(lesson.groupId) > -1;
+}
+/* how many students already hold a seat: paid for it, or attended it */
+function lessonSeatsTaken(l) {
+  var tid = l.teacherId;
+  var paid = (db.payReqs || []).filter(function (r) { return r.lessonId === l.id && r.status === 'confirmed'; }).length;
+  var att = (db.attendance || []).filter(function (a) { return a.lessonId === l.id; }).length;
+  return Math.max(paid, att);
+}
+function lessonFull(l) {
+  return Number(l.capacity) > 0 && lessonSeatsTaken(l) >= Number(l.capacity);
 }
 function videoSrc(l) {
   if (!l) return '';
@@ -2973,8 +2990,11 @@ function tLive(t) {
   function row(l, status, tone) {
     var g = l.groupId ? getGroup(l.groupId) : null;
     var link = l.streamUrl || room;
+    var vis = l.publishAt ? when(l.publishAt) : (l.startsAt ? when(new Date(parseTS(l.startsAt).getTime() - 15 * 60000).toISOString()) : '');
     return '<div class="att-row"><div class="grow"><b>' + esc(l.title) + '</b>' +
-      '<p>' + (g ? esc(g.name) + ' · ' : '') + esc(when(l.startsAt)) + (l.duration ? ' · ' + esc(l.duration) + ' دقيقة' : '') + '</p></div>' +
+      '<p>' + (g ? esc(g.name) + ' · ' : '') + esc(when(l.startsAt)) + (l.duration ? ' · ' + esc(l.duration) + ' دقيقة' : '') +
+        (vis ? ' · تظهر للطلبة ' + esc(vis) : ' · ميعادها مش محدد') +
+        (Number(l.capacity) ? ' · ' + lessonSeatsTaken(l) + '/' + Number(l.capacity) + ' مكان' : '') + '</p></div>' +
       '<span class="pill ' + tone + '">' + status + '</span>' +
       '<a class="btn btn-glass btn-sm" href="' + esc(link) + '" target="_blank" rel="noopener">افتح الغرفة</a>' +
       '<button type="button" class="btn btn-glass btn-sm" data-act="copy-url" data-url="' + esc(link) + '">انسخ اللينك</button>' +
@@ -3864,12 +3884,12 @@ function tLessons(t) {
           '<div class="kind-grid">' + seg('live', 'بث مباشر', 'لينك زووم أو ميت') + seg('recorded', 'حصة مسجلة', 'فيديو وصورة غلاف') + seg('centre', 'في المركز', 'مكان وميعاد') + '</div>' +
         '</div>' +
         '<div class="form-grid2" style="margin-top:14px">' +
+          selectField({ name: 'audience', label: 'الحصة لمين؟', value: L.audience || 'all', empty: '', options: [{ value: 'all', label: 'جميع الطلاب' }].concat(groups.map(function (g) { return { value: g.id, label: 'الصف: ' + g.name }; })) }) +
           selectField({ name: 'groupId', label: 'المرحلة', required: true, value: L.groupId || (groups[0] ? groups[0].id : ''), empty: 'اختار المرحلة', options: groups.map(function (g) { return { value: g.id, label: g.name }; }) }) +
           field({ name: 'startsAt', label: 'ميعاد الحصة', type: 'datetime-local', value: L.startsAt ? dtLocal(L.startsAt) : '', required: true }) +
           field({ name: 'duration', label: 'المدة بالدقايق', type: 'number', value: L.duration || 60, required: true }) +
           field({ name: 'publishAt', label: 'الحصة تظهر للطلبة امتى؟', type: 'datetime-local', value: L.publishAt ? dtLocal(L.publishAt) : '', hint: 'سيبها فاضية عشان تظهر على طول. لو حددت وقت، الطالب مش هيشوفها قبله.' }) +
-          ((getTeacher(sess.id).pay || {}).model === 'perLesson' ? field({ name: 'price', label: 'سعر الحصة دي (ج.م)', type: 'number', value: L.price || '', placeholder: 'سعر الحصة دي بالجنيه', hint: 'لكل حصة سعرها. بيظهر للزوار في صفحتك.' }) : '') +
-          field({ name: 'capacity', label: 'أقصى عدد (لو ليها عدد)', type: 'number', value: L.capacity || '', hint: 'بتظهر للطالب كعدد الأماكن.' }) +
+          field({ name: 'capacity', label: 'أقصى عدد طلاب في الحصة', type: 'number', value: L.capacity || '', hint: 'سيبها فاضية لو مفيش حد أقصى.' }) +
         '</div>' +
         '<div data-when="live"' + (kind === 'live' ? '' : ' hidden') + '>' +
           field({ name: 'streamUrl', label: 'لينك الحصة (Zoom أو Google Meet)', placeholder: 'https://meet.google.com/…', value: L.streamUrl || '', hint: 'اللينك ده بيتحفظ على الحصة نفسها، وطالب الحصة بس هو اللي بيشوف زرار «ادخل البث».' }) +
@@ -3886,7 +3906,18 @@ function tLessons(t) {
           field({ name: 'location', label: 'مكان المركز', placeholder: 'مركز النور — شارع الجيش', value: L.location || '' }) +
           field({ name: 'mapUrl', label: 'لينك موقع المركز', placeholder: 'https://maps.google.com/…', value: L.mapUrl || '', hint: 'الطالب بيفتحه من حصصه عشان يوصل.' }) +
         '</div>' +
-        '<label class="check-row"><input type="checkbox" name="trial"' + (L.trial ? ' checked' : '') + ' /> حصة تجريبية للطلبة الجداد</label>' +
+        '<div class="field-block" style="margin-top:6px"><label>سعر الحصة دي</label>' +
+          '<div class="row-inline" style="gap:10px;align-items:flex-end">' +
+            field({ name: 'price', label: 'بالجنيه (0 = مجانية)', type: 'number', value: L.price || 0, placeholder: '0' }) +
+          '</div>' +
+          '<div class="field-block" style="margin-top:10px"><label>طرق الدفع اللي تقبلها في الحصة دي</label>' +
+            '<div class="check-grid">' + [['bank', 'تحويل بنكي'], ['instapay', 'إنستا باي'], ['wallet', 'محفظة إلكترونية'], ['fawry', 'فوري']].map(function (m) {
+              var on = !L.payMethods || L.payMethods.indexOf(m[0]) > -1;
+              return '<label class="check-row"><input type="checkbox" name="payMethod" value="' + m[0] + '"' + (on ? ' checked' : '') + ' /> ' + m[1] + '</label>';
+            }).join('') + '</div>' +
+            '<p class="fhint">الطالب بيدفع ويصوّر التحويل، والحصة بتفتح بعد ما توافق على الدفع.</p>' +
+          '</div>' +
+        '</div>' +
         field({ name: 'desc', label: 'وصف الحصة', textarea: true, value: L.desc || '', placeholder: 'هنشرح إيه، وإيه المطلوب قبل الحصة.' }) +
         '<div class="form-grid2" style="margin-top:12px">' +
           fileSlot('handoutId', 'ورقة الحصة', 'PDF أو صورة', L.handoutId) +
@@ -3939,7 +3970,7 @@ function tLessons(t) {
         '<div class="post-meta">' +
           '<span>🗓 ' + esc(when(l.startsAt)) + '</span>' +
           '<span>⏱ ' + esc(String(l.duration || 60)) + ' دقيقة</span>' +
-          (l.trial ? '<span class="pill trial">حصة تجريبية</span>' : '') +
+          (Number(l.capacity) ? '<span>الأماكن ' + lessonSeatsTaken(l) + '/' + Number(l.capacity) + '</span>' : '') +
           (gs.length ? '<span>' + gs.length + ' طالب</span>' : '') +
         '</div>' +
         (l.desc ? '<div class="post-body"><p>' + esc(l.desc) + '</p></div>' : '') +
@@ -3957,6 +3988,9 @@ function tLessons(t) {
             '<button type="button" class="btn btn-glass btn-sm" data-act="copy-url" data-url="' + esc(l.streamUrl) + '">انسخ اللينك</button>' : '') +
           (l.kind === 'live' && !l.streamUrl ? '<a class="btn btn-glass btn-sm" href="#/teacher/lessons/' + esc(l.id) + '">حط لينك الحصة</a>' : '') +
           (l.kind === 'recorded' && l.videoUrl ? '<a class="btn btn-glass btn-sm" href="' + esc(l.videoUrl) + '" target="_blank" rel="noopener noreferrer">الفيديو</a>' : '') +
+          (l.kind === 'live' ? (l.released
+              ? '<span class="pill ok">نزلت للطلبة</span>'
+              : '<button type="button" class="btn btn-solid btn-sm" data-act="lesson-release" data-id="' + esc(l.id) + '">خلصت — نزّلها للطلبة</button>') : '') +
           '<a class="btn btn-glass btn-sm" href="#/teacher/attendance/' + esc(l.id) + '">الحضور</a>' +
           '<button type="button" class="btn btn-glass btn-sm" data-act="edit-lesson" data-id="' + esc(l.id) + '">تعديل</button>' +
           '<button type="button" class="btn btn-glass btn-sm" data-act="del-lesson" data-id="' + esc(l.id) + '">مسح</button>' +
@@ -5077,6 +5111,10 @@ function sPay(s) {
     return '<div class="col-row"><span>' + esc(label) + '</span><b>' + esc(val) + '</b>' + (obj.holder ? '<i>' + esc(obj.holder) + '</i>' : '') + '</div>';
   }
   var payLessonObj = ui.payLesson ? getLesson(ui.payLesson) : null;
+  if (payLessonObj && payLessonObj.payMethods && payLessonObj.payMethods.length) {
+    var allowed = payLessonObj.payMethods;
+    ways = ways.filter(function (w) { return allowed.indexOf(w[0]) > -1; });
+  }
   var myPkg = pkgOfStudent(s);
   var myPkgL = myPkg ? pkgLeftOf(s) : null;
   var html = (myPkg
@@ -5105,9 +5143,12 @@ function sPay(s) {
         : '<p class="muted-line">لسه مدفعتش. حوّل على أي طريقة من تحت وارفع صورة التحويل.</p>') +
   '</section>';
 
+  var allowWays = (payLessonObj && payLessonObj.payMethods && payLessonObj.payMethods.length) ? payLessonObj.payMethods : null;
+  function allow(k) { return !allowWays || allowWays.indexOf(k) > -1; }
   html += '<section class="t-card"><h3>طرق التحصيل</h3>' +
     ((t && t.demo) ? '<p class="muted-line">دي بيانات تجريبية للعرض. المدرس الحقيقي هو اللي بيعرض طرق التحصيل بتاعته.</p>' :
-    (line('إنستاباي', col.instapay) + line('فودافون كاش / محفظة', col.wallet) + line('فوري', col.fawry) ||
+    ((allow('bank') ? line('تحويل بنكي', col.bank) : '') + (allow('instapay') ? line('إنستاباي', col.instapay) : '') +
+      (allow('wallet') ? line('فودافون كاش / محفظة', col.wallet) : '') + (allow('fawry') ? line('فوري', col.fawry) : '') ||
       '<p class="muted-line">المدرس لسه مضافش طرق تحصيل. كلمه على واتساب.</p>')) +
   '</section>';
 
@@ -6130,7 +6171,10 @@ function lessonCard(l, s, big) {
   var actions = '';
   var joinNote = '';
   var locked = !lessonUnlocked(l, s);
-  if (locked) {
+  if (locked && lessonFull(l)) {
+    actions += '<span class="pill bad">الحصة كاملة</span>';
+    joinNote = '<p class="muted-line sm lc-join-note">الأماكن خلصت في الحصة دي. كلم المدرس لو عايز تحضر.</p>';
+  } else if (locked) {
     var payPending = (db.payReqs || []).some(function (r) { return r.studentId === s.id && r.lessonId === l.id && r.status === 'pending'; });
     actions += payPending
       ? '<span class="pill warn">التحويل مستني تأكيد المدرس</span>'
@@ -6983,6 +7027,29 @@ function onClick(e) {
       break;
     }
     case 'new-ann-stage': ui.compose = 'ann'; ui.annStage = id || ui.annStage; go('#/teacher/announcements'); break;
+    case 'lesson-release': {
+      var lr = getLesson(id);
+      if (!lr) break;
+      var card = el.closest('.post') || el.closest('.att-row');
+      if (card) {
+        card.classList.add('rel-out');
+        var dot = document.createElement('div');
+        dot.className = 'rel-dot';
+        var r = card.getBoundingClientRect();
+        dot.style.left = Math.round(r.left + r.width / 2) + 'px';
+        dot.style.top = Math.round(r.top + r.height / 2) + 'px';
+        document.body.appendChild(dot);
+        setTimeout(function () { if (dot.parentNode) dot.parentNode.removeChild(dot); }, 1400);
+      }
+      setTimeout(function () {
+        lr.released = true;
+        lr.publishAt = nowISO();
+        saveDB();
+        toast('الحصة نزلت للطلبة');
+        render();
+      }, 850);
+      break;
+    }
     case 'rev-pub': {
       var rv = (db.comments || []).filter(function (x) { return x.id === id; })[0];
       if (!rv) break;
@@ -7775,8 +7842,11 @@ function onSubmit(e) {
       teacherId: t3.id, title: d.title, groupId: d.groupId, kind: d.kind,
       startsAt: fromDTLocal(d.startsAt), duration: Number(d.duration || 60), desc: d.desc || '',
       streamUrl: d.streamUrl || '', videoUrl: d.videoUrl || '', location: d.location || '', cover: d['l-cover'] || '',
-      mapUrl: d.mapUrl || '', trial: !!d.trial, capacity: Number(d.capacity || 0),
-      publishAt: d.publishAt ? fromDTLocal(d.publishAt) : '', videoSource: d.videoSource || 'youtube', videoFileId: d.videoFileId || '',
+      mapUrl: d.mapUrl || '', trial: false, capacity: Number(d.capacity || 0),
+      audience: d.audience || 'all',
+      payMethods: [].slice.call(form.querySelectorAll('[name="payMethod"]:checked')).map(function (x) { return x.value; }),
+      publishAt: d.publishAt ? fromDTLocal(d.publishAt) : (d.kind === 'live' && d.startsAt ? new Date(parseTS(fromDTLocal(d.startsAt)).getTime() - 15 * 60000).toISOString() : ''),
+      videoSource: d.videoSource || 'youtube', videoFileId: d.videoFileId || '',
       handoutId: d.handoutId || '', bookId: d.bookId || '',
       price: (d.price !== undefined && Number(d.price) > 0) ? Number(d.price) : 0
     };
