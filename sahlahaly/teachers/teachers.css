@@ -2145,3 +2145,5 @@ body.app-body:has(#gsi-btn) .field-block label{color:#334155;font-weight:600}
 /* report cards keep their own height instead of stretching into empty space */
 .t-split{align-items:start}
 .t-split > .t-card{margin-bottom:0}
+.t-split{align-items:start;min-height:0}
+.t-split>.t-card{height:auto}
