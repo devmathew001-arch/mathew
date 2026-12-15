@@ -1209,7 +1209,9 @@ function sbPushStudent(st) {
 }
 
 function sbPullModules(t) {
-  var tid = t.id;
+  /* callers pass either a teacher object or just its id; never fire a query with "undefined" */
+  var tid = (t && typeof t === 'object') ? t.id : t;
+  if (!tid || tid === 'undefined') return Promise.resolve();
   return Promise.all([
     sbRest('classrooms?select=*&teacher_id=eq.' + tid),
     sbRest('announcements?select=*&teacher_id=eq.' + tid + '&order=created_at'),

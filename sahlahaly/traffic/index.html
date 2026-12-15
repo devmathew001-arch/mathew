@@ -35,7 +35,17 @@
   <nav class="nav-links"><a href="/">الرئيسية</a><a href="/owners/">لوحة المالك</a><a href="/support">الدعم</a></nav>
 </div></header>
 
-<main class="wrap">
+<main class="wrap" id="gate" hidden>
+  <section class="hero" style="padding:70px 0 30px">
+    <div class="card" style="max-width:520px;margin:0 auto;text-align:center;padding:34px 26px">
+      <h1 style="font-size:1.35rem;margin:0 0 10px" id="gate-title">لوحة الزيارات للمالك بس</h1>
+      <p class="sub" style="margin:0 auto 20px;font-size:.92rem" id="gate-note">سجّل دخولك بحساب المالك، وبعدها الأرقام هتفتح.</p>
+      <a class="btn btn-solid" href="/owners/" id="gate-cta">دخول لوحة المالك</a>
+    </div>
+  </section>
+</main>
+
+<main class="wrap" id="dash" hidden>
   <section class="hero" style="padding:44px 0 8px">
     <p class="kicker">لوحة الزيارات</p>
     <h1 style="font-size:clamp(1.5rem,3.4vw,2.3rem)">مين جالك منين — جوجل ولا محركات الـ AI؟</h1>
@@ -72,115 +82,166 @@
 <footer><div class="wrap foot-in"><div>© 2026 سهلها لي</div>
   <nav class="foot-links"><a href="/">الرئيسية</a><a href="/owners/">لوحة المالك</a></nav></div></footer>
 
-<script>
-(function () {
-  var U = 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co';
-  var K = 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB';
-  var H = { apikey: K, Authorization: 'Bearer ' + K, 'Content-Type': 'application/json' };
-  var days = 7;
+<script type="module">
+import { U, K, loadSession, refreshSession } from '/owners/core.js?v=11';
 
-  var AI = [
-    ['chatgpt.com','ChatGPT'],['chat.openai.com','ChatGPT'],['openai.com','ChatGPT'],
-    ['perplexity.ai','Perplexity'],['gemini.google.com','Gemini'],['bard.google.com','Gemini'],
-    ['copilot.microsoft.com','Copilot'],['claude.ai','Claude'],['you.com','You.com'],
-    ['phind.com','Phind'],['poe.com','Poe'],['deepseek.com','DeepSeek'],['grok.com','Grok'],
-    ['x.ai','Grok'],['chat.mistral.ai','Le Chat'],['kagi.com','Kagi'],['andisearch.com','Andi']
-  ];
-  var SEARCH = [
-    ['google.','بحث جوجل'],['bing.com','Bing'],['search.yahoo','Yahoo'],['duckduckgo','DuckDuckGo'],
-    ['yandex','Yandex'],['baidu','Baidu'],['ecosia','Ecosia'],['brave.com','Brave Search'],['qwant','Qwant']
-  ];
-  var SOCIAL = [['facebook','فيسبوك'],['instagram','إنستجرام'],['tiktok','تيك توك'],['linkedin','لينكدإن'],['x.com','X'],['twitter','X'],['t.co','X'],['whatsapp','واتساب'],['wa.me','واتساب'],['telegram','تليجرام'],['youtube','يوتيوب'],['reddit','Reddit']];
+var days = 7;
 
-  var GROUP_AR = { search: 'محركات بحث', ai: 'محركات AI', social: 'سوشيال', direct: 'مباشر', ref: 'موقع تاني' };
+var AI = [
+  ['chatgpt.com','ChatGPT'],['chat.openai.com','ChatGPT'],['openai.com','ChatGPT'],
+  ['perplexity.ai','Perplexity'],['gemini.google.com','Gemini'],['bard.google.com','Gemini'],
+  ['copilot.microsoft.com','Copilot'],['claude.ai','Claude'],['you.com','You.com'],
+  ['phind.com','Phind'],['poe.com','Poe'],['deepseek.com','DeepSeek'],['grok.com','Grok'],
+  ['x.ai','Grok'],['chat.mistral.ai','Le Chat'],['kagi.com','Kagi'],['andisearch.com','Andi']
+];
+var SEARCH = [
+  ['google.','بحث جوجل'],['bing.com','Bing'],['search.yahoo','Yahoo'],['duckduckgo','DuckDuckGo'],
+  ['yandex','Yandex'],['baidu','Baidu'],['ecosia','Ecosia'],['brave.com','Brave Search'],['qwant','Qwant']
+];
+var SOCIAL = [['facebook','فيسبوك'],['instagram','إنستجرام'],['tiktok','تيك توك'],['linkedin','لينكدإن'],['x.com','X'],['twitter','X'],['t.co','X'],['whatsapp','واتساب'],['wa.me','واتساب'],['telegram','تليجرام'],['youtube','يوتيوب'],['reddit','Reddit']];
+var GROUP_AR = { search: 'محركات بحث', ai: 'محركات AI', social: 'سوشيال', direct: 'مباشر', ref: 'موقع تاني' };
 
-  function classify(ref) {
-    if (!ref) return { group: 'direct', engine: 'مباشر' };
-    var h = '';
-    try { h = new URL(ref).hostname.toLowerCase(); } catch (e) { h = String(ref).toLowerCase(); }
-    var i;
-    for (i = 0; i < AI.length; i++) if (h.indexOf(AI[i][0]) > -1) return { group: 'ai', engine: AI[i][1] };
-    for (i = 0; i < SEARCH.length; i++) if (h.indexOf(SEARCH[i][0]) > -1) return { group: 'search', engine: SEARCH[i][1] };
-    for (i = 0; i < SOCIAL.length; i++) if (h.indexOf(SOCIAL[i][0]) > -1) return { group: 'social', engine: SOCIAL[i][1] };
-    return { group: 'ref', engine: h.replace(/^www\./, '') };
+function classify(ref) {
+  if (!ref) return { group: 'direct', engine: 'مباشر' };
+  var h = '';
+  try { h = new URL(ref).hostname.toLowerCase(); } catch (e) { h = String(ref).toLowerCase(); }
+  var i;
+  for (i = 0; i < AI.length; i++) if (h.indexOf(AI[i][0]) > -1) return { group: 'ai', engine: AI[i][1] };
+  for (i = 0; i < SEARCH.length; i++) if (h.indexOf(SEARCH[i][0]) > -1) return { group: 'search', engine: SEARCH[i][1] };
+  for (i = 0; i < SOCIAL.length; i++) if (h.indexOf(SOCIAL[i][0]) > -1) return { group: 'social', engine: SOCIAL[i][1] };
+  return { group: 'ref', engine: h.replace(/^www\./, '') };
+}
+
+function gate(title, note, cta, ctaHref) {
+  document.getElementById('dash').hidden = true;
+  var g = document.getElementById('gate');
+  g.hidden = false;
+  document.getElementById('gate-title').textContent = title;
+  document.getElementById('gate-note').textContent = note;
+  var a = document.getElementById('gate-cta');
+  if (cta) { a.hidden = false; a.textContent = cta; a.href = ctaHref || '/owners/'; } else { a.hidden = true; }
+}
+
+async function whoAmI() {
+  var s = loadSession();
+  if (!s) return null;
+  var t = s.access_token;
+  var r = await fetch(U + '/auth/v1/user', { headers: { apikey: K, Authorization: 'Bearer ' + t } });
+  if (r.status === 401) {
+    var ok = await refreshSession();
+    if (!ok) return null;
+    s = loadSession();
+    if (!s) return null;
+    t = s.access_token;
+    r = await fetch(U + '/auth/v1/user', { headers: { apikey: K, Authorization: 'Bearer ' + t } });
   }
+  if (!r.ok) return null;
+  var me = await r.json();
+  if (!me || !me.id) return null;
+  return { id: me.id, email: me.email || '', token: t };
+}
 
-  function load(d) {
-    return fetch(U + '/rest/v1/rpc/traffic_report', {
-      method: 'POST', headers: H, body: JSON.stringify({ days: d })
-    }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+async function isOwner(me) {
+  var r = await fetch(U + '/rest/v1/owners?select=user_id&user_id=eq.' + me.id, {
+    headers: { apikey: K, Authorization: 'Bearer ' + me.token }
+  });
+  if (!r.ok) return false;
+  var rows = await r.json();
+  return Array.isArray(rows) && rows.length > 0;
+}
+
+function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+
+function load(d, token) {
+  return fetch(U + '/rest/v1/rpc/traffic_report', {
+    method: 'POST',
+    headers: { apikey: K, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ days: d })
+  }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+}
+
+function render(data) {
+  if (!data) { document.getElementById('kpis').innerHTML = ''; document.getElementById('sources').textContent = 'مش قادر أقرأ الأرقام دلوقتي.'; return; }
+  var byGroup = { search: 0, ai: 0, social: 0, direct: 0, ref: 0 };
+  var byEngine = {};
+  (data.sources || []).forEach(function (row) {
+    var c = classify(row.ref);
+    var n = Number(row.count) || 0;
+    byGroup[c.group] += n;
+    if (!byEngine[c.engine]) byEngine[c.engine] = { n: 0, group: c.group };
+    byEngine[c.engine].n += n;
+  });
+
+  var kpis = document.getElementById('kpis');
+  kpis.innerHTML = '';
+  [['إجمالي الزيارات', data.total || 0], ['زوّار مختلفين', data.visitors || 0],
+   ['من بحث جوجل', byGroup.search || 0], ['من محركات AI', byGroup.ai || 0]].forEach(function (c) {
+    var k = el('div', 'card kpi');
+    k.appendChild(el('div', 'n', String(c[1])));
+    k.appendChild(el('div', 'l', c[0]));
+    kpis.appendChild(k);
+  });
+
+  var order = ['search', 'ai', 'direct', 'social', 'ref'];
+  var names = { search: 'محركات بحث', ai: 'محركات AI', direct: 'مباشر', social: 'سوشيال ميديا', ref: 'مواقع تانية' };
+  var box = document.getElementById('sources');
+  box.innerHTML = '';
+  var max = Math.max.apply(null, order.map(function (k) { return byGroup[k] || 0; }).concat([1]));
+  order.forEach(function (k) {
+    var v = byGroup[k] || 0;
+    var row = el('div', 'bar-row');
+    row.appendChild(el('span', null, names[k]));
+    var b = el('span', 'bar'); var i = el('i');
+    i.style.width = Math.max(2, Math.round((v / max) * 100)) + '%';
+    b.appendChild(i); row.appendChild(b);
+    row.appendChild(el('b', null, String(v)));
+    box.appendChild(row);
+  });
+
+  var eng = document.getElementById('engines').querySelector('tbody');
+  eng.innerHTML = '';
+  var rows = Object.keys(byEngine).map(function (k) { return [k, byEngine[k].n, byEngine[k].group]; })
+    .sort(function (a, b) { return b[1] - a[1]; }).slice(0, 15);
+  if (!rows.length) {
+    var tr0 = el('tr'); var td0 = el('td', null, 'مفيش زيارات متسجلة في الفترة دي'); td0.colSpan = 3; tr0.appendChild(td0); eng.appendChild(tr0);
   }
+  rows.forEach(function (r) {
+    var tr = el('tr');
+    tr.appendChild(el('td', null, r[0]));
+    tr.appendChild(el('td', null, GROUP_AR[r[2]] || '—'));
+    tr.appendChild(el('td', 'n', String(r[1])));
+    eng.appendChild(tr);
+  });
 
-  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
-
-  function render(data) {
-    if (!data) { document.getElementById('kpis').innerHTML = ''; document.getElementById('sources').textContent = 'مش قادر أقرأ الأرقام دلوقتي.'; return; }
-    var byGroup = { search: 0, ai: 0, social: 0, direct: 0, ref: 0 };
-    var byEngine = {};
-    (data.sources || []).forEach(function (row) {
-      var c = classify(row.ref);
-      var n = Number(row.count) || 0;
-      byGroup[c.group] += n;
-      if (!byEngine[c.engine]) byEngine[c.engine] = { n: 0, group: c.group };
-      byEngine[c.engine].n += n;
-    });
-
-    var kpis = document.getElementById('kpis');
-    kpis.innerHTML = '';
-    [['إجمالي الزيارات', data.total || 0], ['زوّار مختلفين', data.visitors || 0],
-     ['من بحث جوجل', byGroup.search || 0], ['من محركات AI', byGroup.ai || 0]].forEach(function (c) {
-      var k = el('div', 'card kpi');
-      k.appendChild(el('div', 'n', String(c[1])));
-      k.appendChild(el('div', 'l', c[0]));
-      kpis.appendChild(k);
-    });
-
-    var order = ['search', 'ai', 'direct', 'social', 'ref'];
-    var names = { search: 'محركات بحث', ai: 'محركات AI', direct: 'مباشر', social: 'سوشيال ميديا', ref: 'مواقع تانية' };
-    var box = document.getElementById('sources');
-    box.innerHTML = '';
-    var max = Math.max.apply(null, order.map(function (k) { return byGroup[k] || 0; }).concat([1]));
-    order.forEach(function (k) {
-      var v = byGroup[k] || 0;
-      var row = el('div', 'bar-row');
-      row.appendChild(el('span', null, names[k]));
-      var b = el('span', 'bar'); var i = el('i');
-      i.style.width = Math.max(2, Math.round((v / max) * 100)) + '%';
-      b.appendChild(i); row.appendChild(b);
-      row.appendChild(el('b', null, String(v)));
-      box.appendChild(row);
-    });
-
-    var eng = document.getElementById('engines').querySelector('tbody');
-    eng.innerHTML = '';
-    var rows = Object.keys(byEngine).map(function (k) { return [k, byEngine[k].n, byEngine[k].group]; })
-      .sort(function (a, b) { return b[1] - a[1]; }).slice(0, 15);
-    if (!rows.length) {
-      var tr0 = el('tr'); var td0 = el('td', null, 'مفيش زيارات متسجلة في الفترة دي'); td0.colSpan = 3; tr0.appendChild(td0); eng.appendChild(tr0);
-    }
-    rows.forEach(function (r) {
-      var tr = el('tr');
-      tr.appendChild(el('td', null, r[0]));
-      tr.appendChild(el('td', null, GROUP_AR[r[2]] || '—'));
-      tr.appendChild(el('td', 'n', String(r[1])));
-      eng.appendChild(tr);
-    });
-
-    var pg = document.getElementById('pages').querySelector('tbody');
-    pg.innerHTML = '';
-    var prows = (data.pages || []).slice(0, 15);
-    if (!prows.length) {
-      var tr1 = el('tr'); var td1 = el('td', null, 'مفيش زيارات متسجلة في الفترة دي'); td1.colSpan = 2; tr1.appendChild(td1); pg.appendChild(tr1);
-    }
-    prows.forEach(function (r) {
-      var tr = el('tr');
-      tr.appendChild(el('td', null, String(r.path || '/')));
-      tr.appendChild(el('td', 'n', String(r.count)));
-      pg.appendChild(tr);
-    });
+  var pg = document.getElementById('pages').querySelector('tbody');
+  pg.innerHTML = '';
+  var prows = (data.pages || []).slice(0, 15);
+  if (!prows.length) {
+    var tr1 = el('tr'); var td1 = el('td', null, 'مفيش زيارات متسجلة في الفترة دي'); td1.colSpan = 2; tr1.appendChild(td1); pg.appendChild(tr1);
   }
+  prows.forEach(function (r) {
+    var tr = el('tr');
+    tr.appendChild(el('td', null, String(r.path || '/')));
+    tr.appendChild(el('td', 'n', String(r.count)));
+    pg.appendChild(tr);
+  });
+}
 
-  function refresh() { load(days).then(render); }
+async function start() {
+  var me = null;
+  try { me = await whoAmI(); } catch (e) { me = null; }
+  if (!me) {
+    gate('لوحة الزيارات للمالك بس', 'مفيش جلسة دخول على المتصفح ده. سجّل دخولك بحساب المالك، وبعدها الأرقام هتفتح.', 'دخول لوحة المالك', '/owners/');
+    return;
+  }
+  var owner = false;
+  try { owner = await isOwner(me); } catch (e) { owner = false; }
+  if (!owner) {
+    gate('الحساب ده مش مالك', 'انت داخل بحساب ' + me.email + '، والحساب ده مش مالك الموقع. الأرقام مش هتظهر.', 'تغيير الحساب', '/owners/');
+    return;
+  }
+  document.getElementById('gate').hidden = true;
+  document.getElementById('dash').hidden = false;
 
   document.getElementById('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('.tab');
@@ -188,11 +249,13 @@
     Array.prototype.forEach.call(this.querySelectorAll('.tab'), function (x) { x.classList.remove('on'); });
     b.classList.add('on');
     days = Number(b.getAttribute('data-days')) || 7;
-    refresh();
+    load(days, me.token).then(render);
   });
 
-  refresh();
-})();
+  load(days, me.token).then(render);
+}
+
+start();
 </script>
 </body>
 </html>
