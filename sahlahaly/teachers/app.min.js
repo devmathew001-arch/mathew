@@ -1697,6 +1697,12 @@ function render() {
   if (p[0] === 'demo') { location.replace('#/teacher/login'); return; }
   if (p[0] === 'demo-student') { location.replace('#/student/login'); return; }
 
+  if (p[0] === 'student' && sess && sess.role === 'student' && !getStudent(sess.id)) {
+    app.innerHTML = '<section class="t-card"><p class="muted-line" style="margin:0">بنجهّز حسابك…</p></section>';
+    if (sess.tok) { sbHydrateStudent().then(function () { saveLocalOnly(); render(); }).catch(function () {}); }
+    return;
+  }
+
   if (p[0] === 'teacher' && p[1] === 'signup') {
     /* one onboarding: the Google-gated page on the main site */
     location.replace('/teacher-join');
@@ -9008,6 +9014,11 @@ if (sess && sess.tok && sess.role === 'teacher' && !getTeacher(sess.id)) {
     if (!t) { render(); return; }
     sbPullModules(t).then(function () { saveLocalOnly(); render(); });
   });
+} else if (sess && sess.tok && sess.role === 'student' && !getStudent(sess.id)) {
+  /* a student signing in on a device that has never seen this account:
+     pull their row and their teacher's content before the first paint,
+     otherwise the student screens had nothing to read and blew up */
+  sbHydrateStudent().then(function (st) { saveLocalOnly(); render(); }).catch(function () { render(); });
 } else if (sess && sess.tok && (sess.role === 'teacher' || sess.role === 'staff')) {
   /* every load asks the database for the subscription, so a cached copy of the
      row can never stand in for the real one */
