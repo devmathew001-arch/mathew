@@ -764,6 +764,17 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spa
 /* a row kept in the markup but switched off */
 .contact-list li[hidden] { display: none; }
 
+/* narrow phones: the hero halo is wider than the portrait, so at ~400px it
+   pushed the layout viewport out and the page could pan sideways.
+   Pull its sides in below 430px; desktop and tablet keep the original halo. */
+@media (max-width: 430px) {
+  .portrait-ring { inset: -14% -8%; }
+}
+
+/* the project ring projects past its own stage in 3D, which widened the page
+   on phones and let it pan sideways. Clip it at the section edge instead. */
+#work { overflow-x: clip; }
+
 /* footer */
 .foot {
   position: relative;
