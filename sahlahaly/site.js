@@ -60,12 +60,7 @@
       device: (window.matchMedia && window.matchMedia('(max-width: 760px)').matches) ? 'mobile' : 'desktop'
     }]);
 
-    try {
-      if (navigator.sendBeacon) {
-        navigator.sendBeacon(U + '/rest/v1/page_views?apikey=' + encodeURIComponent(K), new Blob([body], { type: 'application/json' }));
-        return;
-      }
-    } catch (e) { /* fall through to fetch */ }
+    /* sendBeacon cannot carry the apikey header, so it is rejected by CORS; always use fetch */
     fetch(U + '/rest/v1/page_views', {
       method: 'POST',
       headers: { apikey: K, Authorization: 'Bearer ' + K, 'Content-Type': 'application/json' },
