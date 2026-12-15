@@ -1684,3 +1684,41 @@ body.s-shell #app { min-height: 100vh; }
 .cert-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-top: 6px; }
 .cert-pick-row { display: flex; align-items: center; gap: 9px; padding: 9px 11px; border-radius: 12px; background: rgba(255,255,255,.6); border: 1px solid rgba(15,23,42,.08); font-size: .87rem; }
 .cert-pick-row input { accent-color: #2563eb; }
+
+/* ---------- money: one hero number, then rows ---------- */
+.pay-hero { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-bottom: 14px; }
+.pay-hero-main { background: linear-gradient(135deg, rgba(37,99,235,.10), rgba(16,185,129,.10)); border: 1px solid rgba(15,23,42,.07); border-radius: 22px; padding: 20px 22px; display: flex; flex-direction: column; gap: 4px; }
+.pay-hero-l { font-size: .82rem; color: var(--muted); }
+.pay-hero-v { font-size: 2.4rem; font-weight: 800; letter-spacing: -.02em; }
+.pay-hero-v small { font-size: .9rem; font-weight: 600; color: var(--muted); margin-inline-start: 6px; }
+.pay-hero-n { font-size: .8rem; color: var(--muted); }
+.pay-hero-side { display: grid; grid-template-rows: 1fr 1fr; gap: 10px; }
+.pay-mini { background: rgba(255,255,255,.62); border: 1px solid rgba(15,23,42,.07); border-radius: 18px; padding: 12px 16px; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.pay-mini span { font-size: .78rem; color: var(--muted); }
+.pay-mini b { font-size: 1.15rem; }
+.pay-mini.warn b { color: #b45309; }
+.pay-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.pay-row { display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,.6); border: 1px solid rgba(15,23,42,.07); border-radius: 18px; padding: 12px 14px; }
+.pay-thumb { width: 62px; height: 62px; border-radius: 14px; overflow: hidden; flex: 0 0 auto; background: rgba(15,23,42,.05); display: flex; align-items: center; justify-content: center; }
+.pay-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.pay-thumb.empty span { font-size: .62rem; color: var(--muted); text-align: center; padding: 4px; }
+.pay-amount { font-weight: 800; font-size: 1.1rem; white-space: nowrap; }
+.pay-amount small { font-size: .7rem; font-weight: 600; color: var(--muted); margin-inline-start: 4px; }
+.pay-amount.muted { color: var(--muted); }
+.pay-actions { display: flex; gap: 8px; flex: 0 0 auto; }
+.pay-ledger { display: flex; flex-direction: column; margin-top: 8px; }
+.pay-ledger-row { display: flex; align-items: center; gap: 14px; padding: 12px 4px; border-top: 1px solid rgba(15,23,42,.06); }
+.pay-ledger-row:first-child { border-top: 0; }
+.empty.sm { padding: 22px 12px; }
+@media (max-width: 900px) { .pay-hero { grid-template-columns: 1fr; } .pay-row { flex-wrap: wrap; } }
+
+/* an announcement that meets the student when the page opens */
+.ann-pop { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(15,23,42,.42); backdrop-filter: blur(6px); }
+.ann-pop-card { width: min(520px, 100%); max-height: 88vh; overflow: auto; background: #fff; border-radius: 24px; padding: 18px 20px 20px; box-shadow: 0 30px 70px -30px rgba(15,23,42,.55); animation: annIn .34s cubic-bezier(.2,.9,.3,1); }
+.ann-pop-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.ann-pop-x { border: 0; background: rgba(15,23,42,.06); width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: .9rem; }
+.ann-pop-card h3 { margin: 4px 0 8px; font-size: 1.2rem; }
+.ann-pop-card p { margin: 0 0 12px; color: var(--muted); line-height: 1.7; }
+.ann-pop-card img { width: 100%; border-radius: 16px; margin-bottom: 12px; display: block; }
+@keyframes annIn { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+.ann-img { width: 100%; max-height: 320px; object-fit: cover; border-radius: 14px; margin: 6px 0 10px; }

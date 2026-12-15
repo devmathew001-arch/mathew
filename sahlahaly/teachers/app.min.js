@@ -5133,24 +5133,38 @@ function tPay(t) {
   var reqs = (db.payReqs || []).filter(function (r) { return r.teacherId === t.id; })
     .sort(function (a, b) { return byDate(b.at, a.at); });
   var pending = reqs.filter(function (r) { return r.status === 'pending'; });
+  var confirmed = reqs.filter(function (r) { return r.status === 'confirmed'; });
   var done = reqs.filter(function (r) { return r.status !== 'pending'; });
-  var total = done.filter(function (r) { return r.status === 'confirmed'; }).reduce(function (a, r) { return a + Number(r.amount || 0); }, 0);
-  var thisMonth = done.filter(function (r) {
+  var total = confirmed.reduce(function (a, r) { return a + Number(r.amount || 0); }, 0);
+  var monthKey = (function () { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1 < 10 ? '0' : '') + (d.getMonth() + 1); })();
+  var thisMonth = confirmed.filter(function (r) {
     var d = parseTS(r.at), n = new Date();
-    return r.status === 'confirmed' && d.getMonth() === n.getMonth() && d.getFullYear() === n.getFullYear();
+    return d.getMonth() === n.getMonth() && d.getFullYear() === n.getFullYear();
   }).reduce(function (a, r) { return a + Number(r.amount || 0); }, 0);
+  var filter = ui.payFilter || 'all';
+  var shown = done.filter(function (r) {
+    if (filter === 'confirmed') return r.status === 'confirmed';
+    if (filter === 'rejected') return r.status !== 'confirmed';
+    return true;
+  });
 
-  function kpi(label, val, unit, note, tone, icon) {
-    return '<div class="st"><div class="st-h"><span class="st-ic ' + tone + '">' +
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="' + icon + '"/></svg></span>' +
-      '<span class="st-l">' + esc(label) + '</span></div>' +
-      '<div class="st-v">' + val + (unit ? ' <small>' + esc(unit) + '</small>' : '') + '</div>' +
-      '<div class="st-n">' + note + '</div></div>';
-  }
+  function money(n) { return Number(n || 0).toLocaleString('en-US'); }
+  function shotOf(r) { return r.proof || (r.fileId && getFile(r.fileId) ? (getFile(r.fileId).url || getFile(r.fileId).dataUrl) : ''); }
 
   var html = '<section class="pg-head"><div class="pg-head-t"><h1>المدفوعات</h1>' +
-    '<p>' + reqs.length + ' عملية على النظام · ' + pending.length + ' مستنية تأكيد</p></div>' +
+    '<p>' + (reqs.length ? reqs.length + ' عملية · ' + pending.length + ' مستنية تأكيدك' : 'أول ما طالب يدفع، كل حاجة هتظهر هنا') + '</p></div>' +
     '<button type="button" class="btn btn-solid btn-sm" data-act="pay-new">سجّل دفعة</button></section>';
+
+  /* one money card instead of three empty boxes: the total he cares about first */
+  html += '<section class="pay-hero">' +
+    '<div class="pay-hero-main"><span class="pay-hero-l">إجمالي اللي اتحصل</span>' +
+      '<b class="pay-hero-v">' + money(total) + '<small>ج.م</small></b>' +
+      '<span class="pay-hero-n">' + confirmed.length + ' دفعة مؤكدة</span></div>' +
+    '<div class="pay-hero-side">' +
+      '<div class="pay-mini"><span>الشهر ده</span><b>' + money(thisMonth) + ' ج.م</b></div>' +
+      '<div class="pay-mini ' + (pending.length ? 'warn' : '') + '"><span>مستني تأكيدك</span><b>' + pending.length + (pending.length === 1 ? ' طلب' : ' طلبات') + '</b></div>' +
+    '</div>' +
+  '</section>';
 
   if (ui.compose === 'pay') {
     var studs = myStudents(t.id);
@@ -5162,9 +5176,7 @@ function tPay(t) {
           options: studs.map(function (x) { return { value: x.id, label: x.name + (x.grade ? ' · ' + x.grade : '') }; }) }) +
         '<div class="row-inline" style="gap:10px">' +
           field({ name: 'pm_amount', label: 'المبلغ (ج.م)', placeholder: '350' }) +
-          selectField({ name: 'pm_period', label: 'عن شهر', empty: 'مش محدد',
-            value: (function () { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1 < 10 ? '0' : '') + (d.getMonth() + 1); })(),
-            options: payMonthOptions(6, 1) }) +
+          selectField({ name: 'pm_period', label: 'عن شهر', empty: 'مش محدد', value: monthKey, options: payMonthOptions(6, 1) }) +
         '</div>' +
         selectField({ name: 'pm_method', label: 'طريقة الدفع', value: 'cash', options: [
           { value: 'cash', label: 'كاش' }, { value: 'transfer', label: 'تحويل بنكي أو انستاباي' }, { value: 'wallet', label: 'محفظة موبايل' }] }) +
@@ -5175,48 +5187,55 @@ function tPay(t) {
     '</section>';
   }
 
-  html += '<section class="stats pay-stats">' +
-    kpi('إجمالي المتحصل', total.toLocaleString('en-US'), 'ج.م', done.filter(function (r) { return r.status === 'confirmed'; }).length + ' دفعة مؤكدة', 'g', 'M3 7h18v10H3zM3 11h18') +
-    kpi('الشهر ده', thisMonth.toLocaleString('en-US'), 'ج.م', 'من أول الشهر لحد النهاردة', 'b', 'M4 20V10M10 20V4M16 20v-7M22 20H2') +
-    kpi('مستني تأكيد', pending.length, 'طلب', pending.length ? 'محتاج مراجعتك' : 'مفيش حاجة مستنية', 'a', 'M12 8v5M12 16.4v.2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z') +
-  '</section>';
-
-  html += '<section class="card"><div class="card-h"><div><h3>طلبات مستنية</h3><p class="card-sub">الطالب بيبعت صورة التحويل، وإنت بتأكدها</p></div>' +
-    '<span class="pill-s' + (pending.length ? ' centre' : ' ok') + '">' + (pending.length ? pending.length + ' مستني' : 'كله متأكد') + '</span></div>';
+  /* what is waiting on him, with the transfer picture in the row */
+  html += '<section class="card"><div class="card-h"><div><h3>مستنية تأكيدك</h3>' +
+      '<p class="card-sub">الطالب بيبعت صورة التحويل، وإنت تأكدها في ثانية.</p></div>' +
+      '<span class="pill ' + (pending.length ? 'warn' : 'ok') + '">' + (pending.length ? pending.length + ' مستني' : 'كله متأكد') + '</span></div>';
   if (!pending.length) {
-    html += '<div class="empty"><b>مفيش طلبات دفع</b><span>لما طالب يبعت صورة تحويل هتلاقيها هنا.</span></div>';
+    html += '<div class="empty sm"><b>مفيش حاجة مستنية</b><span>لما طالب يبعت صورة تحويل هتلاقيها هنا على طول.</span></div>';
   } else {
-    html += '<div class="pay-grid">' + pending.map(function (r) {
+    html += '<div class="pay-list">' + pending.map(function (r) {
       var st = getStudent(r.studentId) || {};
-      var shot = r.proof || (r.fileId && getFile(r.fileId) ? (getFile(r.fileId).url || getFile(r.fileId).dataUrl) : '');
-      return '<div class="pay-item"><div class="pay-item-h"><div class="cell-u"><img src="' + esc(st.photo || 'img/avatar-blank.svg') + '" alt=""><span>' + esc(st.name || 'طالب') + '</span></div>' +
-        '<span class="pill-s centre">مستني</span></div>' +
-        '<p class="card-sub" style="margin:6px 0 10px">' + esc(payModelLabel(r.model)) + ' · ' + Number(r.amount || 0).toLocaleString('en-US') + ' ج.م · ' + esc(when(r.at)) +
-          (r.lessonId && getLesson(r.lessonId) ? ' · حصة: ' + esc(getLesson(r.lessonId).title) : '') + '</p>' +
-        (shot ? '<img class="pay-shot" src="' + esc(shot) + '" alt="">' : '<p class="card-sub">مفيش صورة مرفقة.</p>') +
-        '<div class="pay-actions"><button type="button" class="btn btn-solid btn-sm" data-act="pay-confirm" data-id="' + esc(r.id) + '">أكد الدفع</button>' +
-        '<button type="button" class="btn btn-glass btn-sm" data-act="pay-reject" data-id="' + esc(r.id) + '">ارفض</button></div></div>';
+      var shot = shotOf(r);
+      return '<div class="pay-row">' +
+        (shot ? '<a class="pay-thumb" href="' + esc(shot) + '" target="_blank" rel="noopener"><img src="' + esc(shot) + '" alt=""></a>'
+              : '<div class="pay-thumb empty"><span>مفيش صورة</span></div>') +
+        '<div class="grow"><b>' + esc(st.name || 'طالب') + '</b>' +
+          '<p class="muted-line sm">' + esc(payModelLabel(r.model)) + ' · ' + esc(when(r.at)) +
+            (r.lessonId && getLesson(r.lessonId) ? ' · ' + esc(getLesson(r.lessonId).title) : '') + '</p></div>' +
+        '<div class="pay-amount">' + money(r.amount) + '<small>ج.م</small></div>' +
+        '<div class="pay-actions"><button type="button" class="btn btn-solid btn-sm" data-act="pay-confirm" data-id="' + esc(r.id) + '">أكد</button>' +
+        '<button type="button" class="btn btn-glass btn-sm" data-act="pay-reject" data-id="' + esc(r.id) + '">ارفض</button></div>' +
+      '</div>';
     }).join('') + '</div>';
   }
   html += '</section>';
 
-  html += '<section class="card" style="margin-top:14px"><div class="card-h"><div><h3>كل العمليات</h3><p class="card-sub">' + (done.length ? done.length + ' عملية' : 'مفيش عمليات لسه') + '</p></div>' +
-    (done.length ? '<input class="inp" type="search" placeholder="دوّر باسم الطالب" data-search="#pay-rows" style="max-width:240px">' : '') + '</div>';
-  if (!done.length) {
-    html += '<div class="empty"><b>مفيش عمليات لسه</b><span>أول دفعة تتأكد هتظهر هنا.</span></div>';
+  /* the ledger: a list, not a table, and filtered */
+  html += '<section class="card"><div class="card-h"><div><h3>العمليات</h3>' +
+      '<p class="card-sub">' + (done.length ? done.length + ' عملية مسجلة' : 'مفيش عمليات لسه') + '</p></div>' +
+      '<div class="seg">' + [['all', 'الكل'], ['confirmed', 'متأكد'], ['rejected', 'مرفوض']].map(function (x) {
+        return '<button type="button" class="' + (filter === x[0] ? 'on' : '') + '" data-act="pay-filter" data-kind="' + x[0] + '">' + x[1] + '</button>';
+      }).join('') + '</div></div>';
+  if (!shown.length) {
+    html += '<div class="empty sm"><b>' + (done.length ? 'مفيش عمليات في الفلتر ده' : 'مفيش عمليات لسه') + '</b><span>' +
+      (done.length ? 'جرّب «الكل».' : 'أول دفعة تتأكد هتظهر هنا.') + '</span></div>';
   } else {
-    html += '<table class="tbl" id="pay-rows"><thead><tr><th>الطالب</th><th>النوع</th><th>المبلغ</th><th>التاريخ</th><th>الحالة</th></tr></thead><tbody>' +
-      done.map(function (r) {
-        var st = getStudent(r.studentId) || {};
-        return '<tr data-row data-text="' + esc(st.name || '') + '"><td><div class="cell-u"><img src="' + esc(st.photo || 'img/avatar-blank.svg') + '" alt=""><span>' + esc(st.name || '—') + '</span></div></td>' +
-          '<td class="muted">' + esc(r.manual ? 'دفعة يدوية' : payModelLabel(r.model)) +
-            (r.lessonId && getLesson(r.lessonId) ? ' · ' + esc(getLesson(r.lessonId).title) : '') +
-            (r.manual && r.method ? ' · ' + esc(payMethodLabel(r.method)) : '') +
-            (r.period ? ' · ' + esc(payPeriodLabel(r.period)) : '') + '</td>' +
-          '<td>' + Number(r.amount || 0).toLocaleString('en-US') + ' ج.م</td>' +
-          '<td class="muted">' + esc(parseTS(r.at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })) + '</td>' +
-          '<td><span class="pill-s ' + (r.status === 'confirmed' ? 'ok' : '') + '">' + (r.status === 'confirmed' ? 'متأكد' : 'مرفوض') + '</span></td></tr>';
-      }).join('') + '</tbody></table>';
+    html += '<div class="pay-ledger">' + shown.map(function (r) {
+      var st = getStudent(r.studentId) || {};
+      var ok = r.status === 'confirmed';
+      return '<div class="pay-ledger-row">' +
+        '<div class="pay-amount ' + (ok ? '' : 'muted') + '">' + money(r.amount) + '<small>ج.م</small></div>' +
+        '<div class="grow"><b>' + esc(st.name || '—') + '</b><p class="muted-line sm">' +
+          esc(r.manual ? 'دفعة يدوية' : payModelLabel(r.model)) +
+          (r.manual && r.method ? ' · ' + esc(payMethodLabel(r.method)) : '') +
+          (r.period ? ' · ' + esc(payPeriodLabel(r.period)) : '') +
+          (r.lessonId && getLesson(r.lessonId) ? ' · ' + esc(getLesson(r.lessonId).title) : '') +
+        '</p></div>' +
+        '<span class="muted sm">' + esc(parseTS(r.at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })) + '</span>' +
+        '<span class="pill ' + (ok ? 'ok' : 'bad') + '">' + (ok ? 'متأكد' : 'مرفوض') + '</span>' +
+      '</div>';
+    }).join('') + '</div>';
   }
   html += '</section>';
   return html;
@@ -5721,7 +5740,8 @@ function tAnns(t) {
       '<form data-form="ann" novalidate>' +
         '<input type="hidden" name="groupId" value="' + esc(cur) + '" />' +
         field({ name: 'title', label: 'العنوان', required: true, placeholder: 'امتحان الحركة الدائرية بكرة' }) +
-        field({ name: 'body', label: 'نص الإعلان', textarea: true, required: true, placeholder: 'اكتب اللي عايز توصلهم بسرعة.' }) +
+        field({ name: 'body', label: 'نص الإعلان (أو سيبه فاضي وارفع صورة)', textarea: true, placeholder: 'اكتب اللي عايز توصلهم بسرعة.' }) +
+        photoPicker('ann_img', '', 'صورة الإعلان (اختياري)') +
         '<p class="fhint">هيتنشر في شات ' + esc(cur) + ' (' + groupStudents(cur).length + ' طالب) ويفضل فوق، والطلبة يردوا تحته.</p>' +
         '<div class="form-actions"><button class="btn btn-solid" type="submit">انشر</button>' +
         '<button type="button" class="btn btn-glass" data-act="cancel">إلغاء</button></div>' +
@@ -5772,7 +5792,8 @@ function threadItemHtml(x, viewerRole, stage) {
         '<div class="grow"><b>إعلان</b><span>' + esc(when(a.at)) + '</span></div>' +
         (viewerRole === 'teacher' ? '<button type="button" class="btn btn-glass btn-sm" data-act="del-ann" data-id="' + esc(a.id) + '">مسح</button>' : '') +
       '</div>' +
-      '<h4>' + esc(a.title) + '</h4><p>' + esc(a.body) + '</p>' +
+      '<h4>' + esc(a.title) + '</h4>' + (a.body ? '<p>' + esc(a.body) + '</p>' : '') +
+      (a.photo ? '<img class="ann-img" src="' + esc(a.photo) + '" alt="" />' : '') +
       '<div class="ap-foot"><span class="pill ghost">' + (a.groupId ? esc(a.groupId) : 'كل الطلبة') + '</span>' +
       (viewerRole === 'teacher' ? '<span class="pill ok">وصل ' + n + ' طالب</span>' : '') + '</div></div>';
   }
@@ -6307,7 +6328,7 @@ function sHome(s) {
   var pctDone = lessons.length ? Math.round(doneLessons / lessons.length * 100) : 0;
   var firstName = String(s.name || '').trim().split(' ')[0] || '';
   var ring = Math.round(pctDone * 1.13);
-  var html = '<section class="s-hero">' +
+  var html = annPopup + '<section class="s-hero">' +
       '<p class="s-hero-kicker">' + esc(t ? t.subject : '') + '</p>' +
       '<h1 class="s-hero-title">أهلاً ' + esc(firstName) + '، جاهز تكمل؟</h1>' +
       '<p class="s-hero-sub">' + (todo ? 'فاضلك ' + todo + ' حاجة مستنية التسليم.' : 'مفيش حاجة مستنياك دلوقتي.') + '</p>' +
@@ -6329,6 +6350,20 @@ function sHome(s) {
     '<div class="grow"><b>' + esc(t ? t.name : '') + '</b>' +
     '<p>' + esc(t ? t.subject + ' · ' + t.stage : '') + '</p></div>' +
     '<a class="btn btn-glass btn-sm" href="#/chat/dm:' + esc(s.teacherId) + ':' + esc(s.id) + '">شات</a></section>';
+
+  /* the newest announcement opens with the page, once: it is the first thing
+     the teacher wants a student to see */
+  var seenAnns = {};
+  try { seenAnns = JSON.parse(localStorage.getItem('sahlahaly.ann.seen.v1') || '{}') || {}; } catch (e) { seenAnns = {}; }
+  var fresh = anns.filter(function (a) { return !seenAnns[a.id]; })[0];
+  var annPopup = fresh ? '<div class="ann-pop" role="dialog" aria-modal="true"><div class="ann-pop-card">' +
+      '<div class="ann-pop-top"><span class="pill">إعلان من ' + esc(t ? t.name : 'المدرس') + '</span>' +
+        '<button type="button" class="ann-pop-x" data-act="ann-seen" data-id="' + esc(fresh.id) + '">✕</button></div>' +
+      '<h3>' + esc(fresh.title) + '</h3>' +
+      (fresh.body ? '<p>' + esc(fresh.body) + '</p>' : '') +
+      (fresh.photo ? '<img src="' + esc(fresh.photo) + '" alt="" />' : '') +
+      '<button type="button" class="btn btn-solid" data-act="ann-seen" data-id="' + esc(fresh.id) + '">تمام</button>' +
+    '</div></div>' : '';
 
   var myCerts = (db.certs || []).filter(function (c) { return c.studentId === s.id; }).sort(function (a, b) { return byDate(b.at, a.at); });
   if (myCerts.length) {
@@ -7338,6 +7373,15 @@ function onClick(e) {
       rv.published = !revShown(rv);
       saveDB();
       toast(rv.published ? 'الرأي بقى ظاهر على صفحتك' : 'الرأي اتشال من صفحتك');
+      render();
+      break;
+    }
+    case 'pay-filter': ui.payFilter = el.getAttribute('data-kind') || 'all'; render(); break;
+    case 'ann-seen': {
+      var seenNow = {};
+      try { seenNow = JSON.parse(localStorage.getItem('sahlahaly.ann.seen.v1') || '{}') || {}; } catch (e2) { seenNow = {}; }
+      seenNow[id] = nowISO();
+      localStorage.setItem('sahlahaly.ann.seen.v1', JSON.stringify(seenNow));
       render();
       break;
     }
@@ -8616,9 +8660,10 @@ function onSubmit(e) {
     if (planPublishBlocked(getTeacher(sess.id))) { toast('النشر مقفول: التجربة أو الاشتراك خلص. طلبتك القديمة زي ما هي — جدّد من الإعدادات أو كلّمنا على واتساب.'); return; }
     var t6 = getTeacher(sess.id);
     if (!d.title) ui.err.title = 'اكتب عنوان الإعلان.';
-    if (!d.body) ui.err.body = 'اكتب نص الإعلان.';
+    if (!d.body && !d.ann_img) ui.err.body = 'اكتب نص الإعلان أو ارفع صورة.';
     if (Object.keys(ui.err).length) { paintErrors(form); return; }
-    db.announcements.push({ id: uuidv4(), teacherId: t6.id, groupId: d.groupId || '', title: d.title, body: d.body, at: nowISO() });
+    db.announcements.push({ id: uuidv4(), teacherId: t6.id, groupId: d.groupId || '', title: d.title,
+      body: d.body || '', photo: d.ann_img || '', at: nowISO() });
     saveDB(); ui.compose = null; toast('الإعلان اتنشر'); render();
     return;
   }
