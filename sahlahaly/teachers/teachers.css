@@ -1833,3 +1833,13 @@ body.app-body.s-shell {
     radial-gradient(620px 460px at 0% 4%, rgba(16,185,129,.14), transparent 58%),
     linear-gradient(180deg, #f4f7fc, #ecf1f8) !important;
 }
+
+/* a little more colour under the glass so it reads as glass */
+body.app-body {
+  background:
+    radial-gradient(1000px 620px at 88% -14%, rgba(79,70,229,.26), transparent 60%),
+    radial-gradient(880px 600px at 2% -6%, rgba(13,148,136,.22), transparent 58%),
+    radial-gradient(820px 700px at 60% 116%, rgba(219,39,119,.16), transparent 60%),
+    linear-gradient(180deg, #eaf0f9, #dfe8f4) !important;
+}
+.t-card, .card, .st, .pg-head { border-color: rgba(255,255,255,.9) !important; }

@@ -3571,6 +3571,11 @@ function tOverview(t) {
 
   function barChart(vals, labels, money) {
     var max = Math.max.apply(null, vals.concat([1]));
+    /* nothing to plot yet: say so instead of drawing six empty columns */
+    if (!vals.some(function (v) { return v > 0; })) {
+      return '<div class="empty sm"><b>' + (money ? 'مفيش مدفوعات مسجلة آخر ٦ شهور' : 'مفيش تسجيل جديد آخر ٦ شهور') +
+        '</b><span>' + (money ? 'أول دفعة تتأكد، الأعمدة تبدأ تطلع.' : 'أول ما طلبة يسجلوا، الأعمدة تبدأ تطلع.') + '</span></div>';
+    }
     return '<div class="chart">' + vals.map(function (v, idx) {
       var pct = Math.round((v / max) * 100);
       return '<div class="chart-col"><span class="chart-val">' + (v ? (money ? v.toLocaleString('en-US') : v) : '0') + '</span>' +
