@@ -1679,3 +1679,8 @@ body.s-shell #app { min-height: 100vh; }
 .watch-row:first-of-type { border-top: 0; }
 .watch-row .avatar { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; background: rgba(15,23,42,.06); }
 @media (max-width: 900px) { .watch-grid { grid-template-columns: 1fr; } }
+
+/* picking the students a certificate goes to */
+.cert-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-top: 6px; }
+.cert-pick-row { display: flex; align-items: center; gap: 9px; padding: 9px 11px; border-radius: 12px; background: rgba(255,255,255,.6); border: 1px solid rgba(15,23,42,.08); font-size: .87rem; }
+.cert-pick-row input { accent-color: #2563eb; }

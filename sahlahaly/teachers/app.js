@@ -872,7 +872,8 @@ function sbHydrateStudent() {
       sbRest('teacher_files?select=*&teacher_id=eq.' + srow.teacher_id).catch(function () { return { body: [] }; }),
       /* the student's own attendance: without this every lesson looked missed,
          on the student portal and on the parent's view alike */
-      sbRest('attendance?select=*').catch(function () { return { body: [] }; })
+      sbRest('attendance?select=*').catch(function () { return { body: [] }; }),
+      sbRest('certificates?select=*&student_id=eq.' + srow.id + '&order=created_at').catch(function () { return { body: [] }; })
     ]).then(function (a) {
       var trow = (a[0].body && a[0].body[0]) || null; if (!trow) return null;
       var st = a[1].body || [], ls = a[2].body || [];
@@ -905,6 +906,10 @@ function sbHydrateStudent() {
       db.homeworks = hwRows.map(function (r) {
         return Object.assign({}, r.data || {}, { id: r.id, teacherId: trow.id, title: r.title,
           groupId: byId[r.stage_id] || ((r.data && (r.data.groupId || (r.data.target && r.data.target.stage))) || '') });
+      });
+      db.certs = arr(a[8] && a[8].body).map(function (c) {
+        return Object.assign({}, c.data || {}, { id: c.id, teacherId: c.teacher_id, studentId: c.student_id,
+          title: c.title || '', url: c.file_url || '', at: c.created_at });
       });
       db.attendance = arr(a[7] && a[7].body).filter(function (r) { return r && r.lesson_id; }).map(function (r) {
         return Object.assign({}, r.data || {}, { id: r.id, lessonId: r.lesson_id, studentId: r.student_id,
@@ -1195,7 +1200,8 @@ function sbPullModules(t) {
     sbRest('chat_messages?select=*&teacher_id=eq.' + tid + '&order=created_at'),
     sbRest('payment_requests?select=*&teacher_id=eq.' + tid + '&order=created_at'),
     sbRest('reviews?select=*&teacher_id=eq.' + tid + '&order=created_at'),
-    sbRest('lesson_views?select=*').catch(function () { return { body: [] }; })
+    sbRest('lesson_views?select=*').catch(function () { return { body: [] }; }),
+    sbRest('certificates?select=*&teacher_id=eq.' + tid + '&order=created_at').catch(function () { return { body: [] }; })
   ]).then(function (a) {
     var cls = arr(a[0].body), anns = arr(a[1].body), regs = arr(a[2].body), msgs = arr(a[3].body), prs = arr(a[4].body), revs = arr(a[5] && a[5].body);
     if (cls.length) db.groups = cls.map(function (g) {
@@ -1214,6 +1220,11 @@ function sbPullModules(t) {
     });
     if (msgs.length) db.messages = msgs.map(msgFromRow);
     if (prs.length) db.payReqs = prs.map(payFromRow);
+    var crows = arr(a[7] && a[7].body);
+    if (crows.length) db.certs = crows.map(function (c) {
+      return Object.assign({}, c.data || {}, { id: c.id, teacherId: c.teacher_id, studentId: c.student_id,
+        title: c.title || '', url: c.file_url || '', at: c.created_at });
+    });
     var vws = arr(a[6] && a[6].body);
     db.views = {};
     vws.forEach(function (v) { if (v && v.lesson_id && v.student_id) db.views[v.lesson_id + '|' + v.student_id] = { s: Number(v.watched_s) || 0, at: v.last_opened_at }; });
@@ -5522,6 +5533,37 @@ function tCerts(t) {
     '<button type="button" class="btn btn-glass" data-act="cert-download">نزّل الصورة</button></div>' +
     '<p class="fhint">الشهادة بتطلع صورة PNG بجودة عالية، باسمك ولوجو حسابك، وتقدر تبعتها للطالب أو لولي أمره على واتساب.</p></section>';
 
+  /* a certificate he already made, sent to the students he picks */
+  html += '<section class="t-card"><div class="card-head"><div><h3>ارفع شهادة جاهزة</h3>' +
+      '<p class="card-sub">عندك شهادة معمولة بره؟ ارفعها واختار الطلبة اللي تاخدها، وتظهر لكل واحد منهم في صفحته.</p></div></div>' +
+    '<form data-form="cert-send" novalidate>' +
+      '<div class="field-block" style="margin-top:10px"><label>صورة الشهادة أو ملفها</label>' +
+        '<input type="file" name="certFile" accept="image/*,application/pdf" />' +
+        '<p class="fhint">صورة أو PDF، لحد ١٠ ميجا.</p></div>' +
+      field({ name: 'certTitle', label: 'اسم الشهادة', placeholder: 'شهادة إتمام كورس الحركة الدائرية' }) +
+      '<div class="field-block"><label>تاخدها مين؟</label>' +
+        '<div class="cert-pick">' + studs.map(function (st2) {
+          return '<label class="cert-pick-row"><input type="checkbox" name="certStudents" value="' + esc(st2.id) + '" />' +
+            '<span>' + esc(st2.name) + (st2.grade ? ' · ' + esc(st2.grade) : '') + '</span></label>';
+        }).join('') + '</div>' +
+        '<div class="form-actions" style="margin-top:8px"><button type="button" class="btn btn-glass btn-sm" data-act="cert-all">اختار الكل</button></div>' +
+      '</div>' +
+      '<div class="form-actions"><button class="btn btn-solid" type="submit">ابعت الشهادات</button></div>' +
+    '</form>' +
+  '</section>';
+
+  var sent = (db.certs || []).filter(function (c) { return c.teacherId === t.id; }).sort(function (a, b) { return byDate(b.at, a.at); });
+  html += '<section class="t-card"><div class="card-head"><h3>الشهادات المبعوتة</h3><span class="pill">' + sent.length + '</span></div>';
+  if (!sent.length) html += '<p class="muted-line">لسه مبعوتش شهادة. ارفع واحدة فوق واختار الطلبة.</p>';
+  else html += sent.map(function (c) {
+    var st3 = getStudent(c.studentId);
+    return '<div class="att-row" data-crow="' + esc(c.id) + '"><div class="grow"><b>' + esc(c.title || 'شهادة') + '</b>' +
+      '<p>' + esc(st3 ? st3.name : 'طالب') + ' · ' + esc(when(c.at)) + '</p></div>' +
+      '<a class="btn btn-glass btn-sm" href="' + esc(c.url || '#') + '" target="_blank" rel="noopener">افتح</a>' +
+      '<button type="button" class="btn btn-glass btn-sm" data-act="cert-del" data-id="' + esc(c.id) + '">امسح</button></div>';
+  }).join('');
+  html += '</section>';
+
   html += '<section class="t-card"><div class="card-head"><h3>زي ما هتطلع</h3><span class="pill ghost">A4 عرضي</span></div>' +
     '<canvas id="cert-canvas" style="width:100%;height:auto;border-radius:16px;box-shadow:0 18px 50px -24px rgba(15,23,42,.35)"></canvas>' +
   '</section>';
@@ -6249,6 +6291,15 @@ function sHome(s) {
     '<div class="grow"><b>' + esc(t ? t.name : '') + '</b>' +
     '<p>' + esc(t ? t.subject + ' · ' + t.stage : '') + '</p></div>' +
     '<a class="btn btn-glass btn-sm" href="#/chat/dm:' + esc(s.teacherId) + ':' + esc(s.id) + '">شات</a></section>';
+
+  var myCerts = (db.certs || []).filter(function (c) { return c.studentId === s.id; }).sort(function (a, b) { return byDate(b.at, a.at); });
+  if (myCerts.length) {
+    html += '<section class="t-card"><div class="card-head"><h3>شهاداتي</h3><span class="pill ok">' + myCerts.length + '</span></div>' +
+      myCerts.map(function (c) {
+        return '<div class="att-row"><div class="grow"><b>' + esc(c.title || 'شهادة') + '</b><p>' + esc(when(c.at)) + '</p></div>' +
+          (c.url ? '<a class="btn btn-glass btn-sm" href="' + esc(c.url) + '" target="_blank" rel="noopener">افتح</a>' : '') + '</div>';
+      }).join('') + '</section>';
+  }
 
   if (groups.length) {
     html += '<section class="t-card"><div class="card-head"><h3>مرحلتي</h3><span class="pill">' + esc(s.grade || '—') + '</span></div>' +
@@ -7250,6 +7301,31 @@ function onClick(e) {
       saveDB();
       toast(rv.published ? 'الرأي بقى ظاهر على صفحتك' : 'الرأي اتشال من صفحتك');
       render();
+      break;
+    }
+    case 'cert-all': {
+      var boxes = [].slice.call(document.querySelectorAll('[name="certStudents"]'));
+      var allOn = boxes.every(function (b) { return b.checked; });
+      boxes.forEach(function (b) { b.checked = !allOn; });
+      break;
+    }
+    case 'cert-del': {
+      var crow = document.querySelector('[data-crow="' + id + '"]');
+      if (!confirm('تمسح الشهادة دي من عند الطالب؟')) break;
+      var cbin = document.createElement('div');
+      cbin.className = 'trash-bin';
+      cbin.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 4h4M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
+      document.body.appendChild(cbin);
+      setTimeout(function () { cbin.classList.add('open'); }, 20);
+      if (crow) { crow.classList.add('into-bin'); setTimeout(function () { crow.classList.add('gone'); }, 620); }
+      setTimeout(function () {
+        db.certs = (db.certs || []).filter(function (x) { return x.id !== id; });
+        saveDB();
+        sbRemove('certificates', id);
+        if (cbin.parentNode) cbin.parentNode.removeChild(cbin);
+        toast('الشهادة اتمسحت');
+        render();
+      }, 780);
       break;
     }
     case 'cert-draw': {
@@ -8372,6 +8448,31 @@ function onSubmit(e) {
     tp.pay = { model: d.model || 'perLesson', perLesson: Number(d.perLesson || 0), monthly: Number(d.monthly || 0),
       term: { from: d.termFrom || '', to: d.termTo || '', price: Number(d.termPrice || 0) } };
     saveDB(); toast('طريقة الدفع اتحفظت'); render(); return;
+  }
+
+  if (kind === 'cert-send') {
+    var ct = getTeacher(sess.id);
+    var picked = [].slice.call(form.querySelectorAll('[name="certStudents"]:checked')).map(function (x) { return x.value; });
+    var finp = form.querySelector('[name="certFile"]');
+    var cfile = finp && finp.files && finp.files[0];
+    if (!picked.length) { toast('اختار طالب واحد على الأقل'); return; }
+    if (!cfile) { toast('ارفع صورة الشهادة الأول'); return; }
+    var ctitle = d.certTitle || 'شهادة';
+    storeFile(cfile, function (fid, rec) {
+      picked.forEach(function (sid) {
+        var cid = uid('c-');
+        var row = { id: cid, teacherId: ct.id, studentId: sid, title: ctitle, url: rec.url || rec.dataUrl || '', at: nowISO() };
+        db.certs = (db.certs || []).concat([row]);
+        if (isUuid(cid) && SB.tok) {
+          sbRest('certificates?on_conflict=id', 'POST', [{ id: cid, teacher_id: ct.id, student_id: sid,
+            title: ctitle, file_url: row.url, kind: 'مرفوعة', data: row }], { Prefer: 'resolution=merge-duplicates' });
+        }
+      });
+      saveDB();
+      toast('الشهادة اتبعتت لـ ' + picked.length + ' طالب');
+      render();
+    });
+    return;
   }
 
   if (kind === 'collect') {
