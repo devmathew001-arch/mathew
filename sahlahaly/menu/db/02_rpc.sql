@@ -111,11 +111,7 @@ begin
   insert into menu.loyalty_settings (restaurant_id) values (v_rid)
   on conflict (restaurant_id) do nothing;
 
-  insert into menu.levels (restaurant_id, name_ar, name_en, color, min_points, benefits_ar, benefits_en, sort_order) values
-    (v_rid, 'برونزي', 'Bronze', '#cd7f32', 0,    'خصم ترحيبي على أول طلب', 'Welcome discount on the first order', 1),
-    (v_rid, 'فضي',   'Silver', '#c0c0c0', 250,  'نقاط مضاعفة يوم الأربع', 'Double points on Wednesdays', 2),
-    (v_rid, 'ذهبي',  'Gold',   '#ffd700', 750,  'طبق مجاني كل شهر', 'One free dish every month', 3),
-    (v_rid, 'بلاتيني','Platinum','#7c5cff', 1500,'دعوة لتجربة الأطباق الجديدة', 'Invitations to new dish tastings', 4);
+  -- levels are seeded by the restaurants_seed_loyalty trigger (menu.starter_loyalty)
 
   perform menu.log(v_rid, 'restaurant.create', 'restaurant', v_rid::text, jsonb_build_object('slug', v_slug));
   perform menu.notify(v_rid, 'welcome', 'أهلاً بيك في سهلهالي', 'ابدأ بإضافة الأقسام والأطباق', 'owner');
