@@ -6026,6 +6026,8 @@ function lessonBasis(s) {
 }
 function lessonUnlocked(l, s) {
   if (lessonBasis(s) !== 'perLesson') return true;
+  /* a lesson he priced at zero is free even when the account charges per lesson */
+  if (!(Number(l.price) > 0)) return true;
   return lessonPaid(l, s);
 }
 function lockedLessonCard(l, s) {
