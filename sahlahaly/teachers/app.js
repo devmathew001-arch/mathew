@@ -3211,7 +3211,7 @@ function tReports(t) {
         '<div class="grow"><b>' + esc(x.st.name) + '</b><p class="muted-line sm">' +
           (x.lastWatch ? 'آخر مشاهدة ' + esc(when(new Date(x.lastWatch).toISOString())) : 'مافتحش أي حصة') +
           (x.rate !== null ? ' · حضور ' + x.rate + '%' : '') + '</p></div>' +
-        '<a class="btn btn-glass btn-sm" href="#/chat/dm:' + esc(t.id) + ':' + esc(x.st.id) + '">كلّمه</a></div>';
+        (String(x.st.phone || '').replace(/\D/g, '') ? '<a class="btn btn-glass btn-sm" href="https://wa.me/' + String(x.st.phone).replace(/\D/g, '') + '" target="_blank" rel="noopener">واتساب</a>' : '') + '</div>';
     }).join('') : '<p class="muted-line">مفيش حد متأخر. الكل متابع.</p>') +
   '</section>';
 
@@ -4820,7 +4820,7 @@ function viewStudentFile(id) {
   html += '</section>';
 
   html += '<section class="t-card"><div class="form-actions" style="margin:0">' +
-    '<a class="btn btn-solid btn-sm" href="#/chat/dm:' + esc(t.id) + ':' + esc(st.id) + '">ابعت رسالة للطالب</a>' +
+    (String(st.phone || '').replace(/\D/g, '') ? '<a class="btn btn-solid btn-sm" href="https://wa.me/' + String(st.phone).replace(/\D/g, '') + '" target="_blank" rel="noopener">كلّم الطالب على واتساب</a>' : '') +
     '<button type="button" class="btn btn-glass btn-sm" data-act="del-student" data-id="' + esc(st.id) + '">مسح الطالب</button>' +
   '</div></section>';
   return html;
@@ -6504,7 +6504,7 @@ function sHome(s) {
     '<img class="avatar lg" src="' + esc(t ? t.photo : '') + '" alt="" />' +
     '<div class="grow"><b>' + esc(t ? t.name : '') + '</b>' +
     '<p>' + esc(t ? t.subject + ' · ' + t.stage : '') + '</p></div>' +
-    '<a class="btn btn-glass btn-sm" href="#/chat/dm:' + esc(s.teacherId) + ':' + esc(s.id) + '">شات</a></section>';
+    (String(t && t.phone || '').replace(/\D/g, '') ? '<a class="btn btn-glass btn-sm" href="https://wa.me/' + String(t.phone).replace(/\D/g, '') + '" target="_blank" rel="noopener">واتساب المدرس</a>' : '') + '</section>';
 
   var myCerts = (db.certs || []).filter(function (c) { return c.studentId === s.id; }).sort(function (a, b) { return byDate(b.at, a.at); });
   if (myCerts.length) {

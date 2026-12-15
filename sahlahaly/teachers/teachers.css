@@ -2142,3 +2142,6 @@ body.app-body:has(#gsi-btn) input{
 body.app-body:has(#gsi-btn) input:focus{border-color:#a5b4fc!important;box-shadow:0 0 0 4px rgba(99,102,241,.18)!important}
 body.app-body:has(#gsi-btn) .gsi-wrap iframe{border-radius:999px}
 body.app-body:has(#gsi-btn) .field-block label{color:#334155;font-weight:600}
+/* report cards keep their own height instead of stretching into empty space */
+.t-split{align-items:start}
+.t-split > .t-card{margin-bottom:0}
