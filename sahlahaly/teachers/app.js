@@ -77,9 +77,10 @@ function until(iso) {
   var ms = parseTS(iso).getTime() - Date.now();
   if (isNaN(ms)) return '';
   var abs = Math.abs(ms), h = Math.round(abs / 36e5);
-  var body = h < 1 ? Math.max(1, Math.round(abs / 6e4)) + ' دقيقة'
-           : h < 48 ? h + ' ساعة'
-           : Math.round(h / 24) + ' يوم';
+  var ar = function (n) { return String(n).replace(/[0-9]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.charAt(Number(c)); }); };
+  var body = h < 1 ? ar(Math.max(1, Math.round(abs / 6e4))) + ' دقيقة'
+           : h < 48 ? ar(h) + ' ساعة'
+           : ar(Math.round(h / 24)) + ' يوم';
   return ms >= 0 ? 'باقي ' + body : 'فاته ' + body;
 }
 function fmtSize(n) {
@@ -4208,6 +4209,7 @@ function tLessons(t) {
           (groups.length ? '' : noteBox('مفيش مراحل متسجلة عندك', 'الحصة دي هتظهر لكل طلبتك. لو عايز تقسّمهم بمراحل، ضيفها من الإعدادات.')) +
           field({ name: 'startsAt', label: 'ميعاد الحصة', type: 'datetime-local', value: L.startsAt ? dtLocal(L.startsAt) : '', required: true }) +
           field({ name: 'duration', label: 'المدة بالدقايق', type: 'number', value: L.duration || 60, required: true }) +
+          field({ name: 'capacity', label: 'أقصى عدد طلاب', type: 'number', value: L.capacity || '', placeholder: '30', hint: 'سيبها فاضية لو الحصة مفتوحة للكل. لما الأماكن تخلص، الطالب بيشوف «الحصة كاملة».' }) +
           field({ name: 'publishAt', label: 'الحصة تظهر للطلبة امتى؟', type: 'datetime-local', value: L.publishAt ? dtLocal(L.publishAt) : '', hint: 'سيبها فاضية عشان تظهر على طول. لو حددت وقت، الطالب مش هيشوفها قبله.' }) +
           field({ name: 'capacity', label: 'أقصى عدد طلاب في الحصة', type: 'number', value: L.capacity || '', hint: 'سيبها فاضية لو مفيش حد أقصى.' }) +
         '</div>' +
@@ -4284,8 +4286,6 @@ function tLessons(t) {
           (cover ? '<img src="' + esc(cover) + '" alt="" />' :
             '<div class="post-media-empty kind-' + esc(l.kind) + '">' +
               '<span class="pme-ic">' + (l.kind === 'live' ? '●' : l.kind === 'recorded' ? '▶' : '⌖') + '</span>' +
-              '<b>' + esc(l.title) + '</b>' +
-              '<span class="pme-sub">' + esc(lessonKindLabel(l.kind)) + ' · ' + esc(when(l.startsAt)) + ' · ' + esc(String(l.duration || 60)) + ' دقيقة</span>' +
               (l.kind === 'live'
                 ? (liveNow && l.streamUrl
                     ? '<a class="btn btn-solid btn-sm" href="' + esc(l.streamUrl) + '" target="_blank" rel="noopener noreferrer">ابدأ البث</a>'
@@ -4328,7 +4328,7 @@ function tLessons(t) {
           (l.hidden ? '<span class="pill bad">موقوفة</span>' : '') +
           (l.kind === 'live' ? (l.released
               ? '<span class="pill ok">نزلت للطلبة</span>'
-              : '<button type="button" class="btn btn-solid btn-sm" data-act="lesson-release" data-id="' + esc(l.id) + '">خلصت — نزّلها للطلبة</button>') : '') +
+              : (l.hidden ? '' : '<button type="button" class="btn btn-solid btn-sm" data-act="lesson-release" data-id="' + esc(l.id) + '">خلصت — نزّلها للطلبة</button>')) : '') +
           '<button type="button" class="btn ' + (l.hidden ? 'btn-solid' : 'btn-glass') + ' btn-sm" data-act="lesson-toggle" data-id="' + esc(l.id) + '">' + (l.hidden ? 'رجّعها للطلبة' : 'وقّفها') + '</button>' +
           '<a class="btn btn-glass btn-sm" href="#/teacher/attendance/' + esc(l.id) + '">الحضور</a>' +
           '<button type="button" class="btn btn-glass btn-sm" data-act="edit-lesson" data-id="' + esc(l.id) + '">تعديل</button>' +

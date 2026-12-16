@@ -2975,3 +2975,7 @@ html[data-theme="dark"] #toast-card[data-kind="err"]{border-color:rgba(251,191,3
 .post-media-empty .pme-note{font-size:.78rem;color:#64748b;text-align:center;margin-top:4px;line-height:1.6}
 .post-media-empty .btn{margin-top:8px}
 @media (min-width:900px){.post-media-empty{min-height:148px}}
+
+/* a lesson card must not slide under the sticky bar when it is scrolled to */
+.post{scroll-margin-top:76px}
+.post-media-empty .pme-note{margin-top:6px}
