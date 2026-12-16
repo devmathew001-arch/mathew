@@ -1536,6 +1536,84 @@ function setTabs(items) {
   }
 }
 
+/* one stream for everything a student should hear about. Each item is derived
+   from the row it announces, so the notice and the thing always agree.
+   Add a new kind by adding one push below; nothing else changes. */
+function notifSeenKey(s) { return 'sahlahaly.notif.seen.' + s.id; }
+function notifSeen(s) {
+  try { return localStorage.getItem(notifSeenKey(s)) || ''; } catch (e) { return ''; }
+}
+function notifMarkSeen(s) {
+  try { localStorage.setItem(notifSeenKey(s), nowISO()); } catch (e) {}
+}
+function stuNotifs(s) {
+  if (!s) return [];
+  var out = [];
+  (db.subs || []).forEach(function (x) {
+    if (x.studentId !== s.id || !x.releasedAt) return;
+    var w = x.kind === 'exam' ? getExam(x.refId) : getHw(x.refId);
+    if (!w) return;
+    var sc = (Number(x.autoScore) || 0) + (Number(x.shortScore) || 0) + (Number(x.teacherScore) || 0);
+    out.push({ kind: 'grade', at: x.releasedAt, title: 'درجتك في ' + w.title,
+      sub: sc + ' من ' + workMax(w), href: '#/student/' + (x.kind === 'exam' ? 'exam' : 'hw') + '/' + w.id });
+  });
+  (db.handouts || []).forEach(function (h) {
+    if (h.teacherId !== s.teacherId) return;
+    if (h.groupId && studentGroupIds(s).indexOf(h.groupId) < 0) return;
+    out.push({ kind: 'handout', at: h.at, title: 'ملزمة جديدة: ' + (h.title || ''), sub: 'افتحها من الملازم', href: '#/student/handouts' });
+  });
+  (db.exams || []).forEach(function (e) {
+    if (e.teacherId !== s.teacherId || !e.published || !workVisibleTo(e, s)) return;
+    out.push({ kind: 'exam', at: e.createdAt || e.opensAt, title: 'امتحان: ' + e.title,
+      sub: parseTS(e.opensAt) > new Date() ? 'يفتح ' + fmtShort(e.opensAt) : 'مفتوح دلوقتي', href: '#/student/exam/' + e.id });
+  });
+  (db.homeworks || []).forEach(function (h) {
+    if (h.teacherId !== s.teacherId || !h.published || !workVisibleTo(h, s)) return;
+    out.push({ kind: 'homework', at: h.createdAt || h.opensAt, title: 'واجب: ' + h.title,
+      sub: parseTS(h.opensAt) > new Date() ? 'يفتح ' + fmtShort(h.opensAt) : 'مفتوح دلوقتي', href: '#/student/hw/' + h.id });
+  });
+  (db.announcements || []).forEach(function (a) {
+    if (a.teacherId !== s.teacherId) return;
+    if (a.groupId && studentGroupIds(s).indexOf(a.groupId) < 0) return;
+    out.push({ kind: 'notice', at: a.at || a.createdAt, title: a.title || 'إعلان من المدرس', sub: a.body || '', href: '#/student/home' });
+  });
+  return out.filter(function (x) { return x.at; })
+    .sort(function (a, b) { return byDate(b.at, a.at); }).slice(0, 40);
+}
+function notifUnread(s) {
+  var seen = notifSeen(s);
+  return stuNotifs(s).filter(function (x) { return !seen || String(x.at) > seen; }).length;
+}
+function notifIcon(kind) {
+  return kind === 'grade' ? 'M9 12l2 2 4-4M4 4h16v16H4z'
+    : kind === 'handout' ? 'M6 3h9l3 3v15H6zM9 9h6M9 13h6'
+    : kind === 'exam' ? 'M7 3h10v18H7zM10 8h4M10 12h4'
+    : kind === 'homework' ? 'M12 3v12M8 11l4 4 4-4M4 20h16'
+    : 'M12 4a6 6 0 0 0-6 6v4l-2 3h16l-2-3v-4a6 6 0 0 0-6-6z';
+}
+function notifSheet() {
+  var old = document.querySelector('.more-sheet');
+  if (old) { old.parentNode.removeChild(old); return; }
+  var s = getStudent(sess.id);
+  var list = stuNotifs(s);
+  var rows = list.length ? list.map(function (x) {
+    return '<a class="ntf-row" href="' + esc(x.href) + '">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="' + notifIcon(x.kind) + '"/></svg>' +
+      '<span class="ntf-txt"><b>' + esc(x.title) + '</b>' + (x.sub ? '<i>' + esc(x.sub) + '</i>' : '') + '</span>' +
+      '<span class="ntf-when">' + esc(fmtShort(x.at)) + '</span></a>';
+  }).join('') : '<p class="muted-line" style="padding:14px">مفيش إشعارات لسه. أول ما المدرس ينزّل ملزمة أو يعتمد درجة، هتلاقيها هنا.</p>';
+  var box = document.createElement('div');
+  box.className = 'more-sheet';
+  box.innerHTML = '<div class="ms-card" role="dialog" aria-label="الإشعارات">' +
+    '<div class="ms-head"><b>الإشعارات</b><button type="button" class="ms-x" aria-label="اقفل">×</button></div>' +
+    '<div class="ntf-list">' + rows + '</div></div>';
+  box.addEventListener('click', function (e) {
+    if (e.target === box || e.target.classList.contains('ms-x') || e.target.closest('.ms-x')) box.parentNode.removeChild(box);
+  });
+  document.body.appendChild(box);
+  notifMarkSeen(s);
+}
+
 function studentMoreSheet() {
   var old = document.querySelector('.more-sheet');
   if (old) { old.parentNode.removeChild(old); return; }
@@ -6526,6 +6604,23 @@ var S_TABS = [
   ['profile', 'بياناتي', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.6-4 4.4-6 8-6s6.4 2 8 6']
 ];
 
+/* the teacher's approval has to reach an open app without a reload */
+function startStuPoll() {
+  if (ui.stuPoll) { clearInterval(ui.stuPoll); ui.stuPoll = null; }
+  if (!sess || sess.role !== 'student' || !SB.tok) return;
+  ui.stuPoll = setInterval(function () {
+    if (document.hidden) return;
+    var before = (db.subs || []).filter(function (x) { return x.studentId === sess.id && x.releasedAt; }).length;
+    sbHydrateStudent().then(function (st) {
+      if (!st) return;
+      saveLocalOnly();
+      var after = (db.subs || []).filter(function (x) { return x.studentId === sess.id && x.releasedAt; }).length;
+      if (after > before) toast('وصلتلك درجة جديدة من المدرس');
+      if (after !== before) render();
+    }).catch(function () {});
+  }, 40000);
+}
+
 function drawStudentShell(tab) {
   var s = getStudent(sess.id);
   var t = getTeacher(s.teacherId);
@@ -6534,6 +6629,12 @@ function drawStudentShell(tab) {
     '<a class="brand" href="#/student/home" aria-label="سهلها لي"><img class="brand-mark" src="../assets/logo-256.png" alt="" /></a>' +
     '<div class="who">' + (s.photo ? '<img src="' + esc(s.photo) + '" alt="" />' : avatarInitials(s.name)) + '<div class="txt"><b>' + esc(s.name) + '</b><span>طالب' + (t ? ' · ' + esc(t.subject) : '') + '</span></div></div>' +
     '<div class="spacer"></div>' +
+    (function () {
+      var un = notifUnread(s);
+      return '<button type="button" class="btn btn-glass btn-sm ntf-btn" data-act="s-notifs" aria-label="الإشعارات">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M12 4a6 6 0 0 0-6 6v4l-2 3h16l-2-3v-4a6 6 0 0 0-6-6zM10 20a2 2 0 0 0 4 0"/></svg>' +
+        (un ? '<i class="ntf-dot">' + (un > 9 ? '9+' : un) + '</i>' : '') + '</button>';
+    })() +
     themeBtn() +
     accountChip(s)
   );
@@ -6554,6 +6655,7 @@ function drawStudentShell(tab) {
   if (topEl && mainEl) mainEl.style.paddingTop = (topEl.getBoundingClientRect().height + 14) + 'px';
   var mt = document.querySelector('#app-tabs .tab:last-child');
   if (mt) { mt.removeAttribute('data-go'); mt.setAttribute('data-act', 's-more'); }
+  startStuPoll();
 }
 
 function viewStudent(tab) {
@@ -7787,6 +7889,7 @@ function onClick(e) {
       break;
     case 'grade-kind': ui.gradeKind = el.getAttribute('data-kind'); ui.gradeId = null; render(); break;
     case 'add-opt': qAddOpt(el); break;
+    case 's-notifs': notifSheet(); break;
     case 'mark': ui.markId = el.getAttribute('data-sub'); render(); break;
     case 'close-mark': ui.markId = null; render(); break;
     case 'new-ann': ui.compose = 'ann'; render(); break;
