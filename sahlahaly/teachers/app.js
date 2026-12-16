@@ -3076,6 +3076,7 @@ var T_NAV = [
     ['handouts', 'الملازم', 'M6 3h9l3 3v15H6zM9 9h6M9 13h6'],
     ['exams', 'الامتحانات', 'M7 3h10v18H7zM10 8h4M10 12h4M10 16h2'],
     ['homework', 'الواجبات', 'M12 3v12M8 11l4 4 4-4M4 20h16'],
+    ['grading', 'تصحيح', 'M9 12l2 2 4-4M4 4h16v16H4z'],
     ['attendance', 'الحضور', 'M4 4h16v16H4zM8.5 12l2.5 2.5L16 9'],
     ['certs', 'الشهادات', 'M8 4h8v9a4 4 0 0 1-8 0zM12 17v3M8 21h8M16 7h3v3a3 3 0 0 1-3 3']
   ]},
@@ -3566,6 +3567,7 @@ function viewTeacher(tab) {
     case 'handouts': html += tHandouts(t); break;
     case 'exams': html += tWork(t, 'exam'); break;
     case 'homework': html += tWork(t, 'homework'); break;
+    case 'grading': html += tGrading(t); break;
     case 'students': html += tStudents(t); break;
     case 'reviews': html += tReviews(t); break;
     case 'certs': html += tCerts(t); break;
@@ -4775,6 +4777,25 @@ function tWork(t, kind) {
   return html;
 }
 
+/* one place for everything waiting to be marked: exams and homework together */
+function tGrading(t) {
+  var queue = pendingMarks(t.id);
+  var exams = queue.filter(function (x) { return x.sub.kind === 'exam'; }).length;
+  var hws = queue.length - exams;
+  var html = '<section class="t-card"><div class="card-head">' +
+      '<div><h3>تصحيح</h3><p class="card-sub">كل تسليم مستني منك، امتحانات وواجبات في مكان واحد. حط الدرجة واضغط تسليم الدرجات، والطالب يشوفها على طول.</p></div>' +
+      '<span class="pill ' + (queue.length ? 'warn' : 'ok') + '">' + queue.length + '</span></div>' +
+    '<div class="stats s3" style="margin-top:6px">' +
+      statCell(queue.length, 'مستني تصحيح', '#/teacher/grading') +
+      statCell(exams, 'امتحان', '#/teacher/grading') +
+      statCell(hws, 'واجب', '#/teacher/grading') +
+    '</div>' +
+    (queue.length ? '' : emptyBox('مفيش حاجة مستنية', 'كل التسليمات اتصححت. أول ما طالب يسلّم إجابة مكتوبة، هتلاقيها هنا.')) +
+  '</section>';
+  queue.forEach(function (item) { html += markCardHTML(item); });
+  return html;
+}
+
 function workHistory(t) {
   var items = myExams(t.id).map(function (w) { return { w: w, kind: 'exam' }; })
     .concat(myHws(t.id).map(function (w) { return { w: w, kind: 'homework' }; }))
@@ -5798,7 +5819,7 @@ function markCardHTML(item) {
         }).join('') +
         '<div class="field-block" style="margin-top:12px"><label>تعليق للطالب (اختياري)</label>' +
           '<textarea name="comment" rows="2" placeholder="شغلك كويس في السؤال التاني، راجع القانون التالت."></textarea></div>' +
-        '<div class="form-actions"><button class="btn btn-solid" type="submit">اعتمد الدرجة وابعتها</button></div>' +
+        '<div class="form-actions"><button class="btn btn-solid" type="submit">تسليم الدرجات</button></div>' +
         '<p class="muted-line sm" style="margin-top:8px">الدرجة بتظهر للطالب في صفحته، وتقدر تبعت نسخة لولي الأمر على واتساب من تحت.</p>' +
       '</form>' +
     '</section>';
