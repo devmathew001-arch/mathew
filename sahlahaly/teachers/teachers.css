@@ -2960,3 +2960,9 @@ html.pub-page .pv-a-stars{color:#e8a13a !important;letter-spacing:1px}
 html[data-theme="dark"] #toast-card{background:#1b2436;border-color:rgba(255,255,255,.18)}
 html[data-theme="dark"] #toast-card[data-kind="err"]{border-color:rgba(251,191,36,.5)}
 @media (max-width:760px){#toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}}
+
+/* the ask-for-a-review list: one row per student, the action on the left */
+.ask-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid rgba(255,255,255,.08)}
+.ask-row:first-of-type{border-top:0}
+.ask-row b{font-size:.9rem;font-weight:600}
+.stat-cta{font:inherit;cursor:pointer}

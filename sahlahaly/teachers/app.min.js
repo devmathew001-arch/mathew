@@ -3719,10 +3719,12 @@ function tProfileCard(t) {
   '</section>';
 }
 
-function statCell(n, label, href) {
+function statCell(n, label, href, act) {
   if (n) return '<div class="stat"><b>' + n + '</b><span>' + label + '</span></div>';
-  return '<div class="stat stat-empty"><b>0</b><span>' + label + '</span>' +
-    '<a class="stat-cta" href="' + href + '">ابدأ</a></div>';
+  var cta = act
+    ? '<button type="button" class="stat-cta" data-act="' + esc(act) + '">ابدأ</button>'
+    : '<a class="stat-cta" href="' + esc(href) + '">ابدأ</a>';
+  return '<div class="stat stat-empty"><b>0</b><span>' + label + '</span>' + cta + '</div>';
 }
 
 function firstStepsCard(t) {
@@ -5398,9 +5400,9 @@ function tReviews(t) {
   }
 
   var stats = '<div class="stats s4" style="margin:0 0 16px">' +
-    statCell(feed.length, 'رأي من الطلبة', '#/teacher/reviews') +
-    statCell(avg ? avg.toFixed(1) : '—', 'متوسط التقييم', '#/teacher/reviews') +
-    statCell(rated.length, 'رأي بتقييم', '#/teacher/reviews') +
+    statCell(feed.length, 'رأي من الطلبة', '#/teacher/reviews', 'ask-review') +
+    statCell(avg ? avg.toFixed(1) : '—', 'متوسط التقييم', '#/teacher/reviews', 'ask-review') +
+    statCell(rated.length, 'رأي بتقييم', '#/teacher/reviews', 'ask-review') +
     statCell(studs.length, 'طلبة عندك', '#/teacher/students') +
   '</div>';
 
@@ -5432,7 +5434,27 @@ function tReviews(t) {
   }
   feedHtml += '</div>';
 
-  var html = stats + feedHtml;
+  var askHtml = '';
+  if (ui.askRev) {
+    var pubLink = location.origin + location.pathname + '#/t/' + (t.slug || '');
+    var askTxt = 'لو حابب، اكتب رأيك عن حصصي من صفحتي: ' + pubLink;
+    var askRows = studs.map(function (st2) {
+      var ph = String(st2.phone || '').replace(/\D/g, '');
+      if (ph.charAt(0) === '0') ph = '20' + ph.slice(1);
+      return '<div class="ask-row"><b>' + esc(st2.name || '') + '</b>' +
+        (ph ? '<a class="btn btn-glass btn-sm" href="https://wa.me/' + esc(ph) + '?text=' + encodeURIComponent(askTxt) + '" target="_blank" rel="noopener">اطلب منه رأي</a>'
+            : '<span class="pill ghost">مفيش رقم</span>') + '</div>';
+    }).join('');
+    askHtml = '<section class="t-card" style="margin:0 0 16px"><div class="card-head"><h3>اطلب رأي من طلابك</h3>' +
+      '<button type="button" class="btn btn-glass btn-sm" data-act="ask-review-close">إغلاق</button></div>' +
+      '<p class="muted-line" style="margin:0 0 12px">رأي الطالب بيوصلك هنا أول ما يبعته، وبيظهر على صفحتك بعد ما توافق عليه.</p>' +
+      '<div class="row-inline" style="margin:0 0 12px;flex-wrap:wrap">' +
+        '<button type="button" class="btn btn-solid btn-sm" data-act="ask-review-copy">انسخ لينك صفحتك</button>' +
+        '<a class="btn btn-glass btn-sm" href="https://wa.me/?text=' + encodeURIComponent(askTxt) + '" target="_blank" rel="noopener">ابعته على واتساب</a>' +
+      '</div>' +
+      (askRows || '<p class="fhint" style="margin:0">لسه مفيش طلبة عندك، واللينك فوق تقدر تبعته لأي حد.</p>') + '</section>';
+  }
+  var html = askHtml + stats + feedHtml;
   if (lessons.length) {
     html += '<section class="t-card" style="margin-top:16px"><div class="card-head"><h3>حصص نزلتها</h3><span class="pill">' + lessons.length + '</span></div>' +
       '<div class="lesson-strip">' + lessons.map(function (l) {
@@ -8038,6 +8060,19 @@ function onClick(e) {
       }, 850);
       break;
     }
+    case 'ask-review': ui.askRev = true; render(); break;
+    case 'ask-review-close': ui.askRev = false; render(); break;
+    case 'ask-review-copy': {
+      var tl = getTeacher(sess.id) || {};
+      var link2 = location.origin + location.pathname + '#/t/' + (tl.slug || '');
+      var txt2 = 'لو حابب، اكتب رأيك عن حصصي من صفحتي: ' + link2;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt2).then(function () { toast('لينك صفحتك اتنسخ — ابعته لطلابك'); }, function () { toast('مقدرناش ننسخ، جرّب تاني'); });
+        } else { toast('مقدرناش ننسخ، جرّب تاني'); }
+      } catch (e) { toast('مقدرناش ننسخ، جرّب تاني'); }
+      break;
+    }
     case 'rev-pub': {
       var rv = (db.comments || []).filter(function (x) { return x.id === id; })[0];
       if (!rv) break;
@@ -9635,7 +9670,7 @@ if (sess && sess.tok && sess.role === 'teacher' && !getTeacher(sess.id)) {
      row can never stand in for the real one */
   sbEntitlement().then(function () { render(); });
 }
-window.addEventListener('hashchange', function () { ui.err = {}; ui.compose = null; ui.editId = null; ui.markId = null; ui.codeAuto = null; render(); });
+window.addEventListener('hashchange', function () { ui.err = {}; ui.compose = null; ui.editId = null; ui.markId = null; ui.codeAuto = null; ui.askRev = false; render(); });
 /* any image that fails to load falls back to the site mark, never a broken icon */
 document.addEventListener('error', function (ev) {
   var img = ev.target;
