@@ -1965,7 +1965,7 @@ function mediaSlot(id, current, label, kind) {
   var cls = kind === 'photo' ? 'mb-photo' : kind === 'logo' ? 'mb-logo' : 'mb-cover';
   return '<div class="media-slot' + (kind === 'cover' ? ' mr-cover' : '') + '">' +
     '<div class="media-box ' + cls + '">' +
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M4 16l4.5-5 3.5 4 2.5-3 5 4"/></svg>' +
+      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M4 16l4.5-5 3.5 4 2.5-3 5 4"/></svg>' +
       '<img id="' + id + '-preview" src="' + esc(current || '') + '" alt="" style="' + (current ? '' : 'display:none') + '" />' +
     '</div>' +
     '<span class="mr-label">' + esc(label) + '</span>' +
