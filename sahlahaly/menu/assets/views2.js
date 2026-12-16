@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=23';
+import * as L from './lib.js?v=24';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable } = ctx;
@@ -432,59 +432,122 @@ export function moreViews(ctx) {
   async function settings(host) {
     const r = await L.api.one('restaurants', { id: `eq.${rid()}`, select: '*' });
     const s = r.settings || {};
-    host.innerHTML = `<div class="grid g2">
-      ${card(t('settings'), `<div class="card-pad stack" style="gap:14px">
-        <div class="f2">
-          <div class="field"><label>${t('restaurant_name')}</label><input id="s_name" value="${esc(r.name_ar || '')}"></div>
-          <div class="field"><label>${t('name_en')}</label><input id="s_name_en" value="${esc(r.name_en || '')}"></div>
-          <div class="field"><label>${t('tagline')}</label><input id="s_tag" value="${esc(r.tagline_ar || '')}"></div>
-          <div class="field"><label>${t('phone2')}</label><input id="s_phone" value="${esc(r.phone || '')}"></div>
-          <div class="field"><label>${t('address')}</label><input id="s_addr" value="${esc(r.address_ar || '')}"></div>
-          <div class="field"><label>${t('maps')}</label><input id="s_maps" value="${esc(r.maps_url || '')}"></div>
-          <div class="field"><label>Instagram</label><input id="s_ig" value="${esc(r.instagram || '')}"></div>
-          <div class="field"><label>${t('tax')}</label><input id="s_tax" type="number" value="${esc(s.tax_rate || 0)}"></div>
-          <div class="field"><label>${t('delivery_fee')}</label><input id="s_fee" type="number" value="${esc(s.delivery?.fee || 0)}"></div>
-          <div class="field"><label>${t('min_order')}</label><input id="s_min" type="number" value="${esc(s.delivery?.min_order || 0)}"></div>
+    const DAYS = [['sat', 'السبت'], ['sun', 'الأحد'], ['mon', 'الإثنين'], ['tue', 'الثلاثاء'], ['wed', 'الأربعاء'], ['thu', 'الخميس'], ['fri', 'الجمعة']];
+    const dropZone = (id, label, val, wide) => `<div class="field">
+        <label>${label}</label>
+        <label class="drop" for="${id}_f">
+          <span class="drop-prev ${wide ? 'wide' : ''}">${val ? `<img src="${esc(val)}" alt="">` : ic('upload')}</span>
+          <span class="drop-body">
+            <span class="drop-t">اسحب صورة هنا أو اضغط للاختيار</span>
+            <span class="hint">PNG / JPG / SVG · ${wide ? '1600×600' : '512×512'}</span>
+          </span>
+          <input type="file" id="${id}_f" hidden accept="image/*">
+        </label>
+        <input id="${id}" value="${esc(val || '')}" placeholder="أو الصق رابط الصورة">
+      </div>`;
+    const swatch = (id, label, val) => `<div class="field"><label>${label}</label>
+        <div class="swatch">
+          <input type="color" id="${id}" value="${esc(val)}">
+          <input class="hex" id="${id}_hex" value="${esc(val)}" spellcheck="false" maxlength="7">
+        </div></div>`;
+    host.innerHTML = `<div class="form-page">
+      <section class="card">
+        <div class="card-head"><h3>${t('settings')}</h3></div>
+        <div class="card-pad stack" style="gap:16px">
+          <div class="frow">
+            <div class="field"><label>${t('restaurant_name')}</label><input id="s_name" value="${esc(r.name_ar || '')}"></div>
+            <div class="field"><label>${t('name_en')}</label><input id="s_name_en" value="${esc(r.name_en || '')}"></div>
+          </div>
+          <div class="frow">
+            <div class="field"><label>${t('tagline')}</label><input id="s_tag" value="${esc(r.tagline_ar || '')}"></div>
+            <div class="field"><label>${t('phone2')}</label><input id="s_phone" value="${esc(r.phone || '')}" inputmode="tel"></div>
+          </div>
+          <div class="frow">
+            <div class="field"><label>${t('address')}</label><input id="s_addr" value="${esc(r.address_ar || '')}"></div>
+            <div class="field"><label>${t('maps')}</label><input id="s_maps" value="${esc(r.maps_url || '')}" placeholder="https://maps.google.com/..."></div>
+          </div>
+          <div class="frow">
+            <div class="field"><label>Instagram</label><input id="s_ig" value="${esc(r.instagram || '')}" placeholder="elnakhla"></div>
+            <div class="field"><label>${t('tax')}</label><input id="s_tax" type="number" min="0" max="100" value="${esc(s.tax_rate || 0)}"></div>
+          </div>
+          <div class="frow">
+            <div class="field"><label>${t('delivery_fee')}</label><input id="s_fee" type="number" min="0" value="${esc(s.delivery?.fee || 0)}"></div>
+            <div class="field"><label>${t('min_order')}</label><input id="s_min" type="number" min="0" value="${esc(s.delivery?.min_order || 0)}"></div>
+          </div>
+          <div class="field"><label>${t('about')}</label><textarea id="s_about" rows="3">${esc(r.about_ar || '')}</textarea></div>
         </div>
-        <div class="field"><label>${t('about')}</label><textarea id="s_about">${esc(r.about_ar || '')}</textarea></div>
-        <div class="f2">
-          <div class="field"><label>${t('logo')}</label><div class="row"><input id="s_logo" value="${esc(r.logo_url || '')}" placeholder="https://"><label class="btn sm">${ic('upload')}<input type="file" id="s_logo_f" hidden accept="image/*"></label></div></div>
-          <div class="field"><label>${t('cover')}</label><div class="row"><input id="s_cover" value="${esc(r.cover_url || '')}" placeholder="https://"><label class="btn sm">${ic('upload')}<input type="file" id="s_cover_f" hidden accept="image/*"></label></div></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h3>الهوية</h3></div>
+        <div class="card-pad stack" style="gap:16px">
+          <div class="frow">
+            ${dropZone('s_logo', t('logo'), r.logo_url, false)}
+            ${dropZone('s_cover', t('cover'), r.cover_url, true)}
+          </div>
+          <div class="frow">
+            ${swatch('s_c1', t('colors'), r.primary_color || '#8b5cf6')}
+            ${swatch('s_c2', 'اللون الثاني', r.accent_color || '#22d3ee')}
+          </div>
+          <div class="frow">
+            <div class="field"><label>${t('mode')}</label><select id="s_theme">
+              <option value="dark" ${r.theme === 'dark' ? 'selected' : ''}>داكن</option>
+              <option value="light" ${r.theme === 'light' ? 'selected' : ''}>فاتح</option></select></div>
+            <div class="field"><label>${t('language')}</label><select id="s_loc">
+              <option value="ar" ${r.default_locale === 'ar' ? 'selected' : ''}>العربية</option>
+              <option value="en" ${r.default_locale === 'en' ? 'selected' : ''}>English</option></select></div>
+          </div>
         </div>
-        <div class="row" style="gap:14px">
-          <div class="field"><label>${t('colors')}</label><input id="s_c1" type="color" value="${esc(r.primary_color || '#8b5cf6')}"></div>
-          <div class="field"><label>&nbsp;</label><input id="s_c2" type="color" value="${esc(r.accent_color || '#22d3ee')}"></div>
-          <div class="field"><label>${t('mode')}</label><select id="s_theme">
-            <option value="dark" ${r.theme === 'dark' ? 'selected' : ''}>Dark</option>
-            <option value="light" ${r.theme === 'light' ? 'selected' : ''}>Light</option></select></div>
-          <div class="field"><label>${t('language')}</label><select id="s_loc">
-            <option value="ar" ${r.default_locale === 'ar' ? 'selected' : ''}>العربية</option>
-            <option value="en" ${r.default_locale === 'en' ? 'selected' : ''}>English</option></select></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h3>${t('public_site')}</h3></div>
+        <div class="card-pad stack" style="gap:16px">
+          <div class="field"><label>رابط المنيو</label>
+            <div class="link-row">
+              <code class="mono small">${esc(L.publicSiteURL(r.slug))}</code>
+              <a class="btn sm" href="${esc(L.publicSiteURL(r.slug))}" target="_blank">${ic('globe')} ${t('view_site')}</a>
+              <button class="btn sm" data-copy>${ic('copy')} ${t('copy_link')}</button>
+            </div>
+          </div>
+          <div class="field"><label>${t('hours')}</label>
+            <div class="hours">
+              ${DAYS.map(([d, lbl]) => {
+                const h = (s.hours || {})[d] || { open: '12:00', close: '23:59' };
+                return `<div class="hour-row"><span class="hour-day">${lbl}</span>
+                  <input type="time" data-h="${d}" data-k="open" value="${esc(h.open)}">
+                  <span class="hour-sep">—</span>
+                  <input type="time" data-h="${d}" data-k="close" value="${esc(h.close)}">
+                  <label class="switch" title="مغلق"><input type="checkbox" data-h="${d}" data-k="closed" ${h.closed ? 'checked' : ''}><i></i></label></div>`;
+              }).join('')}
+            </div>
+          </div>
         </div>
+      </section>
+
+      <div class="save-bar">
+        <span class="hint" id="s_dirty"></span>
         <button class="btn primary" id="s_save">${ic('check')} ${t('save')}</button>
-      </div>`)}
-      ${card(t('public_site'), `<div class="card-pad stack" style="gap:12px">
-        <div class="field"><label>اللينك</label><code class="mono small">${esc(L.publicSiteURL(r.slug))}</code></div>
-        <div class="row" style="gap:8px">
-          <a class="btn sm" href="${esc(L.publicSiteURL(r.slug))}" target="_blank">${ic('globe')} ${t('view_site')}</a>
-          <button class="btn sm" data-copy>${ic('copy')} ${t('copy_link')}</button>
-        </div>
-        <div class="divider"></div>
-        <div class="field"><label>${t('hours')}</label>
-          <div class="stack" style="gap:8px">${['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'].map(d => {
-            const h = (s.hours || {})[d] || { open: '12:00', close: '23:59' };
-            return `<div class="row nowrap" style="gap:8px"><span class="small" style="width:44px">${d}</span>
-              <input type="time" data-h="${d}" data-k="open" value="${esc(h.open)}" style="flex:1">
-              <input type="time" data-h="${d}" data-k="close" value="${esc(h.close)}" style="flex:1">
-              <label class="switch"><input type="checkbox" data-h="${d}" data-k="closed" ${h.closed ? 'checked' : ''}><i></i></label></div>`;
-          }).join('')}</div>
-        </div>
-      </div>`)}
+      </div>
     </div>`;
-    const up = async (f, field) => { const url = await L.api.upload(f, 'brand'); await L.api.upd('restaurants', { id: `eq.${rid()}` }, { [field]: url }); L.toast(t('saved')); };
+
+    const up = async (f, field) => {
+      const url = await L.api.upload(f, 'brand');
+      await L.api.upd('restaurants', { id: `eq.${rid()}` }, { [field]: url });
+      L.toast(t('saved'));
+    };
     host.querySelector('#s_logo_f').onchange = e => e.target.files[0] && up(e.target.files[0], 'logo_url').then(() => location.reload());
     host.querySelector('#s_cover_f').onchange = e => e.target.files[0] && up(e.target.files[0], 'cover_url').then(() => location.reload());
     host.querySelector('[data-copy]').onclick = () => L.copyText(L.publicSiteURL(r.slug));
+
+    ['s_c1', 's_c2'].forEach(id => {
+      const pick = host.querySelector('#' + id), hex = host.querySelector('#' + id + '_hex');
+      pick.oninput = () => { hex.value = pick.value; };
+      hex.onchange = () => { if (/^#[0-9a-f]{6}$/i.test(hex.value)) pick.value = hex.value; else hex.value = pick.value; };
+    });
+    const dirty = host.querySelector('#s_dirty');
+    host.querySelectorAll('input,select,textarea').forEach(el => el.addEventListener('input', () => { dirty.textContent = 'تغييرات غير محفوظة'; }));
+
     host.querySelector('#s_save').onclick = async () => {
       const hours = { ...(s.hours || {}) };
       host.querySelectorAll('[data-h]').forEach(el => {
@@ -504,7 +567,7 @@ export function moreViews(ctx) {
           delivery: { ...(s.delivery || {}), fee: Number(host.querySelector('#s_fee').value) || 0, min_order: Number(host.querySelector('#s_min').value) || 0 } }
       };
       await L.api.upd('restaurants', { id: `eq.${rid()}` }, patch);
-      L.toast(t('saved')); setTimeout(() => location.reload(), 600);
+      L.toast(t('saved')); dirty.textContent = ''; setTimeout(() => location.reload(), 600);
     };
   }
 
