@@ -2683,3 +2683,33 @@ html[data-theme="dark"] .more-sheet .ms-x{background:rgba(255,255,255,.1)!import
 html[data-theme="dark"] .more-sheet a{color:#C7D2E8!important}
 html[data-theme="dark"] .more-sheet a svg{color:#A5B4FC!important;stroke:#A5B4FC!important}
 html[data-theme="dark"] .more-sheet a:hover{background:rgba(255,255,255,.06)!important}
+/* ===== student shell, rebuilt =====
+   The rail is pinned to the right edge at full height, and the content area takes
+   every pixel left of it. No centred column, no gap on the right, no overlap. */
+@media (min-width:901px){
+  html body.s-shell{overflow-x:hidden!important}
+  html body.s-shell #app-tabs{
+    position:fixed!important;top:0!important;right:0!important;left:auto!important;bottom:0!important;
+    width:236px!important;height:100vh!important;max-height:100vh!important;margin:0!important;
+    border-radius:0!important;z-index:80!important;padding:14px 12px 18px!important;
+    overflow-y:auto!important;border-left:1.5px solid rgba(255,255,255,.9)!important;
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important}
+  html body.s-shell #app-tabs .tab.has-ic{flex-direction:row!important;justify-content:flex-start!important;
+    width:100%!important;min-width:0!important;padding:12px 14px!important;border-radius:14px!important}
+  html body.s-shell .app-top{margin-right:236px!important;border-radius:0!important}
+  html body.s-shell .app-main{
+    margin:0 236px 0 0!important;max-width:none!important;width:auto!important;
+    padding:22px 26px 64px 26px!important;min-height:calc(100vh - 61px)!important;
+    display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:16px!important;align-items:stretch!important}
+  html body.s-shell .t-footer{margin-right:236px!important}
+  /* the pieces that own a row keep it */
+  html body.s-shell .app-main > .s-hero,
+  html body.s-shell .app-main > .s-stats,
+  html body.s-shell .app-main > .ann-pop,
+  html body.s-shell .app-main > .teacher-strip{grid-column:1/-1!important}
+}
+@media (min-width:901px) and (max-width:1279px){
+  html body.s-shell .app-main{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+html[data-theme="dark"] body.s-shell #app-tabs{border-left:1.5px solid rgba(255,255,255,.08)!important}
