@@ -1438,6 +1438,23 @@ function subFile(sub) {
   if (sub.fileUrl) return { name: 'الورقة اللي سلّمها', url: sub.fileUrl };
   return null;
 }
+/* the teacher's paper can be in storage, on this device, or carried inside
+   the work itself when storage is not available */
+function paperSrc(w) {
+  var f = w && w.paperFileId ? getFile(w.paperFileId) : null;
+  if (f && (f.url || f.dataUrl)) return { url: f.url || f.dataUrl, name: f.name || 'ورقة' };
+  if (w && w.paperUrl) return { url: w.paperUrl, name: 'ورقة ' + (w.title || '') };
+  return null;
+}
+function paperHtml(p, label) {
+  var u = String(p.url || '');
+  var isImg = /^data:image/i.test(u) || /\.(jpg|jpeg|png|webp|heic)$/i.test(u.split('?')[0]);
+  if (isImg) {
+    return '<figure class="paper-shot"><img src="' + esc(u) + '" alt="' + esc(label) + '" loading="lazy" />' +
+      '<a class="btn btn-glass btn-sm" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(label) + ' بالحجم الكامل</a></figure>';
+  }
+  return '<a class="btn btn-glass btn-sm" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(label) + '</a>';
+}
 function answerUrl(fileId) {
   var f = fileId ? getFile(fileId) : null;
   if (!f) return '';
@@ -7213,9 +7230,9 @@ function viewTakeExam(id) {
   '</section>';
 
   if (exam.type === 'paper') {
-    var paper = getFile(exam.paperFileId);
+    var paper = paperSrc(exam);
     html += '<section class="t-card"><h3>ورقة الامتحان</h3>' +
-      (paper ? '<a class="btn btn-glass btn-sm" href="' + esc(paper.url || paper.dataUrl) + '" target="_blank" rel="noopener">افتح ' + esc(paper.name) + '</a>' : '<p class="muted-line">المدرس مرفعش الورقة لسه.</p>') +
+      (paper ? paperHtml(paper, 'افتح ورقة الامتحان') : '<p class="muted-line">المدرس مرفعش الورقة لسه.</p>') +
       '<form data-form="submit-exam" data-id="' + esc(exam.id) + '" novalidate style="margin-top:12px">' +
         '<div class="field-block"><label>إجابتك</label><textarea name="answerText" rows="6" placeholder="اكتب إجاباتك هنا"></textarea>' +
         '<p class="fhint">أي طريقة تنفع: تكتب هنا، أو تحل في الورق وتصوّرها وترفعها.</p></div>' +
@@ -7254,9 +7271,9 @@ function viewTakeHw(id) {
   '</section>';
 
   if (hw.type === 'paper') {
-    var paper = getFile(hw.paperFileId);
+    var paper = paperSrc(hw);
     html += '<section class="t-card"><h3>الواجب</h3>' +
-      (paper ? '<a class="btn btn-glass btn-sm" href="' + esc(paper.url || paper.dataUrl) + '" target="_blank" rel="noopener">افتح ' + esc(paper.name) + '</a>' : '') +
+      (paper ? paperHtml(paper, 'افتح ورقة الواجب') : '') +
       '<form data-form="submit-hw" data-id="' + esc(hw.id) + '" novalidate style="margin-top:12px">' +
         '<div class="field-block"><label>حلّك</label><textarea name="answerText" rows="6" placeholder="اكتب حلّك هنا"></textarea>' +
         '<p class="fhint">أي طريقة تنفع: تكتب هنا، أو تحل في الورق وتصوّرها وترفعها.</p></div>' +
@@ -8686,7 +8703,8 @@ function onSubmit(e) {
       target: { mode: tmode, groupId: '', stage: tmode === 'stage' ? (d.stage || '') : '', studentIds: tmode === 'students' ? tstudents : [] },
       release: d.release || 'review', paperMax: Number(d.paperMax || 0),
       desc: d.desc || '', opensAt: fromDTLocal(d.opensAt), dueAt: fromDTLocal(d.dueAt),
-      published: false, paperFileId: d.paperFileId || '', questions: [], createdAt: nowISO(),
+      published: false, paperFileId: d.paperFileId || '', paperUrl: answerUrl(d.paperFileId || ''),
+      questions: [], createdAt: nowISO(),
       lessonId: workLessonId
     };
     if (wk === 'exam') db.exams.push(item); else db.homeworks.push(item);

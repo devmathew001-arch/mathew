@@ -2884,3 +2884,5 @@ html body .glass-top.on{opacity:1!important;transform:none!important;pointer-eve
 .ans-shot img{max-width:100%;max-height:440px;border-radius:14px;border:1px solid rgba(120,130,160,.28);display:block;background:#fff}
 .upload-answer{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .upload-answer .fname{margin-inline-start:2px}
+.paper-shot{margin:0 0 12px;display:grid;gap:8px;justify-items:start}
+.paper-shot img{max-width:100%;max-height:520px;border-radius:14px;border:1px solid rgba(120,130,160,.28);background:#fff}
