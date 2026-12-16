@@ -5238,6 +5238,15 @@ function sWatch(id) {
   var l = getLesson(id);
   var back = '<a href="#/student/lessons" class="back-link">→ الحصص</a>';
   if (!l || l.teacherId !== s.teacherId || !lessonVisibleTo(l, s)) return '<section class="t-card">' + back + emptyBox('الحصة مش موجودة', '') + '</section>';
+  /* a full lesson closes before the pay step: the seats are gone, not the money */
+  var hasSeat = (db.payReqs || []).some(function (r) { return r.lessonId === l.id && r.studentId === s.id && r.status === 'confirmed'; }) ||
+    (db.attendance || []).some(function (a) { return a.lessonId === l.id && a.studentId === s.id; });
+  if (lessonFull(l) && !hasSeat) {
+    return '<section class="t-card">' + back +
+      '<div class="card-head"><h3>' + esc(l.title) + '</h3><span class="pill bad">الحصة كاملة</span></div>' +
+      '<p class="muted-line">الأماكن خلصت في الحصة دي (' + lessonSeatsTaken(l) + ' من ' + lessonCapacity(l) + '). كلم المدرس لو عايز تحضر.</p>' +
+      '</section>';
+  }
   if (!lessonUnlocked(l, s)) return '<section class="t-card">' + back + lockedLessonCard(l, s) + '</section>';
   var cover = l.cover || '';
   var hand = getFile(l.handoutId), book = getFile(l.bookId);
