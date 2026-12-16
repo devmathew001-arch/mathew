@@ -3667,7 +3667,10 @@ function viewTeacher(tab) {
     certs: ['الشهادات', 'شهادة لكل طالب تطلعها وتبعتها']
   };
   if (T_HEADS[tab]) {
-    html += '<section class="pg-head"><div class="pg-head-t"><h1>' + T_HEADS[tab][0] + '</h1><p>' + T_HEADS[tab][1] + '</p></div></section>';
+    var headAct = tab === 'exams' ? '<div class="pg-actions"><button type="button" class="btn btn-solid btn-sm" data-act="new-work" data-kind="exam">امتحان جديد</button></div>'
+      : tab === 'homework' ? '<div class="pg-actions"><button type="button" class="btn btn-solid btn-sm" data-act="new-work" data-kind="homework">واجب جديد</button></div>'
+      : '';
+    html += '<section class="pg-head"><div class="pg-head-t"><h1>' + T_HEADS[tab][0] + '</h1><p>' + T_HEADS[tab][1] + '</p></div>' + headAct + '</section>';
   }
   switch (tab) {
     case 'requests': html += tRequests(t); break;
