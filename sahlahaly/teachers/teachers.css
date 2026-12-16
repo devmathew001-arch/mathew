@@ -2931,3 +2931,9 @@ html[data-theme=dark] .q-card{background:rgba(255,255,255,.05)}
 .res-sheet-wrap{margin:14px 0 0;display:grid;gap:8px;justify-items:start}
 .res-sheet-lbl{font-size:.8rem;color:var(--muted)}
 .res-sheet img{max-width:100%;max-height:380px;border-radius:14px;border:1px solid rgba(120,130,160,.26);display:block;background:#fff}
+/* the marking card: no dead band between the score and the comment */
+.mark-card{padding-bottom:14px}
+.mark-card .mark-q{padding:10px 0}
+.mark-card .mark-q .field-block{margin-top:6px}
+.mark-card textarea{min-height:74px!important}
+.mark-card .form-actions{margin-top:10px}
