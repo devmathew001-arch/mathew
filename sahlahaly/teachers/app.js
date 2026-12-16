@@ -2890,7 +2890,10 @@ function hydratePubMaps() {
 
 function pubShared(t) {
   var groups = myGroups(t.id);
-  var lessons = myLessons(t.id).slice().sort(function (a, b) { return byDate(a.startsAt, b.startsAt); });
+  /* only what the teacher actually shows to students: a hidden lesson or one
+     whose appear-time has not come never reaches a public section */
+  var lessons = myLessons(t.id).filter(function (l) { return !l.hidden && !(l.publishAt && parseTS(l.publishAt) > new Date()); })
+    .slice().sort(function (a, b) { return byDate(a.startsAt, b.startsAt); });
   var upcoming = lessons.filter(function (l) { return parseTS(l.startsAt) > new Date(); }).slice(0, 4);
   var c = t.collect || {};
   var ways = [];
@@ -3134,14 +3137,17 @@ function viewPublicTeacher(slug) {
     '<button type="button" class="pv-btn pv-btn-ghost" onclick=\'return waShare(' + JSON.stringify('صفحة ' + (t.name || '') + ' على سهلها لي').replace(/'/g, '&#39;') + ')\'>شارك لينك الصفحة</button>' +
   '</div>';
   var revsBlock = '';
-  if (t.pubRevs === undefined) {
+  /* an empty result is not an answer to keep for the whole session: a teacher who
+     loads his page before publishing would never see the review appear */
+  if (t.pubRevs === undefined || (!t.pubRevs.length && Date.now() - (t.pubRevsAt || 0) > 8000)) {
     sbRest('reviews?select=*&teacher_id=eq.' + t.id).then(function (r) {
+      t.pubRevsAt = Date.now();
       t.pubRevs = (r.body || []).map(function (x) {
         return Object.assign({}, x.data || {}, { id: x.id, teacherId: x.teacher_id, studentId: x.student_id,
           rating: x.rating || 0, body: x.body, at: x.created_at });
       }).filter(revShown);
       render();
-    }).catch(function () { t.pubRevs = []; });
+    }).catch(function () { t.pubRevs = []; t.pubRevsAt = Date.now(); });
     t.pubRevs = [];
   }
   if (t.pubRevs && t.pubRevs.length) {
