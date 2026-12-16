@@ -851,10 +851,12 @@ function sbHydrateTeacher(forcedId) {
         } else { db.homeworks = keep.homeworks; }
         var subs = sx.map(function (r) {
           return Object.assign({}, r.data || {}, { id: r.id, kind: 'exam', refId: r.exam_id,
-            studentId: r.student_id, submittedAt: r.submitted_at, releasedAt: r.released_at });
+            studentId: r.student_id, submittedAt: r.submitted_at, releasedAt: r.released_at,
+            fileUrl: r.file_url || '' });
         }).concat(sh.map(function (r) {
           return Object.assign({}, r.data || {}, { id: r.id, kind: 'homework', refId: r.homework_id,
-            studentId: r.student_id, submittedAt: r.submitted_at, releasedAt: r.released_at || null });
+            studentId: r.student_id, submittedAt: r.submitted_at, releasedAt: r.released_at || null,
+            fileUrl: r.file_url || '' });
         }));
         db.subs = subs.length ? subs : keep.subs;
         var att = at.map(function (r) {
@@ -1011,11 +1013,11 @@ function sbPush() {
         var score = (Number(sb.autoScore) || 0) + (Number(sb.teacherScore) || 0);
         if (sb.kind === 'exam') {
           subEx.push({ id: sb.id, exam_id: sb.refId, student_id: sb.studentId, answers: sb.answers || {},
-            file_url: '', score: score, state: sb.releasedAt ? 'released' : 'submitted',
+            file_url: answerUrl(sb.fileId), score: score, state: sb.releasedAt ? 'released' : 'submitted',
             submitted_at: sb.submittedAt || nowISO(), released_at: sb.releasedAt || null, data: sb });
         } else {
           subHw.push({ id: sb.id, homework_id: sb.refId, student_id: sb.studentId, answer_text: sb.textAnswer || '',
-            file_url: '', score: score, state: sb.releasedAt ? 'released' : 'submitted',
+            file_url: answerUrl(sb.fileId), score: score, state: sb.releasedAt ? 'released' : 'submitted',
             submitted_at: sb.submittedAt || nowISO(), released_at: sb.releasedAt || null, data: sb });
         }
       });
@@ -1428,7 +1430,21 @@ function workMax(w) {
   return (w.questions || []).reduce(function (a, q) { return a + (q.points || 1); }, 0);
 }
 function subTotal(sub) { return (sub.autoScore || 0) + (sub.shortScore || 0) + (sub.teacherScore || 0); }
-function subFile(sub) { return sub.fileId ? getFile(sub.fileId) : null; }
+function subFile(sub) {
+  var f = sub.fileId ? getFile(sub.fileId) : null;
+  if (f) return f;
+  /* the file itself lives on the student's device; what travelled with the
+     hand-in is its address */
+  if (sub.fileUrl) return { name: 'الورقة اللي سلّمها', url: sub.fileUrl };
+  return null;
+}
+function answerUrl(fileId) {
+  var f = fileId ? getFile(fileId) : null;
+  if (!f) return '';
+  if (f.url) return f.url;
+  var d = f.dataUrl || '';
+  return d.length < 340000 ? d : '';
+}
 function threadLabel(threadId, viewerRole) {
   var p = threadId.split(':');
   if (p[0] === 'grp') {
@@ -1984,6 +2000,21 @@ function fileSlot(id, label, hint, currentId, extraAttr) {
     '</div>' +
     '<input type="hidden" name="' + id + '" id="' + id + '-val" value="' + esc(currentId || '') + '" />' +
     '<p style="font-size:.74rem;color:var(--muted);margin:2px 0 0">' + esc(hint || 'PDF أو صورة، لحد 1.5 ميجا') + '</p>' +
+  '</div>';
+}
+/* paper answers arrive as a photo of the sheet: one button opens the camera
+   straight away, the other picks a file that is already on the phone */
+function answerSlot(label, hint) {
+  return '<div class="field-block"><label>' + esc(label) + '</label>' +
+    '<div class="upload upload-answer">' +
+      '<label class="btn btn-solid btn-sm" for="answerCam">صوّر الورقة</label>' +
+      '<input type="file" id="answerCam" data-file="answerFile" accept="image/*" capture="environment" style="display:none" />' +
+      '<label class="btn btn-glass btn-sm" for="answerFile">ارفع ملف</label>' +
+      '<input type="file" id="answerFile" data-file="answerFile" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" />' +
+      '<span class="fname" id="answerFile-name">مفيش ملف</span>' +
+    '</div>' +
+    '<input type="hidden" name="answerFile" id="answerFile-val" value="" />' +
+    '<p style="font-size:.74rem;color:var(--muted);margin:2px 0 0">' + esc(hint) + '</p>' +
   '</div>';
 }
 function noteBox(text, warn) {
@@ -5666,7 +5697,13 @@ function markCardHTML(item) {
             var pf = subFile(sub);
             return '<div class="mark-q"><p class="mq-text">ورقة ' + (sub.kind === 'exam' ? 'الامتحان' : 'الواجب') + ' — من ' + (w.paperMax || '—') + '</p>' +
               (sub.textAnswer ? '<div class="mq-pair"><div><span class="mq-label">إجابات الطالب</span><p class="mq-ans">' + esc(sub.textAnswer) + '</p></div></div>' : '') +
-              (pf ? '<p style="margin:8px 0"><a class="pill" href="' + esc(pf.url || pf.dataUrl) + '" target="_blank" rel="noopener">افتح الورقة: ' + esc(pf.name) + '</a></p>' : '') +
+              (pf ? (function () {
+                var pu = String(pf.url || pf.dataUrl || '');
+                var isImg = /^data:image/i.test(pu) || /\.(jpg|jpeg|png|webp|heic)$/i.test(pu.split('?')[0]);
+                return isImg
+                  ? '<div class="ans-shot"><img src="' + esc(pu) + '" alt="ورقة الطالب" loading="lazy" /><a class="pill" href="' + esc(pu) + '" target="_blank" rel="noopener">افتح بالحجم الكامل</a></div>'
+                  : '<p style="margin:8px 0"><a class="pill" href="' + esc(pu) + '" target="_blank" rel="noopener">افتح الورقة: ' + esc(pf.name) + '</a></p>';
+              })() : '') +
               '<div class="field-block" style="max-width:150px"><label>من ' + (w.paperMax || '—') + '</label><input type="number" name="qs___paper__" min="0"' + (w.paperMax ? ' max="' + w.paperMax + '"' : '') + ' step="0.5" value="' + (w.paperMax || '') + '" required /></div></div>';
           }
           var q = (w.questions || []).filter(function (x) { return x.id === qid; })[0];
@@ -7093,6 +7130,8 @@ function resultBlock(work, sub, kind) {
         : '<div class="pending-mark"><span class="pill warn">مستني تصحيح المدرس</span>' +
           '<p class="muted-line">سلّمت ' + esc(when(sub.submittedAt)) + '. الدرجة بتظهر لما المدرس يراجع تصحيحك ويعتمده.</p></div>')) +
     (sub.comment ? '<div class="teacher-comment"><b>تعليق المدرس:</b> ' + esc(sub.comment) + '</div>' : '') +
+    (function () { var sf = subFile(sub); return sf ? '<p style="margin:10px 0 0"><a class="pill" href="' + esc(sf.url || sf.dataUrl) + '" target="_blank" rel="noopener">الورقة اللي سلّمتها: ' + esc(sf.name) + '</a></p>' : ''; })() +
+    (sub.textAnswer ? '<div class="teacher-comment"><b>اللي كتبته:</b> ' + esc(sub.textAnswer) + '</div>' : '') +
   '</section>';
 
   if ((work.questions || []).length) {
@@ -7180,7 +7219,7 @@ function viewTakeExam(id) {
       '<form data-form="submit-exam" data-id="' + esc(exam.id) + '" novalidate style="margin-top:12px">' +
         '<div class="field-block"><label>إجابتك</label><textarea name="answerText" rows="6" placeholder="اكتب إجاباتك هنا"></textarea>' +
         '<p class="fhint">أي طريقة تنفع: تكتب هنا، أو تحل في الورق وتصوّرها وترفعها.</p></div>' +
-        fileSlot('answerFile', 'صورة أو PDF إجابتك', 'صور الورقة اللي حليتها', '') +
+        answerSlot('إجابتك', 'صوّر الورقة اللي حليتها، أو ارفع PDF') +
         '<div class="form-actions"><button class="btn btn-solid" type="submit">سلّم</button></div>' +
       '</form></section>';
     return html;
@@ -7221,7 +7260,7 @@ function viewTakeHw(id) {
       '<form data-form="submit-hw" data-id="' + esc(hw.id) + '" novalidate style="margin-top:12px">' +
         '<div class="field-block"><label>حلّك</label><textarea name="answerText" rows="6" placeholder="اكتب حلّك هنا"></textarea>' +
         '<p class="fhint">أي طريقة تنفع: تكتب هنا، أو تحل في الورق وتصوّرها وترفعها.</p></div>' +
-        fileSlot('answerFile', 'صورة أو PDF حلّك', 'صور الورقة اللي حليتها', '') +
+        answerSlot('حلّك', 'صوّر الورقة اللي حليتها، أو ارفع PDF') +
         '<div class="form-actions"><button class="btn btn-solid" type="submit">سلّم الواجب</button></div>' +
       '</form></section>';
     return html;
@@ -7347,7 +7386,9 @@ function storeFile(file, cb) {
   var ext = (String(file.name).split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 6) || 'bin';
   var path = (SB.uid || 'anon') + '/' + id + '.' + ext;
   var ready = function (blob, type) {
-    if (!(t && SB.tok)) { return Promise.resolve(false); }
+    /* a signed-in student uploads with their own session: the bucket policy
+       only asks that the file sits in their own folder */
+    if (!SB.tok) { return Promise.resolve(false); }
     return fetch(SB.url + '/storage/v1/object/teacher-files/' + path, {
       method: 'POST',
       headers: { apikey: SB.key, Authorization: 'Bearer ' + SB.tok,
@@ -9155,10 +9196,10 @@ function onSubmit(e) {
     var subScore = (Number(subRow.autoScore) || 0) + (Number(subRow.teacherScore) || 0);
     var subOut = isExam
       ? { id: subRow.id, exam_id: subRow.refId, student_id: subRow.studentId, answers: subRow.answers || {},
-          file_url: '', score: subScore, state: subRow.releasedAt ? 'released' : 'submitted',
+          file_url: answerUrl(subRow.fileId), score: subScore, state: subRow.releasedAt ? 'released' : 'submitted',
           submitted_at: subRow.submittedAt, released_at: subRow.releasedAt || null, data: subRow }
       : { id: subRow.id, homework_id: subRow.refId, student_id: subRow.studentId, answer_text: subRow.textAnswer || '',
-          file_url: '', score: subScore, state: subRow.releasedAt ? 'released' : 'submitted',
+          file_url: answerUrl(subRow.fileId), score: subScore, state: subRow.releasedAt ? 'released' : 'submitted',
           submitted_at: subRow.submittedAt, released_at: subRow.releasedAt || null, data: subRow };
     ui.subSaving = true; render();
     sbRest((isExam ? 'exam_submissions' : 'homework_submissions') + '?on_conflict=id', 'POST', [subOut], { Prefer: 'resolution=merge-duplicates' })
