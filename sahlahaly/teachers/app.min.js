@@ -6671,10 +6671,14 @@ function sLessons(s) {
     '</section>';
   }
   var rest = all.filter(function (l) { return !hero || l.id !== hero.id; });
-  if (rest.length) {
-    html += '<section class="t-card"><h3>باقي الحصص</h3><div class="lesson-grid">' +
-      rest.map(function (l) { return lessonCard(l, s, false); }).join('') + '</div></section>';
-  }
+  /* the next lessons always get a section, empty state and all, so the page never ends
+     in a blank band under the hero */
+  html += '<section class="t-card"><div class="card-head"><h3>الحصص الجاية</h3>' +
+      (rest.length ? '<span class="pill">' + rest.length + '</span>' : '') + '</div>' +
+      (rest.length
+        ? '<div class="lesson-grid">' + rest.map(function (l) { return lessonCard(l, s, false); }).join('') + '</div>'
+        : emptyBox('مفيش حصص جاية تانية', 'لما المدرس ينزل حصص جديدة، هتلاقيها هنا.')) +
+    '</section>';
   return html + '</div>';
 }
 function sWork(s) {
