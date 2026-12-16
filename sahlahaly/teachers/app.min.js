@@ -1739,7 +1739,8 @@ function onInput(e) {
     return;
   }
   if (el && el.name === 'qcount' && el.form && el.form.getAttribute('data-form') === 'work-new') {
-    syncQCards(el.form, qCountValue(el.value));
+    var nQ = Math.floor(Number(el.value));
+    if (isFinite(nQ) && nQ >= 1) syncQCards(el.form, Math.min(nQ, 100));
     return;
   }
   if (!el || !el.id) return;
@@ -4789,23 +4790,15 @@ function qCountValue(v) {
 }
 function syncQCards(form, n) {
   var wrap = form.querySelector('#qcards');
-  if (!wrap) return;
+  if (!wrap || !(n >= 1)) return; /* an emptied field never wipes what he already wrote */
   var keep = {};
   Array.prototype.forEach.call(wrap.querySelectorAll('[data-qcard]'), function (card) {
-    var idx = card.getAttribute('data-qcard');
-    var t = card.querySelector('[name="qtext-' + idx + '"]');
-    var sel = card.querySelector('[name="qtype-' + idx + '"]');
-    keep[idx] = { text: t ? t.value : '', type: sel ? sel.value : 'blank' };
+    keep[card.getAttribute('data-qcard')] = card.innerHTML;
   });
   wrap.innerHTML = qCardsHTML(n);
   Array.prototype.forEach.call(wrap.querySelectorAll('[data-qcard]'), function (card) {
-    var idx = card.getAttribute('data-qcard');
-    var old = keep[idx];
-    if (!old) return;
-    var t = card.querySelector('[name="qtext-' + idx + '"]');
-    if (t && old.text) t.value = old.text;
-    var sel = card.querySelector('[name="qtype-' + idx + '"]');
-    if (sel && old.type) { sel.value = old.type; if (window.__qt) window.__qt(sel); }
+    var old = keep[card.getAttribute('data-qcard')];
+    if (old !== undefined) card.innerHTML = old; /* text, type, options all come back */
   });
 }
 window.__qt = function (sel) {
@@ -8623,7 +8616,8 @@ function onChange(e) {
 
   if (el.form && el.form.getAttribute('data-form') === 'work-new') {
     if (el.name === 'qcount') {
-      syncQCards(el.form, qCountValue(el.value));
+      var nQc = Math.floor(Number(el.value));
+      if (isFinite(nQc) && nQc >= 1) syncQCards(el.form, Math.min(nQc, 100));
       return;
     }
     if (el.name === 'type') {
