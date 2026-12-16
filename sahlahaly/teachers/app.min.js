@@ -8359,7 +8359,8 @@ function onSubmit(e) {
     if (planPublishBlocked(getTeacher(sess.id))) { toast('النشر مقفول: التجربة أو الاشتراك خلص. طلبتك القديمة زي ما هي — جدّد من الإعدادات أو كلّمنا على واتساب.'); return; }
     var t3 = getTeacher(sess.id);
     if (!d.title) ui.err.title = 'اكتب عنوان الحصة.';
-    if (groups.length && (!d.groupId || !getGroup(d.groupId))) ui.err.groupId = 'اختار المرحلة.';
+    var grps = myGroups(t3.id);
+    if (grps.length && (!d.groupId || !getGroup(d.groupId))) ui.err.groupId = 'اختار المرحلة.';
     if (!d.startsAt) ui.err.startsAt = 'حدد الميعاد.';
     if (!d.kind) ui.err.kind = 'اختار نوع الحصة.';
     if (d.kind === 'live' && !d.streamUrl) ui.err.streamUrl = 'حصة أونلاين محتاجة لينك بث.';
