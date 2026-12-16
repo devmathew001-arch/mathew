@@ -1738,6 +1738,10 @@ function onInput(e) {
     }
     return;
   }
+  if (el && el.name === 'qcount' && el.form && el.form.getAttribute('data-form') === 'work-new') {
+    syncQCards(el.form, qCountValue(el.value));
+    return;
+  }
   if (!el || !el.id) return;
   var form = el.form;
   if (!form || form.getAttribute('data-form') !== 'teacher-signup') return;
@@ -4775,6 +4779,35 @@ function qCardsHTML(n) {
   for (var i = 1; i <= n; i++) out += qCardHTML(i);
   return out;
 }
+/* the number of questions is his to choose: the field rebuilds the cards as he
+   types and keeps whatever he already wrote, and an empty card is never an error */
+function qCountValue(v) {
+  var n = Math.floor(Number(v) || 0);
+  if (!isFinite(n) || n < 1) n = 1;
+  if (n > 100) n = 100; /* a guard against a stuck key, never a limit he hits */
+  return n;
+}
+function syncQCards(form, n) {
+  var wrap = form.querySelector('#qcards');
+  if (!wrap) return;
+  var keep = {};
+  Array.prototype.forEach.call(wrap.querySelectorAll('[data-qcard]'), function (card) {
+    var idx = card.getAttribute('data-qcard');
+    var t = card.querySelector('[name="qtext-' + idx + '"]');
+    var sel = card.querySelector('[name="qtype-' + idx + '"]');
+    keep[idx] = { text: t ? t.value : '', type: sel ? sel.value : 'blank' };
+  });
+  wrap.innerHTML = qCardsHTML(n);
+  Array.prototype.forEach.call(wrap.querySelectorAll('[data-qcard]'), function (card) {
+    var idx = card.getAttribute('data-qcard');
+    var old = keep[idx];
+    if (!old) return;
+    var t = card.querySelector('[name="qtext-' + idx + '"]');
+    if (t && old.text) t.value = old.text;
+    var sel = card.querySelector('[name="qtype-' + idx + '"]');
+    if (sel && old.type) { sel.value = old.type; if (window.__qt) window.__qt(sel); }
+  });
+}
 window.__qt = function (sel) {
   var card = sel.closest ? sel.closest('[data-qcard]') : null;
   if (!card) return;
@@ -4831,7 +4864,7 @@ function tWork(t, kind) {
             return '<label class="check-row"><input type="checkbox" name="targetStudent" value="' + esc(st.id) + '" /><span>' + esc(st.name) + (st.grade ? ' · ' + esc(st.grade) : '') + '</span></label>';
           }).join('') + '</div>' + errFor('targets') + '</div>' +
         '<div data-when-type="electronic">' +
-          field({ name: 'qcount', label: 'عدد الأسئلة', type: 'number', value: '3', hint: 'حدد العدد، وبعدها لكل سؤال تختار نوعه وتحط اللي نوعه محتاجه بس.' }) +
+          field({ name: 'qcount', label: 'عدد الأسئلة', type: 'number', value: '3', hint: 'حدد العدد اللي تحبه، وبعدها لكل سؤال تختار نوعه وتحط اللي نوعه محتاجه بس. العدد مش حد أقصى: تقدر تضيف أسئلة أكتر بعد الحفظ من صفحة الامتحان.' }) +
           '<div id="qcards">' + qCardsHTML(3) + '</div>' +
         '</div>' +
         selectField({ name: 'lessonId', label: 'تابع لحصة (اختياري)', value: '', empty: 'مش تابع لحصة',
@@ -8590,8 +8623,7 @@ function onChange(e) {
 
   if (el.form && el.form.getAttribute('data-form') === 'work-new') {
     if (el.name === 'qcount') {
-      var wrap = el.form.querySelector('#qcards');
-      if (wrap) wrap.innerHTML = qCardsHTML(Math.max(1, Math.min(20, Number(el.value) || 1)));
+      syncQCards(el.form, qCountValue(el.value));
       return;
     }
     if (el.name === 'type') {
@@ -9056,11 +9088,16 @@ function onSubmit(e) {
     if (Object.keys(ui.err).length) { render(); toast('كمّل الحقول'); return; }
     var builtQs = [];
     if (d.type === 'electronic') {
-      var qn = Math.max(1, Math.min(20, Number(d.qcount) || 1));
+      var qCards = [].slice.call(form.querySelectorAll('#qcards [data-qcard]'));
+      var qn = qCountValue(d.qcount);
+      for (var ci = 0; ci < qCards.length; ci++) {
+        var nCard = Number(qCards[ci].getAttribute('data-qcard')) || 0;
+        if (nCard > qn) qn = nCard;
+      }
       for (var qi = 1; qi <= qn; qi++) {
         var tsel = form.querySelector('[name="qtype-' + qi + '"]');
         var qtxt = String(d['qtext-' + qi] || '').trim();
-        if (!tsel || !qtxt) { ui.err.title = 'كمّل أسئلة ' + (wk === 'exam' ? 'الامتحان' : 'الواجب') + ': سؤال ' + qi + ' محتاج نص.'; render(); toast('فيه سؤال فاضي'); return; }
+        if (!tsel || !qtxt) continue; /* an empty card is an unused slot, not a mistake */
         var qt = tsel.value;
         var qq = { id: uuidv4(), text: qtxt, points: 1 };
         if (qt === 'blank') qq.type = 'fill';
@@ -9075,6 +9112,7 @@ function onSubmit(e) {
         else { qq.type = 'essay'; }
         builtQs.push(qq);
       }
+      if (!builtQs.length) { ui.err.title = 'اكتب سؤال واحد على الأقل، أو خلّي النوع ورقي.'; render(); toast('مفيش أسئلة'); return; }
     }
     var item = {
       id: uid(wk === 'exam' ? 'e-' : 'h-'), teacherId: t4.id, groupId: '', title: d.title, type: d.type,
