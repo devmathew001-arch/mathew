@@ -2937,3 +2937,5 @@ html[data-theme=dark] .q-card{background:rgba(255,255,255,.05)}
 .mark-card .mark-q .field-block{margin-top:6px}
 .mark-card textarea{min-height:74px!important}
 .mark-card .form-actions{margin-top:10px}
+.mark-card form>.field-block,.mark-card .field-block{margin-top:6px}
+.mark-card .mark-q:first-of-type{padding-top:2px}
