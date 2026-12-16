@@ -2966,3 +2966,12 @@ html[data-theme="dark"] #toast-card[data-kind="err"]{border-color:rgba(251,191,3
 .ask-row:first-of-type{border-top:0}
 .ask-row b{font-size:.9rem;font-weight:600}
 .stat-cta{font:inherit;cursor:pointer}
+
+/* a lesson with no cover is a stage, not a void: normal height, its own facts
+   and the action that belongs to its kind */
+.post-media-empty{aspect-ratio:auto;min-height:128px;padding:16px 14px;gap:4px}
+.post-media-empty b{font-size:.95rem;color:#1b2431;font-weight:700;text-align:center}
+.post-media-empty .pme-sub{font-size:.78rem;color:#64748b;text-align:center}
+.post-media-empty .pme-note{font-size:.78rem;color:#64748b;text-align:center;margin-top:4px;line-height:1.6}
+.post-media-empty .btn{margin-top:8px}
+@media (min-width:900px){.post-media-empty{min-height:148px}}

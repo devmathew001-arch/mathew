@@ -4277,7 +4277,15 @@ function tLessons(t) {
           (cover ? '<img src="' + esc(cover) + '" alt="" />' :
             '<div class="post-media-empty kind-' + esc(l.kind) + '">' +
               '<span class="pme-ic">' + (l.kind === 'live' ? '●' : l.kind === 'recorded' ? '▶' : '⌖') + '</span>' +
-              '<b>' + esc(lessonKindLabel(l.kind)) + '</b>' +
+              '<b>' + esc(l.title) + '</b>' +
+              '<span class="pme-sub">' + esc(lessonKindLabel(l.kind)) + ' · ' + esc(when(l.startsAt)) + ' · ' + esc(String(l.duration || 60)) + ' دقيقة</span>' +
+              (l.kind === 'live'
+                ? (liveNow && l.streamUrl
+                    ? '<a class="btn btn-solid btn-sm" href="' + esc(l.streamUrl) + '" target="_blank" rel="noopener noreferrer">ابدأ البث</a>'
+                    : '<span class="pme-note">' + (l.streamUrl ? 'مفيش بث شغال دلوقتي — البث بيفتح قبل المعاد.' : 'مفيش لينك بث لسه — حطه من «تعديل».') + '</span>')
+                : (l.kind === 'recorded'
+                    ? '<span class="pme-note">' + (l.videoUrl ? 'الفيديو متسجل وجاهز' : 'الفيديو لسه مش مرفوع') + '</span>'
+                    : '<span class="pme-note">' + esc(l.location || 'حدّد مكان المركز من «تعديل».') + '</span>')) +
             '</div>') +
           '<div class="post-media-top">' +
             '<span class="pill ' + (liveNow ? 'live' : (past ? 'ghost' : 'ok')) + '">' +
@@ -4296,6 +4304,7 @@ function tLessons(t) {
         '</div>' +
         (l.desc ? '<div class="post-body"><p>' + esc(l.desc) + '</p></div>' : '') +
         '<div class="post-tags">' +
+          (l.hidden ? '<span class="pill warn">متخفية عن الطلبة</span>' : '') +
           (l.kind === 'live' && l.streamUrl ? '<span class="pill ok">لينك الحصة · ' + esc(meetingHostLabel(l.streamUrl)) + '</span>' : '') +
           (l.kind === 'recorded' && l.videoUrl ? '<span class="pill ghost">فيه فيديو</span>' : '') +
           (l.kind === 'centre' && l.location ? '<span class="pill ghost">' + esc(l.location) + '</span>' : '') +
@@ -5153,6 +5162,19 @@ function sWatch(id) {
   }
   return html;
 }
+
+/* a lesson held back by its appear-time must show up by itself when the time
+   comes: re-draw the lesson lists on a slow tick, never over an open form */
+setInterval(function () {
+  try {
+    var h = location.hash || '';
+    if (!/^#\/(student\/(lessons|home)|teacher\/lessons)/.test(h)) return;
+    if (ui && (ui.compose || ui.askRev || ui.editId)) return;
+    var f = document.querySelector('form[data-form]');
+    if (f) return;
+    render();
+  } catch (e) {}
+}, 45000);
 
 /* ---------- students ---------- */
 
