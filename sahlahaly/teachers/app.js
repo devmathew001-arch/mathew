@@ -7806,7 +7806,7 @@ function onClick(e) {
       var tq = getTeacher(sess && sess.id); if (!tq) break;
       tq.phonePromptSeen = true; saveDB(); render(); break;
     case 'cancel': ui.compose = null; ui.editId = null; ui.err = {}; render(); break;
-    case 'new-lesson': ui.compose = 'lesson'; ui.editId = null; render(); break;
+    case 'new-lesson': ui.compose = 'lesson'; ui.editId = null; if (location.hash.indexOf('#/teacher/lessons') !== 0) { go('#/teacher/lessons'); break; } render(); break;
     case 'lesson-kind': ui.lessonKind = el.getAttribute('data-id') || ''; render(); break;
     case 'edit-lesson': ui.compose = 'lesson'; ui.editId = id; render(); break;
     case 'del-lesson':
@@ -7817,7 +7817,7 @@ function onClick(e) {
         saveDB(); toast('الحصة اتمسحت'); render();
       }
       break;
-    case 'new-work': ui.compose = el.getAttribute('data-kind'); render(); break;
+    case 'new-work': ui.compose = el.getAttribute('data-kind'); if (location.hash.indexOf('#/teacher/exam') !== 0 && location.hash.indexOf('#/teacher/homework') !== 0) { go('#/teacher/' + (ui.compose === 'exam' ? 'exams' : 'homework')); break; } render(); break;
     case 'del-work': {
       var kind = el.getAttribute('data-kind');
       if (!confirm('تمسح ' + (kind === 'exam' ? 'الامتحان' : 'الواجب') + ' ده وكل تسليماته؟')) break;
