@@ -1384,9 +1384,13 @@ function lessonVisibleTo(lesson, st) {
   var pub = lesson.publishAt || '';
   if (lesson.hidden) return false;
   if (pub && parseTS(pub) > new Date()) return false;
-  if (lesson.audience && lesson.audience !== 'all' && String(st.grade || '') !== String(lesson.audience)) return false;
+  var myStages = studentGroupIds(st);
+  /* a student whose record has no stage yet is not a student with no lessons:
+     hiding everything from him is how the list looked empty and broken */
+  if (!myStages.length) return true;
+  if (lesson.audience && lesson.audience !== 'all' && myStages.indexOf(String(lesson.audience)) === -1) return false;
   if (!lesson.groupId) return true;
-  return studentGroupIds(st).indexOf(lesson.groupId) > -1;
+  return myStages.indexOf(lesson.groupId) > -1;
 }
 /* how many students already hold a seat: paid for it, or attended it */
 function lessonSeatsTaken(l) {
@@ -8370,7 +8374,7 @@ function onSubmit(e) {
       paidMode: d.paidMode === 'paid' ? 'paid' : 'sub',
       audience: d.audience || 'all',
       payMethods: [].slice.call(form.querySelectorAll('[name="payMethod"]:checked')).map(function (x) { return x.value; }),
-      publishAt: d.publishAt ? fromDTLocal(d.publishAt) : (d.kind === 'live' && d.startsAt ? new Date(parseTS(fromDTLocal(d.startsAt)).getTime() - 15 * 60000).toISOString() : ''),
+      publishAt: d.publishAt ? fromDTLocal(d.publishAt) : '',
       videoSource: d.videoSource || 'youtube', videoFileId: d.videoFileId || '',
       handoutId: d.handoutId || '', bookId: d.bookId || '',
       price: (d.paidMode === 'paid' && Number(d.price) > 0) ? Number(d.price) : 0
