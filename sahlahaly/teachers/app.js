@@ -7414,10 +7414,11 @@ function storeFile(file, cb) {
     }).then(function (r) { return r.ok; }).catch(function () { return false; });
   };
   var keepLocal = function (dataUrl) {
-    db.files[id] = { id: id, name: file.name, size: file.size, type: file.type, dataUrl: dataUrl, at: nowISO() };
-    if (!saveDB()) { delete db.files[id]; return; }
-    toast('الملف اتحفظ على الجهاز ده بس — ارفعه تاني لما النت يرجع.');
-    cb(id, db.files[id]);
+    var rec = { id: id, name: file.name, size: file.size, type: file.type, dataUrl: dataUrl, at: nowISO() };
+    db.files[id] = rec;
+    if (!saveDB()) toast('مساحة الجهاز امتلت، فالصورة مش هتتحفظ بعد ما تقفل الصفحة. ابعتها دلوقتي.');
+    else toast('الملف اتحفظ على الجهاز ده بس — ارفعه تاني لما النت يرجع.');
+    cb(id, rec);
   };
   var finish = function (blob, type) {
     ready(blob, type).then(function (ok) {
@@ -7430,8 +7431,10 @@ function storeFile(file, cb) {
       var url = sbFileUrl(path);
       var rec = { id: id, name: file.name, size: file.size, type: type || file.type, url: url, path: path, at: nowISO() };
       db.files[id] = rec;
-      if (!saveDB()) { delete db.files[id]; return; }
-      if (!t) return;
+      /* the file is on the server now: a full device must not make the upload
+         look like it never happened */
+      if (!saveDB()) toast('الملف اترفع، بس مساحة الجهاز امتلت — هيفضل على السيرفر.');
+      if (!t) { cb(id, rec); return; }
       sbRest('teacher_files?on_conflict=id', 'POST', [{ id: id, teacher_id: t.id, name: file.name,
         mime: type || file.type, bytes: file.size, path: path, url: url, data: rec }],
         { Prefer: 'resolution=merge-duplicates' });
