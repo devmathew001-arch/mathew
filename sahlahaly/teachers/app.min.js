@@ -1379,10 +1379,9 @@ function attendanceFor(lessonId, sid) {
 function lessonVisibleTo(lesson, st) {
   /* a live lesson appears to students before it starts, not the moment it is
      created: the teacher sets the time, and the rule is 15 minutes before it */
-  var pub = lesson.publishAt;
-  if (!pub && lesson.kind === 'live' && lesson.startsAt) {
-    pub = new Date(parseTS(lesson.startsAt).getTime() - 15 * 60000).toISOString();
-  }
+  /* what the form promises: leave the publish time empty and the lesson shows at once.
+     A teacher who wants it held back sets the publish time explicitly. */
+  var pub = lesson.publishAt || '';
   if (lesson.hidden) return false;
   if (pub && parseTS(pub) > new Date()) return false;
   if (lesson.audience && lesson.audience !== 'all' && String(st.grade || '') !== String(lesson.audience)) return false;
@@ -3395,7 +3394,9 @@ function drawTeacherShell(tab) {
   }).join('');
   var nav = $('#app-tabs');
   nav.hidden = false;
-  nav.innerHTML = '<div class="nav-ws"><img src="' + esc(t.photo || 'img/avatar-blank.svg') + '" alt=""><div class="nav-ws-t"><b>' + esc(t.name) + '</b><span>' + esc(planLine(t)) + '</span></div></div>' + navHtml;
+  nav.innerHTML = '<div class="nav-ws">' + (t.photo
+      ? '<img src="' + esc(t.photo) + '" alt="" onerror="this.remove()" />'
+      : avatarInitials(t.name)) + '<div class="nav-ws-t"><b>' + esc(t.name) + '</b><span>' + esc(planLine(t)) + '</span></div></div>' + navHtml;
 }
 
 /* ---------- classrooms: the classes he teaches, with their weekly slot ---------- */
@@ -4022,7 +4023,8 @@ function tLessons(t) {
         '</div>' +
         '<div class="form-grid2" style="margin-top:14px">' +
           selectField({ name: 'audience', label: 'الحصة لمين؟', value: L.audience || 'all', empty: '', options: [{ value: 'all', label: 'جميع الطلاب' }].concat(groups.map(function (g) { return { value: g.id, label: 'الصف: ' + g.name }; })) }) +
-          selectField({ name: 'groupId', label: 'المرحلة', required: true, value: L.groupId || (groups[0] ? groups[0].id : ''), empty: 'اختار المرحلة', options: groups.map(function (g) { return { value: g.id, label: g.name }; }) }) +
+          selectField({ name: 'groupId', label: 'المرحلة', required: groups.length > 0, value: L.groupId || (groups[0] ? groups[0].id : ''), empty: groups.length ? 'اختار المرحلة' : 'كل الطلبة', options: groups.map(function (g) { return { value: g.id, label: g.name }; }) }) +
+          (groups.length ? '' : noteBox('مفيش مراحل متسجلة عندك', 'الحصة دي هتظهر لكل طلبتك. لو عايز تقسّمهم بمراحل، ضيفها من الإعدادات.')) +
           field({ name: 'startsAt', label: 'ميعاد الحصة', type: 'datetime-local', value: L.startsAt ? dtLocal(L.startsAt) : '', required: true }) +
           field({ name: 'duration', label: 'المدة بالدقايق', type: 'number', value: L.duration || 60, required: true }) +
           field({ name: 'publishAt', label: 'الحصة تظهر للطلبة امتى؟', type: 'datetime-local', value: L.publishAt ? dtLocal(L.publishAt) : '', hint: 'سيبها فاضية عشان تظهر على طول. لو حددت وقت، الطالب مش هيشوفها قبله.' }) +
@@ -8353,7 +8355,7 @@ function onSubmit(e) {
     if (planPublishBlocked(getTeacher(sess.id))) { toast('النشر مقفول: التجربة أو الاشتراك خلص. طلبتك القديمة زي ما هي — جدّد من الإعدادات أو كلّمنا على واتساب.'); return; }
     var t3 = getTeacher(sess.id);
     if (!d.title) ui.err.title = 'اكتب عنوان الحصة.';
-    if (!d.groupId || !getGroup(d.groupId)) ui.err.groupId = 'اختار المرحلة.';
+    if (groups.length && (!d.groupId || !getGroup(d.groupId))) ui.err.groupId = 'اختار المرحلة.';
     if (!d.startsAt) ui.err.startsAt = 'حدد الميعاد.';
     if (!d.kind) ui.err.kind = 'اختار نوع الحصة.';
     if (d.kind === 'live' && !d.streamUrl) ui.err.streamUrl = 'حصة أونلاين محتاجة لينك بث.';
@@ -8373,22 +8375,44 @@ function onSubmit(e) {
       handoutId: d.handoutId || '', bookId: d.bookId || '',
       price: (d.paidMode === 'paid' && Number(d.price) > 0) ? Number(d.price) : 0
     };
-    if (ui.editId) {
-      var ex = getLesson(ui.editId);
-      if (ex) { Object.keys(payload).forEach(function (k) { ex[k] = payload[k]; }); }
-    } else {
-      payload.id = uid('l-'); payload.createdAt = nowISO(); db.lessons.push(payload);
-    }
-    var lf = payload.handoutId ? getFile(payload.handoutId) : null;
-    if (lf) {
-      var alreadyHd = (db.handouts || []).some(function (h) { return h.fileId === payload.handoutId; });
-      if (!alreadyHd) {
-        db.handouts.push({ id: uid('hd-'), teacherId: t3.id, title: (payload.title || 'ورقة حصة'), groupId: payload.groupId || '',
-          folderId: '', folderName: '', fileId: payload.handoutId, fileUrl: lf.url || lf.dataUrl || '',
-          fileName: lf.name || '', fileSize: lf.size || 0, at: nowISO() });
+    if (!payload.id) payload.id = ui.editId || uid('l-');
+    if (!payload.createdAt) payload.createdAt = nowISO();
+    /* the lesson exists only once the database has it: a save that never reached the
+       server must not read as saved, which is what made "بترفع" look true and be false */
+    var lrow = { id: payload.id, teacher_id: t3.id, stage_id: sbStageId(t3, payload.groupId) || null,
+      title: payload.title, kind: payload.kind || 'live', is_trial: !!payload.trial,
+      publish_at: payload.publishAt || payload.startsAt || nowISO(),
+      duration_s: Math.round((Number(payload.duration) || 60) * 60),
+      video_url: payload.streamUrl || '', data: payload };
+    var landLesson = function () {
+      if (ui.editId) {
+        var ex = getLesson(ui.editId);
+        if (ex) { Object.keys(payload).forEach(function (k) { ex[k] = payload[k]; }); }
+      } else {
+        db.lessons.push(payload);
       }
-    }
-    saveDB(); ui.compose = null; ui.editId = null; toast('الحصة اتحفظت'); render();
+      var lf = payload.handoutId ? getFile(payload.handoutId) : null;
+      if (lf) {
+        var alreadyHd = (db.handouts || []).some(function (h) { return h.fileId === payload.handoutId; });
+        if (!alreadyHd) {
+          db.handouts.push({ id: uid('hd-'), teacherId: t3.id, title: (payload.title || 'ورقة حصة'), groupId: payload.groupId || '',
+            folderId: '', folderName: '', fileId: payload.handoutId, fileUrl: lf.url || lf.dataUrl || '',
+            fileName: lf.name || '', fileSize: lf.size || 0, at: nowISO() });
+        }
+      }
+      var stored = saveDB();
+      ui.compose = null; ui.editId = null; render();
+      toast(stored ? 'الحصة اتحفظت' : 'الحصة اتحفظت على السيرفر، بس مساحة الجهاز امتلت — امسح ملف كبير من الإعدادات.');
+    };
+    if (!(SB && SB.tok)) { landLesson(); return; }
+    sbRest('lessons?on_conflict=id', 'POST', [lrow], { Prefer: 'resolution=merge-duplicates' }).then(function (res) {
+      if (res && res.ok) { landLesson(); return; }
+      ui.err.title = 'الحصة ما اتحفظتش على السيرفر' + (res && res.status ? ' (خطأ ' + res.status + ')' : '') + '. جرّب تاني.';
+      render(); toast('الحصة ما اتحفظتش');
+    }).catch(function () {
+      ui.err.title = 'مفيش اتصال بالسيرفر — الحصة ما اتحفظتش. جرّب تاني.';
+      render(); toast('الحصة ما اتحفظتش');
+    });
     return;
   }
 
