@@ -6146,6 +6146,11 @@ function collectCard(t) {
           '<input type="text" name="fC" placeholder="كود فوري" value="' + esc(((t.collect || {}).fawry || {}).code || '') + '" />' +
           '<input type="text" name="fH" placeholder="الاسم" value="' + esc(((t.collect || {}).fawry || {}).holder || '') + '" />' +
         '</div></div>' +
+      '<div class="field-block" style="margin-top:4px"><label>صورة التحويل وقت التسجيل</label>' +
+        '<label class="check-row"><span>اطلب من الطالب صورة التحويل واسم اللي حوّل منه وهو بيسجل</span>' +
+          '<span class="sw"><input type="checkbox" name="proofReq"' + ((((t.collect || {}).proof) ? ' checked' : '')) + ' /><i></i></span></label>' +
+        '<p class="fhint">لو مقفول، الطالب بيسجل عادي وإنت بتسجّل الدفع في ملفه زي ما إنت متعوّد.</p>' +
+      '</div>' +
       '<div class="form-actions"><button class="btn btn-solid" type="submit">احفظ طرق التحصيل</button></div>' +
     '</form>' +
     '<form data-form="pay-model" novalidate style="margin-top:16px">' +
@@ -7788,8 +7793,11 @@ function newActs(el, act, id) {
       if (ssnap.phone && !phoneOk(ssnap.phone)) { ui.err.phone = 'رقم مصري صحيح، 11 رقم.'; sok = false; }
       if (ssnap.guardianPhone && !phoneOk(ssnap.guardianPhone)) { ui.err.guardianPhone = 'رقم مصري صحيح، 11 رقم.'; sok = false; }
     }
-    if (scur === 3 && !ssnap['s-photo']) { ui.err['s-photo'] = 'ارفع صورتك.'; sok = false; }
-    if (scur === 5 && String(ssnap.pkg || '') !== 'perLesson' && !ssnap.payShot) { ui.err.payShot = 'ارفع صورة التحويل.'; sok = false; }
+    /* the photo is optional: a profile picture blocks nobody */
+    var wTeach = getTeacher(sf ? (sf.querySelector('[name="teacherId"]') || {}).value : '');
+    var wProof = !!((wTeach && wTeach.collect || {}).proof);
+    if (wProof && scur === 5 && !ssnap.payShot) { ui.err.payShot = 'ارفع صورة التحويل.'; sok = false; }
+    if (wProof && scur === 5 && !ssnap.payFrom) { ui.err.payFrom = 'اكتب الاسم اللي بتحوّل منه.'; sok = false; }
     ui.draft = Object.assign({}, ui.draft || {}, ssnap);
     if (!sok) { render(); toast('كمّل الحقول المطلوبة'); return true; }
     var sq = regSeq(getTeacher(sf ? (sf.querySelector('[name="teacherId"]') || {}).value : ''));
@@ -8226,19 +8234,24 @@ function onSubmit(e) {
     var rf2 = regFormOf(t2);
     if (!rf2.name.on) d.name = 'طالب ' + String(d.phone || '').slice(-4);
     if (!rf2.grade.on) d.grade = stageList(t2)[0] || '';
-    if (!d['s-photo']) ui.err['s-photo'] = 'ارفع صورتك.';
+    var needProof = !!((t2.collect || {}).proof);
     if (rf2.name.on && (!d.name || d.name.length < 3)) ui.err.name = 'اكتب اسمك.';
     if (!phoneOk(d.phone)) ui.err.phone = 'رقم مصري صحيح، 11 رقم.';
     if (rf2.email.on && d.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(d.email))) ui.err.email = 'الإيميل مش مظبوط.';
     if (rf2.grade.on && !d.grade) ui.err.grade = 'اختار الصف.';
     if (rf2.guardian.on && (!d.guardian || d.guardian.length < 3)) ui.err.guardian = 'اكتب اسم ولي الأمر.';
     if (rf2.guardianPhone.on && !phoneOk(d.guardianPhone)) ui.err.guardianPhone = 'رقم ولي الأمر لازم يكون رقم مصري صحيح.';
-    if (!d.payShot) ui.err.payShot = 'ارفع صورة التحويل.';
-    if (!d.payFrom) ui.err.payFrom = 'اكتب الاسم اللي بتحوّل منه.';
+    if (needProof && !d.payShot) ui.err.payShot = 'ارفع صورة التحويل.';
+    if (needProof && !d.payFrom) ui.err.payFrom = 'اكتب الاسم اللي بتحوّل منه.';
     db.students.forEach(function (s) { if (s.phone === d.phone && s.teacherId === t2.id) ui.err.phone = 'الرقم ده مسجل قبل كده.'; });
     if (!d.password || String(d.password).length < 6) ui.err.password = 'كلمة السر 6 حروف أو أرقام على الأقل.';
     if (d.password !== d.password2) ui.err.password2 = 'كلمتين السر مش زي بعض.';
-    if (Object.keys(ui.err).length) { ui.draft = d; render(); toast('راجع الحقول'); return; }
+    if (Object.keys(ui.err).length) {
+      ui.draft = d; render();
+      var nf2 = document.querySelector('form[data-form="student-signup"]');
+      if (nf2) paintErrors(nf2); else toast('راجع الحقول');
+      return;
+    }
     var dup = (db.requests || []).some(function (r) { return r.teacherId === t2.id && r.phone === d.phone && r.status === 'pending'; });
     if (dup) { ui.err.signup = 'فيه طلب مبعوت بالرقم ده ومستني رد المدرس.'; ui.draft = d; render(); return; }
     hashPass(d.payPhone || d.phone).then(function (hash) {
@@ -8793,6 +8806,7 @@ function onSubmit(e) {
   if (kind === 'collect') {
     var tc = getTeacher(sess.id);
     tc.collect = {
+      proof: !!d.proofReq,
       bank: { v: d.bkAcc || '', holder: d.bkName || '', bank_name: d.bkBank || '' },
       instapay: { v: d.ipV || '', holder: d.ipH || '' },
       wallet: { v: d.wV || '', holder: d.wH || '' },

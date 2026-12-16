@@ -2457,3 +2457,8 @@ html body .social-grid input{direction:ltr!important;text-align:left!important}
 
 /* the base drew a fake 22px checkbox as .check-row::before; the real switch replaces it */
 html body .check-row::before{content:none!important;display:none!important}
+
+/* only the drawn switch inside .sw gets the pill shape; plain .check-row boxes stay checkboxes */
+html body .check-row > input[type=checkbox]{width:18px!important;height:18px!important;border-radius:5px!important;
+  background:#fff!important;border:1.5px solid #CBD5E1!important;appearance:auto!important;-webkit-appearance:auto!important;
+  position:static!important;opacity:1!important;accent-color:#2563EB!important;margin:0!important}
