@@ -2728,3 +2728,17 @@ html body.s-shell .app-main > .t-card.wide{grid-column:span 2!important}
 html[data-theme="dark"] body.s-shell .big-stat b{color:#C7D2FE!important}
 html[data-theme="dark"] body.s-shell .big-stat b i{color:#8A97B0!important}
 html[data-theme="dark"] body.s-shell .big-stat span{color:#A9B4CC!important}
+/* inside the section grid every card sits flush in its cell and fills the row
+   height, so a row reads as one band instead of a ragged stack */
+@media (min-width:901px){
+  html body.s-shell .app-main > .t-card,
+  html body.s-shell .app-main > section.t-card{
+    margin-top:0!important;margin-bottom:0!important;
+    align-self:stretch!important;height:auto!important}
+  /* the teacher strip is a card like any other, not a full-width slab */
+  html body.s-shell .app-main > .teacher-strip{grid-column:auto!important;align-items:flex-start!important}
+}
+html body.s-shell .app-main > .teacher-strip{flex-direction:column!important;align-items:flex-start!important;gap:10px!important}
+html body.s-shell .app-main > .teacher-strip .grow{width:100%}
+html body.s-shell .app-main > .teacher-strip img.avatar.lg,
+html body.s-shell .app-main > .teacher-strip .avatar.lg{width:52px!important;height:52px!important;font-size:1.15rem!important}
