@@ -2494,3 +2494,5 @@ html body.s-shell .app-main .t-card li,
 html body.s-shell .app-main .t-card span{font-size:.86rem}
 html body.s-shell .app-main .t-card h3{font-size:1.02rem!important}
 html body.s-shell .app-main .t-card b{font-size:.92rem}
+
+html body .ann-pop{grid-column:1/-1!important}
