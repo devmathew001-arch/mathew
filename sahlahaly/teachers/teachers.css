@@ -2414,3 +2414,13 @@ html body .chip-wrap .chip-x{width:18px!important;height:18px!important;border-r
 html body .check-row input[type=checkbox]{width:46px!important;height:27px!important;border-radius:99px!important;
   background:rgba(15,23,42,.2)!important;border:0!important;position:relative!important;flex:0 0 auto!important}
 html body .check-row input[type=checkbox]:checked{background:linear-gradient(135deg,#6366F1,#2563EB)!important}
+
+/* real switch: the drawn box lives on <i>, so app-wide input sizing can't break it */
+html body .check-row .sw{position:relative;display:inline-block!important;width:48px!important;height:28px!important;flex:0 0 auto!important}
+html body .check-row .sw input{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+  opacity:0!important;margin:0!important;cursor:pointer!important;z-index:2;appearance:none!important}
+html body .check-row .sw i{position:absolute;inset:0;border-radius:99px;background:rgba(15,23,42,.22);transition:background .18s}
+html body .check-row .sw i::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .18s}
+html body .check-row .sw input:checked + i{background:linear-gradient(135deg,#6366F1,#2563EB)}
+html body .check-row .sw input:checked + i::after{transform:translateX(-20px)}

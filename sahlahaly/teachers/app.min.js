@@ -6248,7 +6248,7 @@ function tSettingsBody(t) {
 
   '<section class="t-card"><h3>كلّم المدرس</h3>' +
     '<p class="muted-line">لما تفعّل الخيار ده، صفحتك بتعرض زرار «كلّم المدرس» بيفتح واتساب على الرقم اللي تحت. ولما يكون مقفول، صفحتك بتعرض زرار المشاركة بس ومحدش يشوف رقمك.</p>' +
-    '<label class="check-row"><span>أظهر رقمي على صفحتي عشان الطلاب يكلّموني</span><input type="checkbox" data-act="phone-toggle"' + (t.showPhone ? ' checked' : '') + ' /></label>' +
+    '<label class="check-row"><span>أظهر رقمي على صفحتي عشان الطلاب يكلّموني</span><span class="sw"><input type="checkbox" data-act="phone-toggle"' + (t.showPhone ? ' checked' : '') + ' /><i></i></span></label>' +
     '<p class="fhint">الرقم اللي هيظهر: <b>' + esc(t.phone || 'مفيش رقم محفوظ') + '</b>' +
       (t.showPhone ? ' — ظاهر دلوقتي على صفحتك.' : ' — مقفول دلوقتي.') + '</p>' +
   '</section>' +
