@@ -2520,3 +2520,7 @@ html body .s-hero .s-ring-fg{stroke:#4F46E5!important;stroke-width:4!important}
 html body .ann-pop .pill{background:rgba(79,70,229,.14)!important;border:1px solid rgba(79,70,229,.3)!important;
   color:#3730A3!important;font-weight:700!important}
 html body .ann-pop .ann-pop-x{background:rgba(15,23,42,.08)!important;color:#334155!important}
+/* white logo mark was invisible on the pale student header: give it a solid disc */
+html body.s-shell .app-top .brand{background:linear-gradient(140deg,#4F46E5,#7C3AED)!important;border-radius:14px!important;
+  padding:5px!important;line-height:0!important;box-shadow:0 8px 18px -8px rgba(79,70,229,.75)!important}
+html body.s-shell .app-top .brand img{width:26px!important;height:26px!important;display:block!important}
