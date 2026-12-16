@@ -3031,7 +3031,8 @@ body.s-shell #app > section.t-card,body.app-body #app > section.t-card{height:au
   body.app-body:not(.s-shell) #app > section.t-card.page-fill,
   body.app-body:not(.s-shell) #app > .t-split > section.t-card.page-fill{min-height:calc(100vh - 190px);display:flex;flex-direction:column}
   body.app-body:not(.s-shell) #app > .t-split{align-items:stretch}
-  body.app-body:not(.s-shell) #app > section.t-card.page-fill > .empty,
-  body.app-body:not(.s-shell) #app > .t-split > section.t-card.page-fill > .empty{margin:auto 0;padding-top:34px;padding-bottom:34px}
+  body.app-body:not(.s-shell) #app .page-fill .fill-empty{margin:auto 0;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%}
+  body.app-body:not(.s-shell) #app .page-fill .fill-empty .empty{width:100%;padding-top:26px;padding-bottom:26px}
+  body.app-body:not(.s-shell) #app .page-fill .fill-empty .form-actions{justify-content:center}
   body.app-body:not(.s-shell) #app .page-fill .req-empty{margin:auto 0}
 }

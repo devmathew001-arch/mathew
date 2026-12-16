@@ -3298,9 +3298,9 @@ function tLive(t) {
   var livePick = (sf === 'now' || sf === 'upcoming' || sf === 'past') ? liveSecs.filter(function (x) { return x.key === sf; }) : liveSecs;
   var liveBody = livePick.map(function (x) {
     if (!x.rows.length) {
-      return '<h4 class="sec-t">' + x.label + '</h4>' +
+      return '<div class="fill-empty"><h4 class="sec-t">' + x.label + '</h4>' +
         emptyBox('مفيش حصص ' + x.label, 'أول ما تعمل حصة مباشرة، هتلاقيها هنا.') +
-        '<div class="form-actions" style="margin:10px 0 18px"><button type="button" class="btn btn-solid btn-sm" data-act="new-lesson">اعمل حصة مباشرة</button></div>';
+        '<div class="form-actions" style="margin:10px 0 18px"><button type="button" class="btn btn-solid btn-sm" data-act="new-lesson">اعمل حصة مباشرة</button></div></div>';
     }
     return '<h4 class="sec-t">' + x.label + '</h4>' + x.rows.map(function (l) { return row(l, x.status, x.tone); }).join('');
   }).join('');
@@ -3538,7 +3538,7 @@ function tStaff(t) {
           '<div class="form-actions"><button class="btn btn-glass btn-sm" type="submit">احفظ صلاحياته</button></div>' +
         '</form>' +
       '</div>';
-    }).join('') : '<div style="margin-top:12px">' + emptyBox(sf && sf !== 'all' ? 'مفيش حد بالدور ده' : 'مفيش حد في الفريق', 'ضيفه من فورم «ضيف حد للفريق» — اختار دوره وهيبان هنا.') +
+    }).join('') : '<div class="fill-empty">' + emptyBox(sf && sf !== 'all' ? 'مفيش حد بالدور ده' : 'مفيش حد في الفريق', 'ضيفه من فورم «ضيف حد للفريق» — اختار دوره وهيبان هنا.') +
       '<div class="form-actions" style="margin-top:10px"><button type="button" class="btn btn-solid btn-sm" data-act="scroll-to" data-id="staff-add">ضيف حد للفريق</button></div></div>') +
   '</section>';
 
@@ -3596,8 +3596,8 @@ function tHelp(t) {
       return '<div class="att-row"><div class="grow"><b>' + esc(topics[r.topic] || r.topic) + '</b>' +
         '<p>' + esc(when(r.at)) + '</p></div>' +
         '<span class="pill ' + (r.status === 'open' ? 'warn' : 'ok') + '">' + (r.status === 'open' ? 'مفتوح' : 'اترد عليه') + '</span></div>';
-    }).join('') : emptyBox(sf === 'open' ? 'مفيش طلب مفتوح' : 'مفيش طلبات', 'لو حاجة وقفت معاك، ابعت طلب من الفورم اللي فوق وهيتسجل هنا.') +
-      '<div class="form-actions" style="margin-top:10px"><button type="button" class="btn btn-solid btn-sm" data-act="scroll-to" data-id="help-form">ابعت طلب</button></div>') +
+    }).join('') : '<div class="fill-empty">' + emptyBox(sf === 'open' ? 'مفيش طلب مفتوح' : 'مفيش طلبات', 'لو حاجة وقفت معاك، ابعت طلب من الفورم اللي فوق وهيتسجل هنا.') +
+      '<div class="form-actions" style="margin-top:10px"><button type="button" class="btn btn-solid btn-sm" data-act="scroll-to" data-id="help-form">ابعت طلب</button></div></div>') +
   '</section>';
 
   return stats + '<div class="t-split even">' + contact + faqCard + '</div>' + mineCard;
@@ -4577,8 +4577,8 @@ function tRequests(t) {
       (rejected.length ? rejected.slice(0, 20).map(function (r) {
         return '<div class="att-row"><div class="grow"><b>' + esc(r.name) + '</b><p>' + esc(when(r.at)) + '</p></div>' +
           '<span class="pill ghost">اترفض</span></div>';
-      }).join('') : emptyBox('مفيش طلبات مرفوضة', 'كل الطلبات اللي وصلتك اتقبلت.') +
-        '<div class="form-actions" style="margin-top:10px"><button type="button" class="btn btn-solid btn-sm" data-act="stat-filter" data-id="pending">اعرض المستنية</button></div>') +
+      }).join('') : '<div class="fill-empty">' + emptyBox('مفيش طلبات مرفوضة', 'كل الطلبات اللي وصلتك اتقبلت.') +
+        '<div class="form-actions" style="margin-top:10px"><button type="button" class="btn btn-solid btn-sm" data-act="stat-filter" data-id="pending">اعرض المستنية</button></div></div>') +
       '</section>';
   }
   var html = accNote + stats + '<section class="t-card page-fill">' +
@@ -5052,8 +5052,8 @@ function tGrading(t) {
       statFilter(exams, 'امتحان', 'exam', sf) +
       statFilter(hws, 'واجب', 'hw', sf) +
     '</div>' +
-    (shownQ.length ? '' : emptyBox(sf === 'exam' || sf === 'hw' ? 'مفيش ' + (sf === 'exam' ? 'امتحانات' : 'واجبات') + ' مستنية' : 'مفيش حاجة مستنية', 'كل التسليمات اتصححت. أول ما طالب يسلّم إجابة مكتوبة، هتلاقيها هنا.') +
-      '<div class="form-actions" style="margin-top:10px"><a class="btn btn-glass btn-sm" href="#/teacher/' + (sf === 'hw' ? 'homework' : 'exams') + '">' + (sf === 'hw' ? 'الواجبات' : 'الامتحانات') + '</a></div>') +
+    (shownQ.length ? '' : '<div class="fill-empty">' + emptyBox(sf === 'exam' || sf === 'hw' ? 'مفيش ' + (sf === 'exam' ? 'امتحانات' : 'واجبات') + ' مستنية' : 'مفيش حاجة مستنية', 'كل التسليمات اتصححت. أول ما طالب يسلّم إجابة مكتوبة، هتلاقيها هنا.') +
+      '<div class="form-actions" style="margin-top:10px"><a class="btn btn-glass btn-sm" href="#/teacher/' + (sf === 'hw' ? 'homework' : 'exams') + '">' + (sf === 'hw' ? 'الواجبات' : 'الامتحانات') + '</a></div></div>') +
   '</section>';
   shownQ.forEach(function (item) { html += markCardHTML(item); });
   return html;
@@ -6384,8 +6384,8 @@ function tAnns(t) {
   /* each card shows the thing it counts */
   if (asf === 'anns') {
     return stats + '<section class="t-card page-fill"><div class="card-head"><h3>كل الإعلانات</h3><span class="pill">' + anns.length + '</span></div>' +
-      (anns.length ? oldRows : emptyBox('مفيش إعلانات لسه', 'أول إعلان تنشره هيظهر هنا، وفي شات مرحلته كمان.')) +
-      '<div class="form-actions" style="margin-top:10px"><button type="button" class="btn btn-solid btn-sm" data-act="new-ann">إعلان جديد</button></div>' +
+      (anns.length ? oldRows : '<div class="fill-empty">' + emptyBox('مفيش إعلانات لسه', 'أول إعلان تنشره هيظهر هنا، وفي شات مرحلته كمان.') +
+      '<div class="form-actions" style="margin-top:10px"><button type="button" class="btn btn-solid btn-sm" data-act="new-ann">إعلان جديد</button></div></div>') +
     '</section>';
   }
   if (asf === 'stages') {
