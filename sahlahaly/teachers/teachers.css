@@ -2989,3 +2989,6 @@ html[data-theme="dark"] #toast-card[data-kind="err"]{border-color:rgba(251,191,3
 .lc-file b{display:block;font-size:.84rem;color:#1b2431;margin-bottom:2px}
 .lc-file span{display:block;font-size:.74rem;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body.s-shell .lc-file{background:rgba(255,255,255,.9)!important;border-color:rgba(24,34,51,.10)!important}
+
+/* a card sizes to its content: the empty space belongs outside it, not inside */
+body.s-shell #app > section.t-card,body.app-body #app > section.t-card{height:auto!important;align-self:start!important}
