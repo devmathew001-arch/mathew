@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=26';
+import * as L from './lib.js?v=27';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable } = ctx;
@@ -432,18 +432,19 @@ export function moreViews(ctx) {
   async function settings(host) {
     const r = await L.api.one('restaurants', { id: `eq.${rid()}`, select: '*' });
     const s = r.settings || {};
-    const DAYS = [['sat', 'السبت'], ['sun', 'الأحد'], ['mon', 'الإثنين'], ['tue', 'الثلاثاء'], ['wed', 'الأربعاء'], ['thu', 'الخميس'], ['fri', 'الجمعة']];
+    const tr = (ar, en) => (L.getLang() === 'en' ? en : ar);
+    const DAYS = [['sat', tr('السبت', 'Sat')], ['sun', tr('الأحد', 'Sun')], ['mon', tr('الإثنين', 'Mon')], ['tue', tr('الثلاثاء', 'Tue')], ['wed', tr('الأربعاء', 'Wed')], ['thu', tr('الخميس', 'Thu')], ['fri', tr('الجمعة', 'Fri')]];
     const dropZone = (id, label, val, wide) => `<div class="field">
         <label>${label}</label>
         <label class="drop" for="${id}_f">
           <span class="drop-prev ${wide ? 'wide' : ''}">${val ? `<img src="${esc(val)}" alt="">` : ic('upload')}</span>
           <span class="drop-body">
-            <span class="drop-t">اسحب صورة هنا أو اضغط للاختيار</span>
+            <span class="drop-t">${tr('اسحب صورة هنا أو اضغط للاختيار', 'Drag an image here or click to choose')}</span>
             <span class="hint">PNG / JPG / SVG · ${wide ? '1600×600' : '512×512'}</span>
           </span>
           <input type="file" id="${id}_f" hidden accept="image/*">
         </label>
-        <input id="${id}" value="${esc(val || '')}" placeholder="أو الصق رابط الصورة">
+        <input id="${id}" value="${esc(val || '')}" placeholder="${tr('أو الصق رابط الصورة', 'Or paste an image URL')}">
       </div>`;
     const swatch = (id, label, val) => `<div class="field"><label>${label}</label>
         <div class="swatch">
@@ -479,20 +480,20 @@ export function moreViews(ctx) {
       </section>
 
       <section class="card">
-        <div class="card-head"><h3>الهوية</h3></div>
+        <div class="card-head"><h3>${tr('الهوية', 'Identity')}</h3></div>
         <div class="card-pad stack" style="gap:16px">
           <div class="frow">
             ${dropZone('s_logo', t('logo'), r.logo_url, false)}
             ${dropZone('s_cover', t('cover'), r.cover_url, true)}
           </div>
           <div class="frow">
-            ${swatch('s_c1', t('colors'), r.primary_color || '#8b5cf6')}
-            ${swatch('s_c2', 'اللون الثاني', r.accent_color || '#22d3ee')}
+            ${swatch('s_c1', tr('الألوان', 'Primary colour'), r.primary_color || '#8b5cf6')}
+            ${swatch('s_c2', tr('اللون الثاني', 'Secondary colour'), r.accent_color || '#22d3ee')}
           </div>
           <div class="frow">
             <div class="field"><label>${t('mode')}</label><select id="s_theme">
-              <option value="dark" ${r.theme === 'dark' ? 'selected' : ''}>داكن</option>
-              <option value="light" ${r.theme === 'light' ? 'selected' : ''}>فاتح</option></select></div>
+              <option value="dark" ${r.theme === 'dark' ? 'selected' : ''}>${tr('داكن', 'Dark')}</option>
+              <option value="light" ${r.theme === 'light' ? 'selected' : ''}>${tr('فاتح', 'Light')}</option></select></div>
             <div class="field"><label>${t('language')}</label><select id="s_loc">
               <option value="ar" ${r.default_locale === 'ar' ? 'selected' : ''}>العربية</option>
               <option value="en" ${r.default_locale === 'en' ? 'selected' : ''}>English</option></select></div>
@@ -503,7 +504,7 @@ export function moreViews(ctx) {
       <section class="card">
         <div class="card-head"><h3>${t('public_site')}</h3></div>
         <div class="card-pad stack" style="gap:16px">
-          <div class="field"><label>رابط المنيو</label>
+          <div class="field"><label>${tr('رابط المنيو', 'Menu link')}</label>
             <div class="link-row">
               <code class="mono small">${esc(L.publicSiteURL(r.slug))}</code>
               <a class="btn sm" href="${esc(L.publicSiteURL(r.slug))}" target="_blank">${ic('globe')} ${t('view_site')}</a>
@@ -518,7 +519,7 @@ export function moreViews(ctx) {
                   <input type="time" data-h="${d}" data-k="open" value="${esc(h.open)}">
                   <span class="hour-sep">—</span>
                   <input type="time" data-h="${d}" data-k="close" value="${esc(h.close)}">
-                  <label class="switch" title="مغلق"><input type="checkbox" data-h="${d}" data-k="closed" ${h.closed ? 'checked' : ''}><i></i></label></div>`;
+                  <label class="switch" title="${tr('مغلق', 'Closed')}"><input type="checkbox" data-h="${d}" data-k="closed" ${h.closed ? 'checked' : ''}><i></i></label></div>`;
               }).join('')}
             </div>
           </div>
@@ -546,7 +547,7 @@ export function moreViews(ctx) {
       hex.onchange = () => { if (/^#[0-9a-f]{6}$/i.test(hex.value)) pick.value = hex.value; else hex.value = pick.value; };
     });
     const dirty = host.querySelector('#s_dirty');
-    host.querySelectorAll('input,select,textarea').forEach(el => el.addEventListener('input', () => { dirty.textContent = 'تغييرات غير محفوظة'; }));
+    host.querySelectorAll('input,select,textarea').forEach(el => el.addEventListener('input', () => { dirty.textContent = tr('تغييرات غير محفوظة', 'Unsaved changes'); }));
 
     host.querySelector('#s_save').onclick = async () => {
       const hours = { ...(s.hours || {}) };
