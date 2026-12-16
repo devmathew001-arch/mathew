@@ -6773,6 +6773,12 @@ function sWork(s) {
              : closed ? '<span class="pill bad">فاته الميعاد</span>'
              : '<span class="pill warn">مستني تسليمك</span>') +
       '</div>' +
+      /* the wide primary card needs body, not a line and a button */
+      '<div class="mini-stats">' +
+        '<div><b>' + ((w.questions || []).length || (w.type === 'paper' ? '—' : 0)) + '</b><span>سؤال</span></div>' +
+        '<div><b>' + total + '</b><span>الدرجة الكاملة</span></div>' +
+        '<div><b>' + esc(when(w.dueAt)) + '</b><span>آخر ميعاد</span></div>' +
+      '</div>' +
       '<div class="form-actions" style="margin-top:8px">' +
         (sub ? '<a class="btn btn-glass btn-sm" href="#/student/' + (kind === 'exam' ? 'exam' : 'hw') + '/' + esc(w.id) + '">شوف إجاباتي</a>'
              : (!closed && !notOpen ? '<a class="btn btn-solid btn-sm" href="#/student/' + (kind === 'exam' ? 'exam' : 'hw') + '/' + esc(w.id) + '">' + (kind === 'exam' ? 'ابدأ الامتحان' : 'سلّم الواجب') + '</a>'
