@@ -1827,15 +1827,23 @@ function render() {
   ui.sticky = null;
 
   /* the lesson a student opened: get its real seat count, then draw again */
-  if (p[0] === 'student' && p[1] === 'watch' && p[2] && ui.seatAsk !== p[2]) {
-    ui.seatAsk = p[2];
-    sbLoadSeats([p[2]]).then(function (changed) { if (changed) render(); });
+  if (p[0] === 'student' && p[1] === 'watch' && p[2] && !(db.seats || {})[p[2]]) {
+    ui.seatTries = ui.seatTries || {};
+    var _tries = ui.seatTries[p[2]] || 0;
+    if (_tries < 4) {
+      ui.seatTries[p[2]] = _tries + 1;
+      sbLoadSeats([p[2]]).then(function (changed) {
+        if (changed) render(); else setTimeout(function () { render(); }, 1200);
+      });
+    }
   }
   /* the lesson list shows the seat state too, so its seats come from the server as well */
-  if (p[0] === 'student' && (p[1] === 'lessons' || p[1] === 'home') && !ui.seatsAll && sess && sess.role === 'student') {
-    ui.seatsAll = true;
+  if (p[0] === 'student' && (p[1] === 'lessons' || p[1] === 'home') && sess && sess.role === 'student' && (ui.seatsAllTries || 0) < 4) {
     var _ids = (db.lessons || []).map(function (l) { return l.id; }).slice(0, 80);
-    if (_ids.length) sbLoadSeats(_ids).then(function (changed) { if (changed) render(); });
+    if (_ids.length) {
+      ui.seatsAllTries = (ui.seatsAllTries || 0) + 1;
+      sbLoadSeats(_ids).then(function (changed) { if (changed) render(); });
+    }
   }
 
   // no session yet
