@@ -6849,7 +6849,7 @@ function sWork(s) {
               '<span class="pill ' + (x.a.status === 'absent' ? 'bad' : x.a.status === 'late' ? 'warn' : 'ok') + '">' +
               (x.a.status === 'present' ? 'حاضر' : x.a.status === 'late' ? 'متأخر' : 'غايب') + '</span></div>';
           }).join('')
-        : emptyBox('مفيش حضور مسجل', 'أول حصة تحضرها هتظهر هنا، بحاضر أو غايب.') +
+        : emptyBox('مفيش حضور مسجل', 'أول حصة تحضرها هتظهر هنا، بحاضر أو غايب.')) +
     '</section>' +
     '<section class="t-card"><div class="card-head"><h3>إعلانات المدرس</h3></div>' +
       (f.anns.length
