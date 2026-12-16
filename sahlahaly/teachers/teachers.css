@@ -2946,3 +2946,17 @@ html.pub-page .pv-a-rev{background:#fff !important;border-color:rgba(24,34,51,.1
 html.pub-page .pv-a-rev-t b{color:#131c2b !important;font-size:1rem}
 html.pub-page .pv-a-rev p{color:#3b4759 !important;font-size:.96rem}
 html.pub-page .pv-a-stars{color:#e8a13a !important;letter-spacing:1px}
+
+/* the toast: a small card that sits above the content, never a band across the
+   screen. the icon carries the meaning (tick for done, warning for a problem) */
+#toast{position:fixed;inset-inline:0;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:90;display:flex;justify-content:center;padding-inline:16px;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .2s ease,transform .2s ease}
+#toast.on{opacity:1;transform:none}
+#toast-card{display:inline-flex;align-items:center;gap:9px;max-width:min(92vw,440px);padding:11px 15px;border-radius:14px;background:#101a2c;color:#f4f7fc;border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 44px -24px rgba(6,12,28,.85);font-size:.86rem;line-height:1.5;font-weight:600}
+#toast-ic{width:17px;height:17px;flex:0 0 17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#toast-card[data-kind="ok"] #toast-ic{color:#4ade80}
+#toast-card[data-kind="err"]{border-color:rgba(251,191,36,.42)}
+#toast-card[data-kind="err"] #toast-ic{color:#fbbf24}
+#toast-body{min-width:0}
+html[data-theme="dark"] #toast-card{background:#1b2436;border-color:rgba(255,255,255,.18)}
+html[data-theme="dark"] #toast-card[data-kind="err"]{border-color:rgba(251,191,36,.5)}
+@media (max-width:760px){#toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}}

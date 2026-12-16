@@ -14,7 +14,7 @@
 <meta name="robots" content="noindex" />
   <link rel="stylesheet" href="../assets/fonts.css" />
 <link rel="stylesheet" href="../styles.css?v=23" />
-<link rel="stylesheet" href="teachers.css?v=803" />
+<link rel="stylesheet" href="teachers.css?v=804" />
 <script>
 /* paint the saved theme before the first frame, so there is no white flash */
 (function () {
@@ -46,12 +46,12 @@
   </div>
 </footer>
 
-<div id="toast" role="status" aria-live="polite" style="position:fixed;inset-inline:0;bottom:calc(78px + env(safe-area-inset-bottom, 0px));z-index:60;display:flex;justify-content:center;pointer-events:none;opacity:0;transition:opacity .25s ease">
-  <span id="toast-body" style="background:rgba(12,16,28,.95);border:1px solid rgba(255,255,255,.16);border-radius:99px;padding:10px 18px;font-size:.84rem;color:#eef1f8;box-shadow:0 20px 50px -20px rgba(0,0,0,.9)"></span>
+<div id="toast" role="status" aria-live="polite">
+  <div id="toast-card" data-kind="ok"><svg id="toast-ic" viewBox="0 0 24 24" aria-hidden="true"></svg><span id="toast-body"></span></div>
 </div>
 
 <script src="../site.js?v=3"></script>
-<script src="app.min.js?v=811"></script>
+<script src="app.min.js?v=812"></script>
 <script>
 /* a bundle that never renders leaves a blank page: reload once on a fresh URL */
 setTimeout(function () {

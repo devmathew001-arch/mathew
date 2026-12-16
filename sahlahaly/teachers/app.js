@@ -1503,13 +1503,30 @@ function hashPass(pw) {
 /* ---------- ui bits ---------- */
 
 var toastTimer = null;
-function toast(msg) {
-  var box = $('#toast'), body = $('#toast-body');
+/* one toast for the whole app: a small card, an icon, and a line of text.
+   the kind is passed explicitly where it matters, otherwise it is read off the
+   wording so an existing failure message never shows a tick */
+function toast(msg, kind) {
+  var box = $('#toast'), body = $('#toast-body'), card = $('#toast-card'), ic = $('#toast-ic');
   if (!box || !body) return;
-  body.textContent = msg;
-  box.style.opacity = '1';
+  var m = String(msg == null ? '' : msg);
+  var k = kind || (/مش |مش$|مقدرناش|جرّب تاني|جرب تاني|خطأ|مفيش|ناقص|لازم|مرفوض|غلط|فاضي|مقفول|راجع|اختار|ارفع|اكتب/.test(m) ? 'err' : 'ok');
+  body.textContent = m;
+  if (card) card.setAttribute('data-kind', k);
+  if (ic) ic.innerHTML = (k === 'err'
+    ? '<path d="M12 4.6 21 20H3z"/><path d="M12 10.2v4"/><path d="M12 17.1h.01"/>'
+    : '<path d="M20 6.6 9.3 17.3 4 12"/>');
+  box.classList.add('on');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(function () { box.style.opacity = '0'; }, 3200);
+  toastTimer = setTimeout(function () { box.classList.remove('on'); }, 3200);
+}
+/* 1 طالب, 2 طالبين, 3 طلاب, 11 طالب */
+function arCount(n, one, two, few, many) {
+  n = Number(n) || 0;
+  if (n === 1) return one;
+  if (n === 2) return two;
+  if (n >= 3 && n <= 10) return few;
+  return many;
 }
 
 function setTop(html) {
@@ -7812,15 +7829,17 @@ function onClick(e) {
     case 'edit-lesson': ui.compose = 'lesson'; ui.editId = id; render(); break;
     case 'del-lesson':
       if (confirm('تمسح الحصة دي؟')) {
+        var _lt = ((getLesson(id) || {}).title) || '';
         db.lessons = db.lessons.filter(function (l) { return l.id !== id; });
         db.attendance = db.attendance.filter(function (a) { return a.lessonId !== id; });
         sbRemove('lessons', id);
-        saveDB(); toast('الحصة اتمسحت'); render();
+        saveDB(); toast('الحصة «' + _lt + '» اتمسحت'); render();
       }
       break;
     case 'new-work': ui.compose = el.getAttribute('data-kind'); if (location.hash.indexOf('#/teacher/exam') !== 0 && location.hash.indexOf('#/teacher/homework') !== 0) { var wk = ui.compose; go('#/teacher/' + (wk === 'exam' ? 'exams' : 'homework')); setTimeout(function () { ui.compose = wk; render(); }, 150); break; } render(); break;
     case 'del-work': {
       var kind = el.getAttribute('data-kind');
+      var _wt = (((kind === 'exam' ? getExam(id) : getHw(id)) || {}).title) || '';
       if (!confirm('تمسح ' + (kind === 'exam' ? 'الامتحان' : 'الواجب') + ' ده وكل تسليماته؟')) break;
       var wRow = document.querySelector('[data-wrow="' + id + '"]') || el.closest('.t-card');
       var wBin = document.createElement('div');
@@ -7839,7 +7858,7 @@ function onClick(e) {
         sbRemove(kind === 'exam' ? 'exams' : 'homework', id);
         saveDB();
         if (wBin.parentNode) wBin.parentNode.removeChild(wBin);
-        toast(kind === 'exam' ? 'الامتحان اتمسح' : 'الواجب اتمسح');
+        toast((kind === 'exam' ? 'الامتحان «' : 'الواجب «') + _wt + '» اتمسح');
         if (location.hash.indexOf('/' + (kind === 'exam' ? 'exams' : 'homework') + '/') > -1) go('#/teacher/' + (kind === 'exam' ? 'exams' : 'homework'));
         else render();
       }, 780);
@@ -7849,8 +7868,9 @@ function onClick(e) {
       var wk = el.getAttribute('data-kind');
       var w = wk === 'exam' ? getExam(id) : getHw(id);
       if (w && confirm('تمسح السؤال ده؟')) {
+        var _qn = w.questions.length;
         w.questions = w.questions.filter(function (q) { return q.id !== el.getAttribute('data-q'); });
-        saveDB(); render();
+        saveDB(); toast('السؤال اتمسح، وفاضل ' + w.questions.length + ' من ' + _qn); render();
       }
       break;
     case 'toggle-publish':
@@ -7878,18 +7898,20 @@ function onClick(e) {
       break;
     case 'del-student':
       if (confirm('تمسح الطالب ده من قايمتك؟')) {
+        var _sn = ((getStudent(id) || {}).name) || '';
         db.students = db.students.filter(function (x) { return x.id !== id; });
         db.subs = db.subs.filter(function (x) { return x.studentId !== id; });
         sbRemove('students', id);
-        saveDB(); toast('الطالب اتمسح'); render();
+        saveDB(); toast('الطالب «' + _sn + '» اتمسح من قايمتك'); render();
       }
       break;
     case 'new-group': ui.compose = 'group'; render(); break;
     case 'del-group':
       if (confirm('تمسح المجموعة؟ الطلبة هيفضلوا في قايمتك من غير مجموعة.')) {
+        var _gn = ((db.groups || []).filter(function (g) { return g.id === id; })[0] || {}).name || '';
         db.groups = db.groups.filter(function (g) { return g.id !== id; });
         db.students.forEach(function (st) { st.groupIds = (st.groupIds || []).filter(function (gid) { return gid !== id; }); });
-        saveDB(); render();
+        saveDB(); toast('المجموعة «' + _gn + '» اتمسحت، والطلبة فضلوا معاك'); render();
       }
       break;
     case 'att':
@@ -7952,10 +7974,11 @@ function onClick(e) {
     case 'folder-del': {
       var tfd = getTeacher(sess.id);
       if (!confirm('تمسح الفولدر؟ الملازم هتفضل موجودة من غير فولدر.')) break;
+      var _fn = (((tfd.folders || []).filter(function (x) { return x.id === id; })[0]) || {}).name || '';
       tfd.folders = (tfd.folders || []).filter(function (x) { return x.id !== id; });
       (db.handouts || []).forEach(function (h) { if (h.folderId === id) { h.folderId = ''; h.folderName = ''; } });
       if (ui.hFolder === id) ui.hFolder = '';
-      saveDB(); toast('الفولدر اتمسح، والملازم فضلت'); render();
+      saveDB(); toast('الفولدر «' + _fn + '» اتمسح، والملازم فضلت'); render();
       break;
     }
     case 'h-del': {
@@ -7977,7 +8000,7 @@ function onClick(e) {
         if (ui.hView === id) ui.hView = null;
         saveDB();
         if (bin.parentNode) bin.parentNode.removeChild(bin);
-        toast('الملزمة اتمسحت');
+        toast('الملزمة «' + ((hd || {}).title || '') + '» اتمسحت');
         render();
       }, 780);
       break;
@@ -8043,6 +8066,8 @@ function onClick(e) {
     case 'cert-del': {
       var crow = document.querySelector('[data-crow="' + id + '"]');
       if (!confirm('تمسح الشهادة دي من عند الطالب؟')) break;
+      var _cd = ((db.certs || []).filter(function (x) { return x.id === id; })[0]) || {};
+      var _cs = ((getStudent(_cd.studentId) || {}).name) || '';
       var cbin = document.createElement('div');
       cbin.className = 'trash-bin';
       cbin.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 4h4M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
@@ -8054,7 +8079,7 @@ function onClick(e) {
         saveDB();
         sbRemove('certificates', id);
         if (cbin.parentNode) cbin.parentNode.removeChild(cbin);
-        toast('الشهادة اتمسحت');
+        toast('شهادة ' + (_cs || 'الطالب') + ' اتمسحت');
         render();
       }, 780);
       break;
@@ -8083,13 +8108,19 @@ function onClick(e) {
     case 'classroom-cancel': ui.editId = null; render(); break;
     case 'classroom-del':
       if (confirm('تمسح الفصل ده؟')) {
+        var _cn = (((db.groups || []).filter(function (g) { return g.id === id; })[0]) || {}).name || '';
         db.groups = (db.groups || []).filter(function (g) { return g.id !== id; });
         sbRemove('classrooms', id);
-        saveDB(); toast('الفصل اتمسح'); render();
+        saveDB(); toast('الفصل «' + _cn + '» اتمسح'); render();
       }
       break;
     case 'del-ann':
-      if (confirm('تمسح الإعلان؟')) { db.announcements = db.announcements.filter(function (a) { return a.id !== id; }); sbRemove('announcements', id); saveDB(); render(); }
+      if (confirm('تمسح الإعلان؟')) {
+        var _an = (((db.announcements || []).filter(function (a) { return a.id === id; })[0]) || {}).title || '';
+        db.announcements = db.announcements.filter(function (a) { return a.id !== id; });
+        sbRemove('announcements', id); saveDB();
+        toast('الإعلان «' + _an + '» اتمسح'); render();
+      }
       break;
     case 'notify': askNotify(); break;
     case 'test-notify': testNotify(); break;
@@ -8140,16 +8171,18 @@ function newActs(el, act, id) {
   if (act === 'faq-edit') { ui.editFaq = id; render(); return true; }
   if (act === 'faq-del') {
     var tf = getTeacher(sess.id);
+    var _fq = ((faqOf(tf).filter(function (x) { return x.id === id; })[0]) || {}).q || '';
     tf.faq = faqOf(tf).filter(function (x) { return x.id !== id; });
-    saveDB(); toast('السؤال اتمسح'); render(); return true;
+    saveDB(); toast('سؤال «' + String(_fq).slice(0, 28) + '» اتمسح'); render(); return true;
   }
   if (act === 'pkg-new') { ui.compose = 'pkg'; ui.editPkg = null; render(); return true; }
   if (act === 'pkg-cancel') { ui.compose = null; ui.editPkg = null; render(); return true; }
   if (act === 'pkg-edit') { ui.compose = 'pkg'; ui.editPkg = id; render(); return true; }
   if (act === 'pkg-del') {
     var tp3 = getTeacher(sess.id);
+    var _pk = ((myPackages(tp3).filter(function (x) { return x.id === id; })[0]) || {}).name || '';
     tp3.packages = myPackages(tp3).filter(function (x) { return x.id !== id; });
-    saveDB(); toast('الباقة اتمسحت'); render(); return true;
+    saveDB(); toast('الباقة «' + _pk + '» اتمسحت'); render(); return true;
   }
   if (act === 'pay-new') { ui.compose = 'pay'; render(); return true; }
   if (act === 'pay-cancel') { ui.compose = null; render(); return true; }
@@ -8330,8 +8363,9 @@ function newActs(el, act, id) {
   if (act === 'stage-del') {
     var t9 = getTeacher(sess.id);
     var ix = el.getAttribute('data-i');
+    var _stg = stageList(t9)[Number(ix)] || '';
     t9.stages = stageList(t9).filter(function (_, i) { return String(i) !== String(ix); });
-    saveDB(); render(); return true;
+    saveDB(); toast('المرحلة «' + _stg + '» اتشالت'); render(); return true;
   }
   if (act === 'req-accept') {
     var rgSel = document.getElementById('rg-' + id);
@@ -9287,7 +9321,7 @@ function onSubmit(e) {
         }
       });
       saveDB();
-      toast('الشهادة اتبعتت لـ ' + picked.length + ' طالب');
+      toast('اتبعتت ' + picked.length + ' ' + arCount(picked.length, 'شهادة', 'شهادتين', 'شهادات', 'شهادة') + ' لـ ' + picked.length + ' ' + arCount(picked.length, 'طالب', 'طالبين', 'طلاب', 'طالب'));
       render();
     });
     return;
