@@ -1825,6 +1825,7 @@ function render() {
   var p = routeParts();
   var app = $('#app');
   ui.sticky = null;
+  if (ui.statRoute !== location.hash) { ui.statRoute = location.hash; ui.statFilter = ''; }
 
   /* the lesson a student opened: get its real seat count, then draw again */
   if (p[0] === 'student' && p[1] === 'watch' && p[2] && !(db.seats || {})[p[2]]) {
@@ -3267,11 +3268,12 @@ function tLive(t) {
     .sort(function (a, b) { return byDate(b.startsAt, a.startsAt); });
   var room = t.stream || 'https://meet.google.com/new';
 
+  var sf = ui.statFilter || '';
   var stats = '<div class="stats s4">' +
-    statCell(liveNow.length, 'شغالة دلوقتي', '#/teacher/live') +
-    statCell(upcoming.length, 'حصة جاية', '#/teacher/live') +
-    statCell(all.length, 'إجمالي المباشر', '#/teacher/live') +
-    statCell(past.length, 'خلصت', '#/teacher/live') +
+    statFilter(liveNow.length, 'شغالة دلوقتي', 'now', sf) +
+    statFilter(upcoming.length, 'حصة جاية', 'upcoming', sf) +
+    statFilter(all.length, 'إجمالي المباشر', 'all', sf) +
+    statFilter(past.length, 'خلصت', 'past', sf) +
   '</div>';
 
   function row(l, status, tone) {
@@ -3288,12 +3290,23 @@ function tLive(t) {
     '</div>';
   }
 
+  var liveSecs = [
+    { key: 'now', label: 'شغالة دلوقتي', rows: liveNow, tone: 'ok', status: 'شغالة' },
+    { key: 'upcoming', label: 'الجاية', rows: upcoming.slice(0, 6), tone: 'warn', status: 'قادمة' },
+    { key: 'past', label: 'خلصت', rows: past.slice(0, 6), tone: 'ghost', status: 'خلصت' }
+  ];
+  var livePick = (sf === 'now' || sf === 'upcoming' || sf === 'past') ? liveSecs.filter(function (x) { return x.key === sf; }) : liveSecs;
+  var liveBody = livePick.map(function (x) {
+    if (!x.rows.length) {
+      return '<h4 class="sec-t">' + x.label + '</h4>' +
+        emptyBox('مفيش حصص ' + x.label, 'أول ما تعمل حصة مباشرة، هتلاقيها هنا.') +
+        '<div class="form-actions" style="margin:10px 0 18px"><button type="button" class="btn btn-solid btn-sm" data-act="new-lesson">اعمل حصة مباشرة</button></div>';
+    }
+    return '<h4 class="sec-t">' + x.label + '</h4>' + x.rows.map(function (l) { return row(l, x.status, x.tone); }).join('');
+  }).join('');
   var list = '<section class="t-card"><div class="card-head"><h3>الحصص المباشرة</h3><span class="pill">' + all.length + '</span></div>' +
     '<p class="muted-line">كل حصة مباشرة ليها غرفة على Google Meet، واللينك بيظهر للطالب في صفحته.</p>' +
-    (all.length ? '' : '<div style="margin-top:12px">' + emptyBox('مفيش حصص مباشرة لسه', 'اعمل حصة من صفحة الحصص واختار النوع «مباشر».') + '</div>') +
-    (liveNow.length ? '<h4 class="sec-t">شغالة دلوقتي</h4>' + liveNow.map(function (l) { return row(l, 'شغالة', 'ok'); }).join('') : '') +
-    (upcoming.length ? '<h4 class="sec-t">الجاية</h4>' + upcoming.slice(0, 6).map(function (l) { return row(l, 'قادمة', 'warn'); }).join('') : '') +
-    (past.length ? '<h4 class="sec-t">خلصت</h4>' + past.slice(0, 6).map(function (l) { return row(l, 'خلصت', 'ghost'); }).join('') : '') +
+    liveBody +
   '</section>';
 
   var side = '<section class="t-card"><div class="card-head"><h3>غرفتك</h3><span class="pill">Meet</span></div>' +
@@ -3479,14 +3492,16 @@ function tStaff(t) {
   var counts = { manager: 0, assistant: 0, accountant: 0 };
   staff.forEach(function (m) { if (counts[m.role] != null) counts[m.role] += 1; });
 
+  var sf = ui.statFilter || '';
   var stats = '<div class="stats s4">' +
-    statCell(staff.length, 'في الفريق', '#/teacher/staff') +
-    statCell(counts.manager, 'مدير', '#/teacher/staff') +
-    statCell(counts.assistant, 'مساعد', '#/teacher/staff') +
-    statCell(counts.accountant, 'محاسب', '#/teacher/staff') +
+    statFilter(staff.length, 'في الفريق', 'all', sf) +
+    statFilter(counts.manager, 'مدير', 'manager', sf) +
+    statFilter(counts.assistant, 'مساعد', 'assistant', sf) +
+    statFilter(counts.accountant, 'محاسب', 'accountant', sf) +
   '</div>';
+  var shownStaff = (sf === 'manager' || sf === 'assistant' || sf === 'accountant') ? staff.filter(function (m) { return m.role === sf; }) : staff;
 
-  var addCard = '<section class="t-card"><div class="card-head"><h3>ضيف حد للفريق</h3>' +
+  var addCard = '<section class="t-card" id="staff-add"><div class="card-head"><h3>ضيف حد للفريق</h3>' +
       '<span class="pill ghost">' + staff.length + ' عضو</span></div>' +
     '<p class="muted-line">الفريق بيدخل بنفس زرار جوجل، كل واحد بإيميله هو. وكل واحد بيشوف الصفحات اللي إنت فاتحهاله بس.</p>' +
     '<form data-form="staff-add" novalidate style="margin-top:12px">' +
@@ -3504,7 +3519,7 @@ function tStaff(t) {
   var permRows = [['students', 'الطلبة'], ['exams', 'الامتحانات'], ['messages', 'الرسائل'], ['payments', 'المدفوعات'], ['reports', 'التقارير']];
   var listCard = '<section class="t-card"><div class="card-head"><h3>الفريق وصلاحياته</h3>' +
       '<span class="pill">' + staff.length + '</span></div>' +
-    (staff.length ? staff.map(function (m) {
+    (shownStaff.length ? shownStaff.map(function (m) {
       var p = m.perms || {};
       return '<div class="att-row" style="flex-direction:column;align-items:stretch">' +
         '<div style="display:flex;align-items:center;gap:8px">' +
@@ -3523,7 +3538,8 @@ function tStaff(t) {
           '<div class="form-actions"><button class="btn btn-glass btn-sm" type="submit">احفظ صلاحياته</button></div>' +
         '</form>' +
       '</div>';
-    }).join('') : '<div style="margin-top:12px">' + emptyBox('مفيش حد في الفريق', 'ضيف مساعد أو محاسب من الفورم اللي جنب، وهيخش بإيميله هو.') + '</div>') +
+    }).join('') : '<div style="margin-top:12px">' + emptyBox(sf && sf !== 'all' ? 'مفيش حد بالدور ده' : 'مفيش حد في الفريق', 'ضيفه من فورم «ضيف حد للفريق» — اختار دوره وهيبان هنا.') +
+      '<div class="form-actions" style="margin-top:10px"><button type="button" class="btn btn-solid btn-sm" data-act="scroll-to" data-id="staff-add">ضيف حد للفريق</button></div></div>') +
   '</section>';
 
   return stats + '<div class="t-split even">' + addCard + listCard + '</div>';
@@ -3534,19 +3550,21 @@ function tHelp(t) {
   var reqs = (db.support || []).filter(function (r) { return r.teacherId === t.id; }).sort(function (a, b) { return byDate(b.at, a.at); });
   var wa = 'https://wa.me/201289301046';
 
+  var sf = ui.statFilter || '';
   var stats = '<div class="stats s4">' +
-    statCell(reqs.filter(function (r) { return r.status === 'open'; }).length, 'طلب مفتوح', '#/teacher/help') +
-    statCell(reqs.length, 'طلباتك', '#/teacher/help') +
+    statFilter(reqs.filter(function (r) { return r.status === 'open'; }).length, 'طلب مفتوح', 'open', sf) +
+    statFilter(reqs.length, 'طلباتك', 'all', sf) +
     statCell('24 ساعة', 'وقت الرد', '#/teacher/help') +
     statCell('واتساب', 'أسرع طريق', '#/teacher/help') +
   '</div>';
+  var shownReqs = sf === 'open' ? reqs.filter(function (r) { return r.status === 'open'; }) : reqs;
 
   var contact = '<section class="t-card"><div class="card-head"><h3>كلّمنا</h3></div>' +
     '<p class="muted-line">لو حاجة واقفة في شغلك، ابعتلنا وهنرجعلك على واتساب.</p>' +
     '<div class="form-actions" style="margin-top:12px">' +
       '<a class="btn btn-solid btn-sm" href="' + wa + '" target="_blank" rel="noopener noreferrer">واتساب سهلها لي</a>' +
     '</div>' +
-    '<form data-form="support-add" novalidate style="margin-top:16px">' +
+    '<form data-form="support-add" id="help-form" novalidate style="margin-top:16px">' +
       selectField({ name: 'stopic', label: 'نوع المشكلة', required: true, value: '', empty: 'اختار', options: [
         { value: 'account', label: 'حساب أو دخول' },
         { value: 'students', label: 'طلبة أو طلبات' },
@@ -3572,13 +3590,14 @@ function tHelp(t) {
     }).join('') +
   '</section>';
 
-  var mineCard = '<section class="t-card"><div class="card-head"><h3>طلباتك</h3><span class="pill">' + reqs.length + '</span></div>' +
-    (reqs.length ? reqs.slice(0, 8).map(function (r) {
+  var mineCard = '<section class="t-card" id="help-list"><div class="card-head"><h3>طلباتك' + (sf === 'open' ? ' · المفتوحة' : '') + '</h3><span class="pill">' + shownReqs.length + '</span></div>' +
+    (shownReqs.length ? shownReqs.slice(0, 8).map(function (r) {
       var topics = { account: 'حساب أو دخول', students: 'طلبة أو طلبات', payments: 'مدفوعات أو اشتراك', exams: 'امتحانات أو تصحيح', other: 'حاجة تانية' };
       return '<div class="att-row"><div class="grow"><b>' + esc(topics[r.topic] || r.topic) + '</b>' +
         '<p>' + esc(when(r.at)) + '</p></div>' +
         '<span class="pill ' + (r.status === 'open' ? 'warn' : 'ok') + '">' + (r.status === 'open' ? 'مفتوح' : 'اترد عليه') + '</span></div>';
-    }).join('') : emptyBox('مفيش طلبات', 'لو حاجة وقفت معاك، ابعت طلب من الفورم وهيتسجل هنا.')) +
+    }).join('') : emptyBox(sf === 'open' ? 'مفيش طلب مفتوح' : 'مفيش طلبات', 'لو حاجة وقفت معاك، ابعت طلب من الفورم اللي فوق وهيتسجل هنا.') +
+      '<div class="form-actions" style="margin-top:10px"><button type="button" class="btn btn-solid btn-sm" data-act="scroll-to" data-id="help-form">ابعت طلب</button></div>') +
   '</section>';
 
   return stats + '<div class="t-split even">' + contact + faqCard + '</div>' + mineCard;
@@ -3788,6 +3807,13 @@ function statCell(n, label, href, act) {
     ? '<button type="button" class="stat-cta" data-act="' + esc(act) + '">ابدأ</button>'
     : '<a class="stat-cta" href="' + esc(href) + '">ابدأ</a>';
   return '<div class="stat stat-empty"><b>0</b><span>' + label + '</span>' + cta + '</div>';
+}
+
+function statFilter(n, label, key, cur) {
+  var on = cur === key;
+  return '<button type="button" class="stat stat-btn' + (n ? '' : ' stat-empty') + (on ? ' stat-on' : '') + '" data-act="stat-filter" data-id="' + key + '">' +
+    '<b>' + n + '</b><span>' + label + '</span>' +
+    '<span class="stat-cta">' + (n ? (on ? 'معروض · اضغط تشيله' : 'اعرض') : 'لسه مفيش') + '</span></button>';
 }
 
 function workStat(n, label, key, cur, kind) {
@@ -5002,17 +5028,22 @@ function tGrading(t) {
   var queue = pendingMarks(t.id);
   var exams = queue.filter(function (x) { return x.sub.kind === 'exam'; }).length;
   var hws = queue.length - exams;
+  var sf = ui.statFilter || '';
+  var shownQ = sf === 'exam' ? queue.filter(function (x) { return x.sub.kind === 'exam'; })
+    : sf === 'hw' ? queue.filter(function (x) { return x.sub.kind !== 'exam'; })
+    : queue;
   var html = '<section class="t-card"><div class="card-head">' +
       '<div><h3>تصحيح</h3><p class="card-sub">كل تسليم مستني منك، امتحانات وواجبات في مكان واحد. حط الدرجة واضغط تسليم الدرجات، والطالب يشوفها على طول.</p></div>' +
       '<span class="pill ' + (queue.length ? 'warn' : 'ok') + '">' + queue.length + '</span></div>' +
     '<div class="stats s3" style="margin-top:6px">' +
-      statCell(queue.length, 'مستني تصحيح', '#/teacher/grading') +
-      statCell(exams, 'امتحان', '#/teacher/grading') +
-      statCell(hws, 'واجب', '#/teacher/grading') +
+      statFilter(queue.length, 'مستني تصحيح', 'all', sf) +
+      statFilter(exams, 'امتحان', 'exam', sf) +
+      statFilter(hws, 'واجب', 'hw', sf) +
     '</div>' +
-    (queue.length ? '' : emptyBox('مفيش حاجة مستنية', 'كل التسليمات اتصححت. أول ما طالب يسلّم إجابة مكتوبة، هتلاقيها هنا.')) +
+    (shownQ.length ? '' : emptyBox(sf === 'exam' || sf === 'hw' ? 'مفيش ' + (sf === 'exam' ? 'امتحانات' : 'واجبات') + ' مستنية' : 'مفيش حاجة مستنية', 'كل التسليمات اتصححت. أول ما طالب يسلّم إجابة مكتوبة، هتلاقيها هنا.') +
+      '<div class="form-actions" style="margin-top:10px"><a class="btn btn-glass btn-sm" href="#/teacher/' + (sf === 'hw' ? 'homework' : 'exams') + '">' + (sf === 'hw' ? 'الواجبات' : 'الامتحانات') + '</a></div>') +
   '</section>';
-  queue.forEach(function (item) { html += markCardHTML(item); });
+  shownQ.forEach(function (item) { html += markCardHTML(item); });
   return html;
 }
 
@@ -8371,6 +8402,8 @@ function newActs(el, act, id) {
     saveDB(); toast('الباقة «' + _pk + '» اتمسحت'); render(); return true;
   }
   if (act === 'work-filter') { ui.workFilter = (ui.workFilter === id) ? '' : (id || ''); render(); return true; }
+  if (act === 'stat-filter') { ui.statFilter = (ui.statFilter === id) ? '' : (id || ''); render(); return true; }
+  if (act === 'scroll-to') { var _sc = document.getElementById(id); if (_sc) _sc.scrollIntoView({ behavior: 'smooth', block: 'center' }); return true; }
   if (act === 'pay-new') { ui.compose = 'pay'; render(); return true; }
   if (act === 'pay-cancel') { ui.compose = null; render(); return true; }
   if (act === 'proof-open') {
