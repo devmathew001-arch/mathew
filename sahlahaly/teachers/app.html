@@ -38,6 +38,39 @@
 
 <script src="../site.js?v=3"></script>
 <script src="app.min.js?v=782"></script>
+<script>
+/* A phone that kept an old copy of this page must not keep running an old bundle.
+   If the served page names a newer app version than the one running here, drop the
+   caches and the service worker, then reload once on a fresh URL. Never downgrade. */
+(function () {
+  try {
+    var tag = document.querySelector('script[src*="app.min.js"]');
+    var mine = tag ? String(tag.getAttribute('src') || '').match(/v=(\d+)/) : null;
+    if (!mine) return;
+    var KEY = 'sahlahaly.ver.guard';
+    var last = Number(sessionStorage.getItem(KEY) || 0);
+    if (Date.now() - last < 120000) { document.documentElement.setAttribute('data-ver', 'recent'); return; }
+    fetch('app.html', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+      var m = t.match(/app\.min\.js\?v=(\d+)/);
+      if (!m || Number(m[1]) <= Number(mine[1])) { document.documentElement.setAttribute('data-ver', 'same'); return; }
+      document.documentElement.setAttribute('data-ver', 'stale');
+      sessionStorage.setItem(KEY, String(Date.now()));
+      var jobs = [];
+      if (window.caches && caches.keys) jobs.push(caches.keys().then(function (ks) {
+        return Promise.all(ks.map(function (k) { return caches.delete(k); }));
+      }));
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+          return Promise.all(rs.map(function (r) { return r.unregister(); }));
+        }));
+      }
+      Promise.all(jobs).catch(function () {}).then(function () {
+        location.replace(location.pathname + '?v=' + m[1] + location.hash);
+      });
+    }).catch(function () {});
+  } catch (e) {}
+})();
+</script>
 <script src="../footer.js?v=5" defer></script>
 </body>
 </html>
