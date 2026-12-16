@@ -2454,3 +2454,6 @@ html body .pick-card li{font-size:.78rem;color:#475569;line-height:1.7}
 /* social links: two per row on desktop, LTR fields */
 @media (min-width:1080px){html body .set-stack.acct > section:nth-child(10) .social-grid{grid-template-columns:1fr 1fr!important}}
 html body .social-grid input{direction:ltr!important;text-align:left!important}
+
+/* the base drew a fake 22px checkbox as .check-row::before; the real switch replaces it */
+html body .check-row::before{content:none!important;display:none!important}

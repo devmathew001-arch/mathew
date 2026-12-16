@@ -6233,10 +6233,10 @@ function tSettingsBody(t) {
       '<div class="form-grid2" style="margin-top:12px">' +
         field({ name: 'name', label: 'الاسم', value: t.name, required: true }) +
         field({ name: 'subject', label: 'المادة', value: t.subject, required: true }) +
-        field({ name: 'stage', label: 'المرحلة', value: t.stage, hint: 'المراحل اللي بتدرّسها بتتظبط تحت في «المراحل».' }) +
         field({ name: 'phone', label: 'الموبايل', value: t.phone }) +
         field({ name: 'years', label: 'سنين الخبرة', type: 'number', value: t.years || '', hint: 'بتظهر على صفحتك للطلبة.' }) +
       '</div>' +
+        field({ name: 'stage', label: 'المرحلة', value: t.stage, hint: 'المراحل اللي بتدرّسها بتتظبط تحت في «المراحل».' }) +
       field({ name: 'bio', label: 'النبذة', textarea: true, value: t.bio || '' }) +
       '<div class="form-grid2">' +
         field({ name: 'stream', label: 'لينك البث الافتراضي', value: t.stream || '', hint: 'بيتكتب تلقائي في أي حصة أونلاين جديدة.' }) +
