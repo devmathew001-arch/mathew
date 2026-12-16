@@ -2570,7 +2570,7 @@ function studentRegisterForm(teacher, d) {
       '<div class="form-grid2" style="margin-top:12px">' +
         field({ name: 'payFrom', label: 'الاسم اللي بتحوّل منه', placeholder: 'اسم صاحب الحساب', value: d.payFrom || '', required: needProof }) +
         field({ name: 'payPhone', label: 'رقم الموبايل اللي حوّلت منه', placeholder: '01xxxxxxxxx', value: d.payPhone || '', required: needProof }) +
-        field({ name: 'payTime', label: 'وقت التحويل', type: 'datetime-local', value: d.payTime || '', required: needProof }) +
+        field({ name: 'payTime', label: 'وقت التحويل (اختياري)', type: 'datetime-local', value: d.payTime || '', required: false }) +
       '</div>' +
       (needProof ? fileSlot('payShot', 'صورة التحويل', 'سكرين شوت التحويل', d.payShot || '', 'data-proof="1"')
                  : '<p class="fhint">مش مطلوب منك صورة تحويل هنا. المدرس بيسجّل الدفع في ملفك لما يوصله.</p>') +

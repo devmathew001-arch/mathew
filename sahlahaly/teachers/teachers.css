@@ -2462,3 +2462,10 @@ html body .check-row::before{content:none!important;display:none!important}
 html body .check-row > input[type=checkbox]{width:18px!important;height:18px!important;border-radius:5px!important;
   background:#fff!important;border:1.5px solid #CBD5E1!important;appearance:auto!important;-webkit-appearance:auto!important;
   position:static!important;opacity:1!important;accent-color:#2563EB!important;margin:0!important}
+
+/* package tiles: as wide as they need, not forced into thirds inside the signup wizard */
+html body .pick-grid{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))!important}
+html body .set-stack.acct > section:nth-child(6) .pick-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+html body .pick-card{padding:14px!important}
+html body .pick-card::after,html body .kind-card::after{left:auto!important;right:14px!important;top:14px!important;transform:none!important}
+html body .pick-card,html body .kind-card{padding-top:14px!important}
