@@ -4552,10 +4552,12 @@ function tRequests(t) {
   var done = reqs.filter(function (r) { return r.status !== 'pending'; });
 
   var approvedN = done.filter(function (r) { return r.status === 'approved'; }).length;
+  var rejected = done.filter(function (r) { return r.status !== 'approved'; });
+  var rsf = ui.statFilter || '';
   var stats = '<div class="stats s4">' +
-    statCell(pending.length, 'مستني ردك', '#/teacher/requests') +
+    statFilter(pending.length, 'مستني ردك', 'pending', rsf) +
     statCell(approvedN, 'اتقبلوا', '#/teacher/students') +
-    statCell(done.length - approvedN, 'اترفضوا', '#/teacher/requests') +
+    statFilter(rejected.length, 'اترفضوا', 'rejected', rsf) +
     statCell(myStudents(t.id).length, 'طلبة عندك', '#/teacher/students') +
   '</div>';
   var accNote = '';
@@ -4568,6 +4570,16 @@ function tRequests(t) {
         : 'لسه ماعملش كلمة سر: قوله يفتح صفحة الدخول ويختار «اختار كلمة السر بتاعتك»، يكتب رقمه ويحدد كلمة سر بنفسه.') +
       (an.id ? ' <a class="btn btn-solid btn-sm" style="margin-inline-start:10px" href="#/teacher/student/' + esc(an.id) + '">افتح ملف الطالب</a>' : '') +
       '</span></div>';
+  }
+  if (rsf === 'rejected') {
+    return accNote + stats + '<section class="t-card"><div class="card-head"><h3>طلبات اترفضت</h3>' +
+      '<span class="pill">' + rejected.length + '</span></div>' +
+      (rejected.length ? rejected.slice(0, 20).map(function (r) {
+        return '<div class="att-row"><div class="grow"><b>' + esc(r.name) + '</b><p>' + esc(when(r.at)) + '</p></div>' +
+          '<span class="pill ghost">اترفض</span></div>';
+      }).join('') : emptyBox('مفيش طلبات مرفوضة', 'كل الطلبات اللي وصلتك اتقبلت.') +
+        '<div class="form-actions" style="margin-top:10px"><button type="button" class="btn btn-solid btn-sm" data-act="stat-filter" data-id="pending">اعرض المستنية</button></div>') +
+      '</section>';
   }
   var html = accNote + stats + '<section class="t-card">' +
     '<div class="card-head"><h3>طلبات التسجيل</h3><span class="pill ' + (pending.length ? 'warn' : 'ok') + '">' + pending.length + ' مستني</span></div>' +
@@ -6310,9 +6322,10 @@ function tAnns(t) {
   var stages = groups.map(function (g) { return g.id; });
   var cur = stages.indexOf(ui.annStage) > -1 ? ui.annStage : (stages[0] || '');
 
+  var asf = ui.statFilter || '';
   var stats = '<div class="stats s4">' +
-    statCell(anns.length, 'إعلان اتنشر', '#/teacher/announcements') +
-    statCell(stages.length, 'مراحل ليها شات', '#/teacher/announcements') +
+    statFilter(anns.length, 'إعلان اتنشر', 'anns', asf) +
+    statFilter(stages.length, 'مراحل ليها شات', 'stages', asf) +
     statCell(studs.length, 'طلبة عندك', '#/teacher/students') +
     statCell(anns.length ? when(anns[0].at).split('،')[0] : '—', 'آخر إعلان', '#/teacher/announcements') +
   '</div>';
@@ -6361,11 +6374,23 @@ function tAnns(t) {
       '<button class="btn btn-solid btn-sm" type="submit">ابعت</button>' +
     '</form></section>';
 
-  var old = anns.length ? '<section class="t-card"><h3>كل الإعلانات</h3>' + anns.slice(0, 8).map(function (a) {
+  var oldRows = anns.slice(0, 8).map(function (a) {
     return '<div class="row-item"><div class="grow"><h4>' + esc(a.title) + '</h4><p>' + esc(a.body) + '</p>' +
       '<div class="meta"><span class="pill ghost">' + (a.groupId ? esc(a.groupId) : 'كل الطلبة') + '</span><span>' + when(a.at) + '</span></div></div>' +
       '<button type="button" class="btn btn-glass btn-sm" data-act="del-ann" data-id="' + esc(a.id) + '">مسح</button></div>';
-  }).join('') + '</section>' : '';
+  }).join('');
+  var old = anns.length ? '<section class="t-card"><h3>كل الإعلانات</h3>' + oldRows + '</section>' : '';
+
+  /* each card shows the thing it counts */
+  if (asf === 'anns') {
+    return stats + '<section class="t-card"><div class="card-head"><h3>كل الإعلانات</h3><span class="pill">' + anns.length + '</span></div>' +
+      (anns.length ? oldRows : emptyBox('مفيش إعلانات لسه', 'أول إعلان تنشره هيظهر هنا، وفي شات مرحلته كمان.')) +
+      '<div class="form-actions" style="margin-top:10px"><button type="button" class="btn btn-solid btn-sm" data-act="new-ann">إعلان جديد</button></div>' +
+    '</section>';
+  }
+  if (asf === 'stages') {
+    return stats + rail;
+  }
 
   return stats + rail + compose + thread + old;
 }
