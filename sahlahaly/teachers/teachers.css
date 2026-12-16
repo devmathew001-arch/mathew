@@ -2765,3 +2765,23 @@ html[data-theme="dark"] body.s-shell #app-tabs .tab.has-ic:not(.on){
 html[data-theme="dark"] body.s-shell .mini-stats > div{background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.1)!important}
 html[data-theme="dark"] body.s-shell .mini-stats b{color:#C7D2FE!important}
 html[data-theme="dark"] body.s-shell .mini-stats span{color:#8A97B0!important}
+/* per-tab layout: the tab's own sections own the page, the rest is a strip of small boxes */
+html body.s-shell .app-main > .t-card.full{grid-column:1/-1!important}
+.sum-strip{grid-column:1/-1!important;display:grid!important;gap:10px!important;
+  grid-template-columns:repeat(auto-fit,minmax(130px,1fr))!important;margin:0!important}
+.sum-box{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  background:#fff;border:1px solid rgba(51,65,85,.12);border-radius:16px;padding:10px 8px;text-decoration:none;
+  box-shadow:0 12px 26px -24px rgba(30,41,59,.6);transition:transform .18s ease,box-shadow .18s ease}
+.sum-box:hover{transform:translateY(-2px);box-shadow:0 18px 32px -24px rgba(30,41,59,.7)}
+.sum-box b{font-size:1.12rem;font-weight:800;color:#312E81;line-height:1.1}
+.sum-box span{font-size:.74rem;color:#475569}
+.work-row{padding:12px 0;border-bottom:1px solid rgba(51,65,85,.09)}
+.work-row:last-child{border-bottom:0;padding-bottom:0}
+.work-head{display:flex;align-items:flex-start;gap:10px}
+.work-head h4{margin:0 0 4px}
+.work-head p{margin:0;font-size:.82rem;color:#475569}
+html[data-theme="dark"] body.s-shell .sum-box{background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.1)!important;box-shadow:none!important}
+html[data-theme="dark"] body.s-shell .sum-box b{color:#C7D2FE!important}
+html[data-theme="dark"] body.s-shell .sum-box span{color:#A9B4CC!important}
+html[data-theme="dark"] body.s-shell .work-row{border-color:rgba(255,255,255,.09)!important}
+html[data-theme="dark"] body.s-shell .work-head p{color:#A9B4CC!important}
