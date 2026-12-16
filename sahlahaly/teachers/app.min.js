@@ -6427,6 +6427,16 @@ function viewStudent(tab) {
     case 'pay': html += sPay(s); break;
 
     case 'profile': html += sProfile(s); break;
+    case 'more': {
+      /* the rail's last item used to fall through to the home view, so tapping it
+         looked like nothing happened: it now opens the destinations it hides */
+      var extra = S_TABS.filter(function (x) { return ['home', 'lessons', 'work', 'grades', 'profile'].indexOf(x[0]) < 0; });
+      html += '<section class="t-card"><h3>المزيد</h3>' +
+        extra.map(function (x) {
+          return '<a class="btn btn-glass" style="display:flex;justify-content:flex-start;margin:8px 0" href="#/student/' + x[0] + '">' + esc(x[1]) + '</a>';
+        }).join('') + '</section>';
+      break;
+    }
     default: html += sHome(s) + sCommentBox(s);
   }
   return html;
