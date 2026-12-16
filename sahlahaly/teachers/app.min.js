@@ -1949,8 +1949,8 @@ function selectField(opts) {
   html += '</select>' + errFor(opts.name) + '</div>';
   return html;
 }
-function photoPicker(id, current, label) {
-  return '<div class="field-block"><label>' + esc(label) + ' *</label>' +
+function photoPicker(id, current, label, optional) {
+  return '<div class="field-block"><label>' + esc(label) + (optional ? '' : ' *') + '</label>' +
     '<div class="thumb-upload">' +
       '<img id="' + id + '-preview" src="' + esc(current || '') + '" alt="" style="' + (current ? '' : 'display:none') + '" />' +
       '<label class="btn btn-glass btn-sm" for="' + id + '">' + (current ? 'غيّر الصورة' : 'ارفع صورتك') + '</label>' +
@@ -2469,7 +2469,13 @@ function regFormOf(t) {
   });
   return out;
 }
-function regSeq(t) { return regFormOf(t).grade.on ? [1, 2, 3, 4, 5] : [1, 3, 4, 5]; }
+function regSeq(t) {
+  var c = (t && t.collect) || {};
+  var hasWays = !!(c.bank && c.bank.v || c.instapay && c.instapay.v || c.wallet && c.wallet.v || c.fawry && c.fawry.code);
+  var askPay = !!(c.proof || hasWays || (t && t.demo));
+  var base = regFormOf(t).grade.on ? [1, 2, 3, 4, 5] : [1, 3, 4, 5];
+  return askPay ? base : base.filter(function (x) { return x !== 5; });
+}
 
 function regFormCard(t) {
   var rf = regFormOf(t);
@@ -2491,6 +2497,7 @@ function regFormCard(t) {
 function studentRegisterForm(teacher, d) {
   d = d || {};
   var rf = regFormOf(teacher);
+  var needProof = !!((teacher.collect || {}).proof);
   var seq = regSeq(teacher);
   var step = seq.indexOf(ui.swStep || 1) > -1 ? (ui.swStep || 1) : seq[0];
   var labels = { 1: 'بياناتك', 2: 'مرحلتك', 3: 'صورتك', 4: 'الباقة', 5: 'الدفع' };
@@ -2534,7 +2541,8 @@ function studentRegisterForm(teacher, d) {
     '</div>';
   }
   if (step === 3) {
-    body += '<div data-step="3">' + photoPicker('s-photo', d['s-photo'] || '', 'صورتك') + '</div>';
+    body += '<div data-step="3">' + photoPicker('s-photo', d['s-photo'] || '', 'صورتك', true) +
+      '<p class="fhint">مش إجباري. تقدر تضيفها بعدين من بياناتك.</p></div>';
   }
   if (step === 4) {
     var tpk = myPackages(teacher).filter(function (p) { return !p.stage || !d.grade || p.stage === d.grade; });
@@ -2553,18 +2561,19 @@ function studentRegisterForm(teacher, d) {
       }).join('') + '</div></div>';
     }
   }
-  if (step === 5) {
+  if (step === 5 && (needProof || methods.length || demo)) {
     body += '<div data-step="5">' +
       (demo ? '<p class="fhint">الدفع مقفول في النسخة التجريبية. صفحة المدرس الحقيقية هي اللي بتعرض طرق الدفع بتاعته.</p>'
         : (methods.length ? '<div class="pay-methods">' + methods.map(function (m) {
             return '<div class="pay-method"><span>' + esc(m.label) + '</span><b>' + esc(m.v) + '</b></div>';
           }).join('') + '</div>' : '<p class="warn-line">المدرس لسه ماحطش طرق دفع. كلّمه على واتساب وابعتله التحويل، وارفع صورة التحويل هنا.</p>')) +
       '<div class="form-grid2" style="margin-top:12px">' +
-        field({ name: 'payFrom', label: 'الاسم اللي بتحوّل منه', placeholder: 'اسم صاحب الحساب', value: d.payFrom || '', required: true }) +
-        field({ name: 'payPhone', label: 'رقم الموبايل اللي حوّلت منه', placeholder: '01xxxxxxxxx', value: d.payPhone || '', required: true }) +
-        field({ name: 'payTime', label: 'وقت التحويل', type: 'datetime-local', value: d.payTime || '', required: true }) +
+        field({ name: 'payFrom', label: 'الاسم اللي بتحوّل منه', placeholder: 'اسم صاحب الحساب', value: d.payFrom || '', required: needProof }) +
+        field({ name: 'payPhone', label: 'رقم الموبايل اللي حوّلت منه', placeholder: '01xxxxxxxxx', value: d.payPhone || '', required: needProof }) +
+        field({ name: 'payTime', label: 'وقت التحويل', type: 'datetime-local', value: d.payTime || '', required: needProof }) +
       '</div>' +
-      fileSlot('payShot', 'صورة التحويل', 'سكرين شوت التحويل', d.payShot || '', 'data-proof="1"') +
+      (needProof ? fileSlot('payShot', 'صورة التحويل', 'سكرين شوت التحويل', d.payShot || '', 'data-proof="1"')
+                 : '<p class="fhint">مش مطلوب منك صورة تحويل هنا. المدرس بيسجّل الدفع في ملفك لما يوصله.</p>') +
       '<p class="fhint">الطلب بيوصل للمدرس، وهو اللي بيقبله. حسابك بيفتح بعد موافقته، ومش هتقدر تدخل قبل كده.</p>' +
     '</div>';
   }
