@@ -4326,7 +4326,6 @@ function tLessons(t) {
             '<button type="button" class="btn btn-glass btn-sm" data-act="copy-url" data-url="' + esc(l.streamUrl) + '">انسخ اللينك</button>' : '') +
           (l.kind === 'live' && !l.streamUrl ? '<a class="btn btn-glass btn-sm" href="#/teacher/lessons/' + esc(l.id) + '">حط لينك الحصة</a>' : '') +
           (l.kind === 'recorded' && l.videoUrl ? '<a class="btn btn-glass btn-sm" href="' + esc(l.videoUrl) + '" target="_blank" rel="noopener noreferrer">الفيديو</a>' : '') +
-          (l.hidden ? '<span class="pill bad">موقوفة</span>' : '') +
           (l.kind === 'live' ? (l.released
               ? '<span class="pill ok">نزلت للطلبة</span>'
               : (l.hidden ? '' : '<button type="button" class="btn btn-solid btn-sm" data-act="lesson-release" data-id="' + esc(l.id) + '">خلصت — نزّلها للطلبة</button>')) : '') +
@@ -6986,7 +6985,9 @@ function lessonCard(l, s, big) {
   var actions = '';
   var joinNote = '';
   var locked = !lessonUnlocked(l, s);
-  if (locked && lessonFull(l)) {
+  var hasSeat = (db.payReqs || []).some(function (r) { return r.lessonId === l.id && r.studentId === s.id && r.status === 'confirmed'; }) ||
+    (db.attendance || []).some(function (a) { return a.lessonId === l.id && a.studentId === s.id; });
+  if (lessonFull(l) && !hasSeat) {
     actions += '<span class="pill bad">الحصة كاملة</span>';
     joinNote = '<p class="muted-line sm lc-join-note">الأماكن خلصت في الحصة دي. كلم المدرس لو عايز تحضر.</p>';
   } else if (locked) {
