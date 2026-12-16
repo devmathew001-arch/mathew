@@ -51,7 +51,20 @@
 </div>
 
 <script src="../site.js?v=3"></script>
-<script src="app.min.js?v=790"></script>
+<script src="app.min.js?v=791"></script>
+<script>
+/* a bundle that never renders leaves a blank page: reload once on a fresh URL */
+setTimeout(function () {
+  try {
+    var main = document.getElementById('app');
+    var painted = main && (main.children.length > 0 || String(main.innerText || '').trim().length > 0);
+    if (painted) { try { sessionStorage.removeItem('sahlahaly.boot.retry'); } catch (e) {} return; }
+    if (sessionStorage.getItem('sahlahaly.boot.retry')) return;
+    sessionStorage.setItem('sahlahaly.boot.retry', '1');
+    location.replace(location.pathname + '?r=' + Date.now() + (location.hash || ''));
+  } catch (e) {}
+}, 3500);
+</script>
 <script>
 /* A phone that kept an old copy of this page must not keep running an old bundle.
    If the served page names a newer app version than the one running here, drop the
