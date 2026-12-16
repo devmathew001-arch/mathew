@@ -3010,3 +3010,7 @@ body.s-shell #app > section.t-card,body.app-body #app > section.t-card{height:au
   .watch-grid .watch-media .lc-cover img{height:200px}
   .watch-grid .lc-files{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 }
+
+/* the lesson page is one column, whatever column rule #app or the shell sets */
+#app > .watch-grid{grid-template-columns:1fr !important;display:grid;gap:14px;width:100%}
+#app > .watch-grid > section.t-card{grid-column:1/-1 !important}
