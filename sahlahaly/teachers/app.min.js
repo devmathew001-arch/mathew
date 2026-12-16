@@ -7236,7 +7236,7 @@ function viewTakeExam(id) {
       '<form data-form="submit-exam" data-id="' + esc(exam.id) + '" novalidate style="margin-top:12px">' +
         '<div class="field-block"><label>إجابتك</label><textarea name="answerText" rows="6" placeholder="اكتب إجاباتك هنا"></textarea>' +
         '<p class="fhint">أي طريقة تنفع: تكتب هنا، أو تحل في الورق وتصوّرها وترفعها.</p></div>' +
-        answerSlot('إجابتك', 'صوّر الورقة اللي حليتها، أو ارفع PDF') +
+        answerSlot('ورقتك المصوّرة', 'صوّر الورقة اللي حليتها، أو ارفع صورة أو PDF') +
         '<div class="form-actions"><button class="btn btn-solid" type="submit">سلّم</button></div>' +
       '</form></section>';
     return html;
@@ -7277,7 +7277,7 @@ function viewTakeHw(id) {
       '<form data-form="submit-hw" data-id="' + esc(hw.id) + '" novalidate style="margin-top:12px">' +
         '<div class="field-block"><label>حلّك</label><textarea name="answerText" rows="6" placeholder="اكتب حلّك هنا"></textarea>' +
         '<p class="fhint">أي طريقة تنفع: تكتب هنا، أو تحل في الورق وتصوّرها وترفعها.</p></div>' +
-        answerSlot('حلّك', 'صوّر الورقة اللي حليتها، أو ارفع PDF') +
+        answerSlot('ورقتك المصوّرة', 'صوّر الورقة اللي حليتها، أو ارفع صورة أو PDF') +
         '<div class="form-actions"><button class="btn btn-solid" type="submit">سلّم الواجب</button></div>' +
       '</form></section>';
     return html;
