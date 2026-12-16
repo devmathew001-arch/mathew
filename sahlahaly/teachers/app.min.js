@@ -6381,6 +6381,8 @@ var S_TABS = [
   ['handouts', 'الملازم', 'M6 3h9l3 3v15H6zM9 9h6M9 13h6'],
   ['work', 'الامتحانات', 'M7 3h10v18H7zM10 8h4M10 12h4M10 16h2'],
   ['grades', 'درجاتي', 'M4 20V10M10 20V4M16 20v-7M22 20H2'],
+  ['attendance', 'الحضور', 'M9 12l2 2 4-4M4 5h16v16H4z'],
+  ['homework', 'الواجبات', 'M7 3h10v18H7zM10 9h4M10 13h4M10 17h2'],
   ['pay', 'الدفع', 'M3 7h18v10H3zM3 11h18'],
   ['profile', 'بياناتي', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.6-4 4.4-6 8-6s6.4 2 8 6']
 ];
@@ -6398,7 +6400,8 @@ function drawStudentShell(tab) {
   );
   /* five destinations on the bar, the rest behind «المزيد»: eight buttons on a
      phone is what made it feel crowded */
-  var S_PRIMARY = ['home', 'lessons', 'work', 'grades', 'profile'];
+  /* his own navigation: each tab is one section, nothing repeats across tabs */
+  var S_PRIMARY = ['home', 'lessons', 'grades', 'work', 'attendance', 'homework'];
   var prim = S_PRIMARY.map(function (k) { return S_TABS.filter(function (x) { return x[0] === k; })[0]; }).filter(Boolean);
   var rest = S_TABS.filter(function (x) { return S_PRIMARY.indexOf(x[0]) < 0; });
   ui.sRest = rest;
@@ -6420,11 +6423,13 @@ function viewStudent(tab) {
   var html = '';
   if (ui.flash) { html += '<div class="note"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>' + ui.flash + '</span></div>'; ui.flash = ''; }
   switch (tab) {
-    case 'lessons': html += stuSummary(s, 'lessons') + sLessons(s); break;
-    case 'handouts': html += stuSummary(s, 'handouts') + sHandouts(s); break;
-    case 'work': html += stuSummary(s, 'work') + sWork(s); break;
-    case 'grades': html += stuSummary(s, 'grades') + sGrades(s); break;
-    case 'pay': html += stuSummary(s, 'pay') + sPay(s); break;
+    case 'lessons': html += sLessons(s); break;
+    case 'handouts': html += sHandouts(s); break;
+    case 'work': html += sWork(s); break;
+    case 'homework': html += sHomework(s); break;
+    case 'attendance': html += sAttendancePage(s); break;
+    case 'grades': html += sGrades(s); break;
+    case 'pay': html += sPay(s); break;
 
     case 'profile': html += sProfile(s); break;
     case 'more': {
@@ -6802,63 +6807,83 @@ function stuSummary(s, tab) {
   }).join('') + '</section>';
 }
 
+/* one row per piece of work: what it is, how big it is, where it stands, what to do */
+function stuWorkRow(w, kind, s, inHistory) {
+  var sub = subFor(kind, w.id, s.id);
+  var closed = parseTS(w.dueAt) < new Date();
+  var notOpen = parseTS(w.opensAt) > new Date();
+  var total = (w.questions || []).reduce(function (a, q) { return a + (Number(q.points) || 1); }, 0);
+  var score = sub ? (Number(sub.autoScore) || 0) + (Number(sub.teacherScore) || 0) : null;
+  var state = sub ? (sub.teacherScore === null || sub.teacherScore === undefined ? 'سلّمت · بيتصحح' : 'متصحح')
+    : notOpen ? 'لسه مفتحش' : closed ? 'فاته الميعاد' : 'مستني تسليمك';
+  var tone = sub ? 'ok' : notOpen ? 'ghost' : closed ? 'bad' : 'warn';
+  var href = '#/student/' + (kind === 'exam' ? 'exam' : 'hw') + '/' + esc(w.id);
+  var action = sub ? '<a class="btn btn-glass btn-sm" href="' + href + '">شوف النتيجة</a>'
+    : (!closed && !notOpen) ? '<a class="btn btn-solid btn-sm" href="' + href + '">' + (kind === 'exam' ? 'ابدأ الامتحان' : 'سلّم الواجب') + '</a>'
+    : '';
+  return '<div class="work-row">' +
+    '<div class="work-head"><div class="grow"><h4>' + esc(w.title) + '</h4>' +
+      '<p>' + (inHistory ? 'اتقفل ' + esc(when(w.dueAt)) : 'يقفل ' + esc(when(w.dueAt))) + '</p></div>' +
+      '<span class="pill ' + tone + '">' + state + '</span></div>' +
+    '<div class="mini-stats">' +
+      '<div><b>' + ((w.questions || []).length || (w.type === 'paper' ? '—' : 0)) + '</b><span>سؤال</span></div>' +
+      '<div><b>' + total + '</b><span>الدرجة الكاملة</span></div>' +
+      '<div><b>' + (sub ? score + '/' + total : '—') + '</b><span>درجتك</span></div>' +
+      '<div><b>' + (sub ? esc(fmtShort(sub.submittedAt)) : '—') + '</b><span>وقت التسليم</span></div>' +
+    '</div>' +
+    (action ? '<div class="form-actions" style="margin-top:10px">' + action + '</div>' : '') +
+  '</div>';
+}
+
+function workSplit(list) {
+  var now = new Date();
+  var open = list.filter(function (w) { return parseTS(w.dueAt) >= now; }).sort(function (a, b) { return byDate(a.dueAt, b.dueAt); });
+  var done = list.filter(function (w) { return parseTS(w.dueAt) < now; }).sort(function (a, b) { return byDate(b.dueAt, a.dueAt); });
+  return { open: open, done: done };
+}
+
 function sWork(s) {
   var f = stuFacts(s);
-  var exams = f.exams.slice().sort(function (a, b) { return byDate(a.dueAt, b.dueAt); });
-  var hws = f.hws.slice().sort(function (a, b) { return byDate(a.dueAt, b.dueAt); });
-
-  function card(w, kind) {
-    var sub = subFor(kind, w.id, s.id);
-    var closed = parseTS(w.dueAt) < new Date();
-    var notOpen = parseTS(w.opensAt) > new Date();
-    var total = (w.questions || []).reduce(function (a, q) { return a + (q.points || 1); }, 0);
-    var score = sub ? sub.autoScore + (sub.teacherScore || 0) : 0;
-    var state = sub ? 'تم التسليم' : notOpen ? 'لسه مفتحش' : closed ? 'منتهي' : 'مستني تسليمك';
-    return '<div class="work-row">' +
-      '<div class="work-head"><div class="grow"><h4>' + esc(w.title) + '</h4>' +
-        '<p>' + (w.type === 'paper' ? 'ورقي ممسوح' : ((w.questions || []).length + ' سؤال')) + ' · يقفل ' + when(w.dueAt) + '</p></div>' +
-        '<span class="pill ' + (sub ? 'ok' : notOpen ? 'ghost' : closed ? 'bad' : 'warn') + '">' + state + '</span></div>' +
-      '<div class="mini-stats">' +
-        '<div><b>' + ((w.questions || []).length || (w.type === 'paper' ? '—' : 0)) + '</b><span>سؤال</span></div>' +
-        '<div><b>' + total + '</b><span>الدرجة الكاملة</span></div>' +
-        '<div><b>' + (sub ? score + '/' + total : '—') + '</b><span>درجتك</span></div>' +
-        '<div><b>' + esc(when(w.dueAt)) + '</b><span>آخر ميعاد</span></div>' +
-      '</div>' +
-      '<div class="form-actions" style="margin-top:10px">' +
-        (sub ? '<a class="btn btn-glass btn-sm" href="#/student/' + (kind === 'exam' ? 'exam' : 'hw') + '/' + esc(w.id) + '">شوف إجاباتي</a>'
-             : (!closed && !notOpen ? '<a class="btn btn-solid btn-sm" href="#/student/' + (kind === 'exam' ? 'exam' : 'hw') + '/' + esc(w.id) + '">' + (kind === 'exam' ? 'ابدأ الامتحان' : 'سلّم الواجب') + '</a>'
-             : '')) +
-      '</div></div>';
-  }
-
-  return '<section class="t-card full"><div class="card-head"><h3>الامتحانات</h3>' +
-      (exams.length ? '<span class="pill warn">' + exams.length + '</span>' : '') + '</div>' +
-      (exams.length ? exams.map(function (e) { return card(e, 'exam'); }).join('')
-        : emptyBox('مفيش امتحانات لسه', 'لما المدرس ينزل امتحان، هتلاقيه هنا بكل تفاصيله: عدد الأسئلة، الدرجة، وآخر ميعاد.')) +
+  var sp = workSplit(f.exams);
+  return '<section class="t-card full"><div class="card-head"><h3>امتحانات متاحة</h3>' +
+      (sp.open.length ? '<span class="pill warn">' + sp.open.length + '</span>' : '') + '</div>' +
+      (sp.open.length ? sp.open.map(function (e) { return stuWorkRow(e, 'exam', s, false); }).join('')
+        : emptyBox('مفيش امتحان متاح دلوقتي', 'لما المدرس ينزل امتحان، هتلاقيه هنا مع عدد الأسئلة والدرجة وآخر ميعاد.')) +
     '</section>' +
-    '<section class="t-card full"><div class="card-head"><h3>الواجبات</h3>' +
-      (hws.length ? '<span class="pill warn">' + hws.length + '</span>' : '') + '</div>' +
-      (hws.length ? hws.map(function (h) { return card(h, 'homework'); }).join('')
-        : emptyBox('مفيش واجبات لسه', 'الواجبات اللي المدرس ينزلها هتلاقيها هنا، وتقدر تسلمها من هنا على طول.')) +
+    '<section class="t-card full"><div class="card-head"><h3>سجل الامتحانات</h3>' +
+      (sp.done.length ? '<span class="pill">' + sp.done.length + '</span>' : '') + '</div>' +
+      (sp.done.length ? sp.done.map(function (e) { return stuWorkRow(e, 'exam', s, true); }).join('')
+        : emptyBox('مفيش امتحانات فاتت', 'كل امتحان يعدي هيظهر هنا بدرجته وتاريخه.') ) +
+    '</section>';
+}
+
+function sHomework(s) {
+  var f = stuFacts(s);
+  var sp = workSplit(f.hws);
+  return '<section class="t-card full"><div class="card-head"><h3>واجبات مطلوبة</h3>' +
+      (sp.open.length ? '<span class="pill warn">' + sp.open.length + '</span>' : '') + '</div>' +
+      (sp.open.length ? sp.open.map(function (h) { return stuWorkRow(h, 'homework', s, false); }).join('')
+        : emptyBox('مفيش واجب مطلوب دلوقتي', 'الواجب اللي المدرس ينزله هيظهر هنا، وتسلمه من هنا على طول.')) +
     '</section>' +
-    '<section class="t-card"><div class="card-head"><h3>الحضور</h3></div>' +
-      (f.attRows.length
+    '<section class="t-card full"><div class="card-head"><h3>سجل الواجبات</h3>' +
+      (sp.done.length ? '<span class="pill">' + sp.done.length + '</span>' : '') + '</div>' +
+      (sp.done.length ? sp.done.map(function (h) { return stuWorkRow(h, 'homework', s, true); }).join('')
+        : emptyBox('مفيش واجبات فاتت', 'الواجبات اللي تسلمها هتظهر هنا بحالتها ودرجتها.')) +
+    '</section>';
+}
+
+function sAttendancePage(s) {
+  var f = stuFacts(s);
+  return '<section class="t-card full"><div class="card-head"><h3>حضوري</h3>' +
+      (f.past.length ? '<span class="pill ' + (f.attPct >= 75 ? 'ok' : 'warn') + '">' + f.attPct + '%</span>' : '') + '</div>' +
+      (f.past.length
         ? '<div class="big-stat"><b>' + f.attPct + '%</b><span>حضرت ' + f.attended + ' من ' + f.past.length + ' حصة</span></div>' +
-          f.attRows.slice(0, 4).map(function (x) {
+          f.attRows.sort(function (a, b) { return byDate(b.l.startsAt, a.l.startsAt); }).map(function (x) {
             return '<div class="att-row"><div class="grow"><b>' + esc(x.l.title) + '</b><p>' + esc(when(x.l.startsAt)) + '</p></div>' +
               '<span class="pill ' + (x.a.status === 'absent' ? 'bad' : x.a.status === 'late' ? 'warn' : 'ok') + '">' +
               (x.a.status === 'present' ? 'حاضر' : x.a.status === 'late' ? 'متأخر' : 'غايب') + '</span></div>';
           }).join('')
-        : emptyBox('مفيش حضور مسجل', 'أول حصة تحضرها هتظهر هنا، بحاضر أو غايب.')) +
-    '</section>' +
-    '<section class="t-card"><div class="card-head"><h3>إعلانات المدرس</h3></div>' +
-      (f.anns.length
-        ? f.anns.slice(0, 4).map(function (a) {
-            return '<div class="row-item"><div class="grow"><h4>' + esc(a.title) + '</h4>' +
-              '<p>' + esc(String(a.body || '').slice(0, 90)) + '</p>' +
-              '<div class="meta"><span>' + esc(when(a.at)) + '</span></div></div></div>';
-          }).join('')
-        : emptyBox('مفيش إعلانات', 'إعلانات المدرس هتظهر هنا أول ما ينزلها.')) +
+        : emptyBox('مفيش حضور مسجل', 'كل حصة تحضرها أو تغيب عنها هتتسجل هنا بالنوع والتاريخ.')) +
     '</section>';
 }
 
