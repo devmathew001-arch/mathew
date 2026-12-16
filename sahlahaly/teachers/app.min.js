@@ -7370,9 +7370,17 @@ function resultBlock(work, sub, kind) {
                 : q.type === 'file' ? (getFile(a) ? getFile(a).name : (a ? 'ملف مرفوع' : '—'))
                 : (a || '—');
       var qs = sub.qscores && sub.qscores[q.id];
+      /* what this question actually got: the teacher's mark if there is one,
+         otherwise the automatic mark only when the question really has a key */
+      var acc0 = (q.type === 'short' || q.type === 'fill') ? acceptedFor(q) : [];
+      var hasKey = q.type === 'tf'
+        || (q.type === 'mcq' && q.answer !== undefined && q.answer !== null && q.answer !== '')
+        || acc0.length > 0;
       var state;
-      if (ok === null) state = '<span class="pill ' + (qs === undefined || !sub.releasedAt ? 'warn' : 'ok') + '">' + (qs === undefined || !sub.releasedAt ? 'مستني اعتماد المدرس' : qs + ' / ' + (q.points || 1)) + '</span>';
-      else state = '<span class="pill ' + (ok ? 'ok' : 'bad') + '">' + (ok ? '+' + (q.points || 1) : '0') + '</span>';
+      if (qs !== undefined) state = '<span class="pill ' + (Number(qs) >= (q.points || 1) ? 'ok' : 'bad') + '">' + qs + ' / ' + (q.points || 1) + '</span>';
+      else if (hasKey && sub.releasedAt) state = '<span class="pill ' + (ok ? 'ok' : 'bad') + '">' + (ok ? '+' + (q.points || 1) : '0') + '</span>';
+      else if (hasKey) state = '<span class="pill warn">مستني اعتماد المدرس</span>';
+      else state = '<span class="pill warn">' + (sub.releasedAt ? 'اتصححت' : 'مستني تصحيح المدرس') + '</span>';
       return '<div class="q-block"><div class="q-head"><span>سؤال ' + (i + 1) + ' · ' + qTypeLabel(q) + '</span>' + state + '</div>' +
         '<div class="q-text">' + esc(q.text) + '</div>' +
         '<p class="q-answer"><b>إجابتي:</b> ' + esc(myAns) + '</p>' +
