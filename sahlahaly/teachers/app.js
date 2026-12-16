@@ -6840,6 +6840,25 @@ function sWork(s) {
       (hws.length ? '<span class="pill warn">' + hws.length + '</span>' : '') + '</div>' +
       (hws.length ? hws.map(function (h) { return card(h, 'homework'); }).join('')
         : emptyBox('مفيش واجبات لسه', 'الواجبات اللي المدرس ينزلها هتلاقيها هنا، وتقدر تسلمها من هنا على طول.')) +
+    '</section>' +
+    '<section class="t-card"><div class="card-head"><h3>الحضور</h3></div>' +
+      (f.attRows.length
+        ? '<div class="big-stat"><b>' + f.attPct + '%</b><span>حضرت ' + f.attended + ' من ' + f.past.length + ' حصة</span></div>' +
+          f.attRows.slice(0, 4).map(function (x) {
+            return '<div class="att-row"><div class="grow"><b>' + esc(x.l.title) + '</b><p>' + esc(when(x.l.startsAt)) + '</p></div>' +
+              '<span class="pill ' + (x.a.status === 'absent' ? 'bad' : x.a.status === 'late' ? 'warn' : 'ok') + '">' +
+              (x.a.status === 'present' ? 'حاضر' : x.a.status === 'late' ? 'متأخر' : 'غايب') + '</span></div>';
+          }).join('')
+        : emptyBox('مفيش حضور مسجل', 'أول حصة تحضرها هتظهر هنا، بحاضر أو غايب.') +
+    '</section>' +
+    '<section class="t-card"><div class="card-head"><h3>إعلانات المدرس</h3></div>' +
+      (f.anns.length
+        ? f.anns.slice(0, 4).map(function (a) {
+            return '<div class="row-item"><div class="grow"><h4>' + esc(a.title) + '</h4>' +
+              '<p>' + esc(String(a.body || '').slice(0, 90)) + '</p>' +
+              '<div class="meta"><span>' + esc(when(a.at)) + '</span></div></div></div>';
+          }).join('')
+        : emptyBox('مفيش إعلانات', 'إعلانات المدرس هتظهر هنا أول ما ينزلها.')) +
     '</section>';
 }
 
