@@ -2031,7 +2031,7 @@ function answerSlot(label, hint) {
       '<span class="fname" id="answerFile-name">مفيش ملف</span>' +
     '</div>' +
     '<input type="hidden" name="answerFile" id="answerFile-val" value="" />' +
-    '<p style="font-size:.74rem;color:var(--muted);margin:2px 0 0">' + esc(hint) + '</p>' +
+    (hint ? '<p style="font-size:.74rem;color:var(--muted);margin:2px 0 0">' + esc(hint) + '</p>' : '') +
   '</div>';
 }
 function noteBox(text, warn) {
@@ -7236,7 +7236,7 @@ function viewTakeExam(id) {
       '<form data-form="submit-exam" data-id="' + esc(exam.id) + '" novalidate style="margin-top:12px">' +
         '<div class="field-block"><label>إجابتك</label><textarea name="answerText" rows="6" placeholder="اكتب إجاباتك هنا"></textarea>' +
         '<p class="fhint">أي طريقة تنفع: تكتب هنا، أو تحل في الورق وتصوّرها وترفعها.</p></div>' +
-        answerSlot('', 'صوّر الورقة اللي حليتها، أو ارفع صورة أو PDF') +
+        answerSlot('', '') +
         '<div class="form-actions"><button class="btn btn-solid" type="submit">سلّم</button></div>' +
       '</form></section>';
     return html;
