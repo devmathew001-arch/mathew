@@ -3740,6 +3740,17 @@ function statCell(n, label, href, act) {
   return '<div class="stat stat-empty"><b>0</b><span>' + label + '</span>' + cta + '</div>';
 }
 
+function workStat(n, label, key, cur, kind) {
+  var on = cur === key;
+  var inner = '<b>' + n + '</b><span>' + label + '</span>';
+  if (!n && key === 'new') {
+    return '<button type="button" class="stat stat-empty stat-btn" data-act="new-work" data-kind="' + kind + '">' +
+      inner + '<span class="stat-cta">' + (kind === 'exam' ? 'امتحان جديد' : 'واجب جديد') + '</span></button>';
+  }
+  return '<button type="button" class="stat stat-btn' + (n ? '' : ' stat-empty') + (on ? ' stat-on' : '') + '" data-act="work-filter" data-key="' + key + '">' +
+    inner + '<span class="stat-cta">' + (n ? (on ? 'معروض · اضغط تشيله' : 'اعرض') : 'لسه مفيش') + '</span></button>';
+}
+
 function firstStepsCard(t) {
   var row = function (n, title, hint, href, act) {
     return '<a class="step-row" href="' + href + '"><b>' + n + '</b>' +
@@ -4890,19 +4901,26 @@ function tWork(t, kind) {
         '<a class="btn btn-glass btn-sm" href="#/teacher/' + (x.sub.kind === 'exam' ? 'exams' : 'homework') + '/' + esc(x.w.id) + '">افتح</a></div>';
     }).join('') : emptyBox('مفيش تسليمات لسه', 'أول ما طالب يسلّم، التسليم هيظهر هنا.')) +
     '</section>';
+  var wf = ui.workFilter || '';
+  var shown = wf === 'open' ? list.filter(function (w) { return parseTS(w.opensAt) <= new Date() && parseTS(w.dueAt) > new Date(); })
+    : wf === 'published' ? list.filter(function (w) { return w.published; })
+    : wf === 'subs' ? list.filter(function (w) { return subsFor(kind, w.id).length > 0; })
+    : list;
+  var wfName = wf === 'open' ? 'مفتوح دلوقتي' : wf === 'published' ? 'منشور' : wf === 'subs' ? 'فيه تسليم' : '';
   var html = '<div class="stats s4">' +
-    statCell(list.length, isExam ? 'امتحان' : 'واجب', base) +
-    statCell(openNow, 'مفتوح دلوقتي', base) +
-    statCell(publishedCount, 'منشور', base) +
-    statCell(subsTotal, 'تسليم', base) +
+    workStat(list.length, isExam ? 'امتحان' : 'واجب', 'new', wf, kind) +
+    workStat(openNow, 'مفتوح دلوقتي', 'open', wf, kind) +
+    workStat(publishedCount, 'منشور', 'published', wf, kind) +
+    workStat(subsTotal, 'تسليم', 'subs', wf, kind) +
   '</div>' +
   '<div class="t-split">' +
-  '<section class="t-card"><div class="card-head"><h3>' + (isExam ? 'الامتحانات' : 'الواجبات') + ' (' + list.length + ')</h3>' +
+  '<section class="t-card"><div class="card-head"><h3>' + (isExam ? 'الامتحانات' : 'الواجبات') + ' (' + shown.length + ')' +
+    (wfName ? ' · ' + wfName : '') + '</h3>' +
     '<button type="button" class="btn btn-solid btn-sm" data-act="new-work" data-kind="' + kind + '">' + (isExam ? 'امتحان جديد' : 'واجب جديد') + '</button></div>';
-  if (!list.length) {
-    html += emptyBox(isExam ? 'مفيش امتحانات' : 'مفيش واجبات', isExam ? 'اعمل امتحان إلكتروني بأسئلة، أو ارفع امتحان ورقي ممسوح.' : 'اعمل واجب بأسئلة أو بملف.');
+  if (!shown.length) {
+    html += wfName ? emptyBox('مفيش ' + wfName, 'اضغط على نفس الرقم تاني، وهتشوف كل اللي عندك.') : emptyBox(isExam ? 'مفيش امتحانات' : 'مفيش واجبات', isExam ? 'اعمل امتحان إلكتروني بأسئلة، أو ارفع امتحان ورقي ممسوح.' : 'اعمل واجب بأسئلة أو بملف.');
   } else {
-    list.forEach(function (w) {
+    shown.forEach(function (w) {
       var g = w.groupId ? getGroup(w.groupId) : null;
       var qs = w.questions || [];
       var total = qs.reduce(function (a, q) { return a + (q.points || 1); }, 0);
@@ -8291,6 +8309,7 @@ function newActs(el, act, id) {
     tp3.packages = myPackages(tp3).filter(function (x) { return x.id !== id; });
     saveDB(); toast('الباقة «' + _pk + '» اتمسحت'); render(); return true;
   }
+  if (act === 'work-filter') { ui.workFilter = (ui.workFilter === id) ? '' : (id || ''); render(); return true; }
   if (act === 'pay-new') { ui.compose = 'pay'; render(); return true; }
   if (act === 'pay-cancel') { ui.compose = null; render(); return true; }
   if (act === 'proof-open') {
