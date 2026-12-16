@@ -2404,3 +2404,13 @@ html body .check-row input[type=checkbox]:checked::after{transform:translateX(-1
 
 .storage-bar{height:8px;border-radius:99px;background:rgba(15,23,42,.1);overflow:hidden;margin:10px 0 14px}
 .storage-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#818CF8,#2563EB)}
+
+/* hard overrides: base .pill is styled for the dark theme, checkbox base is 18px */
+html body .chip-wrap .pill{display:inline-flex!important;align-items:center!important;gap:8px!important;
+  padding:7px 13px!important;border-radius:99px!important;background:rgba(99,102,241,.13)!important;
+  border:1px solid rgba(99,102,241,.3)!important;color:#3730A3!important;font-size:.82rem!important;font-weight:700!important}
+html body .chip-wrap .chip-x{width:18px!important;height:18px!important;border-radius:50%!important;border:0!important;
+  background:rgba(55,48,163,.16)!important;color:#3730A3!important;font-size:.8rem!important;line-height:1!important;padding:0!important}
+html body .check-row input[type=checkbox]{width:46px!important;height:27px!important;border-radius:99px!important;
+  background:rgba(15,23,42,.2)!important;border:0!important;position:relative!important;flex:0 0 auto!important}
+html body .check-row input[type=checkbox]:checked{background:linear-gradient(135deg,#6366F1,#2563EB)!important}
