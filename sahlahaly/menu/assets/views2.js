@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=27';
+import * as L from './lib.js?v=28';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable } = ctx;
@@ -491,7 +491,7 @@ export function moreViews(ctx) {
             ${swatch('s_c2', tr('اللون الثاني', 'Secondary colour'), r.accent_color || '#22d3ee')}
           </div>
           <div class="frow">
-            <div class="field"><label>${t('mode')}</label><select id="s_theme">
+            <div class="field"><label>${tr('المظهر', 'Appearance')}</label><select id="s_theme">
               <option value="dark" ${r.theme === 'dark' ? 'selected' : ''}>${tr('داكن', 'Dark')}</option>
               <option value="light" ${r.theme === 'light' ? 'selected' : ''}>${tr('فاتح', 'Light')}</option></select></div>
             <div class="field"><label>${t('language')}</label><select id="s_loc">
