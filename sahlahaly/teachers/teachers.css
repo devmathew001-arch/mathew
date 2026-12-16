@@ -2979,3 +2979,13 @@ html[data-theme="dark"] #toast-card[data-kind="err"]{border-color:rgba(251,191,3
 /* a lesson card must not slide under the sticky bar when it is scrolled to */
 .post{scroll-margin-top:76px}
 .post-media-empty .pme-note{margin-top:6px}
+
+/* the lesson leads with its own facts; the cover is a modest card under them,
+   and the attachments are small cards at the bottom, never a hero */
+.lc-cover{aspect-ratio:auto;max-height:180px;border-radius:14px;overflow:hidden;margin-top:12px}
+.lc-cover img{height:180px;object-fit:cover}
+.lc-files{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.lc-file{display:block;padding:10px 12px;border-radius:12px;border:1px solid rgba(24,34,51,.12);background:#fff;text-decoration:none}
+.lc-file b{display:block;font-size:.84rem;color:#1b2431;margin-bottom:2px}
+.lc-file span{display:block;font-size:.74rem;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.s-shell .lc-file{background:rgba(255,255,255,.9)!important;border-color:rgba(24,34,51,.10)!important}

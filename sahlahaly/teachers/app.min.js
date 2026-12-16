@@ -7014,7 +7014,6 @@ function lessonCard(l, s, big) {
     : '';
 
   return '<article class="lesson-card ' + esc(l.kind) + (big ? ' big' : '') + '">' +
-    (l.kind === 'recorded' && cover ? '<div class="lc-cover"><img src="' + esc(cover) + '" alt="" /><span class="lc-play">▶</span></div>' : '') +
     '<div class="lc-body">' + head +
       '<h4>' + esc(l.title) + '</h4>' +
       '<p class="lc-meta">' + esc(when(l.startsAt)) + ' · ' + esc(String(l.duration || 60)) + ' دقيقة</p>' +
@@ -7023,12 +7022,15 @@ function lessonCard(l, s, big) {
       (l.kind === 'centre' && (l.mapUrl || l.location) ? '<div class="centre-row"><span class="pill">📍 ' + esc(l.location || 'المركز') + '</span>' + (l.mapUrl ? '<a class="btn btn-glass btn-sm" href="' + esc(l.mapUrl) + '" target="_blank" rel="noopener noreferrer">افتح الموقع</a>' : '') + '</div>' : '') +
       '<div class="lc-tags">' +
         (att ? '<span class="pill ' + (att.status === 'absent' ? 'bad' : att.status === 'late' ? 'warn' : 'ok') + '">' + (att.status === 'present' ? 'حاضر' : att.status === 'late' ? 'متأخر' : 'غايب') + '</span>' : '') +
-        (hand ? '<a class="pill" href="' + esc(hand.url || hand.dataUrl) + '" target="_blank" rel="noopener">ورقة الحصة</a>' : '') +
-        (book ? '<a class="pill" href="' + esc(book.url || book.dataUrl) + '" target="_blank" rel="noopener">الكتاب</a>' : '') +
       '</div>' +
       progBlock +
       '<div class="lc-actions">' + actions + '</div>' +
       joinNote +
+      (l.kind === 'recorded' && cover ? '<div class="lc-cover"><img src="' + esc(cover) + '" alt="" /></div>' : '') +
+      ((hand || book) ? '<div class="lc-files">' +
+        (hand ? '<a class="lc-file" href="' + esc(hand.url || hand.dataUrl) + '" target="_blank" rel="noopener"><b>ورقة الحصة</b><span>' + esc(hand.name || 'افتح الملف') + '</span></a>' : '') +
+        (book ? '<a class="lc-file" href="' + esc(book.url || book.dataUrl) + '" target="_blank" rel="noopener"><b>الكتاب / المذكرة</b><span>' + esc(book.name || 'افتح الملف') + '</span></a>' : '') +
+      '</div>' : '') +
     '</div>' +
   '</article>';
 }
