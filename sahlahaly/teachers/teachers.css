@@ -2916,3 +2916,18 @@ html[data-theme=dark] .q-card{background:rgba(255,255,255,.05)}
 .ntf-txt b{font-size:.9rem;font-weight:600;line-height:1.35}
 .ntf-txt i{font-size:.78rem;color:var(--muted);font-style:normal}
 .ntf-when{font-size:.72rem;color:var(--muted);white-space:nowrap;margin-top:2px}
+/* the student's grade reads as a result, not three loose numbers */
+.res-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.res-score{display:flex;align-items:baseline;gap:6px;flex:none}
+.res-score b{font-size:2.6rem;line-height:1;font-weight:800;letter-spacing:-.02em}
+.res-score i{font-style:normal;color:var(--muted);font-size:.95rem}
+.res-meta{flex:1;min-width:200px;display:grid;gap:7px}
+.res-bar{height:9px;border-radius:99px;background:rgba(120,130,160,.20);overflow:hidden}
+.res-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#6ea8ff,#a78bfa)}
+.res-pct{margin:0;font-size:.9rem;font-weight:600}
+.res-split{display:flex;gap:14px;flex-wrap:wrap;font-size:.82rem;color:var(--muted)}
+.res-split b{color:inherit;font-weight:700}
+.res-when{margin:0;font-size:.76rem;color:var(--muted)}
+.res-sheet-wrap{margin:14px 0 0;display:grid;gap:8px;justify-items:start}
+.res-sheet-lbl{font-size:.8rem;color:var(--muted)}
+.res-sheet img{max-width:100%;max-height:380px;border-radius:14px;border:1px solid rgba(120,130,160,.26);display:block;background:#fff}

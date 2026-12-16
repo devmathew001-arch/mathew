@@ -4576,6 +4576,12 @@ function qTypeLabel(q) {
   return q.type === 'mcq' ? 'اختيار من متعدد' : q.type === 'tf' ? 'صح أو غلط' : q.type === 'short' ? 'إجابة قصيرة'
     : q.type === 'fill' ? 'أكمل' : q.type === 'file' ? 'مشروع — رفع ملف' : 'إجابة طويلة';
 }
+function answerLabel(q, a) {
+  if (a === undefined || a === null || a === '') return '—';
+  if (q.type === 'mcq') { var c = (q.choices || [])[Number(a)]; return c === undefined ? '—' : c; }
+  if (q.type === 'tf') return String(a) === 'true' ? 'صح' : 'غلط';
+  return String(a);
+}
 function qModelAnswer(q) {
   if (q.type === 'mcq') return (q.choices || [])[q.answer] || '';
   if (q.type === 'tf') return q.answer === true ? 'صح' : 'غلط';
@@ -5853,7 +5859,10 @@ function markCardHTML(item) {
   return '<section class="t-card mark-card">' +
       '<div class="card-head"><div class="mc-title"><b>' + esc(st.name) + '</b>' +
         '<p class="muted-line sm">' + esc(w.title) + ' · ' + (sub.kind === 'exam' ? 'امتحان' : 'واجب') + ' · سلّم ' + esc(when(sub.submittedAt)) + '</p></div>' +
-        '<span class="pill">موضوعي ' + ((sub.autoScore || 0) + (sub.shortScore || 0)) + ' / ' + ((sub.maxAuto || 0) + (sub.shortMax || 0)) + '</span></div>' +
+        (function () {
+          var ob = (Number(sub.maxAuto) || 0) + (Number(sub.shortMax) || 0);
+          return ob ? '<span class="pill">الموضوعي ' + ((sub.autoScore || 0) + (sub.shortScore || 0)) + ' من ' + ob + '</span>' : '';
+        })() + '</div>' +
       (item.review
         ? '<p class="ai-note sure" style="margin:0 0 10px"><b>المساعد صحّح ' + (sub.aiSure || 0) + ' إجابة لوحده</b> · الدرجة جاهزة، اعتمدها تحت أو عدّل أي درجة الأول.</p>'
         : (sub.aiMarks ? '<p class="ai-note unsure" style="margin:0 0 10px"><b>المساعد مش متأكد من ' + ((sub.aiTotal || 0) - (sub.aiSure || 0)) + ' إجابة</b> · الدرجة المقترحة موجودة في الخانة، غيّرها لو مش موافق.</p>' : '')) +
@@ -5870,7 +5879,7 @@ function markCardHTML(item) {
                   ? '<div class="ans-shot"><img src="' + esc(pu) + '" alt="ورقة الطالب" loading="lazy" /><a class="pill" href="' + esc(pu) + '" target="_blank" rel="noopener">افتح بالحجم الكامل</a></div>'
                   : '<p style="margin:8px 0"><a class="pill" href="' + esc(pu) + '" target="_blank" rel="noopener">افتح الورقة: ' + esc(pf.name) + '</a></p>';
               })() : '') +
-              '<div class="field-block" style="max-width:150px"><label>من ' + (w.paperMax || '—') + '</label><input type="number" name="qs___paper__" min="0"' + (w.paperMax ? ' max="' + w.paperMax + '"' : '') + ' step="0.5" value="' + (w.paperMax || '') + '" required /></div></div>';
+              '<div class="field-block" style="max-width:170px"><label>درجة الورقة من ' + (w.paperMax || '—') + '</label><input type="number" name="qs___paper__" min="0"' + (w.paperMax ? ' max="' + w.paperMax + '"' : '') + ' step="0.5" value="' + (w.paperMax || '') + '" required /></div></div>';
           }
           var q = (w.questions || []).filter(function (x) { return x.id === qid; })[0];
           if (!q) return '';
@@ -5878,7 +5887,7 @@ function markCardHTML(item) {
           return '<div class="mark-q">' +
             '<p class="mq-text">' + esc(q.text) + '</p>' +
             '<div class="mq-pair">' +
-              '<div><span class="mq-label">إجابة الطالب</span><p class="mq-ans">' + esc(sub.answers[q.id] || '—') + '</p></div>' +
+              '<div><span class="mq-label">إجابة الطالب</span><p class="mq-ans">' + esc(answerLabel(q, sub.answers[q.id])) + '</p></div>' +
               (accepted ? '<div><span class="mq-label">' + (q.type === 'short' ? 'إجابات مقبولة' : 'الإجابة النموذجية') + '</span><p class="mq-model">' + esc(accepted) + '</p></div>' : '') +
             '</div>' +
             (function () {
@@ -7311,12 +7320,24 @@ function resultBlock(work, sub, kind) {
   var got = (sub.autoScore || 0) + (sub.shortScore || 0) + (sub.teacherScore || 0);
   var waiting = (sub.pending || []).length || (work.questions || []).filter(function (q) { return q && isManual(q); }).length;
 
+  var autoPart = (Number(sub.autoScore) || 0) + (Number(sub.shortScore) || 0);
+  var autoMax = (Number(sub.maxAuto) || 0) + (Number(sub.shortMax) || 0);
+  var teachPart = (sub.teacherScore === null || sub.teacherScore === undefined) ? 0 : Number(sub.teacherScore) || 0;
+  var manualMax = Math.max(0, total - autoMax);
+  var pct = total ? Math.round(got / total * 100) : 0;
   var html = '<section class="t-card">' +
     (released
-      ? '<div class="stat-grid" style="grid-template-columns:repeat(3,1fr)">' +
-          '<div class="stat"><b>' + got + '</b><span>من ' + total + '</span></div>' +
-          '<div class="stat"><b>' + ((sub.autoScore || 0) + (sub.shortScore || 0)) + '</b><span>اتصحح لوحده</span></div>' +
-          '<div class="stat"><b>' + (sub.teacherScore === null ? 0 : sub.teacherScore) + '</b><span>تصحيح المدرس</span></div>' +
+      ? '<div class="res-head">' +
+          '<div class="res-score"><b>' + got + '</b><i>من ' + total + '</i></div>' +
+          '<div class="res-meta">' +
+            '<div class="res-bar"><i style="width:' + Math.max(2, pct) + '%"></i></div>' +
+            '<p class="res-pct">' + pct + '% من درجة ' + esc(work.title) + '</p>' +
+            '<div class="res-split">' +
+              (autoMax ? '<span>اتصحح لوحده <b>' + autoPart + '</b> من ' + autoMax + '</span>' : '') +
+              (manualMax ? '<span>تصحيح المدرس <b>' + teachPart + '</b> من ' + manualMax + '</span>' : '') +
+            '</div>' +
+            '<p class="res-when">سلّمت ' + esc(when(sub.submittedAt)) + (sub.releasedAt ? ' · الدرجة اتعمدت ' + esc(when(sub.releasedAt)) : '') + '</p>' +
+          '</div>' +
         '</div>'
       : (sub.instant
         ? '<div class="pending-mark"><span class="pill ok">الموضوعي ظاهر على طول</span>' +
@@ -7324,7 +7345,16 @@ function resultBlock(work, sub, kind) {
         : '<div class="pending-mark"><span class="pill warn">مستني تصحيح المدرس</span>' +
           '<p class="muted-line">سلّمت ' + esc(when(sub.submittedAt)) + '. الدرجة بتظهر لما المدرس يراجع تصحيحك ويعتمده.</p></div>')) +
     (sub.comment ? '<div class="teacher-comment"><b>تعليق المدرس:</b> ' + esc(sub.comment) + '</div>' : '') +
-    (function () { var sf = subFile(sub); return sf ? '<p style="margin:12px 0 0"><a class="btn btn-glass btn-sm" href="' + esc(sf.url || sf.dataUrl) + '" target="_blank" rel="noopener">الورقة اللي سلّمتها</a></p>' : ''; })() +
+    (function () {
+      var sf = subFile(sub);
+      if (!sf) return '';
+      var u = String(sf.url || sf.dataUrl || '');
+      var isImg = /^data:image/i.test(u) || /\.(jpg|jpeg|png|webp|heic)$/i.test(u.split('?')[0]);
+      return '<div class="res-sheet-wrap"><span class="res-sheet-lbl">الورقة اللي سلّمتها</span>' +
+        (isImg ? '<a class="res-sheet" href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="ورقتي" loading="lazy" /></a>'
+               : '<a class="btn btn-glass btn-sm" href="' + esc(u) + '" target="_blank" rel="noopener">افتح الورقة</a>') +
+      '</div>';
+    })() +
     (sub.textAnswer ? '<div class="teacher-comment"><b>اللي كتبته:</b> ' + esc(sub.textAnswer) + '</div>' : '') +
   '</section>';
 
