@@ -1961,6 +1961,19 @@ function photoPicker(id, current, label) {
     errFor(id) +
   '</div>';
 }
+function mediaSlot(id, current, label, kind) {
+  var cls = kind === 'photo' ? 'mb-photo' : kind === 'logo' ? 'mb-logo' : 'mb-cover';
+  return '<div class="media-slot' + (kind === 'cover' ? ' mr-cover' : '') + '">' +
+    '<div class="media-box ' + cls + '">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M4 16l4.5-5 3.5 4 2.5-3 5 4"/></svg>' +
+      '<img id="' + id + '-preview" src="' + esc(current || '') + '" alt="" style="' + (current ? '' : 'display:none') + '" />' +
+    '</div>' +
+    '<span class="mr-label">' + esc(label) + '</span>' +
+    '<label class="btn btn-glass btn-sm" for="' + id + '">' + (current ? 'غيّر الصورة' : 'ارفع صورة') + '</label>' +
+    '<input type="file" id="' + id + '" accept="image/*" data-img="' + id + '" style="display:none" />' +
+    '<input type="hidden" name="' + id + '" id="' + id + '-val" value="' + esc(current || '') + '" />' +
+  '</div>';
+}
 function fileSlot(id, label, hint, currentId, extraAttr) {
   var f = currentId === 'proof' ? { name: 'صورة التحويل جاهزة', size: 0 } : getFile(currentId);
   return '<div class="field-block"><label>' + esc(label) + '</label>' +
@@ -6068,7 +6081,7 @@ function socialCard(t) {
   return '<section class="t-card"><div class="card-head"><h3>روابط السوشيال ميديا</h3></div>' +
     '<p class="muted-line">بتظهر في أسفل صفحتك العامة. سيب الخانة فاضية لو مفيش حساب.</p>' +
     '<form data-form="social-save" novalidate>' +
-    SOCIAL_KEYS.map(function (k) { return field({ name: 'so_' + k[0], label: k[1], placeholder: 'https://', value: so[k[0]] || '' }); }).join('') +
+    '<div class="social-grid">' + SOCIAL_KEYS.map(function (k) { return field({ name: 'so_' + k[0], label: k[1], placeholder: 'https://', value: so[k[0]] || '' }); }).join('') + '</div>' +
     '<div class="form-actions"><button class="btn btn-solid btn-sm" type="submit">احفظ الروابط</button></div></form></section>';
 }
 /* ---------- his page on the site: everything editable in one place ---------- */
@@ -6168,7 +6181,7 @@ function tSettings(t) {
     '<div class="set-tabs">' + tabs.map(function (x) {
       return '<button type="button" class="set-tab' + (tab === x[0] ? ' on' : '') + '" data-act="set-tab" data-kind="' + x[0] + '">' + x[1] + '</button>';
     }).join('') + '</div>' +
-    '<div class="set-stack">' + body + '</div>';
+    '<div class="set-stack' + (tab === 'account' ? ' acct' : '') + '">' + body + '</div>';
 }
 
 /* the subscription as a card he carries, not a table row */
@@ -6198,7 +6211,9 @@ function tSettingsBody(t) {
   var pct = Math.min(100, Math.round((used / 5e6) * 100));
   return '' +
   '<section class="t-card"><h3>الإيميل</h3>' +
-    '<p class="muted-line" style="margin:0 0 8px">إيميلك الحالي: <b dir="ltr">' + esc(t.email || '—') + '</b></p>' +
+    (t.email
+      ? '<p class="muted-line" style="margin:0 0 8px">إيميلك الحالي: <b dir="ltr">' + esc(t.email) + '</b></p>'
+      : '<p class="muted-line" style="margin:0 0 8px">مفيش إيميل مسجّل على الحساب ده. ضيف واحد من تحت وهنبعتلك تأكيد عليه.</p>') +
     (ui.emailPending
       ? '<div class="note"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16.4" r=".9" fill="currentColor"/></svg><span>بعتنالك تأكيد على ' + esc(ui.emailPending) + '. افتح الرسالة واضغط التأكيد، وبعدها بس بيتغيّر إيميلك. إيميلك الحالي شغال لحد اللحظة دي.</span></div>' +
         '<div class="form-actions"><button type="button" class="btn btn-glass btn-sm" data-act="email-pending-reset">غيّرت رأيي</button></div>'
@@ -6209,9 +6224,12 @@ function tSettingsBody(t) {
   '</section>' +
   '<section class="t-card"><h3>بياناتك</h3>' +
     '<form data-form="teacher-edit" novalidate>' +
-      photoPicker('te-photo', t.photo || '', 'صورتك') +
-      photoPicker('te-logo', t.logo || '', 'اللوجو') +
-      photoPicker('te-cover', t.cover || '', 'صورة الكفر') +
+      '<div class="media-row">' +
+        mediaSlot('te-photo', t.photo || '', 'صورتك', 'photo') +
+        mediaSlot('te-logo', t.logo || '', 'اللوجو', 'logo') +
+        mediaSlot('te-cover', t.cover || '', 'صورة الكفر', 'cover') +
+      '</div>' +
+      '<p class="mr-hint">صورة واضحة، بتتصغّر تلقائي عشان النظام يفضل سريع.</p>' +
       '<div class="form-grid2" style="margin-top:12px">' +
         field({ name: 'name', label: 'الاسم', value: t.name, required: true }) +
         field({ name: 'subject', label: 'المادة', value: t.subject, required: true }) +
@@ -6220,15 +6238,17 @@ function tSettingsBody(t) {
         field({ name: 'years', label: 'سنين الخبرة', type: 'number', value: t.years || '', hint: 'بتظهر على صفحتك للطلبة.' }) +
       '</div>' +
       field({ name: 'bio', label: 'النبذة', textarea: true, value: t.bio || '' }) +
-      field({ name: 'stream', label: 'لينك البث الافتراضي', value: t.stream || '', hint: 'بيتكتب تلقائي في أي حصة أونلاين جديدة.' }) +
-      field({ name: 'whatsapp', label: 'رقم واتساب', value: t.whatsapp || '', attrs: 'dir="ltr" inputmode="numeric"', hint: 'بيظهر في آخر صفحتك كزرار واتساب.' }) +
+      '<div class="form-grid2">' +
+        field({ name: 'stream', label: 'لينك البث الافتراضي', value: t.stream || '', hint: 'بيتكتب تلقائي في أي حصة أونلاين جديدة.' }) +
+        field({ name: 'whatsapp', label: 'رقم واتساب', value: t.whatsapp || '', attrs: 'dir="ltr" inputmode="numeric"', hint: 'بيظهر في آخر صفحتك كزرار واتساب.' }) +
+      '</div>' +
       '<div class="form-actions"><button class="btn btn-solid" type="submit">احفظ</button></div>' +
     '</form>' +
   '</section>' +
 
   '<section class="t-card"><h3>كلّم المدرس</h3>' +
     '<p class="muted-line">لما تفعّل الخيار ده، صفحتك بتعرض زرار «كلّم المدرس» بيفتح واتساب على الرقم اللي تحت. ولما يكون مقفول، صفحتك بتعرض زرار المشاركة بس ومحدش يشوف رقمك.</p>' +
-    '<label class="check-row"><input type="checkbox" data-act="phone-toggle"' + (t.showPhone ? ' checked' : '') + ' /> أظهر رقمي على صفحتي عشان الطلاب يكلّموني</label>' +
+    '<label class="check-row"><span>أظهر رقمي على صفحتي عشان الطلاب يكلّموني</span><input type="checkbox" data-act="phone-toggle"' + (t.showPhone ? ' checked' : '') + ' /></label>' +
     '<p class="fhint">الرقم اللي هيظهر: <b>' + esc(t.phone || 'مفيش رقم محفوظ') + '</b>' +
       (t.showPhone ? ' — ظاهر دلوقتي على صفحتك.' : ' — مقفول دلوقتي.') + '</p>' +
   '</section>' +
@@ -6273,7 +6293,6 @@ function tSettingsBody(t) {
     '</form>' +
   '</section>' +
 
-  '<span></span>'+ 
   '<section class="t-card"><h3>الباقة</h3>' +
     '<p style="font-size:.86rem;color:var(--muted);margin:0 0 10px">الباقة الحالية: <b style="color:#fff">' + esc(packName(t.package)) + '</b>. الأسعار بتتفق عليها مع سهلها لي على واتساب.</p>' +
     '<div class="pick-grid">' + PACKS.map(function (p) {
