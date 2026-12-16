@@ -749,7 +749,7 @@ function sbPublicTeacher(slug) {
       /* the public-safe extras the onboarding writes: colours, socials, payments,
          address, hours, description, subjects, grades */
       sbRest('public_teacher_page?select=pub&id=eq.' + row.id).catch(function () { return { body: [] }; }),
-      sbRest('public_lesson_showcase?select=title,kind,stage_name,starts_at,price&teacher_id=eq.' + row.id + '&order=starts_at.desc&limit=6').catch(function () { return { body: [] }; }),
+      sbRest('public_lesson_showcase?select=id,title,kind,stage_name,starts_at,price,capacity,taken&teacher_id=eq.' + row.id + '&order=starts_at.desc&limit=6').catch(function () { return { body: [] }; }),
       sbRest('public_top_students?select=first_name,stage_name,pct,n&teacher_id=eq.' + row.id + '&order=pct.desc&limit=5').catch(function () { return { body: [] }; }),
       sbRest('rpc/public_reg_form', 'POST', { p_slug: slug }).catch(function () { return { body: null }; })
     ]).then(function (a) {
@@ -1397,15 +1397,42 @@ function lessonVisibleTo(lesson, st) {
   if (!lesson.groupId) return true;
   return myStages.indexOf(lesson.groupId) > -1;
 }
+/* the seats a lesson already has, counted by the server: a student's browser
+   only ever sees their own rows, so the real number has to come from there */
+function sbLoadSeats(ids) {
+  var list = (ids || []).filter(function (x) { return /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(x || '')); });
+  if (!list.length) return Promise.resolve(false);
+  return sbRest('lesson_seats?select=lesson_id,capacity,taken&lesson_id=in.(' + list.join(',') + ')').then(function (r) {
+    var rows = (r && r.body) || [];
+    if (!db.seats) db.seats = {};
+    var changed = false;
+    rows.forEach(function (x) {
+      var was = db.seats[x.lesson_id] || {};
+      var now = { capacity: Number(x.capacity) || 0, taken: Number(x.taken) || 0 };
+      if (was.taken !== now.taken || was.capacity !== now.capacity) changed = true;
+      db.seats[x.lesson_id] = now;
+    });
+    return changed;
+  }).catch(function () { return false; });
+}
+function seatRow(l) { return (l && (db.seats || {})[l.id]) || null; }
 /* how many students already hold a seat: paid for it, or attended it */
 function lessonSeatsTaken(l) {
-  var tid = l.teacherId;
   var paid = (db.payReqs || []).filter(function (r) { return r.lessonId === l.id && r.status === 'confirmed'; }).length;
   var att = (db.attendance || []).filter(function (a) { return a.lessonId === l.id; }).length;
-  return Math.max(paid, att);
+  var local = Math.max(paid, att);
+  var srv = seatRow(l);
+  return srv ? Math.max(local, srv.taken) : local;
+}
+function lessonCapacity(l) {
+  var own = Number(l && l.capacity) || 0;
+  if (own > 0) return own;
+  var srv = seatRow(l);
+  return srv ? srv.capacity : 0;
 }
 function lessonFull(l) {
-  return Number(l.capacity) > 0 && lessonSeatsTaken(l) >= Number(l.capacity);
+  var cap = lessonCapacity(l);
+  return cap > 0 && lessonSeatsTaken(l) >= cap;
 }
 function videoSrc(l) {
   if (!l) return '';
@@ -1798,6 +1825,18 @@ function render() {
   var p = routeParts();
   var app = $('#app');
   ui.sticky = null;
+
+  /* the lesson a student opened: get its real seat count, then draw again */
+  if (p[0] === 'student' && p[1] === 'watch' && p[2] && ui.seatAsk !== p[2]) {
+    ui.seatAsk = p[2];
+    sbLoadSeats([p[2]]).then(function (changed) { if (changed) render(); });
+  }
+  /* the lesson list shows the seat state too, so its seats come from the server as well */
+  if (p[0] === 'student' && (p[1] === 'lessons' || p[1] === 'home') && !ui.seatsAll && sess && sess.role === 'student') {
+    ui.seatsAll = true;
+    var _ids = (db.lessons || []).map(function (l) { return l.id; }).slice(0, 80);
+    if (_ids.length) sbLoadSeats(_ids).then(function (changed) { if (changed) render(); });
+  }
 
   // no session yet
   if (!p.length) {
@@ -2998,7 +3037,7 @@ function pubLayoutA(t, d, extra) {
   if (shown.length) {
     html += '<section class="pv-a-sec"><h2>شوف الحصص عاملة إزاي</h2><div class="pv-a-show">' + shown.map(function (l) {
       return '<div class="pv-a-showcard"><span class="pv-a-showkind">' + esc(lessonKindLabel(l.kind)) + '</span><b>' + esc(l.title) + '</b>' +
-        '<span>' + (l.stage_name ? esc(l.stage_name) : '') + '</span>' + (Number(l.price) > 0 ? '<span class="pv-a-showprice">' + Number(l.price) + ' ج.م</span>' : '') + '</div>';
+        '<span>' + (l.stage_name ? esc(l.stage_name) : '') + '</span>' + (Number(l.capacity) > 0 ? '<span class="pv-a-showseats">' + (Number(l.taken) || 0) + ' / ' + Number(l.capacity) + ' طالب</span>' : '') + (Number(l.price) > 0 ? '<span class="pv-a-showprice">' + Number(l.price) + ' ج.م</span>' : '') + '</div>';
     }).join('') + '</div></section>';
   }
   var tops = (t.topStudents || []).filter(function (x) { return x && x.first_name; });
