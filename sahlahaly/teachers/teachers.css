@@ -2524,3 +2524,16 @@ html body .ann-pop .ann-pop-x{background:rgba(15,23,42,.08)!important;color:#334
 html body.s-shell .app-top .brand{background:linear-gradient(140deg,#4F46E5,#7C3AED)!important;border-radius:14px!important;
   padding:5px!important;line-height:0!important;box-shadow:0 8px 18px -8px rgba(79,70,229,.75)!important}
 html body.s-shell .app-top .brand img{width:26px!important;height:26px!important;display:block!important}
+/* ===== student cards: no stretched white voids, readable review form, no broken-photo glyph ===== */
+html body.s-shell .app-main{align-items:start!important}
+html body.s-shell .app-main > section{align-self:start!important;height:auto!important}
+html body.s-shell .rate-star{border:1px solid rgba(79,70,229,.35)!important;background:#fff!important;border-radius:10px!important}
+html body.s-shell .rate-star span{color:#3730A3!important;font-weight:700!important}
+html body.s-shell .rate-star.on{background:#4F46E5!important;border-color:#4F46E5!important}
+html body.s-shell .rate-star.on span{color:#fff!important}
+html body.s-shell .t-card textarea,html body.s-shell .t-card input[type="text"]{background:#fff!important;
+  border:1px solid rgba(15,23,42,.18)!important;color:#0F172A!important}
+html body.s-shell .t-card textarea::placeholder{color:#64748B!important;opacity:1!important}
+html body.s-shell .field-block>label{color:#334155!important}
+html body .avatar-ini.lg{width:64px!important;height:64px!important;font-size:1.5rem!important}
+html body img[src=""]{visibility:hidden!important}

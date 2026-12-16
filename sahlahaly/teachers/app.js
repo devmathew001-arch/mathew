@@ -4236,6 +4236,16 @@ function avatarInitials(name) {
   return '<span class="avatar avatar-ini" aria-hidden="true">' + esc(ini || '؟') + '</span>';
 }
 
+/* a missing photo must never render the browser's broken-image glyph: fall back
+   to the initial on a solid disc, and swap to it if the url fails to load */
+function avaImg(photo, name, extra) {
+  var cls = 'avatar' + (extra ? ' ' + extra : '');
+  var ini = (String(name || '').trim().split(/\s+/)[0] || '').slice(0, 1) || '؟';
+  var fb = '<span class="' + cls + ' avatar-ini" aria-hidden="true">' + esc(ini) + '</span>';
+  if (!photo) return fb;
+  return '<img class="' + cls + '" src="' + esc(photo) + '" alt="" onerror="this.outerHTML=\'' + esc(fb) + '\'" />';
+}
+
 function tRequests(t) {
   var reqs = myRequests(t.id).slice().sort(function (a, b) { return byDate(b.at, a.at); });
   db.students.forEach(function (st) {
@@ -5515,7 +5525,7 @@ function tAttendance(t) {
   function watchGroup(title, rows, tone, emptyTxt) {
     return '<div class="watch-col"><div class="watch-head"><b>' + title + '</b><span class="pill ' + tone + '">' + rows.length + '</span></div>' +
       (rows.length ? rows.map(function (x) {
-        return '<div class="watch-row"><img class="avatar" src="' + esc(x.s.photo || '') + '" alt="" />' +
+        return '<div class="watch-row">' + avaImg(x.s.photo, x.s.name) + '' +
           '<div class="grow"><b>' + esc(x.s.name) + '</b>' +
           (x.pct ? '<div class="lc-progress" style="margin-top:6px"><i style="width:' + Math.round(x.pct * 100) + '%"></i></div>' +
             '<p class="muted-line sm">' + Math.round(x.pct * 100) + '% من الحصة</p>' : '') +
@@ -5539,7 +5549,7 @@ function tAttendance(t) {
   studs.forEach(function (s) {
     var a = attendanceFor(lesson.id, s.id);
     var st = a ? a.status : '';
-    html += '<div class="att-mark"><img class="avatar" src="' + esc(s.photo || '') + '" alt="" />' +
+    html += '<div class="att-mark">' + avaImg(s.photo, s.name) + '' +
       '<div class="grow"><b>' + esc(s.name) + '</b>' +
         '<div class="seg" style="margin-top:7px" data-att="' + esc(s.id) + '">' +
           ['present:حاضر', 'late:متأخر', 'absent:غايب'].map(function (x) {
@@ -5915,7 +5925,7 @@ function threadItemHtml(x, viewerRole, stage) {
     var tt = getTeacher(a.teacherId) || {};
     var n = a.groupId ? groupStudents(a.groupId).length : myStudents(a.teacherId).length;
     return '<div class="ann-block"><div class="ap-head">' +
-        '<img class="avatar" src="' + esc(tt.photo || '') + '" alt="" />' +
+        avaImg(tt.photo, tt.name) +
         '<div class="grow"><b>إعلان</b><span>' + esc(when(a.at)) + '</span></div>' +
         (viewerRole === 'teacher' ? '<button type="button" class="btn btn-glass btn-sm" data-act="del-ann" data-id="' + esc(a.id) + '">مسح</button>' : '') +
       '</div>' +
@@ -5950,7 +5960,7 @@ function tChat(t) {
   studs.forEach(function (s) {
     var tid = 'dm:' + t.id + ':' + s.id;
     var last = lastMsg(tid);
-    html += '<div class="row-item"><img class="avatar" src="' + esc(s.photo || '') + '" alt="" />' +
+    html += '<div class="row-item">' + avaImg(s.photo, s.name) + '' +
       '<div class="grow"><h4>' + esc(s.name) + '</h4><p>' + (last ? esc(last.body).slice(0, 60) : 'ابعت أول رسالة') + '</p></div>' +
       '<a class="btn btn-glass btn-sm" href="#/chat/' + esc(tid) + '">افتح</a></div>';
   });
@@ -6558,7 +6568,7 @@ function sHome(s) {
       '</svg><b>' + pctDone + '%</b></div>' +
     '</section>' + sStats() +
     '<section class="t-card teacher-strip">' +
-    '<img class="avatar lg" src="' + esc(t ? t.photo : '') + '" alt="" />' +
+    avaImg(t ? t.photo : '', t ? t.name : '', 'lg') +
     '<div class="grow"><b>' + esc(t ? t.name : '') + '</b>' +
     '<p>' + esc(t ? t.subject + ' · ' + t.stage : '') + '</p></div>' +
     (String(t && t.phone || '').replace(/\D/g, '') ? '<a class="btn btn-glass btn-sm" href="https://wa.me/' + String(t.phone).replace(/\D/g, '') + '" target="_blank" rel="noopener">واتساب المدرس</a>' : '') + '</section>';
@@ -6786,7 +6796,7 @@ function sChat(s) {
     }).join('') : emptyBox('لسه مفيش مرحلة', 'المدرس بيحدد مرحلتك لما يقبل طلبك، وبعدها يبقى ليك شات للمرحلة.')) +
     '<p class="muted-line" style="margin-top:10px">إعلانات المدرس وردودك وردود زمايلك في المرحلة كلها في نفس الشات.</p></section>' +
     '<section class="t-card"><h3>شات مع المدرس</h3>' +
-    '<div class="row-item"><img class="avatar" src="' + esc(t ? t.photo : '') + '" alt="" />' +
+    '<div class="row-item">' + avaImg(t ? t.photo : '', t ? t.name : '') + '' +
     '<div class="grow"><h4>' + esc(t ? t.name : '') + '</h4><p>' + (lastMsg(dm) ? esc(lastMsg(dm).body).slice(0, 60) : 'ابعت أول رسالة') + '</p></div>' +
     '<a class="btn btn-glass btn-sm" href="#/chat/' + esc(dm) + '">افتح</a></div></section>';
   return html;
