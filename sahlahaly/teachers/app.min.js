@@ -7147,7 +7147,7 @@ function resultBlock(work, sub, kind) {
         : '<div class="pending-mark"><span class="pill warn">مستني تصحيح المدرس</span>' +
           '<p class="muted-line">سلّمت ' + esc(when(sub.submittedAt)) + '. الدرجة بتظهر لما المدرس يراجع تصحيحك ويعتمده.</p></div>')) +
     (sub.comment ? '<div class="teacher-comment"><b>تعليق المدرس:</b> ' + esc(sub.comment) + '</div>' : '') +
-    (function () { var sf = subFile(sub); return sf ? '<p style="margin:10px 0 0"><a class="pill" href="' + esc(sf.url || sf.dataUrl) + '" target="_blank" rel="noopener">الورقة اللي سلّمتها: ' + esc(sf.name) + '</a></p>' : ''; })() +
+    (function () { var sf = subFile(sub); return sf ? '<p style="margin:12px 0 0"><a class="btn btn-glass btn-sm" href="' + esc(sf.url || sf.dataUrl) + '" target="_blank" rel="noopener">الورقة اللي سلّمتها</a></p>' : ''; })() +
     (sub.textAnswer ? '<div class="teacher-comment"><b>اللي كتبته:</b> ' + esc(sub.textAnswer) + '</div>' : '') +
   '</section>';
 
