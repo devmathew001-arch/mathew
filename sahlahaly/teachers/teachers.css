@@ -3003,3 +3003,8 @@ body.s-shell #app > section.t-card,body.app-body #app > section.t-card{height:au
   .watch-grid > section.t-card:not(.watch-main){grid-column:2}
   .watch-grid .view-title{font-size:1.5rem}
 }
+
+/* #app lays its children out in fixed 320px columns (built for dashboard tiles),
+   so a full page inside it has to span them or it collapses into one column */
+#app > .watch-grid{grid-column:1/-1}
+#app > section.t-card{grid-column:1/-1}
