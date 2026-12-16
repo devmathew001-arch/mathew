@@ -5252,6 +5252,8 @@ function sWatch(id) {
   if (lessonFull(l) && !hasSeat) {
     return '<section class="t-card">' + back +
       '<div class="card-head"><h3>' + esc(l.title) + '</h3><span class="pill bad">الحصة كاملة</span></div>' +
+      '<p class="lc-meta">' + esc(when(l.startsAt)) + ' · ' + esc(String(l.duration || 60)) + ' دقيقة</p>' +
+      (l.desc ? '<p class="lc-desc">' + esc(l.desc) + '</p>' : '') +
       '<p class="muted-line">الأماكن خلصت في الحصة دي (' + lessonSeatsTaken(l) + ' من ' + lessonCapacity(l) + '). كلم المدرس لو عايز تحضر.</p>' +
       '</section>';
   }
