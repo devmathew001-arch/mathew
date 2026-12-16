@@ -2807,3 +2807,55 @@ html[data-theme="dark"] body.s-shell .t-footer .in a,
 html[data-theme="dark"] body.s-shell .t-footer .in span{color:#7F8CA8!important}
 html[data-theme="dark"]:root,html[data-theme="dark"]:root body{background-color:#0A0E1C!important}
 .mini-stats{grid-template-columns:repeat(auto-fit,minmax(116px,1fr))!important}
+/* ===== forms read as forms: full-width fields, real padding, no resize handle ===== */
+html body.s-shell .t-card textarea,
+html body.s-shell .t-card input[type="text"],
+html body.s-shell .t-card input[type="tel"],
+html body.s-shell .t-card input[type="number"],
+html body.s-shell .t-card input:not([type]),
+html body.s-shell .t-card select{
+  width:100%!important;box-sizing:border-box!important;padding:12px 14px!important;
+  border-radius:14px!important;font-size:.95rem!important;line-height:1.7!important;
+  min-height:46px}
+html body.s-shell .t-card textarea{resize:none!important;min-height:132px!important;overflow:auto}
+html body.s-shell .t-card .field-block{margin-bottom:14px!important}
+html body.s-shell .t-card .field-block>label{display:block!important;margin-bottom:8px!important;font-weight:700!important;font-size:.85rem!important}
+html body.s-shell .t-card > h3{border-top:0!important}
+html body.s-shell .t-card .card-head{border-bottom:0!important}
+
+/* the review card: copy beside the form, never a wide box with a squeezed form */
+html body.s-shell .review-card{display:grid!important;grid-template-columns:1fr 1fr!important;
+  gap:26px!important;align-items:start!important}
+html body.s-shell .review-card .review-copy h3{margin:0 0 8px!important;font-size:1.15rem!important}
+html body.s-shell .review-card .review-copy p{margin:0 0 10px!important}
+html body.s-shell .review-last{background:rgba(79,70,229,.06);border:1px solid rgba(79,70,229,.14);
+  border-radius:16px;padding:12px 14px;margin-top:6px}
+html body.s-shell .review-last b{display:block;font-size:.78rem;color:#4338CA;margin-bottom:6px}
+html body.s-shell .review-last p{margin:0 0 6px!important}
+html body.s-shell .rate-show{display:block;font-size:1rem;letter-spacing:2px;color:#F59E0B;margin:4px 0}
+html body.s-shell .rate-show i{font-style:normal;color:rgba(100,116,139,.35)}
+@media (max-width:900px){
+  html body.s-shell .review-card{grid-template-columns:1fr!important;gap:16px!important}
+}
+
+/* the 1-5 scale: real tap targets, a filled state, and a labelled direction */
+html body.s-shell .rate-row{display:flex!important;gap:8px!important;flex-wrap:wrap}
+html body.s-shell .rate-star{width:46px!important;height:46px!important;display:inline-grid!important;place-items:center!important;
+  border:1.5px solid rgba(51,65,85,.18)!important;background:#fff!important;border-radius:14px!important;
+  cursor:pointer;transition:transform .15s ease,background .15s ease,border-color .15s ease}
+html body.s-shell .rate-star:hover{transform:translateY(-1px);border-color:rgba(79,70,229,.5)!important}
+html body.s-shell .rate-star input{position:absolute!important;opacity:0!important;pointer-events:none!important}
+html body.s-shell .rate-star span{font-size:1rem!important;font-weight:800!important;color:#334155!important}
+html body.s-shell .rate-star.on{background:linear-gradient(135deg,#4F46E5,#7C3AED)!important;
+  border-color:transparent!important;box-shadow:0 10px 20px -14px rgba(79,70,229,.9)}
+html body.s-shell .rate-star.on span{color:#fff!important}
+html body.s-shell .rate-scale{display:flex!important;justify-content:space-between!important;
+  font-size:.74rem!important;color:#64748B!important;margin-top:6px;max-width:262px}
+html body.s-shell .review-form .form-actions{margin-top:4px}
+html[data-theme="dark"] body.s-shell .rate-star{background:#0F1526!important;border-color:rgba(255,255,255,.16)!important}
+html[data-theme="dark"] body.s-shell .rate-star span{color:#C7D2E8!important}
+html[data-theme="dark"] body.s-shell .rate-star.on{background:linear-gradient(135deg,#4F46E5,#7C3AED)!important;border-color:transparent!important}
+html[data-theme="dark"] body.s-shell .rate-star.on span{color:#fff!important}
+html[data-theme="dark"] body.s-shell .rate-scale{color:#8A97B0!important}
+html[data-theme="dark"] body.s-shell .review-last{background:rgba(99,102,241,.12)!important;border-color:rgba(129,140,248,.24)!important}
+html[data-theme="dark"] body.s-shell .review-last b{color:#C7D2FE!important}

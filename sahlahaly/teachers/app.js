@@ -5483,15 +5483,29 @@ function sCommentBox(s) {
   for (var i = 1; i <= 5; i++) {
     stars += '<label class="rate-star' + (i <= myRating ? ' on' : '') + '"><input type="radio" name="rating" value="' + i + '"' + (i === myRating ? ' checked' : '') + ' /><span>' + i + '</span></label>';
   }
-  return '<section class="t-card"><h3>رأيك في ' + esc(t.name) + '</h3>' +
-    (mine ? '<p class="muted-line">آخر رأي كتبته: ' + esc(mine.body) + (mine.rating ? ' · ' + '★'.repeat(Number(mine.rating)) : '') + '</p>' +
-      '<p class="muted-line">' + (revShown(mine) ? '<span class="pill ok">ظاهر على صفحة المدرس</span>' : '<span class="pill warn">مستني موافقة المدرس ينشره</span>') + '</p>' : '') +
-    '<form data-form="comment-add" novalidate>' +
-      '<div class="field-block"><label>تقييمك</label><div class="rate-row">' + stars + '</div></div>' +
-      '<textarea name="body" rows="2" placeholder="اكتب رأيك في الشرح والحصص…"></textarea>' +
-      '<div class="form-actions"><button class="btn btn-solid btn-sm" type="submit">انشر رأيي</button></div>' +
-    '</form></section>';
+  /* copy on one side, the form on the other: a wide card should not hold a
+     form squeezed against its edge */
+  return '<section class="t-card full review-card">' +
+    '<div class="review-copy">' +
+      '<h3>رأيك في ' + esc(t.name) + '</h3>' +
+      '<p class="muted-line">رأيك بيوصل للمدرس على طول، وبينشر على صفحته لما يوافق. خليه صريح ومختصر.</p>' +
+      (mine ? '<div class="review-last"><b>آخر رأي كتبته</b><p>' + esc(mine.body) + '</p>' +
+        (mine.rating ? '<span class="rate-show">' + '★'.repeat(Number(mine.rating)) + '<i>' + '★'.repeat(5 - Number(mine.rating)) + '</i></span>' : '') +
+        '<p>' + (revShown(mine) ? '<span class="pill ok">ظاهر على صفحة المدرس</span>' : '<span class="pill warn">مستني موافقة المدرس ينشره</span>') + '</p></div>' : '') +
+    '</div>' +
+    '<form class="review-form" data-form="comment-add" novalidate>' +
+      '<div class="field-block"><label>تقييمك</label>' +
+        '<div class="rate-row">' + stars + '</div>' +
+        '<div class="rate-scale"><span>1 = سيء</span><span>5 = ممتاز</span></div>' +
+      '</div>' +
+      '<div class="field-block"><label for="rv-body">اكتب رأيك</label>' +
+        '<textarea id="rv-body" name="body" rows="5" placeholder="إيه اللي عجبك في الشرح والحصص؟ وإيه اللي ممكن يبقى أحسن؟"></textarea>' +
+      '</div>' +
+      '<div class="form-actions"><button class="btn btn-solid" type="submit">انشر رأيي</button></div>' +
+    '</form>' +
+  '</section>';
 }
+
 /* ---------- attendance ---------- */
 
 function tAttendance(t) {
