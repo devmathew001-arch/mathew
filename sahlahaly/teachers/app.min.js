@@ -5162,17 +5162,17 @@ function sWatch(id) {
     (l.desc ? '<p class="lc-desc">' + esc(l.desc) + '</p>' : '') +
   '</section>';
   if (isFile) {
-    html += '<section class="t-card"><video class="watch-video" controls preload="metadata" playsinline' + (cover ? ' poster="' + esc(cover) + '"' : '') +
+    html += '<section class="t-card watch-media"><video class="watch-video" controls preload="metadata" playsinline' + (cover ? ' poster="' + esc(cover) + '"' : '') +
       ' ontimeupdate="saveWatch(\'' + esc(l.id) + '\', this.currentTime, this.duration)" src="' + esc(l.videoUrl) + '"></video>' +
       noteBox('الفيديو بيتبث من مكانه على النت، محتاج اتصال عشان يتفرج. مفيش تحميل أوفلاين في النسخة دي.') + '</section>';
   } else if (l.videoUrl) {
-    html += '<section class="t-card">' +
+    html += '<section class="t-card watch-media">' +
       (cover ? '<div class="lc-cover big"><img src="' + esc(cover) + '" alt="" /></div>' : '') +
       '<a class="btn btn-solid" style="width:100%;justify-content:center" href="' + esc(l.videoUrl) + '" target="_blank" rel="noopener noreferrer">افتح الحصة المسجلة</a>' +
       '<p class="muted-line" style="margin-top:10px">الفيديو على لينك برّه النظام، بيتفتح في تاب جديد.</p>' +
     '</section>';
   } else {
-    html += '<section class="t-card">' + emptyBox('الفيديو لسه مش مرفوع', 'المدرس هينزله قريب.') + '</section>';
+    html += '<section class="t-card watch-media">' + emptyBox('الفيديو لسه مش مرفوع', 'المدرس هينزله قريب.') + '</section>';
   }
   if (hand || book) {
     html += '<section class="t-card watch-side"><h3 style="margin:0 0 10px">ملفات الحصة</h3><div class="lc-files">' +
