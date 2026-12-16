@@ -9079,7 +9079,13 @@ function onSubmit(e) {
     rsub.essayPending = false;
     rsub.comment = d.comment || '';
     rsub.releasedAt = nowISO();
-    saveDB(); toast('الدرجة اتعتمدت وظهرت للطالب'); render();
+    saveDB();
+    /* the grade has to reach the student's device, not just this one */
+    persistAiSub(rsub).then(function (res) {
+      if (res && res.ok) toast('الدرجة اتعتمدت وظهرت للطالب');
+      else toast('الدرجة اتحفظت هنا بس — النت قطع قبل ما توصل للطالب. اضغط تاني.');
+    });
+    render();
     return;
   }
 
@@ -9099,7 +9105,11 @@ function onSubmit(e) {
     });
     if (bad) { toast('راجع الدرجات: كل درجة من صفر لحد درجة السؤال'); return; }
     sub.qscores = qscores; sub.teacherScore = sum; sub.essayPending = false; sub.markedAt = nowISO();
-    saveDB(); ui.markId = null; toast('الدرجة اتحفظت'); render();
+    saveDB();
+    persistAiSub(sub).then(function (res) {
+      if (!(res && res.ok)) toast('الدرجة اتحفظت هنا بس — النت قطع قبل ما توصل للطالب.');
+    });
+    ui.markId = null; toast('الدرجة اتحفظت'); render();
     return;
   }
 
