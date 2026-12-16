@@ -2876,3 +2876,6 @@ html body .glass-top.on{opacity:1!important;transform:none!important;pointer-eve
 @media (min-width:901px){
   html body.s-shell .glass-top{right:264px!important}
 }
+/* on a phone the bottom bar already gives the way around, and the pill kept
+   landing on form fields: keep it for wide screens only */
+@media (max-width:900px){html body .glass-top{display:none!important}}
