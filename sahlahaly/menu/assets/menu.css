@@ -469,3 +469,18 @@ footer.site-foot{border-top:1px solid var(--line);margin-top:60px;padding-block:
 [data-theme="light"] .form-page .card{border:1px solid rgba(12,12,20,.10);box-shadow:0 1px 2px rgba(12,12,20,.05),0 18px 40px -28px rgba(12,12,20,.35)}
 [data-theme="light"] .drop{background:#fbfbfd}
 [data-theme="light"] .save-bar{background:rgba(255,255,255,.92)}
+
+/* ---------- top bar + form on narrow screens ---------- */
+.top .grow{min-width:0}
+.top h1,.top .crumb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:640px){
+  .top{gap:8px}
+  .top h1{font-size:16px}
+  .top .crumb{display:none}
+  .top .badge.accent{display:none!important}
+  .top-actions{gap:6px}
+  .top-actions .btn{height:36px;padding:0 10px}
+  .top-actions .btn.icon{width:36px;padding:0}
+  .save-bar{position:static;margin-top:4px}
+  .form-page{padding-bottom:0}
+}
