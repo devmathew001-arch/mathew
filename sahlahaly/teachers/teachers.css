@@ -2992,3 +2992,14 @@ body.s-shell .lc-file{background:rgba(255,255,255,.9)!important;border-color:rgb
 
 /* a card sizes to its content: the empty space belongs outside it, not inside */
 body.s-shell #app > section.t-card,body.app-body #app > section.t-card{height:auto!important;align-self:start!important}
+
+/* the lesson page at desktop: two columns, each card sized to its own content,
+   the whole width used, nothing stretched to fill */
+.watch-grid{display:grid;gap:14px;align-items:start}
+.watch-grid > section.t-card{margin:0!important;height:auto!important;align-self:start}
+@media (min-width:900px){
+  .watch-grid{grid-template-columns:1.5fr 1fr;gap:18px;align-items:start}
+  .watch-grid .watch-main{grid-column:1;grid-row:1}
+  .watch-grid > section.t-card:not(.watch-main){grid-column:2}
+  .watch-grid .view-title{font-size:1.5rem}
+}

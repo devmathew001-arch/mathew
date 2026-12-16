@@ -5156,7 +5156,7 @@ function sWatch(id) {
   var cover = l.cover || '';
   var hand = getFile(l.handoutId), book = getFile(l.bookId);
   var isFile = /\.(mp4|webm|ogg)(\?|$)/i.test(l.videoUrl || '');
-  var html = '<section class="t-card">' + back +
+  var html = '<section class="t-card watch-main">' + back +
     '<h2 class="view-title">' + esc(l.title) + '</h2>' +
     '<p class="lc-meta">' + esc(when(l.startsAt)) + ' · ' + esc(String(l.duration || 60)) + ' دقيقة</p>' +
     (l.desc ? '<p class="lc-desc">' + esc(l.desc) + '</p>' : '') +
@@ -5175,12 +5175,12 @@ function sWatch(id) {
     html += '<section class="t-card">' + emptyBox('الفيديو لسه مش مرفوع', 'المدرس هينزله قريب.') + '</section>';
   }
   if (hand || book) {
-    html += '<section class="t-card"><h3 style="margin:0 0 10px">ملفات الحصة</h3><div class="lc-files">' +
+    html += '<section class="t-card watch-side"><h3 style="margin:0 0 10px">ملفات الحصة</h3><div class="lc-files">' +
       (hand ? '<a class="lc-file" href="' + esc(hand.url || hand.dataUrl) + '" target="_blank" rel="noopener"><b>ورقة الحصة</b><span>' + esc(hand.name || 'افتح الملف') + '</span></a>' : '') +
       (book ? '<a class="lc-file" href="' + esc(book.url || book.dataUrl) + '" target="_blank" rel="noopener"><b>الكتاب / المذكرة</b><span>' + esc(book.name || 'افتح الملف') + '</span></a>' : '') +
     '</div></section>';
   }
-  return html;
+  return '<div class="watch-grid">' + html + '</div>';
 }
 
 /* a lesson held back by its appear-time must show up by itself when the time
