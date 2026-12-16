@@ -2517,3 +2517,6 @@ html body .s-hero .s-ring{background:rgba(255,255,255,.94)!important;border-radi
 html body .s-hero .s-ring b{color:#312E81!important;font-size:.8rem!important;font-weight:800!important;position:relative;z-index:1}
 html body .s-hero .s-ring-bg{stroke:rgba(49,46,129,.14)!important}
 html body .s-hero .s-ring-fg{stroke:#4F46E5!important;stroke-width:4!important}
+html body .ann-pop .pill{background:rgba(79,70,229,.14)!important;border:1px solid rgba(79,70,229,.3)!important;
+  color:#3730A3!important;font-weight:700!important}
+html body .ann-pop .ann-pop-x{background:rgba(15,23,42,.08)!important;color:#334155!important}
