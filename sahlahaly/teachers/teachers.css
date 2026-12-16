@@ -2323,3 +2323,20 @@ html body .check-grid .check-row:has(>input:checked){
   box-shadow:0 16px 32px -24px rgba(37,99,235,.9) !important;
 }
 @media (max-width:560px){html body .check-grid{grid-template-columns:1fr !important} html body .check-grid .check-row{min-height:64px !important;padding:14px 16px !important;font-size:.92rem !important}}
+/* a card stretches to fill the band only when it is holding an empty state; the page
+   header card keeps its natural height instead of turning into a big blank pane */
+html body.s-shell .app-main .t-card{min-height:0 !important}
+html body.s-shell .app-main .t-card:has(.empty){min-height:300px !important;display:flex !important;flex-direction:column !important}
+/* inside the gradient hero the solid button was white text on a white pill: give both
+   buttons their own readable treatment */
+html body.s-shell .s-hero-lesson a.btn-solid,
+html body.s-shell .s-hero-lesson .btn-solid{
+  background:#fff !important;color:#1d3fb8 !important;border:1px solid #fff !important;
+  font-weight:700 !important;box-shadow:0 14px 30px -18px rgba(0,0,0,.55) !important;
+}
+html body.s-shell .s-hero-lesson a.btn-glass,
+html body.s-shell .s-hero-lesson .btn-glass{
+  background:rgba(255,255,255,.16) !important;color:#fff !important;
+  border:1px solid rgba(255,255,255,.45) !important;
+}
+html body.s-shell .s-hero-lesson a.btn-solid:hover{transform:translateY(-1px)}
