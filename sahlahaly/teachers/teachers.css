@@ -2939,3 +2939,10 @@ html[data-theme=dark] .q-card{background:rgba(255,255,255,.05)}
 .mark-card .form-actions{margin-top:10px}
 .mark-card form>.field-block,.mark-card .field-block{margin-top:6px}
 .mark-card .mark-q:first-of-type{padding-top:2px}
+
+/* the public page is light: the review card was written for the dark layout and
+   disappeared against it, white on white */
+html.pub-page .pv-a-rev{background:#fff !important;border-color:rgba(24,34,51,.10) !important;box-shadow:0 14px 34px -26px rgba(16,26,45,.55)}
+html.pub-page .pv-a-rev-t b{color:#131c2b !important;font-size:1rem}
+html.pub-page .pv-a-rev p{color:#3b4759 !important;font-size:.96rem}
+html.pub-page .pv-a-stars{color:#e8a13a !important;letter-spacing:1px}

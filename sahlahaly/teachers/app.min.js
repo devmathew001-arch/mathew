@@ -1200,7 +1200,8 @@ function sbPushStudent(st) {
   var myRevs = (db.comments || []).filter(function (c) { return c.studentId === st.id; }).map(function (c) {
     if (!isUuid(c.id)) c.id = uuidv4();
     return { id: c.id, teacher_id: st.teacherId, student_id: st.id, rating: Number(c.rating) || null,
-      body: c.body || '', created_at: c.at || nowISO(), data: c };
+      body: c.body || '', created_at: c.at || nowISO(),
+      data: Object.assign({}, c, { studentName: ((getStudent(c.studentId) || {}).name || '') }) };
   });
   if (myRevs.length) jobs.push( sbRest('reviews?on_conflict=id', 'POST', myRevs, { Prefer: 'resolution=ignore-duplicates' }));
 
@@ -3130,7 +3131,7 @@ function viewPublicTeacher(slug) {
         var st = getStudent(c.studentId) || {};
         var stars = '';
         for (var i = 1; i <= 5; i++) stars += (i <= Number(c.rating || 0) ? '★' : '☆');
-        return '<article class="pv-a-rev"><div class="pv-a-rev-t"><b>' + esc(st.name || 'طالب') + '</b>' +
+        return '<article class="pv-a-rev"><div class="pv-a-rev-t"><b>' + esc(c.studentName || st.name || 'طالب') + '</b>' +
           (c.rating ? '<span class="pv-a-stars">' + stars + '</span>' : '') + '</div>' +
           '<p>' + esc(c.body || '') + '</p></article>';
       }).join('') + '</section>';
