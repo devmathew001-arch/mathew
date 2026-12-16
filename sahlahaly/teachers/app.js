@@ -2585,7 +2585,7 @@ function studentRegisterForm(teacher, d) {
     errFor('signup') +
     '<div class="form-actions wiz-actions">' +
       (step > 1 ? '<button type="button" class="btn btn-glass" data-act="sw-back">السابق</button>' : '') +
-      (step < 5 ? '<button type="button" class="btn btn-solid" data-act="sw-next">التالي</button>'
+      (at < seq.length - 1 ? '<button type="button" class="btn btn-solid" data-act="sw-next">التالي</button>'
                 : '<button class="btn btn-solid" type="submit">ابعت طلبك للمدرس</button>') +
     '</div>' +
     '<p class="req-line">الزرار ده بيبعت طلبك للمدرس، وهو اللي بيقبله. مش بيتعمل حساب غير لما يقبله.</p>' +
