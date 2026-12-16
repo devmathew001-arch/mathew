@@ -2713,3 +2713,18 @@ html[data-theme="dark"] .more-sheet a:hover{background:rgba(255,255,255,.06)!imp
   html body.s-shell .app-main{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 html[data-theme="dark"] body.s-shell #app-tabs{border-left:1.5px solid rgba(255,255,255,.08)!important}
+/* a wide card owns two columns of the section grid; on one column it is just a card */
+html body.s-shell .app-main > .t-card.wide{grid-column:span 2!important}
+@media (max-width:1279px) and (min-width:901px){
+  html body.s-shell .app-main > .t-card.wide{grid-column:1/-1!important}
+}
+@media (max-width:900px){
+  html body.s-shell .app-main > .t-card.wide{grid-column:1/-1!important}
+}
+.big-stat{display:flex;align-items:baseline;gap:10px;margin:2px 0 12px}
+.big-stat b{font-size:1.9rem;line-height:1;font-weight:800;color:#312E81;letter-spacing:-.02em}
+.big-stat b i{font-style:normal;font-size:.95rem;color:#64748B;font-weight:700}
+.big-stat span{font-size:.84rem;color:#475569}
+html[data-theme="dark"] body.s-shell .big-stat b{color:#C7D2FE!important}
+html[data-theme="dark"] body.s-shell .big-stat b i{color:#8A97B0!important}
+html[data-theme="dark"] body.s-shell .big-stat span{color:#A9B4CC!important}

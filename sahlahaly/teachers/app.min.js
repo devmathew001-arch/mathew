@@ -6780,8 +6780,86 @@ function sWork(s) {
       '</div></div></div>';
   }
 
-  return '<section class="t-card"><h3>الامتحانات</h3>' + (exams.length ? exams.map(function (e) { return card(e, 'exam'); }).join('') : emptyBox('مفيش امتحانات', '')) + '</section>' +
-         '<section class="t-card"><h3>الواجبات</h3>' + (hws.length ? hws.map(function (h) { return card(h, 'homework'); }).join('') : emptyBox('مفيش واجبات', '')) + '</section>';
+  /* one section per box: the student asked for a grid of cards, not a long page */
+  function box(o) {
+    return '<section class="t-card' + (o.wide ? ' wide' : '') + '">' +
+      '<div class="card-head"><h3>' + esc(o.title) + '</h3>' +
+        (o.count ? '<span class="pill ' + (o.tone || '') + '">' + esc(String(o.count)) + '</span>' : '') +
+      '</div>' + o.body +
+      (o.action ? '<div class="form-actions" style="margin-top:10px">' + o.action + '</div>' : '') +
+      '</section>';
+  }
+
+  /* attendance */
+  var past = sLessonsVisible(s).filter(function (l) { return parseTS(l.startsAt) < new Date(); });
+  var attRows = past.map(function (l) { var a = attendanceFor(l.id, s.id); return a ? { l: l, a: a } : null; }).filter(Boolean)
+    .sort(function (a, b) { return byDate(b.l.startsAt, a.l.startsAt); });
+  var attended = attRows.filter(function (x) { return x.a.status === 'present' || x.a.status === 'late'; }).length;
+  var attPct = past.length ? Math.round(attended / past.length * 100) : 0;
+  var attBody = attRows.length
+    ? '<div class="big-stat"><b>' + attPct + '%</b><span>حضرت ' + attended + ' من ' + past.length + ' حصة</span></div>' +
+      attRows.slice(0, 3).map(function (x) {
+        return '<div class="att-row"><div class="grow"><b>' + esc(x.l.title) + '</b><p>' + esc(when(x.l.startsAt)) + '</p></div>' +
+          '<span class="pill ' + (x.a.status === 'absent' ? 'bad' : x.a.status === 'late' ? 'warn' : 'ok') + '">' +
+          (x.a.status === 'present' ? 'حاضر' : x.a.status === 'late' ? 'متأخر' : 'غايب') + '</span></div>';
+      }).join('')
+    : emptyBox('مفيش حضور مسجل', 'أول حصة تحضرها هتظهر هنا.');
+
+  /* grades */
+  var subs = db.subs.filter(function (x) { return x.studentId === s.id; });
+  var gGot = 0, gMax = 0;
+  subs.forEach(function (x) {
+    var w = x.kind === 'exam' ? getExam(x.refId) : getHw(x.refId);
+    if (!w) return;
+    gGot += (Number(x.autoScore) || 0) + (Number(x.teacherScore) || 0);
+    gMax += (w.questions || []).reduce(function (a, q) { return a + (Number(q.points) || 1); }, 0);
+  });
+  var gradeBody = subs.length
+    ? '<div class="big-stat"><b>' + gGot + '<i>/' + gMax + '</i></b><span>مجموع درجاتك في ' + subs.length + ' تسليم</span></div>'
+    : emptyBox('مفيش درجات لسه', 'لما تسلّم امتحان أو واجب، درجتك تظهر هنا.');
+
+  /* invoices */
+  var reqs = (db.payReqs || []).filter(function (r) { return r.studentId === s.id; });
+  var pendingPay = reqs.filter(function (r) { return r.status === 'pending'; }).length;
+  var invBody = (reqs.length || s.blocked)
+    ? (s.blocked ? '<p class="muted-line">حسابك مقفول لحد ما الدفع يتأكد.</p>' : '') +
+      (pendingPay ? '<p class="muted-line">عندك ' + pendingPay + ' تحويل مستني تأكيد المدرس.</p>' : '') +
+      (reqs.length ? '<p class="muted-line">آخر تحويل: ' + esc(when(reqs[reqs.length - 1].at)) + '</p>' : '')
+    : emptyBox('مفيش فواتير لحد دلوقتي', 'لو المدرس طلب دفع، هتلاقي التفاصيل هنا.');
+
+  /* upcoming lessons + announcements */
+  var upcoming = sLessonsVisible(s).filter(function (l) { return parseTS(l.startsAt) > new Date(); }).sort(function (a, b) { return byDate(a.startsAt, b.startsAt); });
+  var nextBody = upcoming.length
+    ? upcoming.slice(0, 3).map(function (l) {
+        return '<div class="row-item"><div class="grow"><h4>' + esc(l.title) + '</h4><p>' + esc(when(l.startsAt)) + '</p></div>' +
+          '<a class="btn btn-glass btn-sm" href="#/student/lessons">افتح</a></div>';
+      }).join('')
+    : emptyBox('مفيش حصة جاية', 'لما المدرس ينزل حصة، هتلاقيها هنا.');
+
+  var anns = db.announcements.filter(function (a) {
+    if (a.teacherId !== s.teacherId) return false;
+    if (!a.groupId) return true;
+    if (studentGroupIds(s).indexOf(a.groupId) > -1) return true;
+    return String(a.groupId) === String(s.grade || '');
+  }).sort(function (a, b) { return byDate(b.at, a.at); });
+  var annBody = anns.length
+    ? anns.slice(0, 3).map(function (a) {
+        return '<div class="row-item"><div class="grow"><h4>' + esc(a.title) + '</h4><p>' + esc(String(a.body || '').slice(0, 90)) + '</p>' +
+          '<div class="meta"><span>' + esc(when(a.at)) + '</span></div></div></div>';
+      }).join('')
+    : emptyBox('مفيش إعلانات', 'إعلانات المدرس هتظهر هنا أول ما ينزلها.');
+
+  return box({ title: 'الامتحانات', wide: true, count: exams.length || '', tone: exams.length ? 'warn' : '',
+      body: exams.length ? exams.map(function (e) { return card(e, 'exam'); }).join('') : emptyBox('مفيش امتحانات', 'امتحانات المدرس هتظهر هنا أول ما ينزلها.') }) +
+    box({ title: 'الواجبات', count: hws.length || '', tone: hws.length ? 'warn' : '',
+      body: hws.length ? hws.map(function (h) { return card(h, 'homework'); }).join('') : emptyBox('مفيش واجبات', 'الواجبات اللي المدرس ينزلها هتلاقيها هنا.') }) +
+    box({ title: 'الحضور', body: attBody }) +
+    box({ title: 'الدرجات', body: gradeBody,
+      action: '<a class="btn btn-glass btn-sm" href="#/student/grades">درجاتي</a>' }) +
+    box({ title: 'الفواتير', count: pendingPay || '', tone: pendingPay ? 'warn' : '', body: invBody,
+      action: '<a class="btn btn-glass btn-sm" href="#/student/pay">الدفع</a>' }) +
+    box({ title: 'الحصص الجاية', count: upcoming.length || '', body: nextBody }) +
+    box({ title: 'إعلانات المدرس', count: anns.length || '', body: annBody });
 }
 
 function sGrades(s, heading, whoWord) {
