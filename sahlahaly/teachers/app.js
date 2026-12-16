@@ -3304,7 +3304,7 @@ function tLive(t) {
     }
     return '<h4 class="sec-t">' + x.label + '</h4>' + x.rows.map(function (l) { return row(l, x.status, x.tone); }).join('');
   }).join('');
-  var list = '<section class="t-card"><div class="card-head"><h3>الحصص المباشرة</h3><span class="pill">' + all.length + '</span></div>' +
+  var list = '<section class="t-card page-fill"><div class="card-head"><h3>الحصص المباشرة</h3><span class="pill">' + all.length + '</span></div>' +
     '<p class="muted-line">كل حصة مباشرة ليها غرفة على Google Meet، واللينك بيظهر للطالب في صفحته.</p>' +
     liveBody +
   '</section>';
@@ -3517,7 +3517,7 @@ function tStaff(t) {
   '</section>';
 
   var permRows = [['students', 'الطلبة'], ['exams', 'الامتحانات'], ['messages', 'الرسائل'], ['payments', 'المدفوعات'], ['reports', 'التقارير']];
-  var listCard = '<section class="t-card"><div class="card-head"><h3>الفريق وصلاحياته</h3>' +
+  var listCard = '<section class="t-card page-fill"><div class="card-head"><h3>الفريق وصلاحياته</h3>' +
       '<span class="pill">' + staff.length + '</span></div>' +
     (shownStaff.length ? shownStaff.map(function (m) {
       var p = m.perms || {};
@@ -3590,7 +3590,7 @@ function tHelp(t) {
     }).join('') +
   '</section>';
 
-  var mineCard = '<section class="t-card" id="help-list"><div class="card-head"><h3>طلباتك' + (sf === 'open' ? ' · المفتوحة' : '') + '</h3><span class="pill">' + shownReqs.length + '</span></div>' +
+  var mineCard = '<section class="t-card page-fill" id="help-list"><div class="card-head"><h3>طلباتك' + (sf === 'open' ? ' · المفتوحة' : '') + '</h3><span class="pill">' + shownReqs.length + '</span></div>' +
     (shownReqs.length ? shownReqs.slice(0, 8).map(function (r) {
       var topics = { account: 'حساب أو دخول', students: 'طلبة أو طلبات', payments: 'مدفوعات أو اشتراك', exams: 'امتحانات أو تصحيح', other: 'حاجة تانية' };
       return '<div class="att-row"><div class="grow"><b>' + esc(topics[r.topic] || r.topic) + '</b>' +
@@ -4572,7 +4572,7 @@ function tRequests(t) {
       '</span></div>';
   }
   if (rsf === 'rejected') {
-    return accNote + stats + '<section class="t-card"><div class="card-head"><h3>طلبات اترفضت</h3>' +
+    return accNote + stats + '<section class="t-card page-fill"><div class="card-head"><h3>طلبات اترفضت</h3>' +
       '<span class="pill">' + rejected.length + '</span></div>' +
       (rejected.length ? rejected.slice(0, 20).map(function (r) {
         return '<div class="att-row"><div class="grow"><b>' + esc(r.name) + '</b><p>' + esc(when(r.at)) + '</p></div>' +
@@ -4581,7 +4581,7 @@ function tRequests(t) {
         '<div class="form-actions" style="margin-top:10px"><button type="button" class="btn btn-solid btn-sm" data-act="stat-filter" data-id="pending">اعرض المستنية</button></div>') +
       '</section>';
   }
-  var html = accNote + stats + '<section class="t-card">' +
+  var html = accNote + stats + '<section class="t-card page-fill">' +
     '<div class="card-head"><h3>طلبات التسجيل</h3><span class="pill ' + (pending.length ? 'warn' : 'ok') + '">' + pending.length + ' مستني</span></div>' +
     '<p class="muted-line">الطالب بيبعت طلب، وإنت اللي بتقبله. مش بيتعمل حساب غير لما توافق.</p>' +
     (planAtCap(t) ? '<p class="warn-line">وصلت لحد خطتك: ' + planOf(t).cap + ' طالب. الطلبات الجديدة بتستنى هنا، وتقدر تترقّى من <a href="#/teacher/settings">الإعدادات</a>.</p>' : '');
@@ -5044,7 +5044,7 @@ function tGrading(t) {
   var shownQ = sf === 'exam' ? queue.filter(function (x) { return x.sub.kind === 'exam'; })
     : sf === 'hw' ? queue.filter(function (x) { return x.sub.kind !== 'exam'; })
     : queue;
-  var html = '<section class="t-card"><div class="card-head">' +
+  var html = '<section class="t-card page-fill"><div class="card-head">' +
       '<div><h3>تصحيح</h3><p class="card-sub">كل تسليم مستني منك، امتحانات وواجبات في مكان واحد. حط الدرجة واضغط تسليم الدرجات، والطالب يشوفها على طول.</p></div>' +
       '<span class="pill ' + (queue.length ? 'warn' : 'ok') + '">' + queue.length + '</span></div>' +
     '<div class="stats s3" style="margin-top:6px">' +
@@ -6363,7 +6363,7 @@ function tAnns(t) {
   }
 
   var items = stageThreadItems(cur, t.id);
-  var thread = '<section class="t-card"><div class="card-head"><h3>شات ' + esc(cur) + '</h3>' +
+  var thread = '<section class="t-card page-fill"><div class="card-head"><h3>شات ' + esc(cur) + '</h3>' +
     '<span class="pill">' + groupStudents(cur).length + ' طالب</span></div>' +
     '<div class="chat-thread st-thread" id="ann-thread">' +
       (items.length ? items.map(function (x) { return threadItemHtml(x, 'teacher', cur); }).join('')
@@ -6383,7 +6383,7 @@ function tAnns(t) {
 
   /* each card shows the thing it counts */
   if (asf === 'anns') {
-    return stats + '<section class="t-card"><div class="card-head"><h3>كل الإعلانات</h3><span class="pill">' + anns.length + '</span></div>' +
+    return stats + '<section class="t-card page-fill"><div class="card-head"><h3>كل الإعلانات</h3><span class="pill">' + anns.length + '</span></div>' +
       (anns.length ? oldRows : emptyBox('مفيش إعلانات لسه', 'أول إعلان تنشره هيظهر هنا، وفي شات مرحلته كمان.')) +
       '<div class="form-actions" style="margin-top:10px"><button type="button" class="btn btn-solid btn-sm" data-act="new-ann">إعلان جديد</button></div>' +
     '</section>';

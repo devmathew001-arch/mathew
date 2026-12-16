@@ -3024,3 +3024,11 @@ body.s-shell #app > section.t-card,body.app-body #app > section.t-card{height:au
 
 .stats button.stat-btn{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .stats button.stat-btn.stat-on{box-shadow:inset 0 0 0 2px currentColor;border-radius:16px}
+
+/* every teacher page fills the screen on desktop: the main card takes the
+   height that is left, and an empty state sits in the middle of it */
+@media (min-width:900px){
+  body.app-body:not(.s-shell) #app > section.t-card.page-fill{min-height:calc(100vh - 300px);display:flex;flex-direction:column}
+  body.app-body:not(.s-shell) #app > section.t-card.page-fill > .empty{margin:auto 0;padding-top:34px;padding-bottom:34px}
+  body.app-body:not(.s-shell) #app > section.t-card.page-fill .req-empty{margin:auto 0}
+}
