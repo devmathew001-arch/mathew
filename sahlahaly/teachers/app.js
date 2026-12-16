@@ -77,10 +77,11 @@ function until(iso) {
   var ms = parseTS(iso).getTime() - Date.now();
   if (isNaN(ms)) return '';
   var abs = Math.abs(ms), h = Math.round(abs / 36e5);
-  var ar = function (n) { return String(n).replace(/[0-9]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.charAt(Number(c)); }); };
-  var body = h < 1 ? ar(Math.max(1, Math.round(abs / 6e4))) + ' دقيقة'
-           : h < 48 ? ar(h) + ' ساعة'
-           : ar(Math.round(h / 24)) + ' يوم';
+  /* the app counts and dates in latin digits everywhere: the countdown follows
+     the same system so one card never mixes two */
+  var body = h < 1 ? Math.max(1, Math.round(abs / 6e4)) + ' دقيقة'
+           : h < 48 ? h + ' ساعة'
+           : Math.round(h / 24) + ' يوم';
   return ms >= 0 ? 'باقي ' + body : 'فاته ' + body;
 }
 function fmtSize(n) {
