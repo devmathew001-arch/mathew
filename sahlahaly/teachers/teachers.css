@@ -3028,7 +3028,10 @@ body.s-shell #app > section.t-card,body.app-body #app > section.t-card{height:au
 /* every teacher page fills the screen on desktop: the main card takes the
    height that is left, and an empty state sits in the middle of it */
 @media (min-width:900px){
-  body.app-body:not(.s-shell) #app > section.t-card.page-fill{min-height:calc(100vh - 300px);display:flex;flex-direction:column}
-  body.app-body:not(.s-shell) #app > section.t-card.page-fill > .empty{margin:auto 0;padding-top:34px;padding-bottom:34px}
-  body.app-body:not(.s-shell) #app > section.t-card.page-fill .req-empty{margin:auto 0}
+  body.app-body:not(.s-shell) #app > section.t-card.page-fill,
+  body.app-body:not(.s-shell) #app > .t-split > section.t-card.page-fill{min-height:calc(100vh - 190px);display:flex;flex-direction:column}
+  body.app-body:not(.s-shell) #app > .t-split{align-items:stretch}
+  body.app-body:not(.s-shell) #app > section.t-card.page-fill > .empty,
+  body.app-body:not(.s-shell) #app > .t-split > section.t-card.page-fill > .empty{margin:auto 0;padding-top:34px;padding-bottom:34px}
+  body.app-body:not(.s-shell) #app .page-fill .req-empty{margin:auto 0}
 }
