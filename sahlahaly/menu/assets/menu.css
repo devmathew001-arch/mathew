@@ -449,7 +449,7 @@ footer.site-foot{border-top:1px solid var(--line);margin-top:60px;padding-block:
 .swatch input[type=color]{width:52px;height:34px;flex:none;padding:0;border:none;border-radius:9px;background:none;cursor:pointer}
 .swatch input[type=color]::-webkit-color-swatch-wrapper{padding:0}
 .swatch input[type=color]::-webkit-color-swatch{border:none;border-radius:9px}
-.swatch .hex{flex:1;min-width:0;border:none;background:none;padding:0;height:auto;font-family:var(--font-en);
+.swatch .hex{flex:1;min-width:0;border:none;background:none;padding:0;height:auto;font-family:var(--font-en);direction:ltr;text-align:left;unicode-bidi:isolate;
   font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--text)}
 .swatch .hex:focus{box-shadow:none;background:none}
 

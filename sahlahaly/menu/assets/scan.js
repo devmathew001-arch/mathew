@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — staff loyalty scanner (needs a signed-in staff session) */
-import * as L from './lib.js?v=28';
+import * as L from './lib.js?v=29';
 
 const { ic, esc, money, num, t } = L;
 const app = document.getElementById('app');

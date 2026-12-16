@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=28';
+import * as L from './lib.js?v=29';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable } = ctx;
@@ -449,7 +449,7 @@ export function moreViews(ctx) {
     const swatch = (id, label, val) => `<div class="field"><label>${label}</label>
         <div class="swatch">
           <input type="color" id="${id}" value="${esc(val)}">
-          <input class="hex" id="${id}_hex" value="${esc(val)}" spellcheck="false" maxlength="7">
+          <input class="hex" id="${id}_hex" value="${esc(val)}" spellcheck="false" maxlength="7" dir="ltr">
         </div></div>`;
     host.innerHTML = `<div class="form-page">
       <section class="card">
