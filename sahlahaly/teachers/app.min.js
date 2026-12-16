@@ -85,8 +85,8 @@ function until(iso) {
 function fmtSize(n) {
   n = n || 0;
   if (n < 1024) return n + ' بايت';
-  if (n < 1048576) return Math.round(n / 1024) + ' كيلو';
-  return (n / 1048576).toFixed(1) + ' ميجا';
+  if (n < 1048576) return Math.round(n / 1024) + ' ك.ب';
+  return (n / 1048576).toFixed(1) + ' م.ب';
 }
 function dtLocal(iso) {
   if (!iso) return '';
@@ -1450,10 +1450,10 @@ function paperHtml(p, label) {
   var u = String(p.url || '');
   var isImg = /^data:image/i.test(u) || /\.(jpg|jpeg|png|webp|heic)$/i.test(u.split('?')[0]);
   if (isImg) {
-    return '<figure class="paper-shot"><img src="' + esc(u) + '" alt="' + esc(label) + '" loading="lazy" />' +
-      '<a class="btn btn-glass btn-sm" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(label) + ' بالحجم الكامل</a></figure>';
+    return '<div class="paper-wrap"><img src="' + esc(u) + '" alt="' + esc(label) + '" /></div>' +
+      '<div class="paper-act"><a class="btn btn-glass btn-sm" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(label) + ' بالحجم الكامل</a></div>';
   }
-  return '<a class="btn btn-glass btn-sm" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(label) + '</a>';
+  return '<div class="paper-act"><a class="btn btn-glass btn-sm" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(label) + '</a></div>';
 }
 function answerUrl(fileId) {
   var f = fileId ? getFile(fileId) : null;
@@ -2022,7 +2022,7 @@ function fileSlot(id, label, hint, currentId, extraAttr) {
 /* paper answers arrive as a photo of the sheet: one button opens the camera
    straight away, the other picks a file that is already on the phone */
 function answerSlot(label, hint) {
-  return '<div class="field-block"><label>' + esc(label) + '</label>' +
+  return '<div class="field-block">' + (label ? '<label>' + esc(label) + '</label>' : '') +
     '<div class="upload upload-answer">' +
       '<label class="btn btn-solid btn-sm" for="answerCam">صوّر الورقة</label>' +
       '<input type="file" id="answerCam" data-file="answerFile" accept="image/*" capture="environment" style="display:none" />' +
@@ -7231,12 +7231,12 @@ function viewTakeExam(id) {
 
   if (exam.type === 'paper') {
     var paper = paperSrc(exam);
-    html += '<section class="t-card"><h3>ورقة الامتحان</h3>' +
-      (paper ? paperHtml(paper, 'افتح ورقة الامتحان') : '<p class="muted-line">المدرس مرفعش الورقة لسه.</p>') +
+    html += '<section class="t-card paper-card"><h3 class="paper-h">ورقة الامتحان</h3>' +
+      (paper ? paperHtml(paper, 'افتح ورقة الامتحان') : '<p class="muted-line" style="padding:0 16px 14px">المدرس مرفعش الورقة لسه.</p>') +
       '<form data-form="submit-exam" data-id="' + esc(exam.id) + '" novalidate style="margin-top:12px">' +
         '<div class="field-block"><label>إجابتك</label><textarea name="answerText" rows="6" placeholder="اكتب إجاباتك هنا"></textarea>' +
         '<p class="fhint">أي طريقة تنفع: تكتب هنا، أو تحل في الورق وتصوّرها وترفعها.</p></div>' +
-        answerSlot('ورقتك المصوّرة', 'صوّر الورقة اللي حليتها، أو ارفع صورة أو PDF') +
+        answerSlot('', 'صوّر الورقة اللي حليتها، أو ارفع صورة أو PDF') +
         '<div class="form-actions"><button class="btn btn-solid" type="submit">سلّم</button></div>' +
       '</form></section>';
     return html;
@@ -7272,7 +7272,7 @@ function viewTakeHw(id) {
 
   if (hw.type === 'paper') {
     var paper = paperSrc(hw);
-    html += '<section class="t-card"><h3>الواجب</h3>' +
+    html += '<section class="t-card paper-card"><h3 class="paper-h">الواجب</h3>' +
       (paper ? paperHtml(paper, 'افتح ورقة الواجب') : '') +
       '<form data-form="submit-hw" data-id="' + esc(hw.id) + '" novalidate style="margin-top:12px">' +
         '<div class="field-block"><label>حلّك</label><textarea name="answerText" rows="6" placeholder="اكتب حلّك هنا"></textarea>' +

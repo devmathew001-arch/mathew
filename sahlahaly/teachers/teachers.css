@@ -2886,3 +2886,9 @@ html body .glass-top.on{opacity:1!important;transform:none!important;pointer-eve
 .upload-answer .fname{margin-inline-start:2px}
 .paper-shot{margin:0 0 12px;display:grid;gap:8px;justify-items:start}
 .paper-shot img{max-width:100%;max-height:520px;border-radius:14px;border:1px solid rgba(120,130,160,.28);background:#fff}
+/* the paper is the point of this screen: it fills the card like a sheet */
+.paper-card{padding:0!important;overflow:hidden}
+.paper-card .paper-h{margin:0;padding:14px 16px 12px}
+.paper-wrap{background:#fff;border-block:1px solid rgba(120,130,160,.18)}
+.paper-wrap img{display:block;width:100%;max-height:74vh;object-fit:contain;background:#fff}
+.paper-act{padding:12px 16px 14px;display:flex;flex-wrap:wrap;gap:8px}
