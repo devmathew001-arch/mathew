@@ -550,7 +550,8 @@ export function wireImageFields(container) {
 /* ----------------------------------------------------------------- charts */
 export function areaChart(data, { height = 220, currency = 'EGP' } = {}) {
   if (!data || !data.length) return `<div class="empty">${ic('chart')}<b>${t('empty_title')}</b></div>`;
-  const w = 900, h = height, pad = 40;
+  const narrow = typeof window !== 'undefined' && window.innerWidth < 640;
+  const w = narrow ? 360 : 900, h = height, pad = narrow ? 34 : 40;
   const peak = Math.max(...data.map(d => +d.value || 0), 1);
   const max = peak * 1.16; /* headroom so the tallest point never touches the card edge */
   const stepX = (w - pad * 2) / Math.max(data.length - 1, 1);
@@ -558,16 +559,16 @@ export function areaChart(data, { height = 220, currency = 'EGP' } = {}) {
   const pts = data.map((d, i) => [pad + i * stepX, y(+d.value || 0)]);
   const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
   const area = `${line} L ${pts[pts.length - 1][0].toFixed(1)} ${h - pad} L ${pad} ${h - pad} Z`;
-  const ticks = peak < 4 ? Math.max(Math.ceil(peak), 1) : 4;
+  const ticks = narrow ? 2 : (peak < 4 ? Math.max(Math.ceil(peak), 1) : 4);
   let grid = '', labels = '';
   for (let i = 0; i <= ticks; i++) {
     const v = (max / ticks) * i, yy = y(v);
     grid += `<line class="grid-line" x1="${pad}" y1="${yy}" x2="${w - pad}" y2="${yy}"/>`;
     labels += `<text class="axis" x="${pad - 8}" y="${yy + 3}" text-anchor="end">${nf.format(Math.round(v))}</text>`;
   }
-  const step = Math.ceil(data.length / 8);
+  const step = Math.ceil(data.length / (narrow ? 4 : 8));
   data.forEach((d, i) => {
-    if (i % step === 0 || i === data.length - 1)
+    if (i % step === 0 || (i === data.length - 1 && (data.length - 1) % step !== 0))
       labels += `<text class="axis" x="${pad + i * stepX}" y="${h - 8}" text-anchor="middle">${esc(d.label)}</text>`;
   });
   return `<svg class="chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="height:${h}px">
