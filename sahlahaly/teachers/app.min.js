@@ -6081,7 +6081,7 @@ function socialCard(t) {
   return '<section class="t-card"><div class="card-head"><h3>روابط السوشيال ميديا</h3></div>' +
     '<p class="muted-line">بتظهر في أسفل صفحتك العامة. سيب الخانة فاضية لو مفيش حساب.</p>' +
     '<form data-form="social-save" novalidate>' +
-    '<div class="social-grid">' + SOCIAL_KEYS.map(function (k) { return field({ name: 'so_' + k[0], label: k[1], placeholder: 'https://', value: so[k[0]] || '' }); }).join('') + '</div>' +
+    '<div class="social-grid">' + SOCIAL_KEYS.map(function (k) { return field({ name: 'so_' + k[0], label: k[1], placeholder: 'https://', value: so[k[0]] || '', attrs: 'dir="ltr" spellcheck="false" autocomplete="off"' }); }).join('') + '</div>' +
     '<div class="form-actions"><button class="btn btn-solid btn-sm" type="submit">احفظ الروابط</button></div></form></section>';
 }
 /* ---------- his page on the site: everything editable in one place ---------- */
@@ -6176,11 +6176,11 @@ function tSettings(t) {
   else if (tab === 'reg') body = regFormCard(t);
   else if (tab === 'plan') body = '<section class="t-card">' + planCardVisa(t) + '</section>';
   else body = faqCard(t);
-  return '<section class="pg-head"><div class="pg-head-t"><h1>الإعدادات</h1>' +
-      '<p>كل حاجة في مكانها: حسابك، صفحتك، تحصيلك، وتسجيل الطلبة.</p></div></section>' +
+  return '<section class="pg-head set-head"><div class="pg-head-t"><h1>الإعدادات</h1>' +
+      '<p>كل حاجة في مكانها: حسابك، صفحتك، تحصيلك، وتسجيل الطلبة.</p></div>' +
     '<div class="set-tabs">' + tabs.map(function (x) {
       return '<button type="button" class="set-tab' + (tab === x[0] ? ' on' : '') + '" data-act="set-tab" data-kind="' + x[0] + '">' + x[1] + '</button>';
-    }).join('') + '</div>' +
+    }).join('') + '</div></section>' +
     '<div class="set-stack' + (tab === 'account' ? ' acct' : '') + '">' + body + '</div>';
 }
 
@@ -6277,16 +6277,16 @@ function tSettingsBody(t) {
         }).join('') +
       '</div>' +
       '<div data-when="perLesson"' + ((t.pay || {}).model === 'perLesson' ? '' : ' hidden') + '>' +
-        field({ name: 'perLesson', label: 'سعر الحصة (ج.م)', type: 'number', value: (t.pay || {}).perLesson || '' }) +
+        field({ name: 'perLesson', label: 'سعر الحصة (ج.م)', type: 'number', value: (t.pay || {}).perLesson || '', placeholder: 'مثال: 150' }) +
       '</div>' +
       '<div data-when="monthly"' + ((t.pay || {}).model === 'monthly' ? '' : ' hidden') + '>' +
-        field({ name: 'monthly', label: 'الاشتراك الشهري (ج.م)', type: 'number', value: (t.pay || {}).monthly || '' }) +
+        field({ name: 'monthly', label: 'الاشتراك الشهري (ج.م)', type: 'number', value: (t.pay || {}).monthly || '', placeholder: 'مثال: 1200' }) +
       '</div>' +
       '<div data-when="term"' + ((t.pay || {}).model === 'term' ? '' : ' hidden') + '>' +
         '<div class="form-grid2">' +
           field({ name: 'termFrom', label: 'الترم من', type: 'date', value: ((t.pay || {}).term || {}).from || '' }) +
           field({ name: 'termTo', label: 'الترم لـ', type: 'date', value: ((t.pay || {}).term || {}).to || '' }) +
-          field({ name: 'termPrice', label: 'سعر الترم (ج.م)', type: 'number', value: ((t.pay || {}).term || {}).price || '' }) +
+          field({ name: 'termPrice', label: 'سعر الترم (ج.م)', type: 'number', value: ((t.pay || {}).term || {}).price || '', placeholder: 'مثال: 4000' }) +
         '</div>' +
       '</div>' +
       '<div class="form-actions"><button class="btn btn-solid" type="submit">احفظ طريقة الدفع</button></div>' +
