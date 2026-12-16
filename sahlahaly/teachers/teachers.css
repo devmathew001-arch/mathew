@@ -2892,3 +2892,16 @@ html body .glass-top.on{opacity:1!important;transform:none!important;pointer-eve
 .paper-wrap{background:#fff;border-block:1px solid rgba(120,130,160,.18)}
 .paper-wrap img{display:block;width:100%;max-height:74vh;object-fit:contain;background:#fff}
 .paper-act{padding:12px 16px 14px;display:flex;flex-wrap:wrap;gap:8px}
+/* one card per question, showing only what its type needs */
+.q-card{border:1px solid var(--glass-border);border-radius:16px;padding:12px 14px;margin:10px 0;background:rgba(255,255,255,.45)}
+.q-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.q-card-head b{font-size:.92rem}
+.q-type-sel{min-height:38px;border-radius:12px;border:1px solid var(--glass-border);background:transparent;color:inherit;padding:0 10px;font:inherit}
+.q-text{width:100%;min-height:58px;border-radius:12px;border:1px solid var(--glass-border);background:transparent;color:inherit;padding:10px 12px;font:inherit;resize:vertical}
+.q-opts{display:grid;gap:8px;margin:8px 0}
+.q-opt{display:flex;align-items:center;gap:8px}
+.q-opt-n{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.74rem;background:rgba(120,130,160,.16);flex:none}
+.q-opt input{flex:1;min-height:40px;border-radius:12px;border:1px solid var(--glass-border);background:transparent;color:inherit;padding:0 12px;font:inherit}
+.q-tf{display:flex;gap:8px;margin-top:8px}
+.q-tf-opt{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:12px;border:1px solid var(--glass-border);cursor:pointer;font-size:.9rem}
+html[data-theme=dark] .q-card{background:rgba(255,255,255,.05)}

@@ -4488,7 +4488,10 @@ function declineRequest(id) {
 
 /* ---------- exams + homework ---------- */
 
-function isManual(q) { return q.type === 'short' || q.type === 'fill' || q.type === 'long' || q.type === 'essay' || q.type === 'file'; }
+function isManual(q) {
+  if (q.type === 'mcq' && (q.answer === undefined || q.answer === null || q.answer === '')) return true;
+  return q.type === 'short' || q.type === 'fill' || q.type === 'long' || q.type === 'essay' || q.type === 'file';
+}
 function qTypeLabel(q) {
   return q.type === 'mcq' ? 'اختيار من متعدد' : q.type === 'tf' ? 'صح أو غلط' : q.type === 'short' ? 'إجابة قصيرة'
     : q.type === 'fill' ? 'أكمل' : q.type === 'file' ? 'مشروع — رفع ملف' : 'إجابة طويلة';
@@ -4616,6 +4619,49 @@ function sHandouts(s) {
       }).join('') + '</section>';
   }).join('');
 }
+/* the teacher sets how many questions, then each question picks a type and
+   shows only that type's fields: أكمل (text), اختيار (text + options),
+   صح وغلط (text + which one is right), مقالي (text) */
+function qOptHTML(i, k) {
+  return '<div class="q-opt"><span class="q-opt-n">' + k + '</span>' +
+    '<input type="text" name="qopt-' + i + '-' + k + '" placeholder="الاختيار ' + k + '" /></div>';
+}
+function qCardHTML(i) {
+  return '<div class="q-card" data-qcard="' + i + '">' +
+    '<div class="q-card-head"><b>سؤال ' + i + '</b>' +
+      '<select name="qtype-' + i + '" class="q-type-sel" onchange="window.__qt(this)">' +
+        '<option value="blank">أكمل</option><option value="mcq">اختيار</option>' +
+        '<option value="tf">صح وغلط</option><option value="essay">مقالي</option>' +
+      '</select></div>' +
+    '<textarea class="q-text" name="qtext-' + i + '" rows="2" placeholder="اكتب السؤال"></textarea>' +
+    '<div data-qf="mcq" hidden><div class="q-opts">' + qOptHTML(i, 1) + qOptHTML(i, 2) + qOptHTML(i, 3) + '</div>' +
+      '<button type="button" class="btn btn-glass btn-sm" data-act="add-opt" data-q="' + i + '">إضافة اختيار</button></div>' +
+    '<div data-qf="tf" hidden><div class="q-tf">' +
+      '<label class="q-tf-opt"><input type="radio" name="qtf-' + i + '" value="true" checked /><span>صح</span></label>' +
+      '<label class="q-tf-opt"><input type="radio" name="qtf-' + i + '" value="false" /><span>غلط</span></label>' +
+    '</div></div>' +
+  '</div>';
+}
+function qCardsHTML(n) {
+  var out = '';
+  for (var i = 1; i <= n; i++) out += qCardHTML(i);
+  return out;
+}
+window.__qt = function (sel) {
+  var card = sel.closest ? sel.closest('[data-qcard]') : null;
+  if (!card) return;
+  var t = sel.value;
+  Array.prototype.forEach.call(card.querySelectorAll('[data-qf]'), function (b) {
+    b.hidden = b.getAttribute('data-qf') !== t;
+  });
+};
+function qAddOpt(btn) {
+  var i = btn.getAttribute('data-q');
+  var box = btn.parentElement.querySelector('.q-opts');
+  if (!box) return;
+  box.insertAdjacentHTML('beforeend', qOptHTML(i, box.children.length + 1));
+}
+
 function tWork(t, kind) {
   var isExam = kind === 'exam';
   var p = routeParts();
@@ -4656,6 +4702,10 @@ function tWork(t, kind) {
         '<div data-when="students" hidden><div class="check-list">' + myStudents(t.id).map(function (st) {
             return '<label class="check-row"><input type="checkbox" name="targetStudent" value="' + esc(st.id) + '" /><span>' + esc(st.name) + (st.grade ? ' · ' + esc(st.grade) : '') + '</span></label>';
           }).join('') + '</div>' + errFor('targets') + '</div>' +
+        '<div data-when-type="electronic">' +
+          field({ name: 'qcount', label: 'عدد الأسئلة', type: 'number', value: '3', hint: 'حدد العدد، وبعدها لكل سؤال تختار نوعه وتحط اللي نوعه محتاجه بس.' }) +
+          '<div id="qcards">' + qCardsHTML(3) + '</div>' +
+        '</div>' +
         selectField({ name: 'lessonId', label: 'تابع لحصة (اختياري)', value: '', empty: 'مش تابع لحصة',
           options: myLessons(t.id).map(function (l) { return { value: l.id, label: l.title + ' · ' + fmtShort(l.startsAt) }; }) }) +
         field({ name: 'desc', label: 'تعليمات', textarea: true, placeholder: 'امتحان على الحصص 3 و4. الأسئلة الموضوعية بتتصحح لوحدها.' }) +
@@ -7070,6 +7120,10 @@ function scoreSub(work, answers) {
       else { longPoints += pts; pending.push(q.id); }
       return;
     }
+    if (q.type === 'mcq' && (q.answer === undefined || q.answer === null || q.answer === '')) {
+      /* no answer key: the teacher marks it */
+      longPoints += pts; pending.push(q.id); return;
+    }
     maxAuto += pts;
     var a = answers[q.id];
     if (q.type === 'mcq') { if (a !== null && a !== undefined && a !== '' && Number(a) === Number(q.answer)) auto += pts; }
@@ -7711,6 +7765,7 @@ function onClick(e) {
         });
       break;
     case 'grade-kind': ui.gradeKind = el.getAttribute('data-kind'); ui.gradeId = null; render(); break;
+    case 'add-opt': qAddOpt(el); break;
     case 'mark': ui.markId = el.getAttribute('data-sub'); render(); break;
     case 'close-mark': ui.markId = null; render(); break;
     case 'new-ann': ui.compose = 'ann'; render(); break;
@@ -8247,6 +8302,18 @@ function onChange(e) {
     return;
   }
 
+  if (el.form && el.form.getAttribute('data-form') === 'work-new') {
+    if (el.name === 'qcount') {
+      var wrap = el.form.querySelector('#qcards');
+      if (wrap) wrap.innerHTML = qCardsHTML(Math.max(1, Math.min(20, Number(el.value) || 1)));
+      return;
+    }
+    if (el.name === 'type') {
+      var box = el.form.querySelector('[data-when-type]');
+      if (box) box.hidden = el.value !== 'electronic';
+      return;
+    }
+  }
   if (el.matches('[data-file]')) {
     var slot = el.getAttribute('data-file');
     var f = el.files && el.files[0];
@@ -8701,13 +8768,35 @@ function onSubmit(e) {
     if (d.opensAt && d.dueAt && parseTS(d.dueAt) <= parseTS(d.opensAt)) ui.err.dueAt = 'القفل لازم يكون بعد الفتح.';
     if (d.type === 'paper' && !d.paperFileId) ui.err.paperFileId = 'ارفع ورقة الامتحان الممسوحة.';
     if (Object.keys(ui.err).length) { render(); toast('كمّل الحقول'); return; }
+    var builtQs = [];
+    if (d.type === 'electronic') {
+      var qn = Math.max(1, Math.min(20, Number(d.qcount) || 1));
+      for (var qi = 1; qi <= qn; qi++) {
+        var tsel = form.querySelector('[name="qtype-' + qi + '"]');
+        var qtxt = String(d['qtext-' + qi] || '').trim();
+        if (!tsel || !qtxt) { ui.err.title = 'كمّل أسئلة ' + (wk === 'exam' ? 'الامتحان' : 'الواجب') + ': سؤال ' + qi + ' محتاج نص.'; render(); toast('فيه سؤال فاضي'); return; }
+        var qt = tsel.value;
+        var qq = { id: uuidv4(), text: qtxt, points: 1 };
+        if (qt === 'blank') qq.type = 'fill';
+        else if (qt === 'mcq') {
+          qq.type = 'mcq'; qq.choices = [];
+          for (var oi = 1; oi <= 30; oi++) {
+            var ov = String(d['qopt-' + qi + '-' + oi] || '').trim();
+            if (ov) qq.choices.push(ov);
+          }
+          if (qq.choices.length < 2) { ui.err.title = 'سؤال الاختيار ' + qi + ' محتاج اختيارين على الأقل.'; render(); toast('ناقص اختيارات'); return; }
+        } else if (qt === 'tf') { qq.type = 'tf'; qq.answer = String(d['qtf-' + qi] || 'true') === 'false' ? 'false' : 'true'; }
+        else { qq.type = 'essay'; }
+        builtQs.push(qq);
+      }
+    }
     var item = {
       id: uid(wk === 'exam' ? 'e-' : 'h-'), teacherId: t4.id, groupId: '', title: d.title, type: d.type,
       target: { mode: tmode, groupId: '', stage: tmode === 'stage' ? (d.stage || '') : '', studentIds: tmode === 'students' ? tstudents : [] },
       release: d.release || 'review', paperMax: Number(d.paperMax || 0),
       desc: d.desc || '', opensAt: fromDTLocal(d.opensAt), dueAt: fromDTLocal(d.dueAt),
       published: false, paperFileId: d.paperFileId || '', paperUrl: answerUrl(d.paperFileId || ''),
-      questions: [], createdAt: nowISO(),
+      questions: builtQs, createdAt: nowISO(),
       lessonId: workLessonId
     };
     if (wk === 'exam') db.exams.push(item); else db.homeworks.push(item);
