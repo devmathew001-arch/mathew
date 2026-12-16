@@ -4246,6 +4246,26 @@ function avaImg(photo, name, extra) {
   return '<img class="' + cls + '" src="' + esc(photo) + '" alt="" onerror="this.outerHTML=\'' + esc(fb) + '\'" />';
 }
 
+/* ---------- dark mode: one switch per device, remembered on this device ---------- */
+var THEME_KEY = 'sahlahaly.theme.v1';
+function themeNow() { try { return localStorage.getItem(THEME_KEY) === 'dark'; } catch (e) { return false; } }
+function applyTheme(on) {
+  document.documentElement.setAttribute('data-theme', on ? 'dark' : 'light');
+  var m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.setAttribute('content', on ? '#0A0E1C' : '#04050a');
+  try { localStorage.setItem(THEME_KEY, on ? 'dark' : 'light'); } catch (e) {}
+}
+function toggleTheme() { applyTheme(!themeNow()); render(); }
+function themeBtn() {
+  var on = themeNow();
+  var sun = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>';
+  var moon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.4A8.4 8.4 0 0 1 9.6 4a8.4 8.4 0 1 0 10.4 10.4z"/></svg>';
+  return '<button type="button" class="btn btn-glass btn-sm theme-btn" data-act="theme" aria-label="' +
+    (on ? 'الوضع النهاري' : 'الوضع الليلي') + '" title="' + (on ? 'الوضع النهاري' : 'الوضع الليلي') + '">' +
+    (on ? sun : moon) + '</button>';
+}
+applyTheme(themeNow());
+
 function tRequests(t) {
   var reqs = myRequests(t.id).slice().sort(function (a, b) { return byDate(b.at, a.at); });
   db.students.forEach(function (st) {
@@ -6373,6 +6393,7 @@ function drawStudentShell(tab) {
     '<a class="brand" href="#/student/home" aria-label="سهلها لي"><img class="brand-mark" src="../assets/logo-256.png" alt="" /></a>' +
     '<div class="who">' + (s.photo ? '<img src="' + esc(s.photo) + '" alt="" />' : avatarInitials(s.name)) + '<div class="txt"><b>' + esc(s.name) + '</b><span>طالب' + (t ? ' · ' + esc(t.subject) : '') + '</span></div></div>' +
     '<div class="spacer"></div>' +
+    themeBtn() +
     accountChip(s)
   );
   /* five destinations on the bar, the rest behind «المزيد»: eight buttons on a
@@ -7356,6 +7377,7 @@ function onClick(e) {
       break;
     case 'logout': logout(); break;
     case 'switch-account': switchAccount(); break;
+    case 'theme': toggleTheme(); break;
     case 'nav-toggle': document.body.classList.toggle('nav-open'); break;
     case 'nav-collapse': document.body.classList.toggle('nav-collapsed'); break;
     case 'copy-link': copyText(linkFor(getTeacher(sess.id))); break;

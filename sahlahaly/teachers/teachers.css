@@ -2537,3 +2537,126 @@ html body.s-shell .t-card textarea::placeholder{color:#64748B!important;opacity:
 html body.s-shell .field-block>label{color:#334155!important}
 html body .avatar-ini.lg{width:64px!important;height:64px!important;font-size:1.5rem!important}
 html body img[src=""]{visibility:hidden!important}
+
+/* ===== the content column must always stop where the side rail starts =====
+   above 1280 the rail hugs the centred 1280 box, so a fixed 300px padding let
+   the cards run underneath it. Tie the padding to the rail's own offset. */
+@media (min-width:1100px){
+  html body.s-shell .app-main{max-width:none!important;margin:0!important;
+    padding:20px calc(max(0px,(100vw - 1280px)/2) + 232px) 64px 30px!important}
+}
+@media (min-width:901px) and (max-width:1099px){
+  html body.s-shell .app-main{padding-right:232px!important}
+}
+
+/* ===== light theme: cards must separate from the page, secondary text must read ===== */
+html body.s-shell{
+  background:
+    radial-gradient(1100px 700px at 12% 6%, #bcc9f7 0%, transparent 60%),
+    radial-gradient(900px 600px at 88% 12%, #a9e6f2 0%, transparent 62%),
+    radial-gradient(1000px 700px at 72% 96%, #f3c9e2 0%, transparent 60%),
+    linear-gradient(150deg,#e7ecfb,#dcebf7 45%,#f7ecf5) !important;
+  background-attachment:fixed!important}
+html body.s-shell .app-main > .t-card,
+html body.s-shell .app-main > section.t-card{
+  background:#fff!important;border:1px solid rgba(51,65,85,.12)!important;
+  box-shadow:0 18px 40px -34px rgba(30,41,59,.55)!important}
+html body.s-shell .app-main .t-card p,
+html body.s-shell .app-main .t-card .muted-line,
+html body.s-shell .app-main .t-card span,
+html body.s-shell .app-main .t-card li,
+html body.s-shell .app-main .t-card i{color:#475569!important}
+html body.s-shell .app-main .t-card h3,
+html body.s-shell .app-main .t-card h4,
+html body.s-shell .app-main .t-card b{color:#0F172A!important}
+html body.s-shell .app-main .empty{border:1px dashed rgba(51,65,85,.22)!important;color:#475569!important}
+html body.s-shell .app-main .empty b{color:#0F172A!important}
+
+/* ===== dark mode: indigo/violet on a deep blue-black page, not flat black ===== */
+html[data-theme="dark"]{color-scheme:dark;background:#0A0E1C!important}
+html[data-theme="dark"] body.s-shell{
+  background:
+    radial-gradient(1100px 700px at 12% 4%, #1B2550 0%, transparent 60%),
+    radial-gradient(900px 600px at 88% 10%, #0F3350 0%, transparent 62%),
+    radial-gradient(1000px 700px at 74% 98%, #2A1740 0%, transparent 60%),
+    linear-gradient(150deg,#080B16,#0A1122 45%,#100A19) !important;
+  color:#E7ECF7!important}
+html[data-theme="dark"] body.s-shell .app-top{
+  background:rgba(9,13,24,.92)!important;border-bottom:1px solid rgba(255,255,255,.08)!important;
+  box-shadow:0 12px 30px -26px #000!important}
+html[data-theme="dark"] body.s-shell .app-top .who b{color:#EEF2FB!important}
+html[data-theme="dark"] body.s-shell .app-top .who span{color:#9AA8C4!important}
+html[data-theme="dark"] body.s-shell #app-tabs{
+  background:linear-gradient(170deg,rgba(20,26,46,.94),rgba(14,19,34,.94))!important;
+  border-left:1.5px solid rgba(255,255,255,.07)!important;
+  box-shadow:-24px 0 60px -50px #000!important}
+html[data-theme="dark"] body.s-shell #app-tabs .tab,
+html[data-theme="dark"] body.s-shell #app-tabs .tab.has-ic{color:#B9C4DC!important}
+html[data-theme="dark"] body.s-shell #app-tabs .tab .tab-ic{
+  background:rgba(255,255,255,.07)!important;color:#A5B4FC!important;stroke:#A5B4FC!important;
+  box-shadow:0 0 0 1px rgba(255,255,255,.09) inset!important}
+html[data-theme="dark"] body.s-shell #app-tabs .tab.has-ic.on{
+  background:linear-gradient(135deg,#4f46e5,#6366f1 45%,#0891b2)!important;color:#fff!important}
+html[data-theme="dark"] body.s-shell .app-main > .t-card,
+html[data-theme="dark"] body.s-shell .app-main > section.t-card,
+html[data-theme="dark"] body.s-shell .teacher-strip{
+  background:linear-gradient(165deg,#151B30,#111728)!important;
+  border:1px solid rgba(255,255,255,.09)!important;
+  box-shadow:0 24px 50px -42px #000!important;color:#E7ECF7!important}
+html[data-theme="dark"] body.s-shell .app-main .t-card h3,
+html[data-theme="dark"] body.s-shell .app-main .t-card h4,
+html[data-theme="dark"] body.s-shell .app-main .t-card b{color:#EEF2FB!important}
+html[data-theme="dark"] body.s-shell .app-main .t-card p,
+html[data-theme="dark"] body.s-shell .app-main .t-card .muted-line,
+html[data-theme="dark"] body.s-shell .app-main .t-card span,
+html[data-theme="dark"] body.s-shell .app-main .t-card li,
+html[data-theme="dark"] body.s-shell .app-main .t-card i,
+html[data-theme="dark"] body.s-shell .app-main .t-card .card-sub{color:#A9B4CC!important}
+html[data-theme="dark"] body.s-shell .app-main .s-stat{
+  background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.09)!important}
+html[data-theme="dark"] body.s-shell .app-main .s-stat span{color:#A9B4CC!important}
+html[data-theme="dark"] body.s-shell .app-main .s-stat i{color:#7F8CA8!important}
+html[data-theme="dark"] body.s-shell .app-main .empty{
+  background:rgba(255,255,255,.035)!important;border:1px dashed rgba(255,255,255,.14)!important;color:#A9B4CC!important}
+html[data-theme="dark"] body.s-shell .app-main .empty b{color:#E7ECF7!important}
+html[data-theme="dark"] body.s-shell .pill,
+html[data-theme="dark"] body.s-shell .app-main .pill{
+  background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.12)!important;color:#DCE4F5!important}
+html[data-theme="dark"] body.s-shell .pill.ok{background:rgba(16,185,129,.16)!important;color:#6EE7B7!important;border-color:rgba(16,185,129,.3)!important}
+html[data-theme="dark"] body.s-shell .pill.warn{background:rgba(245,158,11,.16)!important;color:#FCD34D!important;border-color:rgba(245,158,11,.3)!important}
+html[data-theme="dark"] body.s-shell .pill.bad{background:rgba(239,68,68,.16)!important;color:#FCA5A5!important;border-color:rgba(239,68,68,.3)!important}
+html[data-theme="dark"] body.s-shell .t-card textarea,
+html[data-theme="dark"] body.s-shell .t-card input,
+html[data-theme="dark"] body.s-shell .t-card select,
+html[data-theme="dark"] body.s-shell .t-card input[type="text"]{
+  background:#0D1322!important;border:1px solid rgba(255,255,255,.14)!important;color:#EAF0FF!important}
+html[data-theme="dark"] body.s-shell .t-card textarea::placeholder,
+html[data-theme="dark"] body.s-shell .t-card input::placeholder{color:#7F8CA8!important;opacity:1!important}
+html[data-theme="dark"] body.s-shell .field-block>label,
+html[data-theme="dark"] body.s-shell .t-card label{color:#B9C4DC!important}
+html[data-theme="dark"] body.s-shell .rate-star{background:#101728!important;border:1px solid rgba(255,255,255,.16)!important}
+html[data-theme="dark"] body.s-shell .rate-star span{color:#C7D2E8!important}
+html[data-theme="dark"] body.s-shell .rate-star.on{background:#4F46E5!important;border-color:#6366F1!important}
+html[data-theme="dark"] body.s-shell .rate-star.on span{color:#fff!important}
+html[data-theme="dark"] body.s-shell .btn-glass{
+  background:rgba(255,255,255,.07)!important;border-color:rgba(255,255,255,.15)!important;color:#DCE4F5!important}
+html[data-theme="dark"] body.s-shell .btn-solid{background:linear-gradient(120deg,#4f46e5,#7c3aed)!important;color:#fff!important}
+html[data-theme="dark"] body.s-shell .ann-pop{
+  background:rgba(255,255,255,.045)!important;border:1px solid rgba(255,255,255,.1)!important}
+html[data-theme="dark"] body.s-shell .ann-pop h3{color:#EEF2FB!important}
+html[data-theme="dark"] body.s-shell .ann-pop p{color:#B7C2D8!important}
+html[data-theme="dark"] body.s-shell .ann-pop .pill{background:rgba(99,102,241,.22)!important;
+  border:1px solid rgba(129,140,248,.4)!important;color:#C7D2FE!important}
+html[data-theme="dark"] body.s-shell .ann-pop .ann-pop-x{background:rgba(255,255,255,.1)!important;color:#DCE4F5!important}
+html[data-theme="dark"] body.s-shell .t-footer{color:#7F8CA8!important;border-top:1px solid rgba(255,255,255,.07)!important}
+html[data-theme="dark"] body.s-shell .t-footer a{color:#A9B4CC!important}
+html[data-theme="dark"] body.s-shell .row-item,
+html[data-theme="dark"] body.s-shell .att-row{border-color:rgba(255,255,255,.08)!important}
+html[data-theme="dark"] body.s-shell .t-card table th{color:#A9B4CC!important;border-color:rgba(255,255,255,.09)!important}
+html[data-theme="dark"] body.s-shell .t-card table td{color:#DCE4F5!important;border-color:rgba(255,255,255,.07)!important}
+html[data-theme="dark"] body.s-shell .t-card .seg{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.12)!important}
+html[data-theme="dark"] body.s-shell .t-card .lc-progress{background:rgba(255,255,255,.1)!important}
+/* the theme switch itself */
+.theme-btn{display:inline-grid;place-items:center;width:38px;height:38px;padding:0!important;border-radius:50%!important}
+.theme-btn svg{width:18px;height:18px;display:block}
+html[data-theme="dark"] .theme-btn{background:rgba(255,255,255,.08)!important;color:#FCD34D!important}
