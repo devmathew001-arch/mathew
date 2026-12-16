@@ -7321,7 +7321,15 @@ function resultBlock(work, sub, kind) {
   var waiting = (sub.pending || []).length || (work.questions || []).filter(function (q) { return q && isManual(q); }).length;
 
   var autoPart = (Number(sub.autoScore) || 0) + (Number(sub.shortScore) || 0);
-  var autoMax = (Number(sub.maxAuto) || 0) + (Number(sub.shortMax) || 0);
+  /* only questions that really carry a key can be marked without the teacher */
+  var autoMax = 0;
+  (work.questions || []).forEach(function (q) {
+    var acc1 = (q.type === 'short' || q.type === 'fill') ? acceptedFor(q) : [];
+    var keyed = q.type === 'tf'
+      || (q.type === 'mcq' && q.answer !== undefined && q.answer !== null && q.answer !== '')
+      || acc1.length > 0;
+    if (keyed) autoMax += (Number(q.points) || 1);
+  });
   var teachPart = (sub.teacherScore === null || sub.teacherScore === undefined) ? 0 : Number(sub.teacherScore) || 0;
   var manualMax = Math.max(0, total - autoMax);
   var pct = total ? Math.round(got / total * 100) : 0;
