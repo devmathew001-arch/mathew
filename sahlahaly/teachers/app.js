@@ -3747,7 +3747,7 @@ function workStat(n, label, key, cur, kind) {
     return '<button type="button" class="stat stat-empty stat-btn" data-act="new-work" data-kind="' + kind + '">' +
       inner + '<span class="stat-cta">' + (kind === 'exam' ? 'امتحان جديد' : 'واجب جديد') + '</span></button>';
   }
-  return '<button type="button" class="stat stat-btn' + (n ? '' : ' stat-empty') + (on ? ' stat-on' : '') + '" data-act="work-filter" data-key="' + key + '">' +
+  return '<button type="button" class="stat stat-btn' + (n ? '' : ' stat-empty') + (on ? ' stat-on' : '') + '" data-act="work-filter" data-id="' + key + '">' +
     inner + '<span class="stat-cta">' + (n ? (on ? 'معروض · اضغط تشيله' : 'اعرض') : 'لسه مفيش') + '</span></button>';
 }
 
