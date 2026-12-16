@@ -2469,3 +2469,28 @@ html body .set-stack.acct > section:nth-child(6) .pick-grid{grid-template-column
 html body .pick-card{padding:14px!important}
 html body .pick-card::after,html body .kind-card::after{left:auto!important;right:14px!important;top:14px!important;transform:none!important}
 html body .pick-card,html body .kind-card{padding-top:14px!important}
+
+/* ===== student home: the announcement is a banner, not a wall ===== */
+html body .ann-pop{position:static!important;inset:auto!important;z-index:auto!important;display:block!important;
+  background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  padding:0!important;margin:0 0 16px!important;pointer-events:auto!important}
+html body .ann-pop-card{width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;
+  border-radius:20px!important;background:linear-gradient(135deg,rgba(99,102,241,.12),rgba(37,99,235,.06))!important;
+  border:1px solid rgba(99,102,241,.24)!important;box-shadow:0 10px 30px -24px rgba(15,23,42,.5)!important;
+  padding:16px 18px!important;animation:none!important}
+html body .ann-pop-card h3{font-size:1.02rem!important;margin:2px 0 6px!important}
+html body .ann-pop-card p{font-size:.9rem!important;line-height:1.75!important;margin:0 0 10px!important;color:#334155!important}
+
+/* ===== student home: fill the desktop, readable type ===== */
+@media (min-width:1100px){
+  html body.s-shell .app-main{max-width:none!important;margin:0!important;
+    padding:20px min(300px,23vw) 64px 30px!important}
+}
+html body.s-shell .app-main .t-card p,
+html body.s-shell .app-main .t-card .muted-line,
+html body.s-shell .app-main .fhint,
+html body.s-shell .app-main .card-sub{font-size:.88rem!important;line-height:1.75!important}
+html body.s-shell .app-main .t-card li,
+html body.s-shell .app-main .t-card span{font-size:.86rem}
+html body.s-shell .app-main .t-card h3{font-size:1.02rem!important}
+html body.s-shell .app-main .t-card b{font-size:.92rem}
