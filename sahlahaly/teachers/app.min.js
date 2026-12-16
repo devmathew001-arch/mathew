@@ -4174,6 +4174,13 @@ function lessonKindLabel(k) {
 }
 
 function tLessons(t) {
+  /* landing on الحصص pulls the lessons again: a lesson created or published in
+     another tab or on another device must be in the list and in the chips, not
+     missing until the next sign-in */
+  if (!ui.compose && sess && sess.role === 'teacher' && Date.now() - (ui.lessonsSync || 0) > 12000) {
+    ui.lessonsSync = Date.now();
+    sbHydrateTeacher(sess.id).then(function () { render(); }).catch(function () {});
+  }
   var lessons = sortLessonsByKind(myLessons(t.id));
   var groups = myGroups(t.id);
 
