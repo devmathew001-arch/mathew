@@ -2805,3 +2805,4 @@ html[data-theme="dark"] body.s-shell .t-card .empty b{color:#E7ECF7!important}
 html[data-theme="dark"] body.s-shell .t-footer .in,
 html[data-theme="dark"] body.s-shell .t-footer .in a,
 html[data-theme="dark"] body.s-shell .t-footer .in span{color:#7F8CA8!important}
+html[data-theme="dark"]:root,html[data-theme="dark"]:root body{background-color:#0A0E1C!important}
