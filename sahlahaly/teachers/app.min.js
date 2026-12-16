@@ -1202,7 +1202,7 @@ function sbPushStudent(st) {
     return { id: c.id, teacher_id: st.teacherId, student_id: st.id, rating: Number(c.rating) || null,
       body: c.body || '', created_at: c.at || nowISO(), data: c };
   });
-  if (myRevs.length) jobs.push( sbRest('reviews?on_conflict=id', 'POST', myRevs, { Prefer: 'resolution=merge-duplicates' }));
+  if (myRevs.length) jobs.push( sbRest('reviews?on_conflict=id', 'POST', myRevs, { Prefer: 'resolution=ignore-duplicates' }));
 
   return Promise.all(jobs).then(function (rs) {
     var bad = rs.filter(function (r) { return !(r && r.ok); }).length;
