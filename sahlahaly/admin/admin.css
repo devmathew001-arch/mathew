@@ -206,3 +206,66 @@ input[type=email]:focus{outline:2px solid rgba(139,92,246,.35);outline-offset:1p
   .layout:has(.gate, .boot) .gate-mark{display:none}
   .layout:has(.gate, .boot) .gate-foot{display:none}
 }
+
+/* ==========================================================================
+   Phase 3 — the dashboard. Real numbers only: tiles, one bar row built from
+   daily page_views, and plain lists. No chart library, no invented series.
+   ========================================================================== */
+
+.statgrid{
+  display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:16px;
+}
+.tile{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:16px 16px 14px;min-width:0;
+}
+.tile-l{font-size:12.5px;color:var(--ink-3);margin-bottom:6px}
+.tile-n{
+  font-size:26px;font-weight:700;line-height:1.25;letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums;
+}
+.tile-c{font-size:12px;color:var(--ink-2);margin-top:6px;line-height:1.6}
+.tile.hero{border-color:rgba(139,92,246,.32);background:linear-gradient(180deg,rgba(139,92,246,.06),#fff 60%)}
+
+.split{display:grid;gap:16px;grid-template-columns:1fr;margin-bottom:16px}
+.split > .card{margin-bottom:0}
+
+.bars{
+  display:flex;align-items:flex-end;gap:4px;height:104px;margin:6px 0 10px;
+  padding:0 2px;
+}
+.bars .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;min-width:0}
+.bars .colbar{
+  position:relative;border-radius:5px 5px 3px 3px;background:rgba(139,92,246,.14);
+  display:flex;align-items:flex-end;overflow:hidden;
+}
+.bars .colbar i{
+  display:block;width:100%;height:100%;
+  background:linear-gradient(180deg,var(--violet),var(--blue));
+  border-radius:5px 5px 3px 3px;opacity:.9;
+}
+.bars .colday{
+  font-size:10px;color:var(--ink-3);text-align:center;margin-top:6px;
+  font-variant-numeric:tabular-nums;
+}
+
+.mini{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;
+  border-top:1px solid var(--line);padding-top:12px;margin-top:4px;
+}
+.mini > div{display:flex;flex-direction:column;gap:2px;text-align:center;min-width:0}
+.mini b{font-size:15px;font-variant-numeric:tabular-nums}
+.mini span{font-size:11px;color:var(--ink-3)}
+
+@media (min-width:640px){
+  .statgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (min-width:900px){
+  .split{grid-template-columns:1fr 1fr}
+}
+@media (max-width:520px){
+  .tile-n{font-size:22px}
+  .mini{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mini > div{text-align:right}
+  .bars{height:88px}
+}

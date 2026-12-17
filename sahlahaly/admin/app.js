@@ -1,8 +1,9 @@
 /* ==========================================================================
-   sahlahaly — admin panel · foundation
+   sahlahaly — admin panel
    Sign in, prove you are the owner, then show what the database actually holds.
-   No invented numbers: every figure on this screen comes from a query, and
-   everything not built yet is written as not built yet.
+   Every number on this screen comes from a query. A table that is not there
+   shows as not available, and a product this panel cannot reach shows as not
+   connected. Nothing here is estimated, and nothing writes to customer data.
    ========================================================================== */
 
 const U = 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co';
@@ -144,12 +145,16 @@ function loadGis(cb) {
   document.head.appendChild(s);
 }
 
-/* --------------------------------------------------------------- views -- */
+/* -------------------------------------------------------------- format -- */
 
 function esc(v) {
   return String(v == null ? '' : v).replace(/[&<>"']/g,
     c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+
+const nf = new Intl.NumberFormat('en-US');
+const money = n => (n == null ? '—' : nf.format(Number(n)) + ' ج.م');
+const num = n => (n == null ? '—' : nf.format(Number(n)));
 
 const dtf = new Intl.DateTimeFormat('en-GB', {
   timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit',
@@ -166,10 +171,13 @@ function when(iso) {
 
 const ROLE = { owner: 'مالك', admin: 'أدمن', support: 'دعم', analyst: 'قراءة فقط' };
 const STATUS = { invited: ['warn', 'مدعو'], active: ['ok', 'مفعّل'], suspended: ['bad', 'موقوف'] };
+const PRODUCT = { invites: 'الدعوات', menu: 'المنيو', bookings: 'الحجوزات', teachers: 'مواقع المدرسين' };
 
 function pill(kind, label) {
   return '<span class="pill ' + kind + '">' + esc(label) + '</span>';
 }
+
+/* ---------------------------------------------------------------- gate -- */
 
 function gateView(message, tone) {
   root.innerHTML =
@@ -253,18 +261,157 @@ function deniedView(reason) {
         '<button class="btn ghost" id="out">تسجيل خروج</button>' +
       '</div>' +
     '</div>';
-  document.getElementById('out').addEventListener('click', async () => {
-    await fetch(U + '/auth/v1/logout', {
-      method: 'POST', headers: { apikey: K, Authorization: 'Bearer ' + state.tok }
-    }).catch(() => {});
-    forget(); gateView();
-  });
+  document.getElementById('out').addEventListener('click', signOut);
 }
 
-function panelView(data) {
+async function signOut() {
+  await fetch(U + '/auth/v1/logout', {
+    method: 'POST', headers: { apikey: K, Authorization: 'Bearer ' + state.tok }
+  }).catch(() => {});
+  forget(); gateView();
+}
+
+/* ----------------------------------------------------------- dashboard -- */
+
+function statTile(label, value, caption, tone) {
+  return '<div class="tile' + (tone ? ' ' + tone : '') + '">' +
+    '<div class="tile-l">' + esc(label) + '</div>' +
+    '<div class="tile-n">' + esc(value) + '</div>' +
+    '<div class="tile-c">' + esc(caption) + '</div>' +
+  '</div>';
+}
+
+function bars(days) {
+  const list = Array.isArray(days) ? days : [];
+  if (!list.length) return '';
+  const max = Math.max(1, ...list.map(d => Number(d.views || 0)));
+  const cols = list.map(d => {
+    const v = Number(d.views || 0);
+    const h = v === 0 ? 2 : Math.max(6, Math.round((v / max) * 100));
+    const day = String(d.day || '').slice(8, 10);
+    return '<div class="col" title="' + esc(d.day + ': ' + v) + '">' +
+      '<div class="colbar" style="height:' + h + '%"><i></i></div>' +
+      '<div class="colday">' + esc(day) + '</div>' +
+    '</div>';
+  }).join('');
+  return '<div class="bars">' + cols + '</div>';
+}
+
+function dashboardCards(dash) {
+  if (!dash) {
+    return '<div class="card">' +
+      '<h2>الأرقام مش متاحة دلوقتي</h2>' +
+      '<p class="cap">دالة الأرقام لسه ماتنشرتش على السيرفر. الصفحة دي هتشتغل لوحدها أول ما تتضاف، ومفيش أرقام وهمية في المكان ده.</p>' +
+    '</div>';
+  }
+
+  const m = dash.money || {};
+  const s = dash.subs || {};
+  const o = dash.orders || {};
+  const site = dash.site || {};
+  const t = dash.teachers || {};
+
+  const ordersRows = (o.last || []).length
+    ? (o.last || []).map(r =>
+        '<div class="row">' +
+          '<div class="main">' +
+            '<div class="t">' + esc(PRODUCT[r.system] || r.system) + ' · ' + esc(r.plan || '—') + '</div>' +
+            '<div class="d">' + esc(when(r.at)) + ' · ' + esc(num(r.amount)) + ' ج.م</div>' +
+          '</div>' +
+          '<div class="v">' + orderPill(r.status) + '</div>' +
+        '</div>').join('')
+    : '<div class="empty">مفيش طلبات لسه.</div>';
+
+  const subsRows = [
+    ['نشط', s.active], ['تجربة', s.trialing],
+    ['متأخر', s.past_due], ['موقوف', s.canceled]
+  ].map(([label, n]) =>
+    '<div class="row"><div class="main"><div class="t">' + esc(label) + '</div></div>' +
+    '<div class="v mono">' + esc(num(n)) + '</div></div>').join('');
+
+  const prodRows = (dash.products || []).map(p => {
+    const live = p.status === 'live';
+    return '<div class="row">' +
+      '<div class="main">' +
+        '<div class="t">' + esc(p.label) + '</div>' +
+        '<div class="d">' + esc(p.note || '') + '</div>' +
+      '</div>' +
+      '<div class="v">' + (live ? pill('ok', 'بيانات حقيقية') : pill('warn', 'Not Connected')) + '</div>' +
+    '</div>';
+  }).join('');
+
+  return '' +
+    '<div class="statgrid">' +
+      statTile('المحصّل', money(m.paid_total), num(m.paid_count) + ' دفعة مقبولة', 'hero') +
+      statTile('مستني تأكيد', money(m.pending_total), num(m.pending_count) + ' دفعة محتاجة مراجعة') +
+      statTile('الشهر ده', money(m.month_total), 'من أول الشهر لحد دلوقتي') +
+      statTile('آخر 7 أيام', money(m.week_total), 'اللي دخل في أسبوع') +
+    '</div>' +
+
+    '<div class="split">' +
+      '<div class="card">' +
+        '<h2>الزيارات</h2>' +
+        '<p class="cap">من جدول page_views، من غير كوكيز ولا طرف ثالث. آخر 14 يوم.</p>' +
+        bars(dash.views_daily) +
+        '<div class="mini">' +
+          '<div><b>' + esc(num(site.views_today)) + '</b><span>النهارده</span></div>' +
+          '<div><b>' + esc(num(site.views_7d)) + '</b><span>7 أيام</span></div>' +
+          '<div><b>' + esc(num(site.views_30d)) + '</b><span>30 يوم</span></div>' +
+          '<div><b>' + esc(num(site.visitors_7d)) + '</b><span>زائر مختلف</span></div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="card">' +
+        '<h2>الطلبات</h2>' +
+        '<p class="cap">' + esc(num(o.total)) + ' طلب، منهم ' + esc(num(o.awaiting_payment)) +
+          ' مستني دفع بقيمة ' + esc(money(o.value_pending)) + '.</p>' +
+        '<div class="list">' + ordersRows + '</div>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="split">' +
+      '<div class="card">' +
+        '<h2>الاشتراكات</h2>' +
+        '<p class="cap">' + esc(num(s.total)) + ' اشتراك في القاعدة. الحالة زي ما هي متسجلة.</p>' +
+        '<div class="list">' + subsRows + '</div>' +
+      '</div>' +
+
+      '<div class="card">' +
+        '<h2>المدرسين</h2>' +
+        '<p class="cap">أعداد من قاعدة المنصة، مفيش تقديرات.</p>' +
+        '<div class="list">' +
+          '<div class="row"><div class="main"><div class="t">المدرسين</div></div>' +
+            '<div class="v mono">' + (t.count == null ? 'مش متاح' : esc(num(t.count))) + '</div></div>' +
+          '<div class="row"><div class="main"><div class="t">الطلاب</div></div>' +
+            '<div class="v mono">' + (t.students == null ? 'مش متاح' : esc(num(t.students))) + '</div></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="card">' +
+      '<h2>المنتجات</h2>' +
+      '<p class="cap">اللي في المشروع التاني بيظهر Not Connected، لأن اللوحة مفيهاش مفتاح ليه ومش هتاخد واحد في المتصفح.</p>' +
+      '<div class="list">' + prodRows + '</div>' +
+    '</div>';
+}
+
+function orderPill(status) {
+  const map = {
+    awaiting_payment: ['warn', 'مستني دفع'],
+    paid: ['ok', 'مدفوع'],
+    approved: ['ok', 'مقبول'],
+    rejected: ['bad', 'مرفوض']
+  };
+  const m = map[status] || ['warn', status || '—'];
+  return pill(m[0], m[1]);
+}
+
+/* --------------------------------------------------------------- panel -- */
+
+function panelView(data, dash) {
   const me = state.me;
-  const admins = data.admins || [];
-  const audit = data.audit || [];
+  const admins = (data && data.admins) || [];
+  const audit = (data && data.audit) || [];
 
   const adminRows = admins.map(a => {
     const st = STATUS[a.status] || ['warn', a.status];
@@ -290,7 +437,7 @@ function panelView(data) {
           '<div class="v">' + pill(st[0], st[1]) + '</div>' +
         '</div>';
       }).join('')
-    : '<div class="empty">مفيش حركة مسجلة لسه. أي حاجة تتعمل من هنا هتتكتب في السجل ده.</div>';
+    : '<div class="empty">مفيش حركة مسجلة لسه.</div>';
 
   root.innerHTML =
     '<div class="shell">' +
@@ -304,28 +451,17 @@ function panelView(data) {
         '</div>' +
       '</div>' +
 
-      '<div class="card flash">' +
-        '<h2>الأساس شغال</h2>' +
-        '<p class="cap">سكيما الإدارة، وقائمة المشرفين، وسجل النشاط. اللوحة دي بتفتح ليك لوحدك، وقراءة فقط على بيانات العملاء.</p>' +
-        '<div class="list">' +
-          '<div class="row"><div class="main"><div class="t">المشرفين</div>' +
-            '<div class="d">' + admins.length + ' على القائمة</div></div>' +
-            '<div class="v">' + pill('ok', 'مقفول عليك') + '</div></div>' +
-          '<div class="row"><div class="main"><div class="t">سجل النشاط</div>' +
-            '<div class="d">' + (data.audit_count || 0) + ' حركة مسجلة</div></div>' +
-            '<div class="v">' + pill('ok', 'شغال') + '</div></div>' +
-        '</div>' +
-      '</div>' +
+      dashboardCards(dash) +
 
       '<div class="card">' +
         '<h2>المشرفين</h2>' +
-        '<p class="cap">مفيش إضافة من الشاشة دي في المرحلة الحالية. أي حد جديد بيتضاف بأمر واحد على الداتابيز، وده مقصود.</p>' +
+        '<p class="cap">' + admins.length + ' على القائمة. مفيش إضافة من الشاشة في المرحلة دي، وده مقصود.</p>' +
         '<div class="list">' + adminRows + '</div>' +
       '</div>' +
 
       '<div class="card">' +
         '<h2>سجل النشاط</h2>' +
-        '<p class="cap">آخر 50 حركة. السجل ده بيتكتب من السيرفر، ومفيش شاشة بتقدر تعدّل فيه.</p>' +
+        '<p class="cap">آخر 50 حركة. السجل بيتكتب من السيرفر، ومفيش شاشة بتقدر تعدّل فيه.</p>' +
         '<div class="list">' + auditRows + '</div>' +
       '</div>' +
 
@@ -333,25 +469,19 @@ function panelView(data) {
         '<h2>اللي جاي</h2>' +
         '<p class="cap">مفيش حاجة من دول مبنية لسه، ومفيش أرقام وهمية بتتنطق.</p>' +
         '<ul class="soon">' +
-          '<li><span>النظرة العامة بأرقام حقيقية لكل المنتجات</span><span class="tag">المرحلة 3</span></li>' +
           '<li><span>المستخدمين، عرض موحد للهويات الخمسة</span><span class="tag">المرحلة 4</span></li>' +
           '<li><span>الخدمات والنطاقات والروابط</span><span class="tag">المرحلة 5</span></li>' +
-          '<li><span>المالية والطلبات والاشتراكات</span><span class="tag">المرحلة 6</span></li>' +
+          '<li><span>المالية والطلبات والاشتراكات بإجراءات</span><span class="tag">المرحلة 6</span></li>' +
           '<li><span>إدارة الموقع والتكاملات والصحة والأمان</span><span class="tag">المرحلة 7</span></li>' +
           '<li><span>البحث الموحد وسجل النشاط الكامل</span><span class="tag">المرحلة 8</span></li>' +
         '</ul>' +
       '</div>' +
 
       '<p class="foot">قراءة فقط على بيانات العملاء · كل إجراء على عميل أو طلب أو سعر بيفضل في لوحة المالك<br />' +
-        'سهلها لي · ' + esc(when(new Date().toISOString())) + '</p>' +
+        'آخر تحديث للأرقام: ' + esc(dash ? when(dash.generated_at) : '—') + '</p>' +
     '</div>';
 
-  document.getElementById('out').addEventListener('click', async () => {
-    await fetch(U + '/auth/v1/logout', {
-      method: 'POST', headers: { apikey: K, Authorization: 'Bearer ' + state.tok }
-    }).catch(() => {});
-    forget(); gateView();
-  });
+  document.getElementById('out').addEventListener('click', signOut);
 }
 
 /* ---------------------------------------------------------------- boot -- */
@@ -378,25 +508,18 @@ async function enter() {
     return;
   }
 
-  if (!boot || !boot.ok) {
-    deniedView(boot && boot.reason);
-    return;
-  }
+  if (!boot || !boot.ok) { deniedView(boot && boot.reason); return; }
   state.me = boot;
 
-  let data;
-  try {
-    data = await rpc('admin_panel');
-  } catch (e) {
-    deniedView('error');
-    return;
-  }
+  let panel = null, dash = null;
+  try { panel = await rpc('admin_panel'); } catch (e) { deniedView('error'); return; }
+  try { dash = await rpc('admin_dashboard'); } catch (e) { dash = null; }
 
-  panelView(data || {});
+  panelView(panel || {}, dash);
 
   if (!state.logged) {
     state.logged = true;
-    rpc('admin_log', { p_action: 'panel.open', p_summary: { panel: 'foundation' } }).catch(() => {});
+    rpc('admin_log', { p_action: 'panel.open', p_summary: { panel: 'dashboard' } }).catch(() => {});
   }
 }
 
