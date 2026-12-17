@@ -4406,7 +4406,7 @@ function tLessons(t) {
           '<span>🗓 ' + esc(when(l.startsAt)) + '</span>' +
           '<span>⏱ ' + esc(String(l.duration || 60)) + ' دقيقة</span>' +
           (Number(l.capacity) ? '<span>الأماكن ' + lessonSeatsTaken(l) + '/' + Number(l.capacity) + '</span>' : '') +
-          (gs.length ? '<span>' + gs.length + ' طالب</span>' : '') +
+          (gs.length ? '<span>' + gs.length + ' طالب في المرحلة</span>' : '') +
         '</div>' +
         (l.desc ? '<div class="post-body"><p>' + esc(l.desc) + '</p></div>' : '') +
         '<div class="post-tags">' +
