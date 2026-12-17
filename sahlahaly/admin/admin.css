@@ -1,0 +1,150 @@
+/* ==========================================================================
+   sahlahaly — admin panel · foundation
+   One screen, one gate, no invented numbers. Everything on it is either read
+   from the database or plainly labelled as not built yet.
+   ========================================================================== */
+
+:root{
+  --ink:#171a2b;
+  --ink-2:#5b6076;
+  --ink-3:#8b90a4;
+  --line:rgba(23,26,43,.09);
+  --bg:#f5f6fb;
+  --card:#ffffff;
+  --ok:#1c7f5f;
+  --warn:#9a6b00;
+  --bad:#b4232f;
+  --blue:#4f8dff;
+  --violet:#8b5cf6;
+  --pink:#ff6fae;
+  --radius:18px;
+  --shadow:0 10px 30px rgba(23,26,43,.07);
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:"Noto Sans Arabic",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:15px;
+  line-height:1.75;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,.brand{font-family:"Noto Kufi Arabic","Noto Sans Arabic",system-ui,sans-serif}
+a{color:inherit}
+button{font:inherit;color:inherit}
+
+.boot{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  padding:80px 20px;color:var(--ink-3);
+}
+.spin{
+  width:16px;height:16px;border-radius:50%;
+  border:2px solid var(--line);border-top-color:var(--violet);
+  animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ------------------------------------------------------------------ gate -- */
+.gate{
+  min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:18px;padding:28px 18px;
+}
+.gate-card{
+  width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);
+  border-radius:22px;box-shadow:var(--shadow);padding:30px 24px 26px;
+}
+.gate-mark{
+  display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:14px;
+  color:var(--ink-2);margin-bottom:18px;
+}
+.gate-mark img{width:26px;height:26px;border-radius:7px;background:#171a2b;padding:4px;object-fit:contain}
+.gate h1{font-size:23px;margin:0 0 6px;letter-spacing:-.01em}
+.gate .sub{margin:0 0 22px;color:var(--ink-2);font-size:14px}
+.gsi-host{display:flex;justify-content:center;min-height:44px}
+.gsi-hint{color:var(--ink-3);font-size:13px;text-align:center;margin:6px 0 0}
+.or{
+  display:flex;align-items:center;gap:12px;color:var(--ink-3);
+  font-size:12px;margin:20px 0 16px;
+}
+.or::before,.or::after{content:"";height:1px;background:var(--line);flex:1}
+label{display:block;font-size:13px;color:var(--ink-2);margin-bottom:6px}
+input[type=email]{
+  width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);
+  background:#fbfbfd;color:var(--ink);font:inherit;direction:ltr;text-align:left;
+}
+input[type=email]:focus{outline:2px solid rgba(139,92,246,.35);outline-offset:1px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  width:100%;margin-top:12px;padding:13px 18px;border:0;border-radius:12px;
+  background:linear-gradient(135deg,var(--blue),var(--violet) 55%,var(--pink));
+  color:#fff;font-weight:700;font-size:15px;cursor:pointer;
+}
+.btn:disabled{opacity:.6;cursor:default}
+.btn.ghost{
+  background:transparent;color:var(--ink-2);border:1px solid var(--line);
+  font-weight:600;width:auto;margin:0;padding:9px 14px;font-size:13px;
+}
+.note{margin:14px 0 0;font-size:13px;color:var(--ink-2)}
+.note.ok{color:var(--ok)}
+.note.bad{color:var(--bad)}
+.gate-foot{color:var(--ink-3);font-size:12px}
+
+/* ----------------------------------------------------------------- shell -- */
+.shell{max-width:980px;margin:0 auto;padding:20px 16px 60px}
+.top{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px 0 18px;flex-wrap:wrap;
+}
+.top .brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
+.top .brand img{width:30px;height:30px;border-radius:8px;background:#171a2b;padding:4px;object-fit:contain}
+.who{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.who .name{font-weight:600;font-size:14px}
+.who .mail{color:var(--ink-3);font-size:12px;direction:ltr}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;
+  font-size:12px;font-weight:600;border:1px solid var(--line);background:#fff;
+}
+.pill.ok{color:var(--ok);border-color:rgba(28,127,95,.25);background:rgba(28,127,95,.07)}
+.pill.warn{color:var(--warn);border-color:rgba(154,107,0,.25);background:rgba(154,107,0,.07)}
+.pill.bad{color:var(--bad);border-color:rgba(180,35,47,.25);background:rgba(180,35,47,.07)}
+
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:20px;margin-bottom:16px;
+}
+.card h2{font-size:16px;margin:0 0 4px}
+.card .cap{margin:0 0 14px;color:var(--ink-3);font-size:13px}
+.card.flash{border-color:rgba(139,92,246,.35)}
+
+.list{display:flex;flex-direction:column}
+.row{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:14px;
+  padding:12px 0;border-top:1px solid var(--line);
+}
+.row:first-child{border-top:0}
+.row .main{min-width:0}
+.row .t{font-weight:600;font-size:14px}
+.row .d{color:var(--ink-2);font-size:13px;word-break:break-word}
+.row .v{color:var(--ink-3);font-size:12px;white-space:nowrap;padding-top:2px}
+.mono{direction:ltr;text-align:left;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.empty{
+  padding:18px 0 6px;color:var(--ink-3);font-size:13px;text-align:center;
+}
+.soon{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.soon li{
+  display:flex;justify-content:space-between;gap:12px;
+  padding:9px 0;border-top:1px solid var(--line);font-size:14px;
+}
+.soon li:first-child{border-top:0}
+.soon .tag{color:var(--ink-3);font-size:12px;white-space:nowrap}
+.foot{color:var(--ink-3);font-size:12px;text-align:center;margin-top:22px;line-height:2}
+
+@media (max-width:520px){
+  .gate-card{padding:24px 18px 22px}
+  .card{padding:16px}
+  .row{flex-direction:column;gap:4px}
+  .row .v{padding-top:0}
+  .soon li{flex-direction:column;gap:2px}
+}
