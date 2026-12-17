@@ -203,5 +203,6 @@ input[type=email]:focus{outline:2px solid rgba(139,92,246,.35);outline-offset:1p
   .layout:has(.gate, .boot) .gate{
     min-height:0;padding:0;width:100%;max-width:430px;
   }
+  .layout:has(.gate, .boot) .gate-mark{display:none}
   .layout:has(.gate, .boot) .gate-foot{display:none}
 }
