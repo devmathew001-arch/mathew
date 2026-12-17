@@ -148,3 +148,60 @@ input[type=email]:focus{outline:2px solid rgba(139,92,246,.35);outline-offset:1p
   .row .v{padding-top:0}
   .soon li{flex-direction:column;gap:2px}
 }
+
+
+/* ==========================================================================
+   Desktop sign-in: the brand fills one half, the gate the other. Both halves
+   run the full height, so the page reads as a composition and not as a narrow
+   card floating in empty space. The brand pane only exists while the gate is
+   on screen; the signed-in panel keeps the full width.
+   ========================================================================== */
+.layout{min-height:100dvh}
+.brandpane{display:none}
+
+@media (min-width:1024px){
+  .layout:has(.gate, .boot){
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    min-height:100dvh;
+  }
+  .layout:has(.gate, .boot) .brandpane{
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    gap:32px;
+    padding:52px 46px 44px;
+    position:relative;
+    overflow:hidden;
+    color:#fff;
+    background:linear-gradient(152deg,var(--blue) 0%,var(--violet) 52%,var(--pink) 100%);
+  }
+  .brandpane::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:
+      radial-gradient(620px 420px at 84% 10%,rgba(255,255,255,.30),transparent 68%),
+      radial-gradient(520px 400px at 8% 94%,rgba(255,255,255,.20),transparent 70%);
+  }
+  .brandpane > *{position:relative;z-index:1}
+  .bp-top{display:flex;align-items:center;gap:12px;font-weight:700;font-size:17px}
+  .bp-top img{
+    width:46px;height:46px;border-radius:13px;background:rgba(255,255,255,.18);
+    padding:6px;object-fit:contain;
+  }
+  .bp-main{max-width:440px}
+  .bp-main h2{
+    font-family:"Noto Kufi Arabic","Noto Sans Arabic",system-ui,sans-serif;
+    font-size:clamp(30px,2.6vw,42px);line-height:1.4;margin:0 0 16px;letter-spacing:-.01em;
+  }
+  .bp-main p{margin:0;font-size:16.5px;line-height:1.95;color:rgba(255,255,255,.92)}
+  .bp-foot{font-size:13px;color:rgba(255,255,255,.82);letter-spacing:.01em}
+
+  .layout:has(.gate, .boot) #app{
+    display:flex;align-items:center;justify-content:center;
+    padding:44px 32px;min-height:100dvh;
+  }
+  .layout:has(.gate, .boot) .gate{
+    min-height:0;padding:0;width:100%;max-width:430px;
+  }
+  .layout:has(.gate, .boot) .gate-foot{display:none}
+}
