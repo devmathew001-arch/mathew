@@ -3036,3 +3036,6 @@ body.s-shell #app > section.t-card,body.app-body #app > section.t-card{height:au
   body.app-body:not(.s-shell) #app .page-fill .fill-empty .form-actions{justify-content:center}
   body.app-body:not(.s-shell) #app .page-fill .req-empty{margin:auto 0}
 }
+
+/* a status pill on a card head stays a pill: it never grows into a circle or wraps */
+.t-card .card-head > .pill{flex:0 0 auto;white-space:nowrap}
