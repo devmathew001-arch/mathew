@@ -13,7 +13,9 @@ const SKEY = 'sah.admin.session';
 const TZ = 'Africa/Cairo';
 
 const root = document.getElementById('app');
-const state = { tok: null, ref: null, exp: 0, user: null, me: null, logged: false };
+const state = { tok: null, ref: null, exp: 0, user: null, me: null, logged: false,
+  route: 'home', panel: null, dash: null,
+  users: null, usersAt: 0, usersQ: '', usersBusy: false, usersQueue: false };
 
 /* ------------------------------------------------------------- session -- */
 
@@ -322,6 +324,10 @@ function dashboardCards(dash) {
         '</div>').join('')
     : '<div class="empty">مفيش طلبات لسه.</div>';
 
+  const bpList = Object.keys(s.by_product || {}).map(k => ({ k: k, n: Number(s.by_product[k] || 0) }))
+    .sort((a, b) => b.n - a.n);
+  const bp = bpList.map(x => esc(PRODUCT[x.k] || x.k) + ' ' + esc(num(x.n))).join(' · ');
+
   const subsRows = [
     ['نشط', s.active], ['تجربة', s.trialing],
     ['متأخر', s.past_due], ['موقوف', s.canceled]
@@ -372,7 +378,9 @@ function dashboardCards(dash) {
     '<div class="split">' +
       '<div class="card">' +
         '<h2>الاشتراكات</h2>' +
-        '<p class="cap">' + esc(num(s.total)) + ' اشتراك في القاعدة. الحالة زي ما هي متسجلة.</p>' +
+        '<p class="cap">' + esc(num(s.total)) + ' اشتراك في القاعدة. الحالة زي ما هي متسجلة.' +
+          (bp ? ' التقسيم: ' + bp + '.' : '') + '</p>' +
+        '<p class="cap">الصفوف دي مش اشتراكات مدفوعة. كل مدرس جديد، وكل منيو أو حجوزات بيتفتح، بيتولّد له صف تجريبي 7 أيام أوتوماتيك من قاعدة البيانات، ومحدش بيبقى مفعّل غير لما تقبل دفعه في الكونسول.</p>' +
         '<div class="list">' + subsRows + '</div>' +
       '</div>' +
 
@@ -408,7 +416,7 @@ function orderPill(status) {
 
 /* --------------------------------------------------------------- panel -- */
 
-function panelView(data, dash) {
+function dashboardPage(data, dash) {
   const me = state.me;
   const admins = (data && data.admins) || [];
   const audit = (data && data.audit) || [];
@@ -439,18 +447,7 @@ function panelView(data, dash) {
       }).join('')
     : '<div class="empty">مفيش حركة مسجلة لسه.</div>';
 
-  root.innerHTML =
-    '<div class="shell">' +
-      '<div class="top">' +
-        '<div class="brand"><img src="../assets/logo-256.png" alt="" />لوحة الإدارة</div>' +
-        '<div class="who">' +
-          '<span class="name">' + esc(me.name || me.email) + '</span>' +
-          '<span class="mail">' + esc(me.email) + '</span>' +
-          pill('ok', ROLE[me.role] || me.role) +
-          '<button class="btn ghost" id="out">خروج</button>' +
-        '</div>' +
-      '</div>' +
-
+  return '<div class="page">' +
       dashboardCards(dash) +
 
       '<div class="card">' +
@@ -469,7 +466,6 @@ function panelView(data, dash) {
         '<h2>اللي جاي</h2>' +
         '<p class="cap">مفيش حاجة من دول مبنية لسه، ومفيش أرقام وهمية بتتنطق.</p>' +
         '<ul class="soon">' +
-          '<li><span>المستخدمين، عرض موحد للهويات الخمسة</span><span class="tag">المرحلة 4</span></li>' +
           '<li><span>الخدمات والنطاقات والروابط</span><span class="tag">المرحلة 5</span></li>' +
           '<li><span>المالية والطلبات والاشتراكات بإجراءات</span><span class="tag">المرحلة 6</span></li>' +
           '<li><span>إدارة الموقع والتكاملات والصحة والأمان</span><span class="tag">المرحلة 7</span></li>' +
@@ -480,8 +476,210 @@ function panelView(data, dash) {
       '<p class="foot">قراءة فقط على بيانات العملاء · كل إجراء على عميل أو طلب أو سعر بيفضل في لوحة المالك<br />' +
         'آخر تحديث للأرقام: ' + esc(dash ? when(dash.generated_at) : '—') + '</p>' +
     '</div>';
+}
 
+/* ---------------------------------------------------------------- shell -- */
+
+const NAV = [
+  { id: 'home',  label: 'النظرة العامة' },
+  { id: 'users', label: 'المستخدمين' }
+];
+
+function shell(panel, dash) {
+  state.panel = panel;
+  state.dash = dash;
+  const me = state.me;
+  root.innerHTML =
+    '<div class="shell">' +
+      '<div class="top">' +
+        '<div class="brand"><img src="../assets/logo-256.png" alt="" />لوحة الإدارة</div>' +
+        '<div class="who">' +
+          '<span class="name">' + esc(me.name || me.email) + '</span>' +
+          '<span class="mail">' + esc(me.email) + '</span>' +
+          pill('ok', ROLE[me.role] || me.role) +
+          '<button class="btn ghost" id="out">خروج</button>' +
+        '</div>' +
+      '</div>' +
+      '<nav class="navtabs">' +
+        NAV.map(n => '<button class="navtab' + (state.route === n.id ? ' on' : '') +
+          '" data-route="' + n.id + '">' + esc(n.label) + '</button>').join('') +
+      '</nav>' +
+      '<div id="pane"></div>' +
+    '</div>';
   document.getElementById('out').addEventListener('click', signOut);
+  root.querySelectorAll('[data-route]').forEach(b => b.addEventListener('click', () => go(b.dataset.route)));
+  renderPane();
+}
+
+function go(route) {
+  if (state.route === route) return;
+  state.route = route;
+  root.querySelectorAll('[data-route]').forEach(b => b.classList.toggle('on', b.dataset.route === route));
+  renderPane();
+}
+
+function renderPane() {
+  const pane = document.getElementById('pane');
+  if (!pane) return;
+  if (state.route === 'users') { pane.innerHTML = usersPage(); usersWire(); }
+  else pane.innerHTML = dashboardPage(state.panel || {}, state.dash);
+}
+
+/* ----------------------------------------------------------------- users -- */
+
+const SYSNAME = { owner: 'مالك', teacher: 'مدرس', student: 'طالب', invites: 'دعوات' };
+
+function sysLabel(list) {
+  return (list || []).map(s => SYSNAME[s] || s).join(' · ');
+}
+
+function usersPage() {
+  return '<div class="card">' +
+      '<h2>المستخدمين</h2>' +
+      '<p class="cap">كل حساب في الأنظمة اللي اللوحة بتشوفها، ومتجمّع تحت الشخص اللي وراه. قراءة فقط: مفيش تعديل ولا حذف من هنا، ومفيش صف بيتولّد من نفسه.</p>' +
+      '<div class="searchbar">' +
+        '<input id="uq" type="search" placeholder="دوّر باسم، رقم موبايل، أو إيميل" value="' + esc(state.usersQ) + '" autocomplete="off" spellcheck="false" />' +
+      '</div>' +
+    '</div>' +
+    '<div id="ucounts"></div>' +
+    '<div id="plist"></div>';
+}
+
+function usersWire() {
+  const inp = document.getElementById('uq');
+  if (inp) {
+    let t = null;
+    inp.addEventListener('input', () => {
+      const v = inp.value.trim();
+      clearTimeout(t);
+      t = setTimeout(() => {
+        if (v === state.usersQ) return;
+        state.usersQ = v;
+        loadUsers(true);
+      }, 350);
+    });
+  }
+  const pl = document.getElementById('plist');
+  if (pl && !pl.dataset.wired) {
+    pl.dataset.wired = '1';
+    pl.addEventListener('click', e => {
+      const b = e.target.closest('[data-more]');
+      if (b) loadUsers(false);
+    });
+  }
+  const stale = state.usersAt && (Date.now() - state.usersAt > 60000);
+  if ((!state.users || stale) && !state.usersBusy) loadUsers(true);
+  else renderUsers();
+}
+
+async function loadUsers(reset) {
+  if (state.usersBusy) { state.usersQueue = true; return; }
+  state.usersBusy = true;
+  const off = reset ? 0 : ((state.users && state.users.people) ? state.users.people.length : 0);
+  try {
+    const d = await rpc('admin_users', { p_q: state.usersQ || null, p_limit: 50, p_offset: off });
+    if (d && d.ok === false) state.users = { error: d.error || 'error' };
+    else if (d) {
+      state.users = (reset || !state.users || !state.users.people)
+        ? d
+        : Object.assign({}, d, { people: state.users.people.concat(d.people || []) });
+    }
+  } catch (e) {
+    state.users = { error: (e && e.message) || 'network' };
+  }
+  state.usersBusy = false;
+  if (state.users && !state.users.error) state.usersAt = Date.now();
+  renderUsers();
+  if (state.usersQueue) { state.usersQueue = false; loadUsers(true); }
+}
+
+function renderUsers() {
+  const c = document.getElementById('ucounts');
+  const l = document.getElementById('plist');
+  if (!c || !l) return;
+  const d = state.users;
+
+  if (!d) {
+    c.innerHTML = '';
+    l.innerHTML = '<div class="card"><div class="empty">بنجيب الحسابات…</div></div>';
+    return;
+  }
+  if (d.error) {
+    c.innerHTML = '';
+    l.innerHTML = '<div class="card"><div class="empty">مش قادر أقرا الحسابات دلوقتي.' +
+      '<br /><span class="mono tiny">' + esc(d.error) + '</span></div></div>';
+    return;
+  }
+
+  const k = d.counts || {};
+  c.innerHTML = '<div class="statgrid six">' +
+    statTile('أشخاص', num(d.total_people), 'بعد ما اتجمّعوا', '') +
+    statTile('حسابات', num(d.total_identities), 'كل دخول لوحده', '') +
+    statTile('مدرسين', num(k.teachers), 'لهم صفحة على المنصة', '') +
+    statTile('طلبة', num(k.students), 'دخول بالرقم وكلمة سر', '') +
+    statTile('دعوات', num(k.invites), 'حساب دعوات', '') +
+    statTile('من غير ملف', num(k.unlinked), 'داخل ومفيش له صف', 'warn') +
+  '</div>';
+
+  const people = d.people || [];
+  const rows = people.map(p => {
+    const accts = p.accounts_json || [];
+    const name = (accts.map(a => a.name).filter(Boolean)[0]) || p.pkey;
+    const chips = [];
+    if (p.any_owner) chips.push(pill('accent', 'مالك'));
+    if (p.any_teacher) chips.push(pill('ok', 'مدرس'));
+    if (p.any_student) chips.push(pill('warn', 'طالب'));
+    if (p.any_invites) chips.push(pill('ghost', 'دعوات'));
+    if (accts.some(a => a.provider === 'google')) chips.push(pill('ghost', 'جوجل'));
+
+    const bits = [];
+    if (p.pkey && p.pkey !== name) bits.push('<span class="mono">' + esc(p.pkey) + '</span>');
+    bits.push(p.last_seen ? 'آخر دخول ' + esc(when(p.last_seen)) : 'لسه ما دخلش');
+    if (p.accounts > 1) bits.push('<b class="multi">' + p.accounts + ' حسابات</b>');
+
+    const inner = p.accounts > 1
+      ? '<div class="accts">' + accts.map(a =>
+          '<div class="acct">' +
+            '<span class="mono">' + esc(a.email || a.phone || '—') + '</span>' +
+            '<span class="tiny">' + esc(sysLabel(a.systems) || '—') +
+              (a.confirmed ? '' : ' · مش متأكد') + '</span>' +
+          '</div>').join('') + '</div>'
+      : '';
+
+    return '<div class="person">' +
+      '<div class="prow">' +
+        '<div class="pname">' + esc(name) + '</div>' +
+        '<div class="chips">' + chips.join('') + '</div>' +
+      '</div>' +
+      '<div class="pmeta">' + bits.join(' · ') + '</div>' +
+      inner +
+    '</div>';
+  }).join('');
+
+  const nc = (d.not_connected || []).map(x =>
+    '<div class="row"><div class="main"><div class="t">' + esc(x.label) + '</div>' +
+    '<div class="d">' + esc(x.reason) + '</div></div>' +
+    '<div class="v">' + pill('warn', 'Not Connected') + '</div></div>').join('');
+
+  l.innerHTML =
+    '<div class="card">' +
+      '<h2>الأشخاص</h2>' +
+      '<p class="cap">' + num(d.total_people) + ' شخص' +
+        (d.query ? ' على «' + esc(d.query) + '»' : '') + '. ' +
+        (d.multi ? num(d.multi) + ' منهم لهم أكتر من حساب.' : 'محدش فيهم له أكتر من حساب.') +
+      '</p>' +
+      '<div class="list people">' +
+        (rows || '<div class="empty">مفيش حد على الكلمة دي.</div>') +
+      '</div>' +
+      (people.length < d.total_people
+        ? '<button class="btn ghost more" data-more>هات كمان</button>' : '') +
+    '</div>' +
+    '<div class="card">' +
+      '<h2>الأنظمة اللي مش متوصلة</h2>' +
+      '<p class="cap">حساباتها موجودة، بس مش في القاعدة اللي اللوحة بتقرا منها.</p>' +
+      '<div class="list">' + (nc || '<div class="empty">كل الأنظمة متوصلة.</div>') + '</div>' +
+    '</div>' +
+    '<p class="foot">من auth.users وملفات المدرسين والطلبة · اتقرأ ' + esc(when(d.generated_at)) + '</p>';
 }
 
 /* ---------------------------------------------------------------- boot -- */
@@ -515,7 +713,7 @@ async function enter() {
   try { panel = await rpc('admin_panel'); } catch (e) { deniedView('error'); return; }
   try { dash = await rpc('admin_dashboard'); } catch (e) { dash = null; }
 
-  panelView(panel || {}, dash);
+  shell(panel || {}, dash);
 
   if (!state.logged) {
     state.logged = true;

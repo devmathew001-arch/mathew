@@ -269,3 +269,62 @@ input[type=email]:focus{outline:2px solid rgba(139,92,246,.35);outline-offset:1p
   .mini > div{text-align:right}
   .bars{height:88px}
 }
+
+/* ==========================================================================
+   Phase 4 — users. One tab bar, one search field, and a person row that can
+   hold more than one account without pretending they are one row.
+   ========================================================================== */
+
+.navtabs{
+  display:flex;gap:6px;margin:0 0 16px;border-bottom:1px solid var(--line);
+  overflow-x:auto;scrollbar-width:none;
+}
+.navtabs::-webkit-scrollbar{display:none}
+.navtab{
+  appearance:none;background:none;border:0;border-bottom:2px solid transparent;
+  padding:10px 14px 11px;font:inherit;font-weight:600;font-size:14px;
+  color:var(--ink-3);cursor:pointer;white-space:nowrap;
+}
+.navtab:hover{color:var(--ink-2)}
+.navtab.on{color:var(--ink);border-bottom-color:var(--violet)}
+
+.statgrid.six{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:640px){.statgrid.six{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:900px){.statgrid.six{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+.searchbar{display:flex;gap:10px;margin-top:14px}
+.searchbar input{
+  flex:1;min-width:0;font:inherit;font-size:14px;padding:11px 14px;
+  border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);
+}
+.searchbar input::placeholder{color:var(--ink-3)}
+.searchbar input:focus{
+  outline:none;border-color:rgba(139,92,246,.45);
+  box-shadow:0 0 0 3px rgba(139,92,246,.12);
+}
+
+.person{padding:14px 0;border-top:1px solid var(--line)}
+.person:first-child{border-top:0;padding-top:2px}
+.prow{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.pname{font-weight:600;font-size:14.5px;min-width:0;word-break:break-word}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.pmeta{color:var(--ink-3);font-size:12.5px;margin-top:5px;line-height:1.9}
+.pmeta .mono{color:var(--ink-2)}
+.multi{color:var(--violet);font-weight:700}
+
+.accts{
+  margin-top:10px;display:flex;flex-direction:column;gap:6px;
+  padding:10px 12px;background:#fafbff;border:1px solid var(--line);border-radius:12px;
+}
+.acct{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12.5px}
+.acct .mono{color:var(--ink-2);word-break:break-all}
+.acct .tiny{color:var(--ink-3)}
+
+.pill.accent{color:var(--violet);border-color:rgba(139,92,246,.3);background:rgba(139,92,246,.07)}
+.pill.ghost{color:var(--ink-3);border-color:var(--line);background:#fff}
+.btn.more{margin-top:14px;width:100%}
+
+@media (max-width:520px){
+  .person .prow{flex-direction:column;align-items:flex-start;gap:6px}
+  .acct{flex-direction:column;gap:2px}
+}
