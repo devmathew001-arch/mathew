@@ -3283,7 +3283,7 @@ function tLive(t) {
     return '<div class="att-row"><div class="grow"><b>' + esc(l.title) + '</b>' +
       '<p>' + (g ? esc(g.name) + ' · ' : '') + esc(when(l.startsAt)) + (l.duration ? ' · ' + esc(l.duration) + ' دقيقة' : '') +
         (vis ? ' · تظهر للطلبة ' + esc(vis) : ' · ميعادها مش محدد') +
-        (Number(l.capacity) ? ' · ' + lessonSeatsTaken(l) + '/' + Number(l.capacity) + ' مكان' : '') + '</p></div>' +
+        (Number(l.capacity) ? ' · الأماكن المحجوزة ' + lessonSeatsTaken(l) + ' من ' + Number(l.capacity) : '') + '</p></div>' +
       '<span class="pill ' + tone + '">' + status + '</span>' +
       '<a class="btn btn-glass btn-sm" href="' + esc(link) + '" target="_blank" rel="noopener">افتح الغرفة</a>' +
       '<button type="button" class="btn btn-glass btn-sm" data-act="copy-url" data-url="' + esc(link) + '">انسخ اللينك</button>' +
@@ -4308,9 +4308,9 @@ function tLessons(t) {
           (groups.length ? '' : noteBox('مفيش مراحل متسجلة عندك', 'الحصة دي هتظهر لكل طلبتك. لو عايز تقسّمهم بمراحل، ضيفها من الإعدادات.')) +
           field({ name: 'startsAt', label: 'ميعاد الحصة', type: 'datetime-local', value: L.startsAt ? dtLocal(L.startsAt) : '', required: true }) +
           field({ name: 'duration', label: 'المدة بالدقايق', type: 'number', value: L.duration || 60, required: true }) +
-          field({ name: 'capacity', label: 'أقصى عدد طلاب', type: 'number', value: L.capacity || '', placeholder: '30', hint: 'سيبها فاضية لو الحصة مفتوحة للكل. لما الأماكن تخلص، الطالب بيشوف «الحصة كاملة».' }) +
+
           field({ name: 'publishAt', label: 'الحصة تظهر للطلبة امتى؟', type: 'datetime-local', value: L.publishAt ? dtLocal(L.publishAt) : '', hint: 'سيبها فاضية عشان تظهر على طول. لو حددت وقت، الطالب مش هيشوفها قبله.' }) +
-          field({ name: 'capacity', label: 'أقصى عدد طلاب في الحصة', type: 'number', value: L.capacity || '', hint: 'سيبها فاضية لو مفيش حد أقصى.' }) +
+          field({ name: 'capacity', label: 'أقصى عدد طلاب في الحصة', type: 'number', value: L.capacity || '', placeholder: '30', hint: 'المكان بيتحسب لما الطالب يدفع أو يحضر. سيبها فاضية لو مفيش حد أقصى، ولما الأماكن المحجوزة توصل للرقم ده الطالب بيشوف «الحصة كاملة».' }) +
         '</div>' +
         '<div data-when="live"' + (kind === 'live' ? '' : ' hidden') + '>' +
           field({ name: 'streamUrl', label: 'لينك الحصة (Zoom أو Google Meet)', placeholder: 'https://meet.google.com/…', value: L.streamUrl || '', hint: 'اللينك ده بيتحفظ على الحصة نفسها، وطالب الحصة بس هو اللي بيشوف زرار «ادخل البث».' }) +
@@ -4405,7 +4405,7 @@ function tLessons(t) {
         '<div class="post-meta">' +
           '<span>🗓 ' + esc(when(l.startsAt)) + '</span>' +
           '<span>⏱ ' + esc(String(l.duration || 60)) + ' دقيقة</span>' +
-          (Number(l.capacity) ? '<span>الأماكن ' + lessonSeatsTaken(l) + '/' + Number(l.capacity) + '</span>' : '') +
+          (Number(l.capacity) ? '<span>الأماكن المحجوزة ' + lessonSeatsTaken(l) + ' من ' + Number(l.capacity) + '</span>' : '') +
           (gs.length ? '<span>' + gs.length + ' طالب في المرحلة</span>' : '') +
         '</div>' +
         (l.desc ? '<div class="post-body"><p>' + esc(l.desc) + '</p></div>' : '') +
@@ -5297,7 +5297,7 @@ function sWatch(id) {
       '<div class="card-head"><h3>' + esc(l.title) + '</h3><span class="pill bad">الحصة كاملة</span></div>' +
       '<p class="lc-meta">' + esc(when(l.startsAt)) + ' · ' + esc(String(l.duration || 60)) + ' دقيقة</p>' +
       (l.desc ? '<p class="lc-desc">' + esc(l.desc) + '</p>' : '') +
-      '<p class="muted-line">الأماكن خلصت في الحصة دي (' + lessonSeatsTaken(l) + ' من ' + lessonCapacity(l) + '). كلم المدرس لو عايز تحضر.</p>' +
+      '<p class="muted-line">الأماكن المحجوزة خلصت في الحصة دي (' + lessonSeatsTaken(l) + ' من ' + lessonCapacity(l) + '). كلم المدرس لو عايز تحضر.</p>' +
       '</section>';
   }
   if (!lessonUnlocked(l, s)) return '<section class="t-card">' + back + lockedLessonCard(l, s) + '</section>';
@@ -7163,7 +7163,7 @@ function lessonCard(l, s, big) {
     (db.attendance || []).some(function (a) { return a.lessonId === l.id && a.studentId === s.id; });
   if (lessonFull(l) && !hasSeat) {
     actions += '<span class="pill bad">الحصة كاملة</span>';
-    joinNote = '<p class="muted-line sm lc-join-note">الأماكن خلصت في الحصة دي. كلم المدرس لو عايز تحضر.</p>';
+    joinNote = '<p class="muted-line sm lc-join-note">الأماكن المحجوزة خلصت في الحصة دي. كلم المدرس لو عايز تحضر.</p>';
   } else if (locked) {
     var payPending = (db.payReqs || []).some(function (r) { return r.studentId === s.id && r.lessonId === l.id && r.status === 'pending'; });
     actions += payPending
