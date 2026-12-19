@@ -140,7 +140,7 @@
     actions.hidden = true;
     gate.hidden = true;
     done.hidden = false;
-    var url = location.origin + location.origin + '/invite?v=' + slug;
+    var url = location.origin + '/invite?v=' + slug;
     el('i-link').value = url;
     el('i-open').href = url;
     paintState();

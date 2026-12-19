@@ -291,7 +291,11 @@
     document.getElementById('name-1').textContent = names[0] || INV.host_names || '—';
     const second = names[1] || INV.bride_name || '';
     if (second) document.getElementById('name-2').textContent = second;
-    else document.querySelector('.inv-amp').style.display = 'none';
+    else {
+      document.querySelector('.inv-amp').style.display = 'none';
+      const n2 = document.getElementById('name-2');
+      if (n2) n2.style.display = 'none';
+    }
     document.getElementById('venue-line').textContent = INV.venue_name || '';
     document.title = 'دعوة ' + (INV.host_names || '');
     const note = document.getElementById('rsvp-note');
