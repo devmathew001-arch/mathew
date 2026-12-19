@@ -756,3 +756,22 @@ details.more>.f2{padding:4px 0 14px}
 #talkMic.rec{background:var(--danger,#e5484d);color:#fff;animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.6}}
 .talk-msg.warn{background:color-mix(in srgb,#e5484d 16%,transparent);border:1px solid color-mix(in srgb,#e5484d 45%,transparent);justify-self:start}
+
+/* ---- kitchen display ---- */
+.kds{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.kds-card{display:flex;flex-direction:column;gap:10px;background:var(--panel-solid);border:1px solid var(--line-2);
+  border-radius:16px;padding:16px}
+.kds-card.is-new{border-color:#e5484d;box-shadow:0 0 0 1px rgba(229,72,77,.35),0 18px 40px -26px #000;animation:kdsPulse 1.6s infinite}
+@keyframes kdsPulse{50%{box-shadow:0 0 0 3px rgba(229,72,77,.22),0 18px 40px -26px #000}}
+.kds-card header{display:flex;align-items:center;gap:8px}
+.kds-card header b{font-size:17px}
+.kds-time{margin-inline-start:auto;font-size:11.5px;color:var(--muted)}
+.kds-meta{font-size:12px;color:var(--text-2)}
+.kds-items{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.kds-items li{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.kds-items em{font-style:normal;color:var(--muted);font-size:11.5px}
+.kds-note{margin:0;font-size:12px;color:var(--warn,#f5a524);background:color-mix(in srgb,#f5a524 12%,transparent);
+  border-radius:8px;padding:8px 10px}
+.kds-card footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto}
+.kds-card footer b{font-size:16px}
+.kds-card footer .btn{min-height:42px}

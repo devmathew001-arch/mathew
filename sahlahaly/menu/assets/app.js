@@ -1,13 +1,14 @@
 /* Sahlahaly Menu — dashboard shell + router */
-import * as L from './lib.js?v=49';
-import { state, VIEWS } from './views.js?v=49';
+import * as L from './lib.js?v=50';
+import { state, VIEWS } from './views.js?v=50';
 
 const $ = s => document.querySelector(s);
 const nav = $('#nav');
 
 const NAV = [
   { group: 'manage', items: [
-    { id: 'overview', icon: 'grid' }, { id: 'orders', icon: 'bag', badge: true }, { id: 'tables', icon: 'table' },
+    { id: 'overview', icon: 'grid' }, { id: 'orders', icon: 'bag', badge: true }, { id: 'kitchen', icon: 'flame', badge: true },
+    { id: 'tables', icon: 'table' },
     { id: 'menu', icon: 'book' }, { id: 'offers', icon: 'tag' }, { id: 'publishing', icon: 'globe' } ] },
   { group: 'grow', items: [
     { id: 'loyalty', icon: 'card' }, { id: 'customers', icon: 'users' }, { id: 'analytics', icon: 'chart' },

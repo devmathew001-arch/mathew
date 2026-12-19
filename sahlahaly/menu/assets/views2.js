@@ -1,8 +1,8 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=49';
+import * as L from './lib.js?v=50';
 
 export function moreViews(ctx) {
-  const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable } = ctx;
+  const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable, typeLabel } = ctx;
   const { ic, t, tr, esc, money, num, dt, tm, ago, L: pick } = L;
   const rid = () => state.rid;
   const cur = () => state.cur;
@@ -658,6 +658,93 @@ export function moreViews(ctx) {
     };
   }
 
+
+  /* ------------------------------------------------------------- kitchen */
+  async function kitchen(host) {
+    let ringTimer = null, ctxAudio = null, ringing = false;
+    const beep = () => {
+      try {
+        if (!ctxAudio) ctxAudio = new (window.AudioContext || window.webkitAudioContext)();
+        if (ctxAudio.state === 'suspended') return;
+        const t0 = ctxAudio.currentTime;
+        [880, 1320].forEach((f, i) => {
+          const o = ctxAudio.createOscillator(), g = ctxAudio.createGain();
+          o.type = 'sine'; o.frequency.value = f;
+          g.gain.setValueAtTime(0.0001, t0 + i * 0.18);
+          g.gain.exponentialRampToValueAtTime(0.35, t0 + i * 0.18 + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.18 + 0.16);
+          o.connect(g); g.connect(ctxAudio.destination);
+          o.start(t0 + i * 0.18); o.stop(t0 + i * 0.18 + 0.18);
+        });
+      } catch (e) { /* audio unavailable */ }
+    };
+    const startRing = () => { if (ringing) return; ringing = true; beep(); ringTimer = setInterval(beep, 3200); };
+    const stopRing = () => { ringing = false; if (ringTimer) clearInterval(ringTimer); ringTimer = null; };
+
+    const draw = async () => {
+      const orders = await L.api.sel('orders', { restaurant_id: `eq.${rid()}`, status: 'in.(new,preparing)', select: '*', order: 'created_at.asc' });
+      const ids = orders.map(o => o.id);
+      const items = ids.length ? await L.api.sel('order_items', { order_id: `in.(${ids.join(',')})`, select: '*' }) : [];
+      const fresh = orders.filter(o => o.status === 'new');
+      const audioLocked = !ctxAudio || ctxAudio.state === 'suspended';
+      host.innerHTML = `
+        <div class="spread" style="margin-bottom:14px;flex-wrap:wrap;gap:10px">
+          <div class="row" style="gap:8px">
+            <span class="badge ${fresh.length ? 'bad' : 'ok'} dot">${fresh.length ? tr('في ' + fresh.length + ' أوردر مستني', fresh.length + ' waiting') : tr('كله متستلم', 'All accepted')}</span>
+            <span class="badge">${orders.length} ${tr('شغال', 'active')}</span>
+          </div>
+          <div class="row" style="gap:8px">
+            <button class="btn sm ${audioLocked ? 'primary' : ''}" data-sound>${ic('bell')} ${audioLocked ? tr('شغّل صوت التنبيه', 'Enable alert sound') : tr('الصوت شغال', 'Sound on')}</button>
+            <button class="btn sm" data-again>${ic('refresh')} ${tr('تحديث', 'Refresh')}</button>
+          </div>
+        </div>
+        ${orders.length ? `<div class="kds">${orders.map(o => {
+          const its = items.filter(i => i.order_id === o.id);
+          const isNew = o.status === 'new';
+          return `<article class="kds-card ${isNew ? 'is-new' : ''}">
+            <header>
+              <b>#${esc(o.number || o.id.slice(0, 4))}</b>
+              <span class="badge ${isNew ? 'bad' : 'info'} dot">${isNew ? tr('جديد', 'New') : tr('بيتحضر', 'Preparing')}</span>
+              <span class="kds-time">${ago(o.created_at)}</span>
+            </header>
+            <div class="kds-meta">${esc(typeLabel(o.type))}${o.table_label ? ' · ' + esc(o.table_label) : ''}${o.customer_name ? ' · ' + esc(o.customer_name) : ''}</div>
+            <ul class="kds-items">${its.map(i => `<li><span>${esc(i.qty)} × ${esc(pick(i, 'name') || i.name || '')}</span>${(i.options || []).length ? `<em>${esc((i.options || []).join('، '))}</em>` : ''}</li>`).join('') || `<li class="muted">${tr('مفيش أصناف', 'No items')}</li>`}</ul>
+            ${o.notes ? `<p class="kds-note">${esc(o.notes)}</p>` : ''}
+            <footer>
+              <b>${money(o.total, state.cur)}</b>
+              ${isNew ? `<button class="btn primary" data-accept="${o.id}">${ic('check')} ${tr('استلمت الطلب', 'Accept order')}</button>`
+                      : `<button class="btn" data-done="${o.id}">${ic('check')} ${tr('خلص', 'Done')}</button>`}
+            </footer>
+          </article>`;
+        }).join('')}</div>` : emptyBox(tr('مفيش أوردرات', 'No orders'), tr('أول ما ييجي أوردر هيظهر هنا وهيرن.', 'A new order shows up here and rings.'))}`;
+
+      host.querySelectorAll('[data-accept]').forEach(b => b.onclick = async () => {
+        await L.api.upd('orders', { id: `eq.${b.dataset.accept}` }, { status: 'preparing' });
+        L.toast(tr('تم استلام الطلب', 'Order accepted'));
+        draw();
+      });
+      host.querySelectorAll('[data-done]').forEach(b => b.onclick = async () => {
+        await L.api.upd('orders', { id: `eq.${b.dataset.done}` }, { status: 'completed' });
+        draw();
+      });
+      host.querySelector('[data-again]').onclick = draw;
+      host.querySelector('[data-sound]').onclick = async () => {
+        try {
+          if (!ctxAudio) ctxAudio = new (window.AudioContext || window.webkitAudioContext)();
+          await ctxAudio.resume();
+          beep();
+        } catch (e) { L.toast(tr('المتصفح مش سامح بالصوت', 'Browser blocked audio'), 'bad'); }
+        draw();
+      };
+      if (fresh.length) startRing(); else stopRing();
+    };
+
+    await draw();
+    const poll = setInterval(() => { if (document.body.contains(host)) draw(); else cleanup(); }, 12000);
+    const cleanup = () => { stopRing(); clearInterval(poll); window.removeEventListener('hashchange', cleanup); };
+    window.addEventListener('hashchange', cleanup);
+  }
+
   /* ---------------------------------------------------------------- audit */
   async function audit(host) {
     const rows = await L.api.sel('audit_logs', { restaurant_id: `eq.${rid()}`, select: '*', order: 'created_at.desc', limit: 200 });
@@ -855,6 +942,7 @@ export function moreViews(ctx) {
     notifications: { group: 'account', render: notifications },
     team: { group: 'account', render: team },
     settings: { group: 'account', render: settings },
+    kitchen: { group: 'manage', render: kitchen },
     audit: { group: 'account', render: audit }
   };
 }
