@@ -1,6 +1,6 @@
 /* Sahlahaly Menu — dashboard views (core) */
-import * as L from './lib.js?v=45';
-import { moreViews } from './views2.js?v=45';
+import * as L from './lib.js?v=46';
+import { moreViews } from './views2.js?v=46';
 
 export const state = { rid: null, role: null, rest: null, cur: 'EGP', restaurants: [] };
 const { ic, t, esc, money, num, dt, tm, ago, L: pick } = L;
@@ -407,6 +407,10 @@ function prodForm(row, cats, preset = {}) {
     title: row ? L.tr('تعديل الصنف', 'Edit dish') : L.tr('صنف جديد', 'New dish'),
     wide: true, sheet: true,
     body: `<div class="f2">${L.buildForm(main, vals)}</div>
+      <details class="more" open><summary>${L.tr('إضافات بسعر (اختياري)', 'Priced add-ons (optional)')}</summary>
+        <div class="addons" data-addons></div>
+        <button type="button" class="btn sm" data-addgroup>${ic('plus')} ${L.tr('مجموعة إضافات', 'Add-on group')}</button>
+      </details>
       <details class="more"><summary>${L.tr('تفاصيل إضافية (اختياري)', 'More details (optional)')}</summary>
         <div class="f2">${L.buildForm(more, vals)}</div></details>`,
     footer: `<button class="btn" data-x2>${t('cancel')}</button>
@@ -414,6 +418,81 @@ function prodForm(row, cats, preset = {}) {
       <button class="btn primary" data-save>${t('save')}</button>`
   });
   L.wirePhotoFields(m.body);
+
+  /* ---- priced add-ons (option groups scoped to this product) ---- */
+  const addonHost = m.body.querySelector('[data-addons]');
+  const readAddons = () => [...addonHost.querySelectorAll('.addon-group')].map(g => ({
+    name: (g.querySelector('.addon-name').value || '').trim(),
+    items: [...g.querySelectorAll('.addon-item')].map(it => ({
+      name: (it.querySelector('.ai-name').value || '').trim(),
+      price: Number(it.querySelector('.ai-price').value) || 0
+    })).filter(i => i.name)
+  })).filter(g => g.name || g.items.length);
+  const drawAddons = list => {
+    addonHost.innerHTML = (list || []).map((g, gi) => `
+      <div class="addon-group">
+        <div class="addon-head">
+          <input class="addon-name" value="${esc(g.name || '')}" placeholder="${L.tr('اسم المجموعة، مثال: إضافات', 'Group name, e.g. Extras')}">
+          <button type="button" class="btn sm ghost" data-delg="${gi}">${ic('trash')}</button>
+        </div>
+        ${(g.items || []).map(it => `
+          <div class="addon-item">
+            <input class="ai-name" value="${esc(it.name || '')}" placeholder="${L.tr('اسم الإضافة', 'Add-on name')}">
+            <input class="ai-price" type="number" step="0.01" min="0" value="${it.price || 0}" inputmode="decimal">
+            <button type="button" class="btn sm ghost" data-deli>${ic('x')}</button>
+          </div>`).join('')}
+        <button type="button" class="btn sm ghost" data-addi>${ic('plus')} ${L.tr('اختيار بسعر', 'Option with price')}</button>
+      </div>`).join('') || `<p class="hint" style="margin:0 0 8px">${L.tr('مفيش إضافات على الصنف ده.', 'No add-ons on this dish yet.')}</p>`;
+  };
+  addonHost.addEventListener('click', e => {
+    const list = readAddons();
+    const g = e.target.closest('[data-delg]');
+    const ai = e.target.closest('[data-addi]');
+    const di = e.target.closest('[data-deli]');
+    if (g) { list.splice(Number(g.dataset.delg), 1); drawAddons(list); }
+    else if (ai) {
+      const gi = [...addonHost.querySelectorAll('.addon-group')].indexOf(ai.closest('.addon-group'));
+      list[gi].items.push({ name: '', price: 0 }); drawAddons(list);
+    } else if (di) {
+      const grp = di.closest('.addon-group');
+      const gi = [...addonHost.querySelectorAll('.addon-group')].indexOf(grp);
+      const ii = [...grp.querySelectorAll('.addon-item')].indexOf(di.closest('.addon-item'));
+      list[gi].items.splice(ii, 1); drawAddons(list);
+    }
+  });
+  m.body.querySelector('[data-addgroup]').onclick = () => {
+    const list = readAddons(); list.push({ name: '', items: [{ name: '', price: 0 }] }); drawAddons(list);
+  };
+  drawAddons([]);
+  if (row) {
+    (async () => {
+      try {
+        const gs = await L.api.sel('option_groups', { product_id: `eq.${row.id}`, select: '*', order: 'sort_order' });
+        const its = gs.length ? await L.api.sel('option_items', { group_id: `in.(${gs.map(g => g.id).join(',')})`, select: '*', order: 'sort_order' }) : [];
+        drawAddons(gs.map(g => ({
+          name: g.name_ar,
+          items: its.filter(i => i.group_id === g.id).map(i => ({ name: i.name_ar, price: i.price_delta }))
+        })));
+      } catch (e) { /* keep the empty state */ }
+    })();
+  }
+  const syncAddons = async (pid, list) => {
+    const old = await L.api.sel('option_groups', { product_id: `eq.${pid}`, select: 'id' });
+    if (old.length) {
+      await L.api.del('option_items', { group_id: `in.(${old.map(o => o.id).join(',')})` });
+      await L.api.del('option_groups', { product_id: `eq.${pid}` });
+    }
+    for (let i = 0; i < list.length; i++) {
+      const g = list[i];
+      const [gr] = await L.api.ins('option_groups', {
+        restaurant_id: state.rid, product_id: pid, name_ar: g.name || L.tr('إضافات', 'Extras'),
+        name_en: g.name || null, kind: 'single', is_required: false, min_select: 0, max_select: 1, sort_order: i
+      });
+      if (g.items.length) await L.api.ins('option_items', g.items.map((it, j) => ({
+        restaurant_id: state.rid, group_id: gr.id, name_ar: it.name, price_delta: Number(it.price) || 0, is_available: true, sort_order: j
+      })));
+    }
+  };
   m.el.querySelector('[data-x2]').onclick = m.close;
   const save = async again => {
     const v = L.readForm(m.body, fields);
@@ -427,7 +506,10 @@ function prodForm(row, cats, preset = {}) {
     const btn = m.el.querySelector('[data-save]');
     btn.disabled = true;
     try {
-      if (row) await L.api.upd('products', { id: `eq.${row.id}` }, v); else await L.api.ins('products', v);
+      let pid = row && row.id;
+      if (row) await L.api.upd('products', { id: `eq.${row.id}` }, v);
+      else { const ins = await L.api.ins('products', v); pid = ins && ins[0] && ins[0].id; }
+      await syncAddons(pid, readAddons());
       L.toast(t('saved'));
       m.close();
       if (again) prodForm(null, cats, { category_id: v.category_id });

@@ -714,3 +714,26 @@ details.more>.f2{padding:4px 0 14px}
 [data-tpl="chinese"] .rest-hero .inner::after{display:none}
 [data-tpl="chinese"] .card.dish .price,[data-tpl="grill"] .card.dish .price{white-space:nowrap}
 [data-tpl="chinese"] .card.dish .price-row{flex-wrap:wrap;gap:8px}
+
+/* ---- priced add-ons editor inside the dish sheet ---- */
+.addons{display:grid;gap:10px;margin-bottom:10px}
+.addon-group{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--panel-2);display:grid;gap:8px}
+.addon-head{display:flex;gap:8px;align-items:center}
+.addon-head .addon-name{flex:1;font-weight:700}
+.addon-item{display:grid;grid-template-columns:1fr 96px 36px;gap:6px;align-items:center}
+.addon-item .ai-price{text-align:center;direction:ltr}
+.addon-item .btn{padding:0;width:36px;height:36px;display:grid;place-items:center}
+.addon-group [data-addi]{justify-self:start}
+
+/* ---- 3D card feel on the public menu ---- */
+.card.dish{transform-style:preserve-3d;transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
+@media (hover:hover) and (pointer:fine){
+  .card.dish:hover{transform:perspective(900px) translateY(-4px) rotateX(2.2deg) rotateY(-2deg);box-shadow:0 26px 50px -28px rgba(0,0,0,.75)}
+  .card.dish .tile{position:relative;overflow:hidden}
+  .card.dish .tile::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:0;
+    background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.22) 48%,transparent 62%);
+    transform:translateX(-40%);transition:opacity .3s var(--ease),transform .6s var(--ease)}
+  .card.dish:hover .tile::after{opacity:1;transform:translateX(40%)}
+}
+@media (prefers-reduced-motion:reduce){.card.dish,.card.dish:hover{transform:none;transition:none}
+  .card.dish .tile::after{display:none}}
