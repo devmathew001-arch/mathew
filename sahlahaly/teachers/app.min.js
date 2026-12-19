@@ -750,7 +750,7 @@ function sbPublicTeacher(slug) {
          address, hours, description, subjects, grades */
       sbRest('public_teacher_page?select=pub&id=eq.' + row.id).catch(function () { return { body: [] }; }),
       sbRest('public_lesson_showcase?select=id,title,kind,stage_name,starts_at,price,capacity,taken&teacher_id=eq.' + row.id + '&order=starts_at.desc&limit=6').catch(function () { return { body: [] }; }),
-      sbRest('public_top_students?select=first_name,stage_name,pct,n&teacher_id=eq.' + row.id + '&order=pct.desc&limit=5').catch(function () { return { body: [] }; }),
+      sbRest('public_top_students?select=stage_name,pct,n&teacher_id=eq.' + row.id + '&order=pct.desc&limit=5').catch(function () { return { body: [] }; }),
       sbRest('rpc/public_reg_form', 'POST', { p_slug: slug }).catch(function () { return { body: null }; })
     ]).then(function (a) {
       var sr = a[0], cr = a[1], pr = a[2];
@@ -884,7 +884,7 @@ function sbHydrateStudent() {
          collection details and prices are personal, so they come from the
          gated rpc below, never from a world-readable view */
       sbRest('public_teacher_card?select=*&id=eq.' + srow.teacher_id),
-      sbRest('public_stages?select=*&teacher_id=eq.' + srow.teacher_id + '&order=sort_order'),
+      sbRest('public_stage_card?select=*&teacher_id=eq.' + srow.teacher_id + '&order=sort_order'),
       sbRest('lessons?select=*&teacher_id=eq.' + srow.teacher_id + '&order=publish_at'),
       sbRest('exams?select=*&teacher_id=eq.' + srow.teacher_id),
       sbRest('homework?select=*&teacher_id=eq.' + srow.teacher_id),
@@ -3055,10 +3055,12 @@ function pubLayoutA(t, d, extra) {
         '<span>' + (l.stage_name ? esc(l.stage_name) : '') + '</span>' + (Number(l.capacity) > 0 ? '<span class="pv-a-showseats">' + (Number(l.taken) || 0) + ' / ' + Number(l.capacity) + ' طالب</span>' : '') + (Number(l.price) > 0 ? '<span class="pv-a-showprice">' + Number(l.price) + ' ج.م</span>' : '') + '</div>';
     }).join('') + '</div></section>';
   }
-  var tops = (t.topStudents || []).filter(function (x) { return x && x.first_name; });
+  /* no student name ever leaves the database for a public page: the ranking
+     shows the place, the stage and the average, never who it is */
+  var tops = (t.topStudents || []).filter(function (x) { return x && Number(x.pct) > 0; });
   if (tops.length) {
     html += '<section class="pv-a-sec"><h2>الطلاب المتفوقين</h2><div class="pv-a-tops">' + tops.map(function (x, i) {
-      return '<div class="pv-a-top"><i>' + (i + 1) + '</i><div><b>' + esc(x.first_name) + '</b><span>' + esc(x.stage_name || '') + '</span></div><em>' + Number(x.pct) + '%</em></div>';
+      return '<div class="pv-a-top"><i>' + (i + 1) + '</i><div><b>طالب متفوق</b><span>' + esc(x.stage_name || '') + '</span></div><em>' + Number(x.pct) + '%</em></div>';
     }).join('') + '</div></section>';
   }
   if (extra.share) html += '<section class="pv-a-sec pv-a-share-wrap">' + extra.share + '</section>';
