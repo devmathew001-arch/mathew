@@ -531,3 +531,85 @@ details.more>.f2{padding:4px 0 14px}
   .modal.sheet .field input,.modal.sheet .field select{min-height:46px;font-size:16px}
   .ph-list{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}
 }
+
+/* ==================== page templates ====================
+   Each template is a different page layout, not a recolour of the same one.
+   Scoped by [data-tpl] on <html>, set from restaurants.menu_theme. */
+
+/* ---- cartoon: sweets, koshary, juice bars ---- */
+[data-tpl="cartoon"]{--t-ink:#2b1a10;--t-paper:#fff8ec;--t-pop:#ffd166}
+[data-tpl="cartoon"] body{background:var(--t-paper) radial-gradient(circle at 1px 1px,rgba(43,26,16,.12) 1px,transparent 0) 0 0/18px 18px;color:var(--t-ink)}
+[data-tpl="cartoon"] .rest-hero{background:none;border:0;margin:20px 0 0;padding:0}
+[data-tpl="cartoon"] .rest-hero .bg{position:absolute;inset:0;border-radius:26px;overflow:hidden;opacity:.9}
+[data-tpl="cartoon"] .rest-hero .bg img{width:100%;height:100%;object-fit:cover}
+[data-tpl="cartoon"] .rest-hero .inner{position:relative;display:block;background:#fff;border:3px solid var(--t-ink);
+  border-radius:26px;box-shadow:7px 7px 0 var(--t-ink);padding:18px;max-width:760px;margin:26px auto 0}
+[data-tpl="cartoon"] .rest-logo{width:78px;height:78px;border-radius:20px;border:3px solid var(--t-ink);
+  box-shadow:3px 3px 0 var(--t-pop);background:#fff}
+[data-tpl="cartoon"] .rest-hero h1{font-size:clamp(26px,6vw,40px);font-weight:800;letter-spacing:-.02em;margin:8px 0 2px;line-height:1.1}
+[data-tpl="cartoon"] .rest-hero .lead{font-size:14px;color:#7b6a5b}
+[data-tpl="cartoon"] .badge{border:2px solid var(--t-ink);border-radius:999px;background:#fff;font-weight:700}
+[data-tpl="cartoon"] .cat-bar{gap:10px;padding:20px 0 6px;background:none;border:0}
+[data-tpl="cartoon"] .chip{background:#fff;border:2.5px solid var(--t-ink);border-radius:999px;font-weight:800;
+  padding:8px 16px;box-shadow:3px 3px 0 var(--t-ink)}
+[data-tpl="cartoon"] .chip.on{background:var(--t-pop);color:var(--t-ink)}
+[data-tpl="cartoon"] h2{font-weight:800;font-size:22px}
+[data-tpl="cartoon"] .card{background:#fff;border:2.5px solid var(--t-ink);border-radius:22px;box-shadow:5px 5px 0 var(--t-ink)}
+[data-tpl="cartoon"] .card.dish{overflow:hidden}
+[data-tpl="cartoon"] .card.dish .tile{border-radius:0;border-bottom:2.5px solid var(--t-ink)}
+[data-tpl="cartoon"] .card.dish .price{background:var(--t-pop);border:2px solid var(--t-ink);border-radius:999px;
+  padding:2px 10px;transform:rotate(-2deg);display:inline-block}
+[data-tpl="cartoon"] .card.dish .btn.primary{background:var(--t-pop);color:var(--t-ink);border:2px solid var(--t-ink);
+  border-radius:999px;box-shadow:2px 2px 0 var(--t-ink)}
+[data-tpl="cartoon"] .search{background:#fff;border:2.5px solid var(--t-ink);border-radius:999px}
+
+/* ---- trattoria: italian, fine dining, cafe ---- */
+[data-tpl="trattoria"]{--t-paper:#fbf7f1;--t-ink:#211b15;--t-gold:#9c7b3f}
+[data-tpl="trattoria"] body{background:var(--t-paper);color:var(--t-ink);
+  font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif}
+[data-tpl="trattoria"] .rest-hero{background:none;border:0;padding:38px 0 6px;text-align:center}
+[data-tpl="trattoria"] .rest-hero .bg{display:none}
+[data-tpl="trattoria"] .rest-hero .inner{display:block;text-align:center}
+[data-tpl="trattoria"] .rest-hero .row{justify-content:center}
+[data-tpl="trattoria"] .rest-hero .grow{flex:none}
+[data-tpl="trattoria"] .rest-logo{width:84px;height:84px;border-radius:50%;border:1px solid var(--t-gold);
+  padding:5px;background:#fff;margin:0 auto 12px;object-fit:contain}
+[data-tpl="trattoria"] .rest-hero h1{font-size:clamp(30px,7vw,50px);font-weight:500;letter-spacing:.01em;line-height:1.1;margin:6px 0}
+[data-tpl="trattoria"] .rest-hero .lead{font-style:italic;color:#6d5e49;font-size:15px}
+[data-tpl="trattoria"] .badge{background:none;border:1px solid #d8cbb4;border-radius:2px;color:#6d5e49;
+  font-family:inherit;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase}
+[data-tpl="trattoria"] .btn{border-radius:2px;background:none;border:1px solid #d8cbb4;color:#4a3f31}
+[data-tpl="trattoria"] .cat-bar{background:none;border:0;border-bottom:1px solid #e7ddcb;border-radius:0;
+  justify-content:center;padding:14px 0;gap:18px;margin-bottom:6px}
+[data-tpl="trattoria"] .chip{background:none;border:0;border-radius:0;color:#6d5e49;font-size:11px;
+  letter-spacing:.16em;text-transform:uppercase;padding:4px 2px;font-family:inherit}
+[data-tpl="trattoria"] .chip.on{color:var(--t-ink);box-shadow:inset 0 -2px 0 var(--t-gold)}
+[data-tpl="trattoria"] .search{background:#fff;border:1px solid #e7ddcb;border-radius:2px}
+[data-tpl="trattoria"] h2{text-align:center;font-size:13px;letter-spacing:.24em;text-transform:uppercase;
+  color:#6d5e49;font-weight:500}
+[data-tpl="trattoria"] .menu-grid{grid-template-columns:1fr;gap:0;max-width:720px;margin:0 auto}
+[data-tpl="trattoria"] .card.dish{display:grid;grid-template-columns:66px 1fr;gap:16px;background:none;border:0;
+  border-bottom:1px dotted #d9cdb8;border-radius:0;box-shadow:none;padding:16px 0;align-items:start}
+[data-tpl="trattoria"] .card.dish .tile{width:66px;height:66px;border-radius:50%;overflow:hidden;border:1px solid #e7ddcb}
+[data-tpl="trattoria"] .card.dish .price{color:var(--t-gold);font-weight:500;font-size:17px}
+[data-tpl="trattoria"] .card.dish .btn.primary{background:none;border:1px solid var(--t-gold);color:var(--t-gold);
+  border-radius:2px;font-size:11px;letter-spacing:.08em;padding:6px 12px}
+[data-tpl="trattoria"] .card:not(.dish){background:#fff;border:1px solid #e7ddcb;border-radius:2px;box-shadow:none}
+
+/* template hero text: the light-theme text tokens do not exist inside a paper card */
+[data-tpl="cartoon"] .rest-hero .inner{text-align:center;padding:20px 18px}
+[data-tpl="cartoon"] .rest-hero .inner .rest-logo{margin:0 auto 10px;display:block}
+[data-tpl="cartoon"] .rest-hero .inner .row{justify-content:center;flex-wrap:wrap;gap:8px;color:var(--t-ink)}
+[data-tpl="cartoon"] .rest-hero h1,[data-tpl="cartoon"] .rest-hero .lead{color:var(--t-ink)}
+[data-tpl="cartoon"] .rest-hero .lead{color:#7b6a5b}
+[data-tpl="cartoon"] .rest-hero .btn{background:#fff;border:2px solid var(--t-ink);color:var(--t-ink);border-radius:999px;font-weight:700}
+[data-tpl="cartoon"] .rest-hero .btn.primary{background:var(--t-pop)}
+[data-tpl="cartoon"] .rest-hero .grow{flex:none}
+
+[data-tpl="trattoria"] .rest-hero h1,[data-tpl="trattoria"] .rest-hero .lead{color:var(--t-ink)}
+[data-tpl="trattoria"] .rest-hero .inner .row{color:var(--t-ink)}
+[data-tpl="trattoria"] .rest-hero .btn{background:#fff;border:1px solid #d8cbb4;color:#4a3f31}
+[data-tpl="trattoria"] .card.dish b,[data-tpl="trattoria"] .card.dish .small{color:var(--t-ink)}
+[data-tpl="trattoria"] .card.dish .small.muted{color:#7a6a55}
+[data-tpl="trattoria"] h2{color:#6d5e49}
+[data-tpl="trattoria"] .muted{color:#7a6a55}

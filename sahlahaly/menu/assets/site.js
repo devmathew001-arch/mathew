@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — public restaurant site + digital menu */
-import * as L from './lib.js?v=37';
+import * as L from './lib.js?v=39';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');
@@ -65,6 +65,7 @@ async function boot() {
   document.documentElement.lang = st.lang;
   document.documentElement.dir = st.lang === 'ar' ? 'rtl' : 'ltr';
   document.documentElement.dataset.theme = rest.theme || 'dark';
+  document.documentElement.dataset.tpl = rest.menu_theme || 'modern';
   document.documentElement.style.setProperty('--accent', rest.primary_color || '#8b5cf6');
   document.documentElement.style.setProperty('--accent-2', rest.accent_color || '#22d3ee');
   document.title = `${pick(rest, 'name')} — ${pick(rest, 'tagline') || ''}`;
