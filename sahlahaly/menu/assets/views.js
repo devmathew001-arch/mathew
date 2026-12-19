@@ -1,6 +1,6 @@
 /* Sahlahaly Menu — dashboard views (core) */
-import * as L from './lib.js?v=33';
-import { moreViews } from './views2.js?v=33';
+import * as L from './lib.js?v=34';
+import { moreViews } from './views2.js?v=34';
 
 export const state = { rid: null, role: null, rest: null, cur: 'EGP', restaurants: [] };
 const { ic, t, esc, money, num, dt, tm, ago, L: pick } = L;

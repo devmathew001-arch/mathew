@@ -2,7 +2,6 @@
    Sahlahaly Menu — design system
    dark premium glass · full width · RTL/LTR · light + dark
    ========================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&family=Manrope:wght@300;400;500;600;700;800&display=swap');
 
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0;padding:0}
