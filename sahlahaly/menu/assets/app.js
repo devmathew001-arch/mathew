@@ -1,6 +1,6 @@
 /* Sahlahaly Menu — dashboard shell + router */
-import * as L from './lib.js?v=31';
-import { state, VIEWS } from './views.js?v=31';
+import * as L from './lib.js?v=32';
+import { state, VIEWS } from './views.js?v=32';
 
 const $ = s => document.querySelector(s);
 const nav = $('#nav');
@@ -76,6 +76,7 @@ async function boot() {
   const first = r.body[0];
   state.rid = L.store.get('rid', first.restaurant_id);
   if (!r.body.some(x => x.restaurant_id === state.rid)) state.rid = first.restaurant_id;
+  L.store.set('rid', state.rid);
   state.role = (r.body.find(x => x.restaurant_id === state.rid) || first).role;
   state.restaurants = r.body;
   const rest = await L.api.one('restaurants', { id: `eq.${state.rid}`, select: '*' });

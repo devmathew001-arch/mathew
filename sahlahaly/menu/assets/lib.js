@@ -151,7 +151,9 @@ export const api = {
   },
   async upload(file, folder = 'menu') {
     const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace('jpeg', 'jpg');
-    const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    /* first path segment is the venue id: the storage policy counts photos per venue */
+    const venue = store.get('rid', null);
+    const path = `${venue || 'menu'}/${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
     const res = await fetch(`${CFG.url}/storage/v1/object/${CFG.storage}/${path}`, {
       method: 'POST',
       headers: { apikey: CFG.key, Authorization: 'Bearer ' + session.access_token, 'Content-Type': file.type || 'image/jpeg' },
