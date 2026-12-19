@@ -636,3 +636,65 @@ details.more>.f2{padding:4px 0 14px}
 .tp.tp-trattoria em{font-family:Georgia,serif;font-size:19px;color:#9c7b3f;line-height:1}
 .tp.tp-trattoria i{width:44px;height:1px;background:#d8cbb4;border-radius:0}
 .tp.tp-trattoria b{width:64px;height:1px;background:#d8cbb4;border-radius:0}
+
+/* ---- grill: charcoal, ember, big photos (grill houses) ---- */
+[data-tpl="grill"]{--t-ink:#f6efe7;--t-ember:#ff6a2b;--t-coal:#0a0908}
+[data-tpl="grill"] body{background:var(--t-coal);color:var(--t-ink)}
+[data-tpl="grill"] .rest-hero{background:#000;border:0;border-radius:0;min-height:340px;display:flex;align-items:flex-end}
+[data-tpl="grill"] .rest-hero .bg{opacity:.62}
+[data-tpl="grill"] .rest-hero .bg::after{content:'';position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(10,9,8,.25) 0%,rgba(10,9,8,.55) 55%,var(--t-coal) 100%)}
+[data-tpl="grill"] .rest-hero .inner{position:relative;align-items:flex-end;padding-bottom:26px}
+[data-tpl="grill"] .rest-logo{width:72px;height:72px;border-radius:12px;border:1px solid rgba(255,106,43,.5);background:#111}
+[data-tpl="grill"] .rest-hero h1{font-size:clamp(30px,7vw,54px);font-weight:800;letter-spacing:-.03em;line-height:1;margin:0 0 6px;color:#fff;text-shadow:0 2px 24px rgba(0,0,0,.6)}
+[data-tpl="grill"] .rest-hero h1::before{content:'';display:block;width:46px;height:3px;background:var(--t-ember);margin-bottom:12px}
+[data-tpl="grill"] .rest-hero .lead{color:#cbbfb2;font-size:14px}
+[data-tpl="grill"] .badge{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:4px;text-transform:uppercase;font-size:10px;letter-spacing:.12em}
+[data-tpl="grill"] .cat-bar{position:sticky;top:0;z-index:20;background:rgba(10,9,8,.92);backdrop-filter:blur(10px);border:0;border-bottom:1px solid rgba(255,255,255,.09);border-radius:0;padding:10px 0}
+[data-tpl="grill"] .chip{background:none;border:0;border-radius:0;color:#a2968a;font-size:12px;letter-spacing:.1em;text-transform:uppercase;padding:8px 12px;box-shadow:inset 0 -2px 0 transparent}
+[data-tpl="grill"] .chip.on{color:#fff;box-shadow:inset 0 -2px 0 var(--t-ember)}
+[data-tpl="grill"] h2{font-size:13px;letter-spacing:.24em;text-transform:uppercase;color:#a2968a;font-weight:600;display:flex;align-items:center;gap:10px}
+[data-tpl="grill"] h2::before{content:'';width:18px;height:2px;background:var(--t-ember)}
+[data-tpl="grill"] .menu-grid{gap:14px;grid-template-columns:1fr}
+@media(min-width:900px){[data-tpl="grill"] .menu-grid{grid-template-columns:1fr 1fr}}
+[data-tpl="grill"] .card.dish{display:grid;grid-template-columns:132px 1fr;gap:0;background:#121010;border:1px solid rgba(255,255,255,.08);border-radius:8px;overflow:hidden}
+[data-tpl="grill"] .card.dish .tile{height:100%;min-height:132px;border-radius:0}
+[data-tpl="grill"] .card.dish .tile img{height:100%}
+[data-tpl="grill"] .card.dish .body{padding:14px 16px;gap:5px}
+[data-tpl="grill"] .card.dish .price{font-size:19px;font-weight:800;color:var(--t-ember)}
+[data-tpl="grill"] .card.dish .btn.primary{background:var(--t-ember);border:0;border-radius:4px;color:#160c06;font-weight:700}
+[data-tpl="grill"] .card:not(.dish){background:#121010;border:1px solid rgba(255,255,255,.08);border-radius:8px}
+@media(max-width:640px){[data-tpl="grill"] .card.dish{grid-template-columns:104px 1fr}
+  [data-tpl="grill"] .card.dish .tile{min-height:104px}}
+
+/* ---- chinese: red and gold, dense grid ---- */
+[data-tpl="chinese"]{--t-red:#8e1c16;--t-red-2:#5c110d;--t-gold:#e6b449;--t-ink:#f7efe2}
+[data-tpl="chinese"] body{background:var(--t-red-2);background-image:radial-gradient(circle at 50% -10%,rgba(142,28,22,.85),transparent 60%);background-attachment:fixed;color:var(--t-ink)}
+[data-tpl="chinese"] .rest-hero{background:var(--t-red);border:0;border-radius:0;box-shadow:inset 0 -3px 0 var(--t-gold);padding:26px 0 22px}
+[data-tpl="chinese"] .rest-hero .bg{display:none}
+[data-tpl="chinese"] .rest-hero .inner{position:relative}
+[data-tpl="chinese"] .rest-hero .inner::after{content:'';position:absolute;inset:-14px -12px;border:1px solid rgba(230,180,73,.35);border-radius:6px;pointer-events:none}
+[data-tpl="chinese"] .rest-logo{width:70px;height:70px;border-radius:50%;border:2px solid var(--t-gold);background:#3a0d0a;padding:4px}
+[data-tpl="chinese"] .rest-hero h1{font-size:clamp(26px,6vw,42px);font-weight:800;color:var(--t-gold);letter-spacing:.01em;margin:2px 0 4px}
+[data-tpl="chinese"] .rest-hero .lead{color:#f3d9b0;font-size:13.5px}
+[data-tpl="chinese"] .badge{background:rgba(0,0,0,.28);border:1px solid rgba(230,180,73,.45);border-radius:3px;color:#f3d9b0}
+[data-tpl="chinese"] .cat-bar{background:none;border:0;gap:8px;padding:14px 0}
+[data-tpl="chinese"] .chip{background:transparent;border:1px solid rgba(230,180,73,.5);border-radius:4px;color:#f3d9b0;font-weight:600;font-size:12px}
+[data-tpl="chinese"] .chip.on{background:var(--t-gold);border-color:var(--t-gold);color:#4a1109}
+[data-tpl="chinese"] h2{font-size:16px;color:var(--t-gold);letter-spacing:.02em}
+[data-tpl="chinese"] .menu-grid{gap:12px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+[data-tpl="chinese"] .card.dish{background:rgba(0,0,0,.24);border:1px solid rgba(230,180,73,.32);border-radius:6px;overflow:hidden}
+[data-tpl="chinese"] .card.dish .tile{border-radius:0}
+[data-tpl="chinese"] .card.dish .body{padding:12px;gap:6px}
+[data-tpl="chinese"] .card.dish .price{color:var(--t-gold);font-weight:800;font-size:16px}
+[data-tpl="chinese"] .card.dish .btn.primary{background:var(--t-gold);border:0;color:#4a1109;border-radius:4px;font-weight:800}
+[data-tpl="chinese"] .card:not(.dish){background:rgba(0,0,0,.24);border:1px solid rgba(230,180,73,.28);border-radius:6px}
+[data-tpl="chinese"] .search{background:rgba(0,0,0,.3);border:1px solid rgba(230,180,73,.35);border-radius:4px}
+.tp.tp-grill{background:linear-gradient(180deg,#1a1512,#0a0908);border-top:3px solid #ff6a2b}
+.tp.tp-grill i{height:18px;background:#2a2320}
+.tp.tp-grill b{background:#241d1a;width:80%}
+.tp.tp-grill b:last-child{background:#ff6a2b;width:34%;border-radius:99px}
+.tp.tp-chinese{background:#5c110d;background-image:radial-gradient(circle at 50% 0,rgba(142,28,22,.9),transparent 70%)}
+.tp.tp-chinese i{height:16px;background:#e6b449;border-radius:3px}
+.tp.tp-chinese b{background:rgba(230,180,73,.35);width:70%;border:1px solid rgba(230,180,73,.5)}
+.tpl-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}

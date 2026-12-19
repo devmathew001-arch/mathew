@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=40';
+import * as L from './lib.js?v=41';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable } = ctx;
@@ -501,13 +501,16 @@ export function moreViews(ctx) {
     const TPLS = [
       { id: 'modern', ar: 'عصري', en: 'Modern', note_ar: 'داكن فخم', note_en: 'Dark, premium' },
       { id: 'cartoon', ar: 'كرتون', en: 'Cartoon', note_ar: 'حلويات وكشري', note_en: 'Sweets, koshary' },
-      { id: 'trattoria', ar: 'إيطالي', en: 'Trattoria', note_ar: 'مطاعم وكافيهات', note_en: 'Italian, cafes' }
+      { id: 'trattoria', ar: 'إيطالي', en: 'Trattoria', note_ar: 'مطاعم وكافيهات', note_en: 'Italian, cafes' },
+      { id: 'grill', ar: 'مشويات', en: 'Grill', note_ar: 'فحم وستيك', note_en: 'Charcoal grill' },
+      { id: 'chinese', ar: 'صيني', en: 'Chinese', note_ar: 'أحمر وذهبي', note_en: 'Red and gold' }
     ];
-    const tplPreview = id => id === 'cartoon'
-      ? `<span class="tp tp-cartoon"><i></i><b></b><b></b></span>`
-      : id === 'trattoria'
-        ? `<span class="tp tp-trattoria"><em>Aa</em><i></i><b></b></span>`
-        : `<span class="tp tp-modern"><i></i><b></b><b></b></span>`;
+    const tplPreview = id => ({
+      cartoon: `<span class="tp tp-cartoon"><i></i><b></b><b></b></span>`,
+      trattoria: `<span class="tp tp-trattoria"><em>Aa</em><i></i><b></b></span>`,
+      grill: `<span class="tp tp-grill"><i></i><b></b><b></b></span>`,
+      chinese: `<span class="tp tp-chinese"><i></i><b></b><b></b></span>`
+    }[id] || `<span class="tp tp-modern"><i></i><b></b><b></b></span>`);
     host.innerHTML = `<div class="form-page">
       <section class="card">
         <div class="card-head"><h3>${t('settings')}</h3></div>
