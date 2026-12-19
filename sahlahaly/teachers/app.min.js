@@ -4138,7 +4138,7 @@ function viewTeacherPending(t) {
     '</div>' +
     '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">' +
       '<button type="button" class="btn btn-solid" data-act="pending-proof">ارفع الإثبات وابعته</button>' +
-      '<a class="btn btn-glass" href="#/t/' + esc(t.slug) + '">شوف صفحتك</a>' +
+      (t.slug ? '<a class="btn btn-glass" href="#/t/' + esc(t.slug) + '">شوف صفحتك</a>' : '') +
     '</div>' +
   '</section>' + noteBox('نظامك مش مفتوح لحد ما التحويل يتأكد. بياناتك محفوظة ومش هتضيع.');
 }
@@ -5634,8 +5634,8 @@ function tReviews(t) {
 
   var askHtml = '';
   if (ui.askRev) {
-    var pubLink = location.origin + location.pathname + '#/t/' + (t.slug || '');
-    var askTxt = 'لو حابب، اكتب رأيك عن حصصي من صفحتي: ' + pubLink;
+    var pubLink = t.slug ? location.origin + location.pathname + '#/t/' + t.slug : '';
+    var askTxt = pubLink ? 'لو حابب، اكتب رأيك عن حصصي من صفحتي: ' + pubLink : 'لو حابب، اكتب رأيك عن حصصي.';
     var askRows = studs.map(function (st2) {
       var ph = String(st2.phone || '').replace(/\D/g, '');
       if (ph.charAt(0) === '0') ph = '20' + ph.slice(1);
@@ -6605,7 +6605,7 @@ function siteEditorCard(t) {
   var c = t.colors || {};
   return '<section class="t-card" id="set-page"><div class="card-head"><div><h3>صفحتي على الموقع</h3>' +
       '<p class="card-sub">كل حاجة الطالب يشوفها على صفحتك: الصور، الكلام، والألوان. التغيير يظهر على طول.</p></div>' +
-      '<a class="btn btn-glass btn-sm" href="#/t/' + esc(t.slug || '') + '" target="_blank" rel="noopener">شوف صفحتك</a></div>' +
+      (t.slug ? '<a class="btn btn-glass btn-sm" href="#/t/' + esc(t.slug) + '" target="_blank" rel="noopener">شوف صفحتك</a>' : '<span class="muted-line" style="font-size:12px">لسه مختارش لينك صفحتك — اختاره من «صفحتي» تحت</span>') + '</div>' +
     '<form data-form="site-save" novalidate style="margin-top:12px">' +
       '<div class="site-edit-grid">' +
         '<div>' + photoPicker('site_photo', t.photo || '', 'صورتك') + '</div>' +
@@ -8279,8 +8279,8 @@ function onClick(e) {
     case 'ask-review-close': ui.askRev = false; render(); break;
     case 'ask-review-copy': {
       var tl = getTeacher(sess.id) || {};
-      var link2 = location.origin + location.pathname + '#/t/' + (tl.slug || '');
-      var txt2 = 'لو حابب، اكتب رأيك عن حصصي من صفحتي: ' + link2;
+      var link2 = tl.slug ? location.origin + location.pathname + '#/t/' + tl.slug : '';
+      var txt2 = link2 ? 'لو حابب، اكتب رأيك عن حصصي من صفحتي: ' + link2 : 'لو حابب، اكتب رأيك عن حصصي.';
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(txt2).then(function () { toast('لينك صفحتك اتنسخ — ابعته لطلابك'); }, function () { toast('مقدرناش ننسخ، جرّب تاني'); });
