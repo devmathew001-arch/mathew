@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — public restaurant site + digital menu */
-import * as L from './lib.js?v=33';
+import * as L from './lib.js?v=37';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');
@@ -289,11 +289,6 @@ function openDish(id, groups, items) {
     refresh();
   });
   m.el.querySelector('[data-x2]').onclick = m.close;
-  {
-    const sel = m.el.querySelector('#otype');
-    const box = m.el.querySelector('#odeliv');
-    if (sel && box) sel.onchange = () => { st.lastType = sel.value; box.style.display = sel.value === 'delivery' ? 'grid' : 'none'; };
-  }
   m.el.querySelector('[data-add]').onclick = () => {
     const missing = gs.find(g => g.is_required && !Object.keys(chosen).some(k => k === g.id || k.startsWith(g.id)));
     if (missing) return L.toast(tr('اختار ' + pick(missing, 'name'), 'Choose ' + pick(missing, 'name')), 'bad');
@@ -341,6 +336,14 @@ function openCart() {
       <button class="btn primary" data-send>${ic('check')} ${tr('تأكيد الطلب', 'Place order')}</button>`
   });
   m.el.querySelector('[data-x2]').onclick = m.close;
+  {
+    const sel = m.el.querySelector('#otype');
+    const box = m.el.querySelector('#odeliv');
+    if (sel && box) {
+      sel.onchange = () => { st.lastType = sel.value; box.style.display = sel.value === 'delivery' ? 'grid' : 'none'; };
+      if (sel.value === 'delivery') box.style.display = 'grid';
+    }
+  }
   m.el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { st.cart[+b.dataset.p].qty++; m.close(); openCart(); });
   m.el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
     const i = +b.dataset.m; st.cart[i].qty--;

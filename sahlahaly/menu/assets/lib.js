@@ -491,10 +491,10 @@ export function toast(msg, kind = 'ok') {
   setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(6px)'; el.style.transition = 'all .3s'; setTimeout(() => el.remove(), 320); }, 3200);
 }
 
-export function modal({ title, body, footer, wide = false, onClose }) {
+export function modal({ title, body, footer, wide = false, sheet = false, onClose }) {
   const scrim = document.createElement('div');
   scrim.className = 'scrim';
-  scrim.innerHTML = `<div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true">
+  scrim.innerHTML = `<div class="modal ${wide ? 'wide' : ''}${sheet ? ' sheet' : ''}" role="dialog" aria-modal="true">
     <div class="modal-head"><h3>${esc(title || '')}</h3>
       <button class="btn ghost icon" data-x>${ic('x')}</button></div>
     <div class="modal-body">${body || ''}</div>
@@ -521,6 +521,17 @@ export function confirmDialog(text) {
   });
 }
 
+/* one thumbnail in a multi-photo field: first photo is the dish's main image */
+export function photoTile(url, i) {
+  return `<figure class="ph-item${i === 0 ? ' main' : ''}" data-url="${esc(url)}">
+    <img src="${esc(url)}" alt="" loading="lazy">
+    ${i === 0 ? `<span class="ph-tag">رئيسية</span>` : ''}
+    <div class="ph-acts">
+      ${i === 0 ? '' : `<button type="button" data-main title="خليها رئيسية">${ic('star')}</button>`}
+      <button type="button" data-rm title="حذف">${ic('x')}</button>
+    </div></figure>`;
+}
+
 /* generic form builder -> returns values object */
 export function buildForm(fields, values = {}) {
   return fields.map(f => {
@@ -540,6 +551,14 @@ export function buildForm(fields, values = {}) {
         <label class="btn sm">${ic('upload')} ${t('upload') || 'رفع'}<input type="file" accept="image/*" hidden data-file></label>
         ${v ? `<button type="button" class="btn sm ghost" data-clear>${ic('x')}</button>` : ''}
       </div>`;
+    } else if (f.type === 'photos') {
+      const list = Array.isArray(v) ? v : (v ? [v] : []);
+      control = `<div class="ph-grid" data-photofield>
+        <input type="hidden" name="${f.name}" value="${esc(JSON.stringify(list))}">
+        <div class="ph-list" data-list>${list.map((u, i) => photoTile(u, i)).join('')}</div>
+        <label class="ph-add">${ic('plus')}<span>${esc(f.placeholder || 'أضف صور')}</span>
+          <input type="file" accept="image/*" multiple hidden data-file></label>
+      </div>`;
     } else if (f.type === 'color') {
       control = `<input type="color" name="${f.name}" value="${esc(v || '#8b5cf6')}">`;
     } else {
@@ -556,6 +575,7 @@ export function readForm(container, fields) {
     const el = container.querySelector(`[name="${f.name}"]`);
     if (!el) continue;
     if (f.type === 'switch') out[f.name] = el.checked;
+    else if (f.type === 'photos') { try { out[f.name] = JSON.parse(el.value || '[]'); } catch { out[f.name] = []; } }
     else if (f.type === 'number') out[f.name] = el.value === '' ? null : Number(el.value);
     else out[f.name] = el.value === '' ? null : el.value;
   }
@@ -579,6 +599,39 @@ export function wireImageFields(container) {
     };
     const clear = wrap.querySelector('[data-clear]');
     if (clear) clear.onclick = () => { hidden.value = ''; prev.innerHTML = ic('image'); };
+  });
+}
+
+/* multi-photo field: parallel uploads, first photo wins, tap star to promote */
+export function wirePhotoFields(container) {
+  container.querySelectorAll('[data-photofield]').forEach(wrap => {
+    const hidden = wrap.querySelector('input[type=hidden]');
+    const list = wrap.querySelector('[data-list]');
+    const file = wrap.querySelector('[data-file]');
+    const get = () => { try { const a = JSON.parse(hidden.value || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+    const draw = () => { list.innerHTML = get().map((u, i) => photoTile(u, i)).join(''); };
+    const set = arr => { hidden.value = JSON.stringify(arr); draw(); };
+    list.addEventListener('click', e => {
+      const item = e.target.closest('.ph-item'); if (!item || !item.dataset.url) return;
+      const url = item.dataset.url;
+      if (e.target.closest('[data-rm]')) set(get().filter(u => u !== url));
+      else if (e.target.closest('[data-main]')) set([url, ...get().filter(u => u !== url)]);
+    });
+    if (file) file.onchange = async () => {
+      const files = [...file.files]; if (!files.length) return;
+      files.forEach(() => {
+        const d = document.createElement('div');
+        d.className = 'ph-item uploading';
+        d.innerHTML = '<div class="skel" style="width:100%;height:100%"></div>';
+        list.appendChild(d);
+      });
+      await Promise.all(files.map(async f => {
+        try { const url = await api.upload(f, 'menu'); set([...get(), url]); }
+        catch { toast(t('error'), 'bad'); }
+      }));
+      file.value = '';
+    };
+    draw();
   });
 }
 

@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — customer loyalty card */
-import * as L from './lib.js?v=33';
+import * as L from './lib.js?v=37';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');

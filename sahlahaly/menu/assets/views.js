@@ -1,6 +1,6 @@
 /* Sahlahaly Menu — dashboard views (core) */
-import * as L from './lib.js?v=33';
-import { moreViews } from './views2.js?v=33';
+import * as L from './lib.js?v=37';
+import { moreViews } from './views2.js?v=37';
 
 export const state = { rid: null, role: null, rest: null, cur: 'EGP', restaurants: [] };
 const { ic, t, esc, money, num, dt, tm, ago, L: pick } = L;
@@ -375,40 +375,68 @@ function catForm(row) {
   };
 }
 
-function prodForm(row, cats) {
-  const fields = [
-    { name: 'name_ar', label: t('name_ar') }, { name: 'name_en', label: t('name_en') },
-    { name: 'category_id', label: t('category'), type: 'select', options: cats.map(c => ({ value: c.id, label: pick(c, 'name') })) },
-    { name: 'price', label: t('price'), type: 'number', step: '0.01' },
-    { name: 'compare_price', label: 'السعر قبل الخصم', type: 'number', step: '0.01' },
-    { name: 'calories', label: t('calories'), type: 'number' },
-    { name: 'prep_minutes', label: t('prep'), type: 'number' },
-    { name: 'sort_order', label: t('sort'), type: 'number' },
-    { name: 'description_ar', label: t('description'), type: 'textarea', full: true },
-    { name: 'image_url', label: t('image'), type: 'image', full: true },
-    { name: 'is_available', label: t('available'), type: 'switch' },
-    { name: 'is_featured', label: t('featured'), type: 'switch' }
+function prodForm(row, cats, preset = {}) {
+  const vals = {
+    ...(row || {}), ...preset,
+    photos: row ? (row.images || []) : (preset.photos || []),
+    category_id: (row && row.category_id) || preset.category_id || (cats[0] && cats[0].id) || '',
+    is_available: row ? row.is_available : true,
+    is_featured: row ? !!row.is_featured : false
+  };
+  const main = [
+    { name: 'photos', label: L.tr('صور الصنف', 'Dish photos'), type: 'photos', full: true,
+      placeholder: L.tr('أضف صور', 'Add photos'),
+      hint: L.tr('أول صورة هي الرئيسية. تقدر تختار أكتر من صورة مرة واحدة.', 'The first photo is the main one. You can pick several at once.') },
+    { name: 'name_ar', label: L.tr('اسم الصنف', 'Dish name') },
+    { name: 'price', label: L.tr('السعر', 'Price'), type: 'number', step: '0.01' },
+    { name: 'category_id', label: L.tr('القسم', 'Category'), type: 'select', full: true,
+      options: cats.map(c => ({ value: c.id, label: pick(c, 'name') })) }
   ];
-  const vals = { ...(row || {}), image_url: (row?.images || [])[0] || '', is_available: row ? row.is_available : true };
+  const more = [
+    { name: 'name_en', label: L.tr('الاسم بالإنجليزي', 'English name') },
+    { name: 'compare_price', label: L.tr('السعر قبل الخصم', 'Was price'), type: 'number', step: '0.01' },
+    { name: 'description_ar', label: L.tr('الوصف', 'Description'), type: 'textarea', full: true },
+    { name: 'calories', label: L.tr('سعرات', 'Calories'), type: 'number' },
+    { name: 'prep_minutes', label: L.tr('وقت التحضير (دقيقة)', 'Prep (min)'), type: 'number' },
+    { name: 'sort_order', label: L.tr('الترتيب', 'Order'), type: 'number' },
+    { name: 'is_available', label: L.tr('متاح', 'Available'), type: 'switch' },
+    { name: 'is_featured', label: L.tr('مميز', 'Featured'), type: 'switch' }
+  ];
+  const fields = [...main, ...more];
   const m = L.modal({
-    title: row ? t('edit') : t('add'), wide: true,
-    body: `<div class="f2">${L.buildForm(fields, vals)}</div>`,
-    footer: `<button class="btn" data-x2>${t('cancel')}</button><button class="btn primary" data-save>${t('save')}</button>`
+    title: row ? L.tr('تعديل الصنف', 'Edit dish') : L.tr('صنف جديد', 'New dish'),
+    wide: true, sheet: true,
+    body: `<div class="f2">${L.buildForm(main, vals)}</div>
+      <details class="more"><summary>${L.tr('تفاصيل إضافية (اختياري)', 'More details (optional)')}</summary>
+        <div class="f2">${L.buildForm(more, vals)}</div></details>`,
+    footer: `<button class="btn" data-x2>${t('cancel')}</button>
+      ${row ? '' : `<button class="btn" data-save-new>${L.tr('حفظ وأضف تاني', 'Save + add another')}</button>`}
+      <button class="btn primary" data-save>${t('save')}</button>`
   });
-  L.wireImageFields(m.body);
+  L.wirePhotoFields(m.body);
   m.el.querySelector('[data-x2]').onclick = m.close;
-  m.el.querySelector('[data-save]').onclick = async () => {
+  const save = async again => {
     const v = L.readForm(m.body, fields);
-    const img = v.image_url; delete v.image_url;
-    v.images = img ? [img] : [];
+    const imgs = Array.isArray(v.photos) ? v.photos : [];
+    delete v.photos;
+    v.images = imgs;
     v.restaurant_id = state.rid;
     v.price = Number(v.price) || 0;
     v.sort_order = Number(v.sort_order) || 0;
+    if (!v.name_ar && !v.name_en) { L.toast(L.tr('اكتب اسم الصنف', 'Enter a dish name'), 'bad'); return; }
+    const btn = m.el.querySelector('[data-save]');
+    btn.disabled = true;
     try {
       if (row) await L.api.upd('products', { id: `eq.${row.id}` }, v); else await L.api.ins('products', v);
-      m.close(); L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange'));
-    } catch (e) { L.toast(e.message, 'bad'); }
+      L.toast(t('saved'));
+      m.close();
+      if (again) prodForm(null, cats, { category_id: v.category_id });
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    } catch (e) { L.toast(e.message, 'bad'); btn.disabled = false; }
   };
+  m.el.querySelector('[data-save]').onclick = () => save(false);
+  const sn = m.el.querySelector('[data-save-new]');
+  if (sn) sn.onclick = () => save(true);
 }
 
 /* ---------------------------------------------------------------- export */
