@@ -1,6 +1,6 @@
 /* Sahlahaly Menu — dashboard views (core) */
-import * as L from './lib.js?v=46';
-import { moreViews } from './views2.js?v=46';
+import * as L from './lib.js?v=47';
+import { moreViews } from './views2.js?v=47';
 
 export const state = { rid: null, role: null, rest: null, cur: 'EGP', restaurants: [] };
 const { ic, t, esc, money, num, dt, tm, ago, L: pick } = L;
@@ -421,6 +421,8 @@ function prodForm(row, cats, preset = {}) {
 
   /* ---- priced add-ons (option groups scoped to this product) ---- */
   const addonHost = m.body.querySelector('[data-addons]');
+  let addonTouched = false; /* typing before the saved add-ons arrive must not be wiped */
+  addonHost.addEventListener('input', () => { addonTouched = true; });
   const readAddons = () => [...addonHost.querySelectorAll('.addon-group')].map(g => ({
     name: (g.querySelector('.addon-name').value || '').trim(),
     items: [...g.querySelectorAll('.addon-item')].map(it => ({
@@ -445,6 +447,7 @@ function prodForm(row, cats, preset = {}) {
       </div>`).join('') || `<p class="hint" style="margin:0 0 8px">${L.tr('مفيش إضافات على الصنف ده.', 'No add-ons on this dish yet.')}</p>`;
   };
   addonHost.addEventListener('click', e => {
+    addonTouched = true;
     const list = readAddons();
     const g = e.target.closest('[data-delg]');
     const ai = e.target.closest('[data-addi]');
@@ -469,7 +472,7 @@ function prodForm(row, cats, preset = {}) {
       try {
         const gs = await L.api.sel('option_groups', { product_id: `eq.${row.id}`, select: '*', order: 'sort_order' });
         const its = gs.length ? await L.api.sel('option_items', { group_id: `in.(${gs.map(g => g.id).join(',')})`, select: '*', order: 'sort_order' }) : [];
-        drawAddons(gs.map(g => ({
+        if (!addonTouched) drawAddons(gs.map(g => ({
           name: g.name_ar,
           items: its.filter(i => i.group_id === g.id).map(i => ({ name: i.name_ar, price: i.price_delta }))
         })));
