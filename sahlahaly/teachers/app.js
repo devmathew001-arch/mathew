@@ -210,6 +210,8 @@ function saveDB() {
 }
 function dbSize() { try { return JSON.stringify(db).length; } catch (e) { return 0; } }
 
+/* ---------- cloud (Supabase) ---------- */
+var SB = { url: 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co', key: 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB', tok: null, ref: null, uid: null };
 function sbEmail(role, phone) { return (role === 't' ? 't.' : 's.') + String(phone || '').replace(/\D/g, '') + '@example.com'; }
 function sbHdr(extra) {
   var h = { apikey: SB.key, 'Content-Type': 'application/json' };
