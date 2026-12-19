@@ -7721,6 +7721,16 @@ function readImageFile(file, max, cb) {
 
 function sbFileUrl(path) { return SB.url + '/storage/v1/object/public/teacher-files/' + path; }
 
+/* removing the file itself, not only its row: the storage policy only lets a
+   teacher delete inside their own folder, so a wrong path is refused server-side */
+function sbDeleteFile(rec) {
+  if (!rec || !rec.path || !SB.tok) return Promise.resolve(false);
+  return fetch(SB.url + '/storage/v1/object/teacher-files/' + rec.path, {
+    method: 'DELETE',
+    headers: { apikey: SB.key, Authorization: 'Bearer ' + SB.tok }
+  }).then(function (r) { return r.ok; }).catch(function () { return false; });
+}
+
 /* the file goes to Storage, its record to teacher_files, and only a small
    pointer stays on the device. If the upload cannot happen (offline, no
    session) it falls back to the old on-device copy so nothing is lost. */
@@ -8077,7 +8087,8 @@ function onClick(e) {
     case 'h-del': {
       var hd = (db.handouts || []).filter(function (x) { return x.id === id; })[0];
       if (!hd) break;
-      if (!confirm('تمسح الملزمة؟')) break;
+      var hdFile = hd.fileId ? getFile(hd.fileId) : null;
+      if (!confirm(hdFile && hdFile.path ? 'تمسح الملزمة وملفها من السيرفر؟ مفيش رجوع.' : 'تمسح الملزمة؟')) break;
       var rowEl = document.querySelector('[data-hrow="' + id + '"]');
       var bin = document.createElement('div');
       bin.className = 'trash-bin';
@@ -8092,6 +8103,14 @@ function onClick(e) {
         db.handouts = (db.handouts || []).filter(function (x) { return x.id !== id; });
         if (ui.hView === id) ui.hView = null;
         saveDB();
+        if (hdFile) {
+          sbDeleteFile(hdFile).then(function (ok) {
+            if (!ok) { toast('الملزمة اتمسحت، بس الملف نفسه لسه على السيرفر — جرّب تمسحها تاني.'); return; }
+            sbRest('teacher_files?id=eq.' + encodeURIComponent(hdFile.id), 'DELETE').catch(function () {});
+            delete db.files[hdFile.id];
+            saveLocalOnly();
+          });
+        }
         if (bin.parentNode) bin.parentNode.removeChild(bin);
         toast('الملزمة «' + ((hd || {}).title || '') + '» اتمسحت');
         render();
