@@ -8046,7 +8046,11 @@ function onClick(e) {
     case 'theme': toggleTheme(); break;
     case 'nav-toggle': document.body.classList.toggle('nav-open'); break;
     case 'nav-collapse': document.body.classList.toggle('nav-collapsed'); break;
-    case 'copy-link': copyText(linkFor(getTeacher(sess.id))); break;
+    case 'copy-link': {
+      var lt = getTeacher(sess.id) || {};
+      if (!lt.slug) { toast('لسه مختارش لينك صفحتك — اختاره من «صفحتي»'); go('#/teacher/site'); break; }
+      copyText(linkFor(lt)); break;
+    }
     case 'copy-url':
       var cu = e.target.closest('[data-act="copy-url"]');
       copyText(cu ? cu.getAttribute('data-url') : ''); break;
