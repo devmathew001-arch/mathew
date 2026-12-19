@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=39';
+import * as L from './lib.js?v=40';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable } = ctx;
@@ -498,6 +498,16 @@ export function moreViews(ctx) {
           <input type="color" id="${id}" value="${esc(val)}">
           <input class="hex" id="${id}_hex" value="${esc(val)}" spellcheck="false" maxlength="7" dir="ltr">
         </div></div>`;
+    const TPLS = [
+      { id: 'modern', ar: 'عصري', en: 'Modern', note_ar: 'داكن فخم', note_en: 'Dark, premium' },
+      { id: 'cartoon', ar: 'كرتون', en: 'Cartoon', note_ar: 'حلويات وكشري', note_en: 'Sweets, koshary' },
+      { id: 'trattoria', ar: 'إيطالي', en: 'Trattoria', note_ar: 'مطاعم وكافيهات', note_en: 'Italian, cafes' }
+    ];
+    const tplPreview = id => id === 'cartoon'
+      ? `<span class="tp tp-cartoon"><i></i><b></b><b></b></span>`
+      : id === 'trattoria'
+        ? `<span class="tp tp-trattoria"><em>Aa</em><i></i><b></b></span>`
+        : `<span class="tp tp-modern"><i></i><b></b><b></b></span>`;
     host.innerHTML = `<div class="form-page">
       <section class="card">
         <div class="card-head"><h3>${t('settings')}</h3></div>
@@ -523,6 +533,22 @@ export function moreViews(ctx) {
             <div class="field"><label>${t('min_order')}</label><input id="s_min" type="number" min="0" value="${esc(s.delivery?.min_order || 0)}"></div>
           </div>
           <div class="field"><label>${t('about')}</label><textarea id="s_about" rows="3">${esc(r.about_ar || '')}</textarea></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h3>${tr('قالب الموقع', 'Site template')}</h3>
+          <span class="cell-sub">${tr('شكل منيو العملاء', 'How the customer menu looks')}</span></div>
+        <div class="card-pad">
+          <div class="tpl-grid">
+            ${TPLS.map(tp => `<label class="tpl-opt">
+              <input type="radio" name="tpl" value="${tp.id}" ${(r.menu_theme || 'modern') === tp.id ? 'checked' : ''}>
+              ${tplPreview(tp.id)}
+              <span class="tpl-name">${tr(tp.ar, tp.en)}</span>
+              <span class="tpl-note">${tr(tp.note_ar, tp.note_en)}</span>
+            </label>`).join('')}
+          </div>
+          <p class="hint" style="margin:10px 0 0">${tr('الشعار والألوان وصورة الغلاف بتتطبق على أي قالب.', 'Your logo, colours and cover photo apply to every template.')}</p>
         </div>
       </section>
 
@@ -611,6 +637,7 @@ export function moreViews(ctx) {
         logo_url: host.querySelector('#s_logo').value || null, cover_url: host.querySelector('#s_cover').value || null,
         primary_color: host.querySelector('#s_c1').value, accent_color: host.querySelector('#s_c2').value,
         theme: host.querySelector('#s_theme').value, default_locale: host.querySelector('#s_loc').value,
+        menu_theme: (host.querySelector('input[name=tpl]:checked') || {}).value || 'modern',
         settings: { ...s, hours, tax_rate: Number(host.querySelector('#s_tax').value) || 0,
           delivery: { ...(s.delivery || {}), fee: Number(host.querySelector('#s_fee').value) || 0, min_order: Number(host.querySelector('#s_min').value) || 0 } }
       };
