@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — public restaurant site + digital menu */
-import * as L from './lib.js?v=47';
+import * as L from './lib.js?v=48';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');
@@ -197,6 +197,7 @@ function render() {
     </footer>
   </div>
 
+  <button class="btn order-talk" id="talkBtn" title="${tr('اطلب بالكلام أو بالشات', 'Order by voice or chat')}">${ic('sparkle')}<span>${tr('اطلب بالكلام', 'Order by voice')}</span></button>
   ${st.cart.length ? `<button class="btn primary cart-fab" id="cartBtn">${ic('bag')} ${tr('طلبك', 'Your order')} · ${st.cart.reduce((a, b) => a + b.qty, 0)} · ${money(cartTotal(), st.cur)}</button>` : ''}`;
 
   // wiring
@@ -212,6 +213,8 @@ function render() {
   app.querySelectorAll('[data-dish]').forEach(b => b.onclick = () => openDish(b.dataset.dish, groups, items));
   const cartBtn = document.getElementById('cartBtn');
   if (cartBtn) cartBtn.onclick = openCart;
+  const talkBtn = document.getElementById('talkBtn');
+  if (talkBtn) talkBtn.onclick = () => openTalk(prods);
   const join = document.getElementById('joinBtn');
   if (join) join.onclick = openJoin;
   const recover = document.getElementById('recoverBtn');
@@ -487,3 +490,114 @@ function openReview() {
 
 boot();
 window.addEventListener('hashchange', boot);
+
+
+/* ---------------------------------------------- order by chat or voice */
+/* No AI key is configured, so orders are understood by matching dish names
+   and quantities locally. If a key is added later, parseOrder() is the seam:
+   call the model first, fall back to this matcher. */
+const AI_KEY_CONFIGURED = false;
+
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const NUM_WORDS = { 'واحد': 1, 'اتنين': 2, 'اثنين': 2, 'تلاته': 3, 'ثلاثه': 3, 'اربعه': 4, 'خمسه': 5, 'سته': 6, 'سبعه': 7, 'تمنيه': 8, 'تسعه': 9, 'عشره': 10 };
+
+function normAr(str) {
+  return String(str || '').toLowerCase()
+    .replace(/[\u064B-\u0652]/g, '')
+    .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+    .replace(/[٠-٩]/g, d => String(AR_DIGITS.indexOf(d)))
+    .replace(/[^\w\s\u0600-\u06FF]/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+}
+
+function parseOrder(text, prods) {
+  const t = normAr(text);
+  const found = [];
+  (prods || []).forEach(p => {
+    const full = normAr(pick(p, 'name'));
+    if (!full) return;
+    const short = full.split(' ').slice(0, 2).join(' ');
+    let at = t.indexOf(full);
+    if (at < 0 && short.length > 3) at = t.indexOf(short);
+    if (at < 0) return;
+    const before = t.slice(Math.max(0, at - 16), at).trim();
+    let qty = 1;
+    const digits = before.match(/(\d+)\s*$/);
+    if (digits) qty = Math.max(1, Math.min(20, Number(digits[1])));
+    else {
+      const last = before.split(' ').pop();
+      if (NUM_WORDS[last]) qty = NUM_WORDS[last];
+    }
+    found.push({ p, qty });
+  });
+  /* one line per dish, quantities summed if mentioned twice */
+  const byId = new Map();
+  found.forEach(f => {
+    const cur = byId.get(f.p.id);
+    if (cur) cur.qty += f.qty; else byId.set(f.p.id, { p: f.p, qty: f.qty });
+  });
+  return [...byId.values()];
+}
+
+function openTalk(prods) {
+  const m = L.modal({
+    title: tr('اطلب بالكلام أو بالشات', 'Order by voice or chat'),
+    body: `<div class="talk">
+      <div class="talk-log" id="talkLog"><div class="talk-msg bot">${tr('اكتب أو اتكلم: مثلاً "عايز ٢ كباب وكولا".', 'Type or speak, e.g. "two kebab and a cola".')}</div></div>
+      <div class="talk-row">
+        <input id="talkIn" placeholder="${tr('طلبك…', 'Your order…')}" autocomplete="off">
+        <button class="btn primary" id="talkSend">${ic('plus')}</button>
+        <button class="btn" id="talkMic" title="${tr('اتكلم', 'Speak')}">${ic('bell')}</button>
+      </div>
+      <p class="hint" id="talkHint">${AI_KEY_CONFIGURED ? '' : tr('مفيش مفتاح ذكاء اصطناعي متوصل — بنفهم الطلب بمطابقة أسماء الأصناف.', 'No AI key is connected, so orders are matched against dish names.')}</p>
+    </div>`,
+    footer: `<button class="btn" data-x3>${tr('إلغاء', 'Cancel')}</button><button class="btn primary" data-x4>${tr('روح للسلة', 'Go to cart')}</button>`
+  });
+  const log = m.el.querySelector('#talkLog');
+  const input = m.el.querySelector('#talkIn');
+  const say = (text, who) => {
+    const d = document.createElement('div');
+    d.className = 'talk-msg ' + (who || 'bot');
+    d.textContent = text;
+    log.appendChild(d);
+    log.scrollTop = log.scrollHeight;
+  };
+  const handle = text => {
+    if (!text || !text.trim()) return;
+    say(text, 'me');
+    const hits = parseOrder(text, prods);
+    if (!hits.length) {
+      const guess = (prods || []).slice(0, 3).map(p => pick(p, 'name')).join('، ');
+      say(tr('مش لاقي الأصناف دي في المنيو. جرّب اسم الطبق زي ما هو مكتوب، مثلاً: ' + guess, 'I could not find those on the menu. Try a dish name as written, e.g. ' + guess));
+      return;
+    }
+    hits.forEach(h => {
+      const line = st.cart.find(i => i.product_id === h.p.id && !(i.options || []).length);
+      if (line) line.qty += h.qty;
+      else st.cart.push({ product_id: h.p.id, name: pick(h.p, 'name'), qty: h.qty, price: h.p.compare_price || h.p.price, options: [], option_names: [] });
+    });
+    say(hits.map(h => `${h.qty} × ${pick(h.p, 'name')} — ${money((h.p.compare_price || h.p.price) * h.qty, st.cur)}`).join('\n') +
+      '\n' + tr('ضفتهم لطلبك.', 'Added to your order.'), 'ok');
+    render();
+  };
+  m.el.querySelector('#talkSend').onclick = () => { const v = input.value; input.value = ''; handle(v); input.focus(); };
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') { const v = input.value; input.value = ''; handle(v); } });
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const mic = m.el.querySelector('#talkMic');
+  if (!SR) { mic.disabled = true; mic.title = tr('المتصفح ده مش بيدعم الكلام', 'This browser has no speech recognition'); }
+  else mic.onclick = () => {
+    const rec = new SR();
+    rec.lang = st.lang === 'ar' ? 'ar-EG' : 'en-US';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    mic.classList.add('rec');
+    rec.onresult = ev => { const txt = ev.results[0][0].transcript; handle(txt); };
+    rec.onerror = () => say(tr('مش سامع، جرّب تاني أو اكتب.', 'Did not catch that, try again or type.'));
+    rec.onend = () => mic.classList.remove('rec');
+    rec.start();
+  };
+  m.el.querySelector('[data-x3]').onclick = m.close;
+  m.el.querySelector('[data-x4]').onclick = () => { m.close(); st.cart.length ? openCart() : render(); };
+  setTimeout(() => input.focus(), 200);
+}
+

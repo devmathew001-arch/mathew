@@ -737,3 +737,21 @@ details.more>.f2{padding:4px 0 14px}
 }
 @media (prefers-reduced-motion:reduce){.card.dish,.card.dish:hover{transform:none;transition:none}
   .card.dish .tile::after{display:none}}
+
+/* ---- order by chat or voice ---- */
+.order-talk{position:fixed;inset-block-end:86px;inset-inline-start:18px;z-index:60;display:inline-flex;align-items:center;gap:8px;
+  background:var(--panel-solid);border:1px solid var(--accent-line);color:var(--text);border-radius:999px;padding:10px 16px;
+  font-size:13px;font-weight:600;box-shadow:0 14px 34px -18px #000}
+.order-talk svg{width:16px;height:16px;color:var(--accent)}
+@media(max-width:640px){.order-talk{inset-block-end:80px;inset-inline-start:12px;padding:10px 14px;font-size:12px}}
+.talk{display:grid;gap:12px}
+.talk-log{max-height:44vh;overflow:auto;display:grid;gap:8px;padding:4px}
+.talk-msg{max-width:86%;padding:10px 13px;border-radius:14px;font-size:13.5px;line-height:1.6;white-space:pre-line}
+.talk-msg.bot{background:var(--panel-2);border:1px solid var(--line);justify-self:start;border-start-start-radius:4px}
+.talk-msg.me{background:color-mix(in srgb,var(--accent) 22%,transparent);border:1px solid var(--accent-line);justify-self:end;border-start-end-radius:4px}
+.talk-msg.ok{background:color-mix(in srgb,var(--accent-2) 16%,transparent);border:1px solid color-mix(in srgb,var(--accent-2) 40%,transparent);justify-self:start}
+.talk-row{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center}
+.talk-row input{min-height:44px}
+.talk-row .btn{padding:0 14px;min-height:44px}
+#talkMic.rec{background:var(--danger,#e5484d);color:#fff;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.6}}
