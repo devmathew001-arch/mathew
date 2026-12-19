@@ -710,3 +710,7 @@ details.more>.f2{padding:4px 0 14px}
 [data-tpl="grill"] .card.dish .tile{position:relative;width:132px;min-width:0;overflow:hidden}
 [data-tpl="grill"] .card.dish .tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 @media(max-width:640px){[data-tpl="grill"] .card.dish .tile{width:104px}}
+/* chinese polish: drop the inner ring (it clipped into a box on phones) and keep prices on one line */
+[data-tpl="chinese"] .rest-hero .inner::after{display:none}
+[data-tpl="chinese"] .card.dish .price,[data-tpl="grill"] .card.dish .price{white-space:nowrap}
+[data-tpl="chinese"] .card.dish .price-row{flex-wrap:wrap;gap:8px}
