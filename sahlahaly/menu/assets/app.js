@@ -1,6 +1,6 @@
 /* Sahlahaly Menu — dashboard shell + router */
-import * as L from './lib.js?v=51';
-import { state, VIEWS } from './views.js?v=51';
+import * as L from './lib.js?v=52';
+import { state, VIEWS } from './views.js?v=52';
 
 const $ = s => document.querySelector(s);
 const nav = $('#nav');
@@ -129,3 +129,10 @@ $('#btnScan').onclick = () => window.open(`./scan.html#/s/${state.rest.slug}`, '
 $('#btnNewOrder').onclick = () => window.open(`./site.html#/r/${state.rest.slug}`, '_blank');
 
 boot();
+
+/* register the kitchen push worker early so the kitchen can ring with no tab open */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+  });
+}

@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=51';
+import * as L from './lib.js?v=52';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable, typeLabel } = ctx;
@@ -753,6 +753,57 @@ export function moreViews(ctx) {
     const startRing = () => { if (ringing) return; ringing = true; beep(); ringTimer = setInterval(beep, 3200); };
     const stopRing = () => { ringing = false; if (ringTimer) clearInterval(ringTimer); ringTimer = null; };
 
+    /* ------------------------------------------------ phone / tablet push */
+    const VAPID = 'BFDloMXDTYgyCwbGKynsD5QCuKbLqpEReFPQkn5XB-EtGEKv_e5Gz9jxhkXfAhuDd0rAOKSP5Xq6AkJ9jlxNePk';
+    const b64u = s => {
+      const pad = '='.repeat((4 - s.length % 4) % 4);
+      const raw = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'));
+      return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+    };
+    let pushState = 'off';
+    const pushInfo = async () => {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) return 'unsupported';
+      if (window.Notification && Notification.permission === 'denied') return 'denied';
+      try {
+        const reg = await navigator.serviceWorker.getRegistration('./');
+        const sub = reg && await reg.pushManager.getSubscription();
+        if (sub) return 'on';
+      } catch (e) { /* not registered yet */ }
+      return window.Notification && Notification.permission === 'granted' ? 'ready' : 'off';
+    };
+    const enablePush = async () => {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        return L.toast(tr('المتصفح ده مش بيدعم الإشعارات', 'This browser has no push support'));
+      }
+      if (window.Notification && Notification.permission === 'denied') {
+        return L.toast(tr('الإشعارات مقفولة من إعدادات المتصفح', 'Notifications are blocked in the browser settings'));
+      }
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') return L.toast(tr('من غير موافقة على الإشعارات مفيش رنة', 'Without permission there is no ring'));
+      try {
+        const reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+        await navigator.serviceWorker.ready;
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID) });
+        const j = sub.toJSON();
+        await L.api.upsert('push_subs', [{
+          restaurant_id: rid(), endpoint: sub.endpoint,
+          p256dh: j.keys.p256dh, auth: j.keys.auth,
+          ua: String(navigator.userAgent).slice(0, 140)
+        }], 'endpoint');
+        L.toast(tr('الإشعارات اتوصلت، اقفل التاب وهيرن برضه', 'Notifications connected, close the tab and it still rings'));
+      } catch (e) {
+        L.toast(tr('مقدرتش أوصّل الإشعارات', 'Could not connect notifications'));
+      }
+      pushState = await pushInfo();
+      draw();
+    };
+    pushState = await pushInfo();
+    const pushLabel = () => pushState === 'on' ? tr('الإشعارات شغالة', 'Notifications on')
+      : pushState === 'unsupported' ? tr('المتصفح مش بيدعم الإشعارات', 'No push support')
+      : pushState === 'denied' ? tr('الإشعارات مقفولة من المتصفح', 'Blocked in browser')
+      : tr('شغّل الإشعارات على الموبايل', 'Enable phone notifications');
+
     const draw = async () => {
       const orders = await L.api.sel('orders', { restaurant_id: `eq.${rid()}`, status: 'in.(new,preparing)', select: '*', order: 'created_at.asc' });
       const ids = orders.map(o => o.id);
@@ -767,6 +818,7 @@ export function moreViews(ctx) {
           </div>
           <div class="row" style="gap:8px">
             <button class="btn sm ${audioLocked ? 'primary' : ''}" data-sound>${ic('bell')} ${audioLocked ? tr('شغّل صوت التنبيه', 'Enable alert sound') : tr('الصوت شغال', 'Sound on')}</button>
+            <button class="btn sm ${pushState === 'on' ? 'ghost' : 'primary'}" data-push>${ic('bell')} ${pushLabel()}</button>
             <button class="btn sm" data-again>${ic('refresh')} ${tr('تحديث', 'Refresh')}</button>
           </div>
         </div>
@@ -800,6 +852,7 @@ export function moreViews(ctx) {
         draw();
       });
       host.querySelector('[data-again]').onclick = draw;
+      host.querySelector('[data-push]').onclick = enablePush;
       host.querySelector('[data-sound]').onclick = async () => {
         try {
           if (!ctxAudio) ctxAudio = new (window.AudioContext || window.webkitAudioContext)();
