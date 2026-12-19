@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=48';
+import * as L from './lib.js?v=49';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable } = ctx;
@@ -552,6 +552,15 @@ export function moreViews(ctx) {
             </label>`).join('')}
           </div>
           <p class="hint" style="margin:10px 0 0">${tr('الشعار والألوان وصورة الغلاف بتتطبق على أي قالب.', 'Your logo, colours and cover photo apply to every template.')}</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h3>${tr('الطلب بالشات والكلام', 'Chat and voice ordering')}</h3>
+          <span class="badge ok">${tr('شغال', 'Live')}</span></div>
+        <div class="card-pad stack" style="gap:10px">
+          <p class="hint" style="margin:0">${tr('العملاء يقدروا يطلبوا من المنيو بالكلام أو بالشات. النظام بيفهم أسماء الأصناف والكميات من غير أي مفتاح مدفوع.', 'Customers can order from the menu by voice or chat. It understands dish names and quantities with no paid key.')}</p>
+          <p class="hint" style="margin:0">${tr('ملاحظة للمطعم فقط: مفيش مفتاح ذكاء اصطناعي متوصل، فالطلب بيتفهم بمطابقة أسماء الأصناف. أي صنف مش موجود بيقول للعميل إنه مش لاقيه بدل ما يسكته.', 'Owner note: no AI key is connected, so orders are matched against dish names. Anything not on the menu is named back to the customer rather than silently dropped.')}</p>
         </div>
       </section>
 

@@ -755,3 +755,4 @@ details.more>.f2{padding:4px 0 14px}
 .talk-row .btn{padding:0 14px;min-height:44px}
 #talkMic.rec{background:var(--danger,#e5484d);color:#fff;animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.6}}
+.talk-msg.warn{background:color-mix(in srgb,#e5484d 16%,transparent);border:1px solid color-mix(in srgb,#e5484d 45%,transparent);justify-self:start}

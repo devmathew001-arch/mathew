@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — public restaurant site + digital menu */
-import * as L from './lib.js?v=48';
+import * as L from './lib.js?v=49';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');
@@ -499,6 +499,7 @@ window.addEventListener('hashchange', boot);
 const AI_KEY_CONFIGURED = false;
 
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const STOP_WORDS = new Set(['عايز', 'عاوز', 'اريد', 'ابغي', 'ممكن', 'لو', 'سمحت', 'فضلك', 'من', 'مع', 'كمان', 'برضه', 'بس', 'علي', 'على', 'انا', 'هات', 'هاتلي', 'اضف', 'ضيف', 'اطلب', 'طلب', 'الطلب', 'ده', 'دي', 'please', 'want', 'would', 'like', 'add', 'order', 'some', 'and', 'the', 'for', 'me', 'can', 'you', 'give', 'i']);
 const NUM_WORDS = { 'واحد': 1, 'اتنين': 2, 'اثنين': 2, 'تلاته': 3, 'ثلاثه': 3, 'اربعه': 4, 'خمسه': 5, 'سته': 6, 'سبعه': 7, 'تمنيه': 8, 'تسعه': 9, 'عشره': 10 };
 
 function normAr(str) {
@@ -536,7 +537,20 @@ function parseOrder(text, prods) {
     const cur = byId.get(f.p.id);
     if (cur) cur.qty += f.qty; else byId.set(f.p.id, { p: f.p, qty: f.qty });
   });
-  return [...byId.values()];
+  /* whatever is left over is something the customer asked for that we do not have */
+  let rest = ' ' + t + ' ';
+  found.forEach(f => {
+    const full = normAr(pick(f.p, 'name'));
+    const short = full.split(' ').slice(0, 2).join(' ');
+    [full, short].forEach(form => {
+      if (form && form.length > 3) rest = rest.split(form).join(' ');
+    });
+  });
+  const missing = rest.split(/\s+/)
+    .map(w => (w.length > 3 && w[0] === 'و' ? w.slice(1) : w))
+    .filter(w => w && w.length > 2 && !STOP_WORDS.has(w) && !/^\d+$/.test(w))
+    .slice(0, 4);
+  return { items: [...byId.values()], missing };
 }
 
 function openTalk(prods) {
@@ -549,7 +563,6 @@ function openTalk(prods) {
         <button class="btn primary" id="talkSend">${ic('plus')}</button>
         <button class="btn" id="talkMic" title="${tr('اتكلم', 'Speak')}">${ic('bell')}</button>
       </div>
-      <p class="hint" id="talkHint">${AI_KEY_CONFIGURED ? '' : tr('مفيش مفتاح ذكاء اصطناعي متوصل — بنفهم الطلب بمطابقة أسماء الأصناف.', 'No AI key is connected, so orders are matched against dish names.')}</p>
     </div>`,
     footer: `<button class="btn" data-x3>${tr('إلغاء', 'Cancel')}</button><button class="btn primary" data-x4>${tr('روح للسلة', 'Go to cart')}</button>`
   });
@@ -565,7 +578,9 @@ function openTalk(prods) {
   const handle = text => {
     if (!text || !text.trim()) return;
     say(text, 'me');
-    const hits = parseOrder(text, prods);
+    const parsed = parseOrder(text, prods);
+    const hits = parsed.items || [];
+    const missing = parsed.missing || [];
     if (!hits.length) {
       const guess = (prods || []).slice(0, 3).map(p => pick(p, 'name')).join('، ');
       say(tr('مش لاقي الأصناف دي في المنيو. جرّب اسم الطبق زي ما هو مكتوب، مثلاً: ' + guess, 'I could not find those on the menu. Try a dish name as written, e.g. ' + guess));
@@ -578,6 +593,9 @@ function openTalk(prods) {
     });
     say(hits.map(h => `${h.qty} × ${pick(h.p, 'name')} — ${money((h.p.compare_price || h.p.price) * h.qty, st.cur)}`).join('\n') +
       '\n' + tr('ضفتهم لطلبك.', 'Added to your order.'), 'ok');
+    if (missing.length) {
+      say(tr('مش لاقي: ' + missing.join('، ') + '. مش موجود في المنيو، فمضفتوش.', 'Not found: ' + missing.join(', ') + '. Not on the menu, so I did not add it.'), 'warn');
+    }
     render();
   };
   m.el.querySelector('#talkSend').onclick = () => { const v = input.value; input.value = ''; handle(v); input.focus(); };
