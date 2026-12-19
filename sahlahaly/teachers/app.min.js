@@ -880,7 +880,10 @@ function sbHydrateStudent() {
     var srow = (r.body && r.body[0]) || null;
     if (!srow) return null;
     return Promise.all([
-      sbRest('public_teachers?select=*&id=eq.' + srow.teacher_id),
+      /* the public card by id: public-safe columns only. the teacher's
+         collection details and prices are personal, so they come from the
+         gated rpc below, never from a world-readable view */
+      sbRest('public_teacher_card?select=*&id=eq.' + srow.teacher_id),
       sbRest('public_stages?select=*&teacher_id=eq.' + srow.teacher_id + '&order=sort_order'),
       sbRest('lessons?select=*&teacher_id=eq.' + srow.teacher_id + '&order=publish_at'),
       sbRest('exams?select=*&teacher_id=eq.' + srow.teacher_id),
@@ -893,9 +896,12 @@ function sbHydrateStudent() {
          on the student portal and on the parent's view alike */
       sbRest('attendance?select=*').catch(function () { return { body: [] }; }),
       sbRest('certificates?select=*&student_id=eq.' + srow.id + '&order=created_at').catch(function () { return { body: [] }; }),
-      sbRest('announcements?select=*&teacher_id=eq.' + srow.teacher_id + '&order=created_at').catch(function () { return { body: [] }; })
+      sbRest('announcements?select=*&teacher_id=eq.' + srow.teacher_id + '&order=created_at').catch(function () { return { body: [] }; }),
+      /* gated server-side to this teacher's own students */
+      sbRest('rpc/teacher_pay_info', 'POST', { p_teacher: srow.teacher_id }).catch(function () { return { body: null }; })
     ]).then(function (a) {
       var trow = (a[0].body && a[0].body[0]) || null; if (!trow) return null;
+      var payInfo = (a[10] && a[10].body && typeof a[10].body === 'object') ? a[10].body : {};
       var st = a[1].body || [], ls = a[2].body || [];
       var exRows = arr(a[3] && a[3].body), hwRows = arr(a[4] && a[4].body), hdRows = arr(a[5] && a[5].body);
       var flRows = arr(a[6] && a[6].body);
@@ -908,9 +914,9 @@ function sbHydrateStudent() {
         /* the teacher's own collection details and prices: the student pays the
            teacher, so these come from that teacher's record, never from a
            platform-wide value */
-        collect: trow.collect || { bank: {}, instapay: {}, wallet: {}, fawry: {} },
-        pay: trow.pay || { model: 'monthly', perLesson: 0, monthly: 0, term: { from: '', to: '', price: 0 } },
-        packages: Array.isArray(trow.packages) ? trow.packages : [] });
+        collect: payInfo.collect || { bank: {}, instapay: {}, wallet: {}, fawry: {} },
+        pay: payInfo.pay || { model: 'monthly', perLesson: 0, monthly: 0, term: { from: '', to: '', price: 0 } },
+        packages: Array.isArray(payInfo.packages) ? payInfo.packages : [] });
       db = blankDB(); db.seeded = true; db.teachers = [t];
       db.students = [Object.assign({}, srow.data || {}, { id: srow.id, teacherId: trow.id, name: srow.name, phone: srow.phone,
         guardianPhone: srow.guardian_phone || '', grade: byId[srow.stage_id] || '', pass: '', state: srow.subscription_state })];
