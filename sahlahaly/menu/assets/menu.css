@@ -698,3 +698,9 @@ details.more>.f2{padding:4px 0 14px}
 .tp.tp-chinese i{height:16px;background:#e6b449;border-radius:3px}
 .tp.tp-chinese b{background:rgba(230,180,73,.35);width:70%;border:1px solid rgba(230,180,73,.5)}
 .tpl-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+
+/* grid children must be allowed to shrink, or the dish text overflows its card */
+[data-tpl="grill"] .card.dish .body,[data-tpl="chinese"] .card.dish .body{min-width:0}
+[data-tpl="grill"] .card.dish .tile{width:132px}
+[data-tpl="grill"] .card.dish .body{overflow:hidden}
+@media(max-width:640px){[data-tpl="grill"] .card.dish .tile{width:104px}}

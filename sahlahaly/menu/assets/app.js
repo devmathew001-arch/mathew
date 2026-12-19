@@ -1,6 +1,6 @@
 /* Sahlahaly Menu — dashboard shell + router */
-import * as L from './lib.js?v=41';
-import { state, VIEWS } from './views.js?v=41';
+import * as L from './lib.js?v=42';
+import { state, VIEWS } from './views.js?v=42';
 
 const $ = s => document.querySelector(s);
 const nav = $('#nav');
