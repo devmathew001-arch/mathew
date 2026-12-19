@@ -706,3 +706,7 @@ details.more>.f2{padding:4px 0 14px}
 @media(max-width:640px){[data-tpl="grill"] .card.dish .tile{width:104px}}
 [data-tpl="grill"] .card.dish .tile{overflow:hidden;position:relative}
 [data-tpl="grill"] .card.dish .tile img{width:100%;height:100%;object-fit:cover;display:block}
+/* absolutely positioned photo keeps the 132px track from being pushed open by the image */
+[data-tpl="grill"] .card.dish .tile{position:relative;width:132px;min-width:0;overflow:hidden}
+[data-tpl="grill"] .card.dish .tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+@media(max-width:640px){[data-tpl="grill"] .card.dish .tile{width:104px}}
