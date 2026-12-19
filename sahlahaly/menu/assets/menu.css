@@ -704,3 +704,5 @@ details.more>.f2{padding:4px 0 14px}
 [data-tpl="grill"] .card.dish .tile{width:132px}
 [data-tpl="grill"] .card.dish .body{overflow:hidden}
 @media(max-width:640px){[data-tpl="grill"] .card.dish .tile{width:104px}}
+[data-tpl="grill"] .card.dish .tile{overflow:hidden;position:relative}
+[data-tpl="grill"] .card.dish .tile img{width:100%;height:100%;object-fit:cover;display:block}
