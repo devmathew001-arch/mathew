@@ -164,6 +164,22 @@ export const api = {
   }
 };
 
+/* ------------------------------------------------------------------- files */
+export function downloadCSV(filename, rows) {
+  const cell = v => {
+    const s = v === null || v === undefined ? '' : String(v);
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  /* BOM so Excel opens Arabic in the right encoding */
+  const csv = '\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
 /* ------------------------------------------------------------------- i18n */
 const DICT = {
   ar: {
@@ -184,7 +200,7 @@ const DICT = {
     points_issued: 'نقاط ممنوحة', points_redeemed: 'نقاط مستخدمة', rewards_redeemed: 'مكافآت مستخدمة',
     members: 'أعضاء', active_members: 'أعضاء نشطين', level_dist: 'توزيع المستويات',
     name_ar: 'الاسم بالعربي', name_en: 'الاسم بالإنجليزي', description: 'الوصف', price: 'السعر',
-    category: 'القسم', image: 'الصورة', available: 'متاح', featured: 'مميز', labels: 'التاجات',
+    category: 'القسم', image: 'الصورة', available: 'متاح', reserved: 'محجوز', reserve: 'احجز', clear_reservation: 'إلغاء الحجز', reserved_for: 'باسم', party: 'عدد الأفراد', when: 'الوقت', export_excel: 'تصدير Excel', segment: 'الشريحة', seg_all: 'الكل', seg_ordered: 'طلبوا قبل كده', seg_never: 'مجابوش أوردر', seg_booked: 'حجزوا ترابيزة', send_sms: 'ابعت رسالة', sms_title: 'رسالة SMS للعملاء', sms_no_gateway: 'مفيش بوابة SMS متوصلة. الأرقام جاهزة للتصدير، وأول ما توصّل بوابة تتبعت الرسائل من هنا.', customers_in_segment: 'عميل في الشريحة دي', fill_all: 'اكمل البيانات المطلوبة', featured: 'مميز', labels: 'التاجات',
     calories: 'سعرات', prep: 'وقت التحضير', allergens: 'مسببات الحساسية', sort: 'الترتيب',
     new_order: 'أوردر جديد', status: 'الحالة', total: 'الإجمالي', type: 'النوع', table: 'الترابيزة',
     customer: 'العميل', phone: 'الموبايل', time: 'الوقت', actions: 'إجراءات',
@@ -262,7 +278,7 @@ const DICT = {
     points_issued: 'Points issued', points_redeemed: 'Points redeemed', rewards_redeemed: 'Rewards redeemed',
     members: 'Members', active_members: 'Active members', level_dist: 'Levels',
     name_ar: 'Name (Arabic)', name_en: 'Name (English)', description: 'Description', price: 'Price',
-    category: 'Category', image: 'Image', available: 'Available', featured: 'Featured', labels: 'Labels',
+    category: 'Category', image: 'Image', available: 'Available', reserved: 'Reserved', reserve: 'Reserve', clear_reservation: 'Clear reservation', reserved_for: 'Reserved for', party: 'Party size', when: 'Time', export_excel: 'Export to Excel', segment: 'Segment', seg_all: 'All', seg_ordered: 'Ordered before', seg_never: 'Never ordered', seg_booked: 'Booked a table', send_sms: 'Send SMS', sms_title: 'SMS to customers', sms_no_gateway: 'No SMS gateway is connected. The numbers are ready to export, and once a gateway is connected messages send from here.', customers_in_segment: 'customers in this segment', fill_all: 'Fill the required fields', featured: 'Featured', labels: 'Labels',
     calories: 'Calories', prep: 'Prep time', allergens: 'Allergens', sort: 'Order',
     new_order: 'New order', status: 'Status', total: 'Total', type: 'Type', table: 'Table',
     customer: 'Customer', phone: 'Phone', time: 'Time', actions: 'Actions',

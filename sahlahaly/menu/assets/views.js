@@ -1,6 +1,6 @@
 /* Sahlahaly Menu — dashboard views (core) */
-import * as L from './lib.js?v=32';
-import { moreViews } from './views2.js?v=32';
+import * as L from './lib.js?v=33';
+import { moreViews } from './views2.js?v=33';
 
 export const state = { rid: null, role: null, rest: null, cur: 'EGP', restaurants: [] };
 const { ic, t, esc, money, num, dt, tm, ago, L: pick } = L;
@@ -118,11 +118,20 @@ async function orders(host) {
         ${['all', 'new', 'preparing', 'ready', 'completed', 'cancelled'].map(f =>
           `<button class="chip ${filter === f ? 'on' : ''}" data-f="${f}">${f === 'all' ? t('all') : t('st_' + f)}${counts[f] !== undefined && filter === 'all' ? ` · ${counts[f]}` : ''}</button>`).join('')}
         <span class="grow"></span>
+        <button class="btn sm" data-export>${t('export_excel')}</button>
         <button class="btn sm" data-refresh>${ic('refresh')}</button>
       </div>
       ${card('', `<div class="t-wrap">${ordersTable(rows)}</div>`)}`;
     host.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; draw(); });
     host.querySelector('[data-refresh]').onclick = draw;
+    host.querySelector('[data-export]').onclick = () => {
+      const head = [t('order_no'), t('time'), t('status'), t('type'), t('table'), t('customer'), t('phone'),
+        t('subtotal'), t('delivery_fee'), t('tax'), t('total')];
+      const body = rows.map(r => [r.number, dt(r.created_at) + ' ' + tm(r.created_at), t('st_' + r.status),
+        typeLabel(r.type), r.table_label || '', r.customer_name || '', r.customer_phone || '',
+        r.subtotal, r.delivery_fee, r.tax, r.total]);
+      L.downloadCSV(`orders-${new Date().toISOString().slice(0, 10)}.csv`, [head, ...body]);
+    };
     host.querySelectorAll('[data-order]').forEach(tr => tr.onclick = () => openOrder(tr.dataset.order));
   };
   await draw();
@@ -176,12 +185,18 @@ async function tables(host) {
     </div>
     <div class="grid g4">${rows.map(r => {
       const o = busy.get(r.id);
+      const res = r.status === 'reserved' && r.reserved_at ? r : null;
       return `<div class="card card-pad stack" style="gap:8px">
-        <div class="spread"><b>${esc(r.label)}</b>${o ? '<span class="badge warn dot">' + t('st_new') + '</span>' : '<span class="badge ok dot">' + t('available') + '</span>'}</div>
+        <div class="spread"><b>${esc(r.label)}</b>${o ? '<span class="badge warn dot">' + t('st_new') + '</span>'
+          : res ? '<span class="badge" style="border-color:var(--info);color:var(--info)">' + t('reserved') + '</span>'
+          : '<span class="badge ok dot">' + t('available') + '</span>'}</div>
         <div class="cell-sub">${esc(r.zone || '')} · ${r.seats} ${t('seats')}</div>
         ${o ? `<div class="mono small">#${o.number} · ${money(o.total, state.cur)}</div>` : ''}
+        ${res ? `<div class="small">${t('reserved_for')} <b>${esc(r.reserved_name || '')}</b> · ${tm(r.reserved_at)} ${dt(r.reserved_at)}</div>
+          <div class="mono small">${esc(r.reserved_phone || '')}${r.reserved_party ? ' · ' + r.reserved_party : ''}</div>` : ''}
         <div class="row" style="gap:6px;margin-top:4px">
           <button class="btn sm" data-qr="${r.id}">${ic('qr')}</button>
+          <button class="btn sm" data-res="${r.id}">${ic('clock')} ${res ? t('clear_reservation') : t('reserve')}</button>
           <button class="btn sm" data-edit="${r.id}">${ic('edit')}</button>
           <button class="btn sm ghost" data-del="${r.id}">${ic('trash')}</button>
         </div></div>`;
@@ -194,6 +209,7 @@ async function tables(host) {
     await L.api.del('dining_tables', { id: `eq.${b.dataset.del}` });
     L.toast(t('deleted')); window.dispatchEvent(new HashChangeEvent('hashchange'));
   });
+  host.querySelectorAll('[data-res]').forEach(b => b.onclick = () => reserveForm(rows.find(r => r.id === b.dataset.res)));
   host.querySelectorAll('[data-qr]').forEach(b => b.onclick = async () => {
     const tb = rows.find(r => r.id === b.dataset.qr);
     const url = `${L.publicSiteURL(state.rest.slug)}?t=${tb.qr_token}`;
@@ -203,6 +219,42 @@ async function tables(host) {
     L.makeQR(m.body.querySelector('#qrbox'), url, 220);
     m.body.querySelector('[data-copy]').onclick = () => L.copyText(url);
   });
+}
+
+function reserveForm(row) {
+  const on = row.status === 'reserved' && row.reserved_at;
+  if (on) {
+    L.confirmDialog(`${t('clear_reservation')} · ${row.label}`).then(async ok => {
+      if (!ok) return;
+      await L.api.upd('dining_tables', { id: `eq.${row.id}` },
+        { status: 'free', reserved_name: null, reserved_phone: null, reserved_at: null, reserved_party: null });
+      L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    return;
+  }
+  const d = new Date(Date.now() + 3600e3);
+  const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  const m = L.modal({ title: `${t('reserve')} · ${row.label}`, body: `<div class="stack" style="gap:12px">
+    <div class="field"><label>${t('reserved_for')}</label><input id="rv_name"></div>
+    <div class="frow" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="field"><label>${t('phone')}</label><input id="rv_phone" inputmode="tel"></div>
+      <div class="field"><label>${t('party')}</label><input id="rv_party" type="number" min="1" value="2"></div>
+    </div>
+    <div class="field"><label>${t('when')}</label><input id="rv_at" type="datetime-local" value="${local}"></div>
+    <div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" data-x>${t('cancel')}</button>
+      <button class="btn primary" data-ok>${ic('check')} ${t('save')}</button></div></div>` });
+  m.body.querySelector('[data-ok]').onclick = async () => {
+    const name = m.body.querySelector('#rv_name').value.trim();
+    const phone = m.body.querySelector('#rv_phone').value.trim();
+    const at = m.body.querySelector('#rv_at').value;
+    if (!name || !phone || !at) { L.toast(t('fill_all'), 'bad'); return; }
+    await L.api.upd('dining_tables', { id: `eq.${row.id}` }, {
+      status: 'reserved', reserved_name: name, reserved_phone: phone,
+      reserved_party: Number(m.body.querySelector('#rv_party').value) || null,
+      reserved_at: new Date(at).toISOString()
+    });
+    m.close(); L.toast(t('saved')); window.dispatchEvent(new HashChangeEvent('hashchange'));
+  };
 }
 
 function tableForm(row) {

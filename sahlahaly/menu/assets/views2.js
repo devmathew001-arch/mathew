@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=32';
+import * as L from './lib.js?v=33';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable } = ctx;
@@ -163,13 +163,28 @@ export function moreViews(ctx) {
 
   /* ----------------------------------------------------------- customers */
   async function customers(host) {
-    const rows = await L.api.sel('customers', { restaurant_id: `eq.${rid()}`, select: '*', order: 'created_at.desc', limit: 300 });
+    const rows = await L.api.sel('customers', { restaurant_id: `eq.${rid()}`, select: '*', order: 'created_at.desc', limit: 1000 });
     const levels = await L.api.sel('levels', { restaurant_id: `eq.${rid()}`, select: '*' });
+    const booked = await L.api.sel('dining_tables', { restaurant_id: `eq.${rid()}`, status: 'eq.reserved', select: 'reserved_phone,reserved_name,reserved_at' });
     const lvl = id => levels.find(l => l.id === id);
+    const digits = v => String(v || '').replace(/\D/g, '').slice(-9);
+    const bookedPhones = new Set((booked || []).map(b => digits(b.reserved_phone)).filter(Boolean));
+    let seg = 'all';
+    const match = c => seg === 'all' ? true
+      : seg === 'ordered' ? (Number(c.visits) > 0 || Number(c.total_spent) > 0)
+      : seg === 'never' ? !(Number(c.visits) > 0 || Number(c.total_spent) > 0)
+      : bookedPhones.has(digits(c.phone));
     host.innerHTML = `
-      <div class="spread" style="margin-bottom:16px">
+      <div class="row" style="gap:8px;margin-bottom:12px">
         <div class="search">${ic('search')}<input id="cq" placeholder="${t('search')}…"></div>
-        <span class="badge">${rows.length}</span>
+        <span class="grow"></span>
+        <button class="btn sm" data-export>${t('export_excel')}</button>
+        <button class="btn sm" data-sms>${ic('bell')} ${t('send_sms')}</button>
+      </div>
+      <div class="row" style="gap:8px;margin-bottom:14px">
+        ${[['all', t('seg_all')], ['ordered', t('seg_ordered')], ['never', t('seg_never')], ['booked', t('seg_booked')]]
+          .map(([k, l]) => `<button class="chip ${k === 'all' ? 'on' : ''}" data-seg="${k}">${l}</button>`).join('')}
+        <span class="grow"></span><span class="badge" data-count>${rows.length}</span>
       </div>
       ${card('', `<div class="t-wrap"><table id="ctab"><thead><tr>
         <th>${t('customer')}</th><th>${t('phone')}</th><th>${t('points')}</th><th>${t('stamps')}</th>
@@ -181,9 +196,41 @@ export function moreViews(ctx) {
           <td>${lvl(c.level_id) ? `<span class="badge" style="border-color:${esc(lvl(c.level_id).color)};color:${esc(lvl(c.level_id).color)}">${esc(pick(lvl(c.level_id), 'name'))}</span>` : '—'}</td>
           <td class="num">${c.visits}</td><td class="num">${money(c.total_spent, cur())}</td>
           <td class="cell-sub">${c.last_visit_at ? ago(c.last_visit_at) : '—'}</td></tr>`).join('') || `<tr><td colspan="8">${emptyBox()}</td></tr>`}</tbody></table></div>`)}`;
-    host.querySelector('#cq').oninput = e => {
-      const q = e.target.value.toLowerCase();
-      host.querySelectorAll('#ctab tbody tr').forEach(tr => tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none');
+    const apply = () => {
+      const q = (host.querySelector('#cq').value || '').toLowerCase();
+      let n = 0;
+      host.querySelectorAll('#ctab tbody tr[data-c]').forEach(tr => {
+        const c = rows.find(x => x.id === tr.dataset.c);
+        const show = match(c) && tr.textContent.toLowerCase().includes(q);
+        tr.style.display = show ? '' : 'none';
+        if (show) n++;
+      });
+      host.querySelector('[data-count]').textContent = n;
+    };
+    host.querySelector('#cq').oninput = apply;
+    host.querySelectorAll('[data-seg]').forEach(b => b.onclick = () => {
+      seg = b.dataset.seg;
+      host.querySelectorAll('[data-seg]').forEach(x => x.classList.toggle('on', x === b));
+      apply();
+    });
+    host.querySelector('[data-export]').onclick = () => {
+      const list = rows.filter(match);
+      const head = [t('customer'), t('phone'), 'Membership', t('points'), t('stamps'), t('level'), t('visits'), t('spent'), t('last_visit')];
+      const body = list.map(c => [c.name, c.phone, c.membership_no, c.points, c.stamps,
+        lvl(c.level_id) ? pick(lvl(c.level_id), 'name') : '', c.visits, c.total_spent,
+        c.last_visit_at ? dt(c.last_visit_at) + ' ' + tm(c.last_visit_at) : '']);
+      L.downloadCSV(`customers-${seg}-${new Date().toISOString().slice(0, 10)}.csv`, [head, ...body]);
+    };
+    host.querySelector('[data-sms]').onclick = () => {
+      const list = rows.filter(match);
+      const m = L.modal({ title: t('sms_title'), body: `<div class="stack" style="gap:14px">
+        <div class="kpi" style="padding:0"><b style="font-size:26px">${list.length}</b>
+          <span class="muted small">${t('customers_in_segment')}</span></div>
+        <p class="muted small" style="margin:0;line-height:1.7">${t('sms_no_gateway')}</p>
+        <div class="row" style="justify-content:flex-end;gap:8px">
+          <button class="btn sm" data-csv>${t('export_excel')}</button>
+          <button class="btn sm" data-x>${t('cancel')}</button></div></div>` });
+      m.body.querySelector('[data-csv]').onclick = () => host.querySelector('[data-export]').click();
     };
     host.querySelectorAll('[data-c]').forEach(tr => tr.onclick = () => openCustomer(tr.dataset.c));
   }
