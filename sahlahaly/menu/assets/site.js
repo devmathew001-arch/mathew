@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — public restaurant site + digital menu */
-import * as L from './lib.js?v=34';
+import * as L from './lib.js?v=33';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');
@@ -8,6 +8,14 @@ const st = {
   slug: null, table: null, data: null, cart: [], lang: 'ar', cur: 'EGP',
   session: Math.random().toString(36).slice(2), filter: 'all', q: ''
 };
+
+/* demo photos ship a local resized copy; anything else falls back to the original */
+const localImg = (url, kind) => {
+  const m = String(url || '').match(/\/menu-media\/demo\/([^/?#]+)\.jpe?g$/i);
+  return m ? `./assets/${kind}/${m[1]}.jpg` : url;
+};
+const thumbOf = url => localImg(url, 'thumbs');
+const coverOf = url => localImg(url, 'covers');
 
 function parseHash() {
   const h = location.hash || '';
@@ -35,10 +43,18 @@ async function boot() {
   L.initChrome();
   if (!st.slug) { app.innerHTML = `<div class="wrap" style="padding:60px 0">${L.emptyHTML || ''}
     <div class="card card-pad"><h2>اختار مطعم</h2><p class="muted">اللينك ناقص.</p></div></div>`; return; }
-  const r = await L.api.rpc('public_site', { p_slug: st.slug });
+  let r;
+  try {
+    r = await L.api.rpc('public_site', { p_slug: st.slug });
+  } catch (e) {
+    r = { ok: false, body: null, offline: true };
+  }
   if (!r.ok || !r.body?.ok) {
     app.innerHTML = `<div class="wrap" style="padding:80px 0"><div class="card card-pad">
-      <h2>المطعم غير متاح</h2><p class="muted">تأكد من اللينك.</p></div></div>`;
+      <h2>${r.offline ? 'النت فصل في النص' : 'المطعم غير متاح'}</h2>
+      <p class="muted">${r.offline ? 'جرّب تحدّث الصفحة.' : 'تأكد من اللينك.'}</p>
+      <button class="btn primary" onclick="location.reload()">${r.offline ? 'حدّث الصفحة' : 'إعادة المحاولة'}</button>
+      </div></div>`;
     return;
   }
   st.data = r.body;
@@ -80,7 +96,7 @@ function render() {
 
   app.innerHTML = `
   <header class="rest-hero">
-    <div class="bg">${rest.cover_url ? `<img src="${esc(rest.cover_url)}" alt="">` : ''}</div>
+    <div class="bg">${rest.cover_url ? `<img src="${esc(coverOf(rest.cover_url))}" data-full="${esc(rest.cover_url)}" onerror="this.onerror=null;this.src=this.dataset.full" alt="">` : ''}</div>
     <div class="wrap inner">
       ${rest.logo_url ? `<img class="rest-logo" src="${esc(rest.logo_url)}" alt="">` : `<div class="rest-logo" style="display:grid;place-items:center;font-size:28px">${esc((pick(rest, 'name') || 'R')[0])}</div>`}
       <div class="grow">
@@ -208,7 +224,7 @@ function dishCard(p, groups, items, index = 99) {
   const img = raw || null;
   const price = p.compare_price || p.price;
   return `<article class="card dish" data-dish="${p.id}">
-    <div class="tile">${img ? `<img src="${esc(img)}" alt="${esc(pick(p, 'name'))}" loading="${index < 6 ? 'eager' : 'lazy'}" ${index < 3 ? 'fetchpriority="high"' : ''}>` : `<div class="ph">${ic('flame')}</div>`}</div>
+    <div class="tile">${img ? `<img src="${esc(thumbOf(img))}" data-full="${esc(img)}" onerror="this.onerror=null;this.src=this.dataset.full" alt="${esc(pick(p, 'name'))}" loading="${index < 6 ? 'eager' : 'lazy'}" decoding="async" ${index < 3 ? 'fetchpriority="high"' : ''}>` : `<div class="ph">${ic('flame')}</div>`}</div>
     <div class="body">
       <div class="row" style="gap:6px;align-items:flex-start">
         <b style="font-size:15px;flex:1">${esc(pick(p, 'name'))}</b>
@@ -273,6 +289,11 @@ function openDish(id, groups, items) {
     refresh();
   });
   m.el.querySelector('[data-x2]').onclick = m.close;
+  {
+    const sel = m.el.querySelector('#otype');
+    const box = m.el.querySelector('#odeliv');
+    if (sel && box) sel.onchange = () => { st.lastType = sel.value; box.style.display = sel.value === 'delivery' ? 'grid' : 'none'; };
+  }
   m.el.querySelector('[data-add]').onclick = () => {
     const missing = gs.find(g => g.is_required && !Object.keys(chosen).some(k => k === g.id || k.startsWith(g.id)));
     if (missing) return L.toast(tr('اختار ' + pick(missing, 'name'), 'Choose ' + pick(missing, 'name')), 'bad');
@@ -303,6 +324,10 @@ function openCart() {
       <div class="field"><label>${tr('الاسم', 'Name')}</label><input id="oname" placeholder="${tr('اسمك', 'Your name')}"></div>
       <div class="field"><label>${tr('الموبايل', 'Phone')}</label><input id="ophone" placeholder="01xxxxxxxxx"></div>
       <div class="field"><label>${tr('كود خصم', 'Promo code')}</label><input id="ocode" placeholder="LUNCH15"></div>
+    </div>
+    <div class="f2" id="odeliv" style="display:${(s.order_modes?.delivery && (st.lastType === 'delivery')) ? 'grid' : 'none'}">
+      <div class="field"><label>${tr('عنوان التوصيل (الشارع ورقم العمارة)', 'Delivery address (street and building)')}</label><input id="oaddr" placeholder="${tr('مثال: ١٢ شارع ٩، المعادي، الدور ٣', 'e.g. 12 Street 9, Maadi, floor 3')}"></div>
+      <div class="field"><label>${tr('علامة مميزة قريبة', 'Nearest landmark')}</label><input id="olmk" placeholder="${tr('مثال: جنب صيدلية العزبي', 'e.g. next to the pharmacy')}"></div>
     </div>
     <div class="field"><label>${tr('ملاحظات', 'Notes')}</label><textarea id="onotes" placeholder="${tr('أي ملاحظات للمطبخ', 'Anything for the kitchen')}"></textarea></div>
     <div class="stack" style="gap:6px">
@@ -336,8 +361,19 @@ function openCart() {
     } else if (cPhone && !phoneOk) {
       L.toast(tr('رقم الموبايل مش مظبوط.', 'That mobile number does not look right.'), 'bad'); phoneEl.focus(); return;
     }
+    const otype = m.el.querySelector('#otype').value;
+    st.lastType = otype;
+    let addr = null;
+    if (otype === 'delivery') {
+      const aEl = m.el.querySelector('#oaddr'), lEl = m.el.querySelector('#olmk');
+      const a = (aEl.value || '').trim(), l = (lEl.value || '').trim();
+      if (a.length < 8) { L.toast(tr('اكتب عنوان التوصيل: الشارع ورقم العمارة.', 'Write the delivery address: street and building.'), 'bad'); aEl.focus(); return; }
+      if (l.length < 2) { L.toast(tr('اكتب علامة مميزة قريبة عشان الدليفري يلاقيك.', 'Add a nearby landmark so the driver finds you.'), 'bad'); lEl.focus(); return; }
+      addr = a + ' — ' + l;
+    }
     const payload = {
-      type: m.el.querySelector('#otype').value,
+      type: otype,
+      address: addr,
       table_token: st.table || undefined,
       customer: { name: cName || null, phone: cPhone || null },
       notes: m.el.querySelector('#onotes').value || null,

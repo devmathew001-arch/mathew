@@ -135,6 +135,22 @@ async function call(path, { method = 'GET', body, prefer, retry = true, auth = t
   return data;
 }
 
+/* phone photos arrive at 3-5 MB; shrink before upload so the menu stays fast */
+async function shrinkImage(file, maxSide = 1400, quality = 0.82) {
+  if (!file || !file.type || !file.type.startsWith('image/') || file.type === 'image/gif') return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+    if (scale === 1 && file.size < 250 * 1024) return file;
+    const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    cv.getContext('2d').drawImage(bmp, 0, 0, w, h);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', quality));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch { return file; }
+}
+
 export const api = {
   sel(table, params) { return call(`/rest/v1/${table}${qs(params)}`); },
   one(table, params) { return call(`/rest/v1/${table}${qs({ ...params, limit: 1 })}`).then(r => (r && r[0]) || null); },
@@ -150,6 +166,7 @@ export const api = {
     catch (e) { return { ok: false, body: e.body || { error: e.message }, status: e.status }; }
   },
   async upload(file, folder = 'menu') {
+    file = await shrinkImage(file);
     const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace('jpeg', 'jpg');
     /* first path segment is the venue id: the storage policy counts photos per venue */
     const venue = store.get('rid', null);
