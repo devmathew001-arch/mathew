@@ -111,7 +111,7 @@ function blankDB() {
 }
 function loadDB() {
   try { db = JSON.parse(localStorage.getItem(DBKEY) || 'null'); } catch (e) { db = null; }
-  if (!db || !db.v) { db = blankDB(); seedDemo(); migrateDB(); saveDB(); }
+  if (!db || !db.v) { db = blankDB(); db.seeded = true; migrateDB(); saveDB(); }
   else migrateDB();
 }
 function migrateDB() {
@@ -210,156 +210,6 @@ function saveDB() {
 }
 function dbSize() { try { return JSON.stringify(db).length; } catch (e) { return 0; } }
 
-function seedDemo() {
-  if (db.seeded) return;
-  db.seeded = true;
-  var T = 't-demo';
-  var now = Date.now();
-  var H = 36e5;
-  db.teachers.push({
-    id: T, slug: 'mahmoud-physics', name: 'أ. محمود عبد الرحمن', subject: 'فيزياء',
-    stage: 'الثانوية العامة', bio: 'مدرس فيزياء للثانوية العامة. حصص أونلاين وفي المركز، وملفات وامتحانات لكل حصة.',
-    phone: '01000000000', photo: 'img/t-demo.jpg', pass: 'sha256:7d1f0c1e0e7b2b0c9f0a5e0a5d1c0e9b', package: 'pro', years: '12',
-    stream: 'https://meet.google.com/new', notify: false, stages: ['تالتة ثانوي', 'تانية ثانوي'],
-    plan: { key: 'p30', active: true, period: 'monthly', founding30: true, expiresAt: new Date(now + 20 * 24 * H).toISOString() },
-    createdAt: new Date(now - 30 * 24 * H).toISOString(), demo: true
-  });
-
-  db.students.push({ id: 's1', teacherId: T, name: 'يوسف شريف', phone: '01000000001', photo: 'img/s-2.jpg', grade: 'تالتة ثانوي', pass: '', guardian: 'شريف محمود', guardianPhone: '01000000011', createdAt: new Date(now - 20 * 24 * H).toISOString() });
-  db.students.push({ id: 's2', teacherId: T, name: 'مريم عادل', phone: '01000000002', photo: 'img/s-1.jpg', grade: 'تالتة ثانوي', pass: '', guardian: 'عادل حسن', guardianPhone: '01000000012', createdAt: new Date(now - 18 * 24 * H).toISOString() });
-  db.students.push({ id: 's3', teacherId: T, name: 'أحمد سمير', phone: '01000000003', photo: 'img/s-3.jpg', grade: 'تانية ثانوي', pass: '', guardian: 'سمير فؤاد', guardianPhone: '01000000013', createdAt: new Date(now - 12 * 24 * H).toISOString() });
-
-  db.files['f-handout'] = { id: 'f-handout', name: 'ورقة الحصة الرابعة.pdf', size: 46356, type: 'application/pdf', url: 'img/handout-circular.pdf', at: nowISO() };
-  db.files['f-book'] = { id: 'f-book', name: 'مذكرة الفصل الأول.pdf', size: 44423, type: 'application/pdf', url: 'img/book-ch1.pdf', at: nowISO() };
-
-  db.lessons.push({
-    id: 'l0', teacherId: T, groupId: 'تالتة ثانوي', title: 'الحركة الدائرية — حصة 3', kind: 'live',
-    desc: 'تكملة قوانين الحركة الدائرية وحل مسائل الحصة.',
-    startsAt: new Date(now - 3 * 24 * H).toISOString(), duration: 90,
-    streamUrl: 'https://meet.google.com/new', handoutId: '', bookId: '', createdAt: new Date(now - 6 * 24 * H).toISOString()
-  });
-  db.lessons.push({
-    id: 'l1', teacherId: T, groupId: 'تالتة ثانوي', title: 'الحركة الدائرية — حصة 4', kind: 'live',
-    desc: 'العجلة المركزية، والقوة اللازمة للحركة في مسار دائري، وحل مسائل ورقة الحصة.',
-    startsAt: (function () { var d = new Date(); d.setDate(d.getDate() + 1); d.setHours(20, 0, 0, 0); return d.toISOString(); })(), duration: 90,
-    streamUrl: 'https://meet.google.com/new', handoutId: 'f-handout', bookId: 'f-book', createdAt: new Date(now - 2 * 24 * H).toISOString()
-  });
-  db.lessons.push({
-    id: 'l2', teacherId: T, groupId: 'تالتة ثانوي', title: 'مراجعة الفصل الأول', kind: 'recorded',
-    desc: 'مراجعة على الحركة الدائرية قبل الامتحان.',
-    startsAt: new Date(now - 8 * 24 * H).toISOString(), duration: 45,
-    videoUrl: 'img/lesson-sample.mp4', cover: 'img/cover-lesson.jpg', handoutId: 'f-handout', bookId: '', createdAt: new Date(now - 9 * 24 * H).toISOString()
-  });
-  db.lessons.push({
-    id: 'l3', teacherId: T, groupId: 'تانية ثانوي', title: 'حصة المركز — الحركة الدائرية', kind: 'centre',
-    desc: 'حصة حضورية في المركز، بنحل امتحان السنة اللي فاتت.',
-    startsAt: new Date(now + 3 * 24 * H).toISOString(), duration: 120,
-    location: 'مركز النور — شارع الجيش، الدور التاني', handoutId: '', bookId: 'f-book', createdAt: new Date(now - 1 * 24 * H).toISOString()
-  });
-
-  db.exams.push({
-    id: 'e1', teacherId: T, groupId: 'تالتة ثانوي', title: 'امتحان الحركة الدائرية', type: 'electronic',
-    desc: 'امتحان على الحصص 3 و4. الأسئلة الموضوعية بتتصحح لوحدها، والمقالي بيتصحح من المدرس.',
-    opensAt: new Date(now - 2 * 24 * H).toISOString(), dueAt: new Date(now + 3 * 24 * H).toISOString(),
-    published: true, paperFileId: '',
-    questions: [
-      { id: 'q1', type: 'mcq', text: 'العجلة المركزية اتجاهها دايماً…', points: 1, choices: ['ناحية مركز الدائرة', 'بعيد عن المركز', 'في اتجاه الحركة', 'عمودي على مستوى الدائرة'], answer: 0 },
-      { id: 'q2', type: 'mcq', text: 'جسم بيدور في مسار دائري نصف قطره 2 متر بسرعة ثابتة 4 م/ث. العجلة المركزية تساوي:', points: 1, choices: ['2 م/ث²', '4 م/ث²', '8 م/ث²', '16 م/ث²'], answer: 2 },
-      { id: 'q3', type: 'tf', text: 'السرعة الزاوية بتتقاس بالراديان لكل ثانية.', points: 1, answer: true },
-      { id: 'q4', type: 'short', text: 'اكتب قانون العجلة المركزية بالرموز.', points: 1, answer: 'a = v²/r', accepted: ['a = v²/r', 'v²/r', 'العجلة المركزية = مربع السرعة على نصف القطر'] },
-      { id: 'q5', type: 'long', text: 'اشرح الفرق بين السرعة الخطية والسرعة الزاوية بمثال من حياتك اليومية.', points: 2,
-        answer: 'السرعة الخطية بتقيس المسافة اللي الجسم بيقطعها في الثانية ووحدتها م/ث. السرعة الزاوية بتقيس الزاوية اللي بيقطعها في الثانية ووحدتها راديان/ث. مثال: عجلة الملاهي، النقطة اللي على الحافة بتقطع مسافة أطول من النقطة القريبة من المركز في نفس الوقت، لكن الاتنين بيلفّوا بنفس السرعة الزاوية.' }
-    ],
-    createdAt: new Date(now - 2 * 24 * H).toISOString()
-  });
-  db.homeworks.push({
-    id: 'hw1', teacherId: T, groupId: 'تالتة ثانوي', title: 'واجب مسائل الحركة الدائرية', type: 'electronic',
-    desc: 'حل المسائل وارفع صورة الحل لو حبيت. الواجب بيتقفل قبل حصة 4.',
-    opensAt: new Date(now - 1 * 24 * H).toISOString(), dueAt: new Date(now + 2 * 24 * H).toISOString(),
-    published: true, paperFileId: '',
-    questions: [
-      { id: 'hq1', type: 'mcq', text: 'لو السرعة الخطية اتضاعفت ونصف القطر ثابت، العجلة المركزية:', points: 1, choices: ['تتضاعف', 'تقل للنص', 'تبقى زي ما هي', 'تبقى 4 أمثال'], answer: 3 },
-      { id: 'hq2', type: 'essay', text: 'اكتب قانون العجلة المركزية بصورتيه، واشرح كل رمز.', points: 2,
-        answer: 'a = v²/r و a = ω²r، حيث v السرعة الخطية و ω السرعة الزاوية و r نصف القطر.' }
-    ],
-    createdAt: new Date(now - 1 * 24 * H).toISOString()
-  });
-
-  db.subs.push({
-    id: 'sb1', kind: 'exam', refId: 'e1', studentId: 's2',
-    answers: {
-      q1: 0, q2: 2, q3: 'true', q4: ' v²/r ',
-      q5: 'السرعة الخطية بتقيس المسافة على الزمن ووحدتها م/ث، والسرعة الزاوية بتقيس الزاوية على الزمن ووحدتها راديان/ث. مثال: عجلة الملاهي، النقطة اللي على الحافة بتقطع مسافة أطول من النقطة اللي قريبة من المركز في نفس الوقت.'
-    },
-    autoScore: 2, maxAuto: 2, shortScore: 1, shortMax: 1, manualPoints: 2,
-    pending: ['q5'], essayPending: true, teacherScore: null, releasedAt: null,
-    submittedAt: new Date(now - 20 * H).toISOString(), fileId: ''
-  });
-  db.subs.push({
-    id: 'sb2', kind: 'homework', refId: 'hw1', studentId: 's1',
-    answers: { hq1: 3, hq2: 'a = v²/r و a = ω²r. الأولى بالسرعة الخطية، والتانية بالسرعة الزاوية.' },
-    autoScore: 1, maxAuto: 1, shortScore: 0, shortMax: 0, manualPoints: 2,
-    pending: ['hq2'], essayPending: true, teacherScore: null, releasedAt: null,
-    submittedAt: new Date(now - 9 * H).toISOString(), fileId: ''
-  });
-  db.subs.push({
-    id: 'sb3', kind: 'homework', refId: 'hw1', studentId: 's3',
-    answers: { hq1: 3, hq2: 'الاتنين بيعبروا عن نفس العجلة، واحدة بالسرعة الخطية والتانية بالسرعة الزاوية.' },
-    autoScore: 1, maxAuto: 1, shortScore: 0, shortMax: 0, manualPoints: 2,
-    qscores: { hq2: 2 }, teacherScore: 2, pending: [], essayPending: false,
-    comment: 'تمام، بس كنت عايز مثال بالأرقام.',
-    releasedAt: new Date(now - 6 * H).toISOString(), submittedAt: new Date(now - 30 * H).toISOString(), fileId: ''
-  });
-
-  db.requests.push({
-    id: 'rq1', teacherId: T, name: 'منة الله سامي', phone: '01000000004', photo: 'img/s-2.jpg',
-    grade: 'تانية ثانوي', guardian: 'سامي فتحي', guardianPhone: '01000000014',
-    pass: '', at: new Date(now - 3 * H).toISOString(), status: 'pending'
-  });
-
-  db.watch = { 'l2|s1': 0.42, 'l2|s2': 0.15 };
-
-  var td = db.teachers[0];
-  if (td && td.id === T) {
-    td.stages = ['تالتة ثانوي', 'تانية ثانوي'];
-    td.pay = { model: 'monthly', perLesson: 60, monthly: 350, term: { from: '', to: '', price: 1200 } };
-    td.collect = {
-      instapay: { v: 'mahmoud@instapay', holder: 'محمود عبد الرحمن' },
-      wallet: { v: '01000000000', holder: 'محمود عبد الرحمن' },
-      fawry: { code: '778899', holder: 'محمود عبد الرحمن' }
-    };
-  }
-  db.lessons.forEach(function (l) {
-    if (l.id === 'l1') { l.capacity = 12; l.from = '18:00'; l.to = '20:00'; }
-    if (l.id === 'l3') { l.capacity = 8; l.place = 'مركز النور'; }
-  });
-  db.lessons.forEach(function (l) { if (l.id === 'l0') l.trial = true; if (l.id === 'l3') { l.mapUrl = 'https://maps.google.com/?q=30.0444,31.2357'; } });
-
-  db.comments.push({ id: 'cm1', teacherId: T, studentId: 's1', rating: 5, body: 'شرح حضرتك خلّاني أفهم الحركة الدائرية أخيراً، والمسائل اللي في آخر الحصة هي اللي جابتلي الدرجة.', at: new Date(now - 26 * H).toISOString() });
-  db.comments.push({ id: 'cm2', teacherId: T, studentId: 's2', rating: 4, body: 'أحب الحصص المسجلة عشان أرجع أسمع الجزء الصعب تاني قبل الامتحان.', at: new Date(now - 50 * H).toISOString() });
-  db.comments.push({ id: 'cm3', teacherId: T, studentId: 's3', rating: 5, body: 'المدرس بيصحح الواجب بسرعة وبيكتب ملاحظات مفيدة.', at: new Date(now - 74 * H).toISOString() });
-
-  db.handouts.push({ id: 'hd1', teacherId: T, groupId: 'تالتة ثانوي', title: 'مذكرة الفصل الأول — الحركة الدائرية', fileId: 'f-book', at: new Date(now - 6 * 24 * H).toISOString() });
-  db.handouts.push({ id: 'hd2', teacherId: T, groupId: 'تانية ثانوي', title: 'ورقة حصة المركز', fileId: 'f-handout', at: new Date(now - 2 * 24 * H).toISOString() });
-  db.payReqs.push({ id: 'pr1', teacherId: T, studentId: 's3', model: 'monthly', amount: 350, fileId: '', at: new Date(now - 96 * H).toISOString(), status: 'confirmed', decidedAt: new Date(now - 90 * H).toISOString() });
-
-  db.attendance.push({ id: 'a1', lessonId: 'l0', studentId: 's1', status: 'present', at: nowISO() });
-  db.attendance.push({ id: 'a2', lessonId: 'l0', studentId: 's2', status: 'late', at: nowISO() });
-  db.attendance.push({ id: 'a3', lessonId: 'l0', studentId: 's3', status: 'absent', at: nowISO() });
-
-  db.announcements.push({
-    id: 'an1', teacherId: T, groupId: 'تالتة ثانوي', title: 'امتحان الحركة الدائرية',
-    body: 'الامتحان مفتوح على النظام لحد يوم الخميس. راجعوا ورقة الحصة الرابعة قبل ما تبدأوا.',
-    at: new Date(now - 26 * H).toISOString()
-  });
-
-  db.messages.push({ id: 'm1', threadId: 'grp:تالتة ثانوي', fromRole: 'student', fromId: 's1', body: 'يا أستاذ، السؤال التاني في ورقة الحصة مش فاهمه.', at: new Date(now - 22 * H).toISOString() });
-  db.messages.push({ id: 'm2', threadId: 'grp:تالتة ثانوي', fromRole: 'teacher', fromId: T, body: 'هنشرحه في أول الحصة بكرة، وجهزوا سؤال 3 كمان.', at: new Date(now - 21 * H).toISOString() });
-  db.messages.push({ id: 'm3', threadId: 'dm:t-demo:s2', fromRole: 'student', fromId: 's2', body: 'ممكن أعرف درجتي في الامتحان؟', at: new Date(now - 5 * H).toISOString() });
-}
-
-/* ---------- cloud (Supabase) ---------- */
-var SB = { url: 'https://dgtqkiqvhqjxdbqrgjvp.supabase.co', key: 'sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB', tok: null, ref: null, uid: null };
 function sbEmail(role, phone) { return (role === 't' ? 't.' : 's.') + String(phone || '').replace(/\D/g, '') + '@example.com'; }
 function sbHdr(extra) {
   var h = { apikey: SB.key, 'Content-Type': 'application/json' };
@@ -8379,12 +8229,6 @@ function onClick(e) {
     case 'notify': askNotify(); break;
     case 'test-notify': testNotify(); break;
     case 'export': exportData(); break;
-    case 'reset-demo':
-      if (confirm('ده هيمسح كل حاجة على الجهاز ويرجّع بيانات العرض التجريبية بس. تكمل؟')) {
-        localStorage.removeItem(DBKEY); localStorage.removeItem(SKEY);
-        db = blankDB(); seedDemo(); saveDB(); sess = null; location.hash = '#/'; render();
-      }
-      break;
     case 'wipe':
       if (confirm('ده هيمسح كل حاجة: المدرس والطلبة والحصص والامتحانات والملفات. مفيش رجوع. تكمل؟')) {
         localStorage.removeItem(DBKEY); localStorage.removeItem(SKEY);
