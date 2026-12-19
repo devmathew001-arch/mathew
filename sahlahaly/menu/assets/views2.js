@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=50';
+import * as L from './lib.js?v=51';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable, typeLabel } = ctx;
@@ -221,16 +221,72 @@ export function moreViews(ctx) {
         c.last_visit_at ? dt(c.last_visit_at) + ' ' + tm(c.last_visit_at) : '']);
       L.downloadCSV(`customers-${seg}-${new Date().toISOString().slice(0, 10)}.csv`, [head, ...body]);
     };
-    host.querySelector('[data-sms]').onclick = () => {
+    host.querySelector('[data-sms]').onclick = async () => {
+      const rest = await L.api.one('restaurants', { id: `eq.${rid()}`, select: 'settings' });
+      const cfg = ((rest && rest.settings && rest.settings.sms) || {});
+      const gateway = !!(cfg.url && cfg.token);
       const list = rows.filter(match);
-      const m = L.modal({ title: t('sms_title'), body: `<div class="stack" style="gap:14px">
-        <div class="kpi" style="padding:0"><b style="font-size:26px">${list.length}</b>
-          <span class="muted small">${t('customers_in_segment')}</span></div>
-        <p class="muted small" style="margin:0;line-height:1.7">${t('sms_no_gateway')}</p>
-        <div class="row" style="justify-content:flex-end;gap:8px">
-          <button class="btn sm" data-csv>${t('export_excel')}</button>
-          <button class="btn sm" data-x>${t('cancel')}</button></div></div>` });
+      const numbers = [...new Set(list.map(c => String(c.phone || '').replace(/[^\d+]/g, '')).filter(n => n.length >= 8))];
+      const segName = { all: t('seg_all'), ordered: t('seg_ordered'), never: t('seg_never'), booked: t('seg_booked') }[seg] || '';
+      const m = L.modal({
+        title: t('sms_title'), wide: true,
+        body: `<div class="stack" style="gap:16px">
+          <div class="row" style="gap:12px;flex-wrap:wrap">
+            <div class="kpi" style="padding:0;min-width:120px"><b style="font-size:26px">${numbers.length}</b>
+              <span class="muted small">${t('customers_in_segment')} · ${esc(segName)}</span></div>
+            <div class="grow"></div>
+            <span class="badge ${gateway ? 'ok' : 'warn'} dot">${gateway ? tr('بوابة متوصلة', 'Gateway connected') : tr('مفيش بوابة متوصلة', 'No gateway connected')}</span>
+          </div>
+          <div class="field"><label>${tr('نص الرسالة', 'Message')}</label>
+            <textarea id="smsMsg" rows="4" maxlength="480" placeholder="${tr('مثال: خصم ١٥٪ النهاردة على المشويات. كود LUNCH15', 'e.g. 15% off grills today. Code LUNCH15')}"></textarea>
+            <span class="hint" id="smsCount">0 / 70 ${tr('حرف (رسالة واحدة)', 'characters (one SMS)')}</span></div>
+          <div class="stack" style="gap:6px">
+            <span class="hint">${tr('أول أرقام في القائمة:', 'First numbers in the list:')} <span class="mono">${numbers.slice(0, 3).join(' · ') || '—'}</span>${numbers.length > 3 ? ' ' + tr('و ' + (numbers.length - 3) + ' غيرهم', 'and ' + (numbers.length - 3) + ' more') : ''}</span>
+            <span class="hint" style="color:var(--warn,#f5a524)">${tr('كل رسالة بتتكلف فلوس على حسابك عند مزود البوابة، ومش مجانية. إحنا مش بناخد منها حاجة، وبنبعت من بوابة بتملكها انت.', 'Every SMS costs money on your gateway account; it is not free. We take nothing from it, and sending goes through a gateway you own.')}</span>
+            ${gateway ? '' : `<span class="hint">${tr('عشان الإرسال يشتغل: افتح الإعدادات ← رسائل SMS وحط رابط البوابة والتوكن بتاعك. لحد ما تعمل كده، القائمة بتتنسخ أو بتتنزل Excel وتبعت من أي تطبيق تاني.', 'To turn sending on: Settings → SMS gateway, paste your gateway URL and token. Until then the list can be copied or exported and sent from any other app.')}</span>`}
+          </div>
+        </div>`,
+        footer: `<button class="btn" data-x5>${t('cancel')}</button>
+          <button class="btn" data-copy>${ic('copy')} ${tr('انسخ الأرقام', 'Copy numbers')}</button>
+          <button class="btn" data-csv>${t('export_excel')}</button>
+          <button class="btn primary" data-send ${gateway ? '' : 'disabled title="' + tr('مفيش بوابة متوصلة', 'No gateway connected') + '"'}>${ic('bell')} ${tr('ابعت SMS', 'Send SMS')}</button>`
+      });
+      const msg = m.body.querySelector('#smsMsg');
+      const counter = m.body.querySelector('#smsCount');
+      const upd = () => {
+        const len = msg.value.length;
+        const parts = Math.max(1, Math.ceil(len / 70));
+        counter.textContent = `${len} / 70 ${tr('حرف (رسالة واحدة)', 'characters (one SMS)')}` + (parts > 1 ? ` · ${parts} ${tr('رسائل', 'messages')} × ${numbers.length} ${tr('عميل', 'customers')}` : ` · ${numbers.length} ${tr('رسالة', 'messages')}`);
+        counter.style.color = parts > 1 ? 'var(--warn,#f5a524)' : '';
+      };
+      msg.oninput = upd; upd();
+      m.body.querySelector('[data-x5]').onclick = m.close;
       m.body.querySelector('[data-csv]').onclick = () => host.querySelector('[data-export]').click();
+      m.body.querySelector('[data-copy]').onclick = async () => {
+        try { await navigator.clipboard.writeText(numbers.join('\n')); L.toast(tr('اتنسخوا', 'Copied')); }
+        catch (e) { L.toast(tr('المتصفح رفض النسخ', 'Browser refused clipboard'), 'bad'); }
+      };
+      const sendBtn = m.body.querySelector('[data-send]');
+      if (!sendBtn.disabled) sendBtn.onclick = async () => {
+        const text = msg.value.trim();
+        if (!text) { L.toast(tr('اكتب الرسالة الأول', 'Write the message first'), 'bad'); return; }
+        if (!confirm(tr('هتبعت ' + numbers.length + ' رسالة من بوابة مطعمك وهتتكلف فلوس. نكمل؟', 'This sends ' + numbers.length + ' messages through your gateway and costs money. Continue?'))) return;
+        sendBtn.disabled = true;
+        let ok = 0, bad = 0;
+        for (const to of numbers) {
+          try {
+            const r = await fetch(cfg.url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.token },
+              body: JSON.stringify({ to, message: text, sender: cfg.sender || '' })
+            });
+            if (r.ok) ok++; else bad++;
+          } catch (e) { bad++; }
+          sendBtn.textContent = `${ok + bad} / ${numbers.length}`;
+        }
+        L.toast(tr(`اتبعت ${ok} وفشلت ${bad}`, `Sent ${ok}, failed ${bad}`), bad ? 'bad' : 'ok');
+        sendBtn.disabled = false;
+      };
     };
     host.querySelectorAll('[data-c]').forEach(tr => tr.onclick = () => openCustomer(tr.dataset.c));
   }
@@ -565,6 +621,21 @@ export function moreViews(ctx) {
       </section>
 
       <section class="card">
+        <div class="card-head"><h3>${tr('بوابة رسائل SMS', 'SMS gateway')}</h3>
+          <span class="badge ${(s.sms && s.sms.url && s.sms.token) ? 'ok' : 'warn'} dot">${(s.sms && s.sms.url && s.sms.token) ? tr('متوصلة', 'Connected') : tr('مش متوصلة', 'Not connected')}</span></div>
+        <div class="card-pad stack" style="gap:12px">
+          <p class="hint" style="margin:0">${tr('الرسائل بتتبعت من بوابة بتملكها انت، وبتتحاسب عليها من عندها. سيبها فاضية لو مش عايز تبعت من هنا.', 'Messages go through a gateway you own and you pay that provider. Leave it empty to keep sending elsewhere.')}</p>
+          <div class="frow">
+            <div class="field"><label>${tr('رابط البوابة', 'Gateway URL')}</label><input id="s_sms_url" dir="ltr" value="${esc((s.sms && s.sms.url) || '')}" placeholder="https://gateway.example.com/send"></div>
+            <div class="field"><label>${tr('التوكن', 'Token')}</label><input id="s_sms_token" dir="ltr" type="password" value="${esc((s.sms && s.sms.token) || '')}" placeholder="••••••"></div>
+          </div>
+          <div class="frow">
+            <div class="field"><label>${tr('اسم المرسل', 'Sender ID')}</label><input id="s_sms_sender" dir="ltr" value="${esc((s.sms && s.sms.sender) || '')}" placeholder="ELNAKHLA"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
         <div class="card-head"><h3>${tr('الهوية', 'Identity')}</h3></div>
         <div class="card-pad stack" style="gap:16px">
           <div class="frow">
@@ -651,6 +722,7 @@ export function moreViews(ctx) {
         theme: host.querySelector('#s_theme').value, default_locale: host.querySelector('#s_loc').value,
         menu_theme: (host.querySelector('input[name=tpl]:checked') || {}).value || 'modern',
         settings: { ...s, hours, tax_rate: Number(host.querySelector('#s_tax').value) || 0,
+          sms: { url: (host.querySelector('#s_sms_url').value || '').trim(), token: (host.querySelector('#s_sms_token').value || '').trim(), sender: (host.querySelector('#s_sms_sender').value || '').trim() },
           delivery: { ...(s.delivery || {}), fee: Number(host.querySelector('#s_fee').value) || 0, min_order: Number(host.querySelector('#s_min').value) || 0 } }
       };
       await L.api.upd('restaurants', { id: `eq.${rid()}` }, patch);
