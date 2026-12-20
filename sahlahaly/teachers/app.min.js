@@ -3496,7 +3496,7 @@ function drawTeacherShell(tab) {
     '<button type="button" class="tb-btn" data-act="nav-collapse" aria-label="اطوي القائمة">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4zM10 5v14"/></svg></button>' +
     '<a class="brand tb-brand" href="#/teacher/overview" aria-label="سهلها لي"><img class="brand-mark" src="../assets/logo-256.png" alt="" /></a>' +
-    '<div class="who">' + (t.photo ? '<img src="' + esc(t.photo) + '" alt="" />' : avatarInitials(t.name)) +
+    '<div class="who">' + (t.photo && !isLogoPic(t.photo) ? '<img src="' + esc(t.photo) + '" alt="" />' : avatarInitials(t.name)) +
       '<div class="txt"><b>' + esc(t.name) + '</b><span>' + esc(planLine(t)) + '</span></div></div>' +
     '<div class="spacer"></div>' +
     '<span class="tb-cluster">' +
@@ -4380,11 +4380,20 @@ function avatarInitials(name) {
 
 /* a missing photo must never render the browser's broken-image glyph: fall back
    to the initial on a solid disc, and swap to it if the url fails to load */
+/* a stored "photo" that is really the site logo or an empty placeholder is not a face:
+   fall back to initials instead of drawing a washed-out logo in a circle */
+function isLogoPic(u) {
+  var s = String(u || '').toLowerCase();
+  if (!s) return true;
+  return /(^|\/)(logo|brand|icon|favicon)[^\/]*\.(png|svg|jpe?g|webp|gif)(\?|$)/.test(s) ||
+         /logo-\d+\.(png|svg|jpe?g|webp)/.test(s) ||
+         /assets\/logo/.test(s);
+}
 function avaImg(photo, name, extra) {
   var cls = 'avatar' + (extra ? ' ' + extra : '');
   var ini = (String(name || '').trim().split(/\s+/)[0] || '').slice(0, 1) || '؟';
   var fb = '<span class="' + cls + ' avatar-ini" aria-hidden="true">' + esc(ini) + '</span>';
-  if (!photo) return fb;
+  if (!photo || isLogoPic(photo)) return fb;
   return '<img class="' + cls + '" src="' + esc(photo) + '" alt="" onerror="this.outerHTML=\'' + esc(fb) + '\'" />';
 }
 
@@ -6760,7 +6769,7 @@ function drawStudentShell(tab) {
   document.body.classList.add('s-shell');
   setTop(
     '<a class="brand" href="#/student/home" aria-label="سهلها لي"><img class="brand-mark" src="../assets/logo-256.png" alt="" /></a>' +
-    '<div class="who">' + (s.photo ? '<img src="' + esc(s.photo) + '" alt="" />' : avatarInitials(s.name)) + '<div class="txt"><b>' + esc(s.name) + '</b><span>طالب' + (t ? ' · ' + esc(t.subject) : '') + '</span></div></div>' +
+    '<div class="who">' + (s.photo && !isLogoPic(s.photo) ? '<img src="' + esc(s.photo) + '" alt="" />' : avatarInitials(s.name)) + '<div class="txt"><b>' + esc(s.name) + '</b><span>طالب' + (t ? ' · ' + esc(t.subject) : '') + '</span></div></div>' +
     '<div class="spacer"></div><span class="tb-cluster">' +
     (function () {
       var un = notifUnread(s);
