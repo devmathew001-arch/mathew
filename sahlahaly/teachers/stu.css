@@ -795,3 +795,7 @@ html body.app-body.s-shell .s-panel .pkg-bar{margin-top:12px !important}
 @media (max-width:980px){
   html body.app-body.s-shell .s-cols{grid-template-columns:minmax(0,1fr) !important}
 }
+
+/* ---------- v37: amounts never wrap ---------- */
+html body.app-body.s-shell .s-sum-main b{white-space:nowrap !important}
+html body.app-body.s-shell .s-sum-cells b{white-space:nowrap !important}
