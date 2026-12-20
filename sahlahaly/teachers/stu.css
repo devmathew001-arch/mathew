@@ -777,3 +777,9 @@ html body.app-body.s-shell .s-panel > .empty{
 }
 html body.app-body.s-shell .s-panel > .empty b{font-size:.92rem !important;color:var(--s-ink-2) !important;font-weight:700 !important}
 html body.app-body.s-shell .s-panel > .empty{font-size:.84rem !important;color:var(--s-mut) !important;line-height:1.6 !important}
+
+/* ---------- v33: phone rows keep the status on the same line ---------- */
+@media (max-width:760px){
+  html body.app-body.s-shell .s-li:not(.s-li-work) .s-li-main{flex:1 1 55% !important}
+  html body.app-body.s-shell .s-li:not(.s-li-work) .s-li-main b{white-space:normal !important}
+}
