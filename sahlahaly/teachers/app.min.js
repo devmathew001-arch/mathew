@@ -5780,60 +5780,85 @@ function sPay(s) {
   }
   var myPkg = pkgOfStudent(s);
   var myPkgL = myPkg ? pkgLeftOf(s) : null;
-  var html = (myPkg
-      ? '<section class="t-card"><h3>انت على باقة: ' + esc(myPkg.name) + '</h3>' +
-        '<p class="muted-line">' + Number(myPkg.price || 0) + ' ج.م' + (Number(myPkg.lessons) ? ' · ' + Number(myPkg.lessons) + ' حصة' : '') +
-        ' · ' + esc(pkgPeriodText(myPkg.period)) + '. الحصص مفتوحة لك، ومفيش دفع لكل حصة.</p>' +
-        (myPkgL && myPkgL.total
-          ? '<div class="pkg-bar"><b>متبقي ' + myPkgL.left + ' من ' + myPkgL.total + ' حصة</b>' +
-            '<div class="pkg-track"><i style="width:' + Math.round((myPkgL.left / myPkgL.total) * 100) + '%"></i></div>' +
-            (myPkgL.endsAt ? '<span class="muted">الباقة لحد ' + esc(myPkgL.endsAt.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' })) + '</span>' : '') + '</div>'
-          : '') +
-        (myPkgL && myPkgL.out
-          ? '<div class="note"><span>الباقة خلصت. كلّم المدرس عشان يجددها أو يحدد معاك طريقة الدفع. حصصك القديمة ودرجاتك زي ما هي.</span></div>'
-          : '') +
-        '</section>'
-      : '') + (payLessonObj
-      ? '<section class="t-card"><h3>دفع حصة: ' + esc(payLessonObj.title) + '</h3>' +
-        '<p class="muted-line">سعر الحصة ' + (lessonPriceOf(payLessonObj, s) || 0) + ' ج.م · ' + esc(when(payLessonObj.startsAt)) + '</p></section>'
-      : '') +
-    '<section class="t-card"><h3>الدفع</h3>' +
+  var amount = payAmount(t);
+  var mine = (db.payReqs || []).filter(function (r) { return r.studentId === s.id; }).sort(function (a, b) { return byDate(b.at, a.at); });
+  var statusTxt = st.pending ? 'التحويل مستني تأكيد المدرس' : st.paid ? 'دفعتك متأكدة' : 'لسه مدفعتش';
+  var statusTone = st.pending ? 'warn' : st.paid ? 'ok' : 'ghost';
+
+  var main = '<section class="s-panel">' +
+    '<div class="s-panel-head"><h3>الدفع</h3><span class="pill ' + statusTone + '">' + statusTxt + '</span></div>' +
+    '<div class="s-sum">' +
+      '<div class="s-sum-main"><b>' + (amount ? esc(String(amount)) + '<i> ج.م</i>' : '—') + '</b>' +
+        '<span>' + (myPkg ? 'قيمة ' + esc(myPkg.name) : 'الاشتراك الشهري') + '</span></div>' +
+      '<div class="s-sum-cells">' +
+        '<div><b>' + (st.paid ? '✓' : '—') + '</b><span>آخر دفع</span></div>' +
+        '<div><b>' + (st.last && st.last.at ? esc(fmtShort(st.last.at)) : '—') + '</b><span>تاريخه</span></div>' +
+        '<div><b>' + mine.length + '</b><span>طلباتك</span></div>' +
+      '</div>' +
+    '</div>' +
     '<p class="pay-line">' + esc(payLine(t)) + '</p>' +
     (st.pending
       ? '<div class="note"><span>الدفع مستني تأكيد المدرس. حالتك هتتغير أول ما يوافق.</span></div>'
       : st.paid
         ? '<p class="muted-line">آخر دفع اتأكد ' + esc(when(st.last.at)) + '.</p>'
-        : '<p class="muted-line">لسه مدفعتش. حوّل على أي طريقة من تحت وارفع صورة التحويل.</p>') +
+        : '<p class="muted-line">حوّل على أي طريقة من اللي جنب، وارفع صورة التحويل والمدرس يأكدهالك.</p>') +
   '</section>';
+
+  if (myPkg) {
+    main += '<section class="s-panel">' +
+      '<div class="s-panel-head"><h3>باقتك: ' + esc(myPkg.name) + '</h3>' +
+        '<span class="s-docs-count">' + Number(myPkg.price || 0) + ' ج.م</span></div>' +
+      '<p class="muted-line">' + (Number(myPkg.lessons) ? Number(myPkg.lessons) + ' حصة · ' : '') + esc(pkgPeriodText(myPkg.period)) +
+        '. الحصص مفتوحة لك، ومفيش دفع لكل حصة.</p>' +
+      (myPkgL && myPkgL.total
+        ? '<div class="pkg-bar"><b>متبقي ' + myPkgL.left + ' من ' + myPkgL.total + ' حصة</b>' +
+          '<div class="pkg-track"><i style="width:' + Math.round((myPkgL.left / myPkgL.total) * 100) + '%"></i></div>' +
+          (myPkgL.endsAt ? '<span class="muted">الباقة لحد ' + esc(myPkgL.endsAt.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' })) + '</span>' : '') + '</div>'
+        : '') +
+      (myPkgL && myPkgL.out
+        ? '<div class="note"><span>الباقة خلصت. كلّم المدرس عشان يجددها أو يحدد معاك طريقة الدفع. حصصك القديمة ودرجاتك زي ما هي.</span></div>'
+        : '') +
+    '</section>';
+  }
+  if (payLessonObj) {
+    main += '<section class="s-panel">' +
+      '<div class="s-panel-head"><h3>دفع حصة: ' + esc(payLessonObj.title) + '</h3>' +
+        '<span class="s-docs-count">' + (lessonPriceOf(payLessonObj, s) || 0) + ' ج.م</span></div>' +
+      '<p class="muted-line">' + esc(when(payLessonObj.startsAt)) + '</p>' +
+    '</section>';
+  }
+  if (mine.length) {
+    main += '<section class="s-panel">' +
+      '<div class="s-panel-head"><h3>سجل الدفع</h3><span class="s-docs-count">' + mine.length + '</span></div>' +
+      '<div class="s-list">' + mine.map(function (r) {
+        return '<div class="s-li"><div class="s-li-main"><b>' + esc(String(r.amount || 0)) + ' ج.م</b><span>' + esc(when(r.at)) + '</span></div>' +
+          '<span class="pill ' + (r.status === 'confirmed' ? 'ok' : r.status === 'pending' ? 'warn' : 'bad') + '">' +
+          (r.status === 'confirmed' ? 'اتأكد' : r.status === 'pending' ? 'مستني' : 'مرفوض') + '</span></div>';
+      }).join('') + '</div>' +
+    '</section>';
+  }
 
   var allowWays = (payLessonObj && payLessonObj.payMethods && payLessonObj.payMethods.length) ? payLessonObj.payMethods : null;
   function allow(k) { return !allowWays || allowWays.indexOf(k) > -1; }
-  html += '<section class="t-card"><h3>طرق التحصيل</h3>' +
-    ((t && t.demo) ? '<p class="muted-line">دي بيانات تجريبية للعرض. المدرس الحقيقي هو اللي بيعرض طرق التحصيل بتاعته.</p>' :
+  var methods = ((t && t.demo) ? '<p class="muted-line">دي بيانات تجريبية للعرض. المدرس الحقيقي هو اللي بيعرض طرق التحصيل بتاعته.</p>' :
     ((allow('bank') ? line('تحويل بنكي' + (col.bank && col.bank.bank_name ? ' — ' + col.bank.bank_name : ''), col.bank) : '') + (allow('instapay') ? line('إنستاباي', col.instapay) : '') +
       (allow('wallet') ? line('فودافون كاش / محفظة', col.wallet) : '') + (allow('fawry') ? line('فوري', col.fawry) : '') ||
-      '<p class="muted-line">المدرس لسه مضافش طرق تحصيل. كلمه على واتساب.</p>')) +
-  '</section>';
+      '<p class="muted-line">المدرس لسه مضافش طرق تحصيل. كلمه على واتساب.</p>'));
 
-  html += '<section class="t-card"><h3>ابعت صورة التحويل</h3>' +
-    '<form data-form="pay-send" novalidate>' +
-      photoPicker('pay-shot', '', 'صورة التحويل') +
-      field({ name: 'amount', label: 'المبلغ اللي حوّلته (ج.م)', type: 'number', value: (ui.payLesson && getLesson(ui.payLesson) ? lessonPriceOf(getLesson(ui.payLesson), s) : payAmount(t)) || '' }) +
-      '<div class="form-actions"><button class="btn btn-solid" type="submit">ابعت للمدرس</button></div>' +
-    '</form>' +
-  '</section>';
+  var side = '<section class="s-panel">' +
+      '<div class="s-panel-head"><h3>طرق التحصيل</h3></div>' + methods +
+    '</section>' +
+    '<section class="s-panel">' +
+      '<div class="s-panel-head"><h3>ابعت صورة التحويل</h3></div>' +
+      '<form data-form="pay-send" novalidate>' +
+        photoPicker('pay-shot', '', 'صورة التحويل') +
+        field({ name: 'amount', label: 'المبلغ اللي حوّلته (ج.م)', type: 'number', value: (ui.payLesson && getLesson(ui.payLesson) ? lessonPriceOf(getLesson(ui.payLesson), s) : payAmount(t)) || '' }) +
+        '<div class="form-actions"><button class="btn btn-solid" type="submit">ابعت للمدرس</button></div>' +
+      '</form>' +
+    '</section>';
 
-  var mine = (db.payReqs || []).filter(function (r) { return r.studentId === s.id; }).sort(function (a, b) { return byDate(b.at, a.at); });
-  if (mine.length) {
-    html += '<section class="t-card"><h3>سجل الدفع</h3>' + mine.map(function (r) {
-      return '<div class="att-row"><div class="grow"><b>' + esc(String(r.amount || 0)) + ' ج.م</b><p>' + esc(when(r.at)) + '</p></div>' +
-        '<span class="pill ' + (r.status === 'confirmed' ? 'ok' : r.status === 'pending' ? 'warn' : 'bad') + '">' +
-        (r.status === 'confirmed' ? 'اتأكد' : r.status === 'pending' ? 'مستني' : 'مرفوض') + '</span></div>';
-    }).join('') + '</section>';
-  }
-  return html;
+  return '<div class="s-cols"><div class="s-col-main">' + main + '</div><div class="s-col-side">' + side + '</div></div>';
 }
-
 function revShown(c) { return !!(c && (c.published === true || c.pub === true)); }
 
 function sCommentBox(s) {
@@ -7426,7 +7451,19 @@ function sChat(s) {
 
 function sProfile(s) {
   var t = getTeacher(s.teacherId);
-  return '<section class="t-card"><h3>بياناتي</h3>' +
+  var attRows = db.attendance.filter(function (a) { return a.studentId === s.id; })
+    .map(function (a) { return { rec: a, lesson: getLesson(a.lessonId) }; })
+    .filter(function (x) { return x.lesson; })
+    .sort(function (a, b) { return byDate(b.lesson.startsAt, a.lesson.startsAt); });
+  var attList = attRows.slice(0, 5).map(function (x) {
+    var tone = x.rec.status === 'absent' ? 'bad' : x.rec.status === 'late' ? 'warn' : 'ok';
+    return '<div class="s-li"><span class="s-dot ' + tone + '"></span>' +
+      '<div class="s-li-main"><b>' + esc(x.lesson.title) + '</b><span>' + esc(when(x.lesson.startsAt)) + '</span></div>' +
+      '<span class="pill ' + tone + '">' + (x.rec.status === 'present' ? 'حاضر' : x.rec.status === 'late' ? 'متأخر' : 'غايب') + '</span></div>';
+  });
+
+  var main = '<section class="s-panel">' +
+    '<div class="s-panel-head"><h3>بياناتي</h3></div>' +
     '<form data-form="student-edit" novalidate>' +
       photoPicker('se-photo', s.photo || '', 'صورتك') +
       '<div class="form-grid2" style="margin-top:12px">' +
@@ -7436,28 +7473,33 @@ function sProfile(s) {
         '<div class="field-block"><label>المدرس</label><p style="font-size:.9rem;margin:0">' + esc(t ? t.name : '—') + '</p></div>' +
       '</div>' +
       '<div class="form-actions"><button class="btn btn-solid" type="submit">احفظ</button></div>' +
-    '</form></section>' +
-    '<section class="t-card"><h3>مرحلتي</h3>' +
-      (studentGroupIds(s).length ? studentGroupIds(s).map(function (id) { var g = getGroup(id); return g ? '<span class="pill">' + esc(g.name) + '</span>' : ''; }).join(' ') : '<p style="font-size:.86rem;color:var(--muted);margin:0">مفيش مرحلة لسه.</p>') +
-    '</section>' +
-    '<section class="t-card"><h3>حضوري</h3>' +
-      (function () {
-        var rows = db.attendance.filter(function (a) { return a.studentId === s.id; })
-          .map(function (a) { return { rec: a, lesson: getLesson(a.lessonId) }; })
-          .filter(function (x) { return x.lesson; })
-          .sort(function (a, b) { return byDate(b.lesson.startsAt, a.lesson.startsAt); }).slice(0, 5);
-        if (!rows.length) return '<p class="muted-line">لسه مفيش حضور مسجل.</p>';
-        return rows.map(function (x) {
-          return '<div class="att-row"><div class="grow"><b>' + esc(x.lesson.title) + '</b><p>' + esc(when(x.lesson.startsAt)) + '</p></div>' +
-            '<span class="pill ' + (x.rec.status === 'absent' ? 'bad' : x.rec.status === 'late' ? 'warn' : 'ok') + '">' +
-            (x.rec.status === 'present' ? 'حاضر' : x.rec.status === 'late' ? 'متأخر' : 'غايب') + '</span></div>';
-        }).join('');
-      })() +
-    '</section>';
+    '</form>' +
+  '</section>';
+
+  var side = '<section class="s-panel">' +
+    '<div class="s-panel-head"><h3>المدرس</h3></div>' +
+    '<div class="s-li" style="border-top:0;padding-top:0">' +
+      avaImg(t ? t.photo : '', t ? t.name : '') +
+      '<div class="s-li-main"><b>' + esc(t ? t.name : '—') + '</b>' +
+        '<span>' + esc(t ? ((t.subject || '') + (t.stage ? ' · ' + t.stage : '')) : '') + '</span></div>' +
+    '</div>' +
+    (t && String(t.phone || '').replace(/\D/g, '') ? '<a class="btn btn-glass btn-sm" style="width:100%;margin-top:6px" href="https://wa.me/' + String(t.phone).replace(/\D/g, '') + '" target="_blank" rel="noopener">كلّمه على واتساب</a>' : '') +
+    (t && t.slug ? '<a class="btn btn-glass btn-sm" style="width:100%;margin-top:8px" href="#/t/' + esc(t.slug) + '">صفحة المدرس</a>' : '') +
+  '</section>' +
+  '<section class="s-panel">' +
+    '<div class="s-panel-head"><h3>مرحلتي</h3></div>' +
+    (studentGroupIds(s).length
+      ? '<div class="s-li-chips">' + studentGroupIds(s).map(function (id) { var g = getGroup(id); return g ? '<span class="s-tag">' + esc(g.name) + '</span>' : ''; }).join('') + '</div>'
+      : '<p class="muted-line">مفيش مرحلة لسه.</p>') +
+  '</section>' +
+  '<section class="s-panel">' +
+    '<div class="s-panel-head"><h3>حضوري</h3>' + (attRows.length ? '<span class="s-docs-count">' + attRows.length + '</span>' : '') + '</div>' +
+    (attList.length ? '<div class="s-list">' + attList.join('') + '</div>' : '<p class="muted-line">لسه مفيش حضور مسجل.</p>') +
+    (attRows.length > 5 ? '<a class="btn btn-glass btn-sm" style="width:100%;margin-top:10px" href="#/student/attendance">كل الحضور</a>' : '') +
+  '</section>';
+
+  return '<div class="s-cols"><div class="s-col-main">' + main + '</div><div class="s-col-side">' + side + '</div></div>';
 }
-
-/* ---------- taking an exam ---------- */
-
 function normAnswer(v) {
   return String(v || '')
     .replace(/[\u064B-\u0652\u0670\u0640]/g, '')

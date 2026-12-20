@@ -783,3 +783,15 @@ html body.app-body.s-shell .s-panel > .empty{font-size:.84rem !important;color:v
   html body.app-body.s-shell .s-li:not(.s-li-work) .s-li-main{flex:1 1 55% !important}
   html body.app-body.s-shell .s-li:not(.s-li-work) .s-li-main b{white-space:normal !important}
 }
+
+/* ---------- v35: pay and profile as two designed columns ---------- */
+html body.app-body.s-shell .s-cols{display:grid !important;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr) !important;gap:16px !important;align-items:start !important}
+html body.app-body.s-shell .s-col-main > .s-panel + .s-panel,
+html body.app-body.s-shell .s-col-side > .s-panel + .s-panel{margin-top:16px !important}
+html body.app-body.s-shell .s-panel .pay-line{margin:0 0 8px !important;font-size:.95rem !important;font-weight:700 !important;color:var(--s-ink) !important}
+html body.app-body.s-shell .s-panel .muted-line{margin:0 !important;font-size:.85rem !important;color:var(--s-mut) !important;line-height:1.7 !important}
+html body.app-body.s-shell .s-panel .note{margin:12px 0 0 !important}
+html body.app-body.s-shell .s-panel .pkg-bar{margin-top:12px !important}
+@media (max-width:980px){
+  html body.app-body.s-shell .s-cols{grid-template-columns:minmax(0,1fr) !important}
+}
