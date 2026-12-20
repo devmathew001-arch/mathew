@@ -7044,7 +7044,7 @@ function sHome(s) {
   }
 
   if (next) {
-    html += '<section class="t-card">' + lessonCard(next, s, true) + '</section>';
+    html += '<section class="t-card s-next-card">' + lessonCard(next, s, true) + '</section>';
   } else {
     html += '<section class="t-card"><h3>الحصة الجاية</h3>' + emptyBox('مفيش حصة جاية', 'لما المدرس ينزل حصة، هتلاقيها هنا.') + '</section>';
   }
@@ -7055,7 +7055,7 @@ function sHome(s) {
       '<div class="form-actions"><a class="btn btn-glass btn-sm" href="#/student/work">افتح</a></div></section>';
   }
 
-  html += '<section class="t-card"><h3>إعلانات المدرس</h3>';
+  html += '<section class="t-card s-ann-card"><h3>إعلانات المدرس</h3>';
   if (!anns.length) html += emptyBox('مفيش إعلانات', 'إعلانات المدرس هتظهر هنا أول ما ينزلها.');
   else anns.slice(0, 4).forEach(function (a) {
     html += '<div class="row-item"><div class="grow"><h4>' + esc(a.title) + '</h4><p>' + esc(a.body) + '</p>' +
