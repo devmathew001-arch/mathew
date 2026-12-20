@@ -819,3 +819,11 @@ html body.app-body.s-shell .take-opt input[type="checkbox"]{
   min-height:0 !important;height:18px !important;width:18px !important;flex:0 0 18px !important;
 }
 html body.app-body.s-shell .take-opt{min-height:0 !important;margin-top:0 !important;margin-bottom:8px !important}
+
+/* ── exam result: review rows fill the card ───────────────────────── */
+html body.app-body.s-shell .q-block{display:flex !important;flex-direction:column !important;gap:6px !important;padding:14px 16px !important;margin:0 0 10px !important}
+html body.app-body.s-shell .q-block .q-head{justify-content:space-between !important;gap:12px !important;margin:0 !important}
+html body.app-body.s-shell .q-block .q-text{min-height:0 !important;height:auto !important;border:0 !important;background:transparent !important;padding:0 !important;margin:0 !important;font-size:.97rem !important;font-weight:700 !important;line-height:1.6 !important}
+html body.app-body.s-shell .q-block .q-answer{background:#F5F8FF !important;border:1px solid #E9EFFA !important;border-radius:10px !important;padding:9px 12px !important;margin:2px 0 0 !important;font-size:.88rem !important;color:var(--s-ink-2) !important;line-height:1.7 !important}
+html body.app-body.s-shell .q-block .q-answer b{color:var(--s-mut) !important;font-weight:700 !important;margin-inline-end:6px !important}
+html body.app-body.s-shell .q-block .q-right{margin:0 !important;padding:8px 12px !important;border-radius:10px !important;background:#FFF1F1 !important;border:1px solid #FBD9D6 !important;color:#B42318 !important;font-size:.84rem !important}

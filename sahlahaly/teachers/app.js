@@ -7624,11 +7624,24 @@ function resultBlock(work, sub, kind) {
             '<p class="res-when">سلّمت ' + esc(when(sub.submittedAt)) + (sub.releasedAt ? ' · الدرجة اتعمدت ' + esc(when(sub.releasedAt)) : '') + '</p>' +
           '</div>' +
         '</div>'
-      : (sub.instant
-        ? '<div class="pending-mark"><span class="pill ok">الموضوعي ظاهر على طول</span>' +
-          '<p class="muted-line">سلّمت ' + esc(when(sub.submittedAt)) + '. الموضوعي ' + ((sub.autoScore || 0) + (sub.shortScore || 0)) + ' من ' + ((sub.maxAuto || 0) + (sub.shortMax || 0)) + '، وفيه ' + waiting + ' إجابة مكتوبة المدرس بيصححها ودرجتها تتضاف لما يعتمدها.</p></div>'
-        : '<div class="pending-mark"><span class="pill warn">مستني تصحيح المدرس</span>' +
-          '<p class="muted-line">سلّمت ' + esc(when(sub.submittedAt)) + '. الدرجة بتظهر لما المدرس يراجع تصحيحك ويعتمده.</p></div>')) +
+      : (sub.instant && autoMax
+        ? '<div class="res-head is-part">' +
+            '<div class="res-score"><b>' + autoPart + '</b><i>من ' + autoMax + '</i></div>' +
+            '<div class="res-meta">' +
+              '<p class="res-pct">الموضوعي ' + Math.round(autoPart / autoMax * 100) + '% ظاهر على طول</p>' +
+              '<div class="res-bar"><i style="width:' + Math.max(2, Math.round(autoPart / autoMax * 100)) + '%"></i></div>' +
+              '<div class="res-split">' +
+                '<span>موضوعي <b>' + autoPart + '</b> من ' + autoMax + '</span>' +
+                (waiting ? '<span>مستني تصحيح المدرس <b>' + waiting + '</b> إجابة مكتوبة</span>' : '') +
+              '</div>' +
+              '<p class="res-when">سلّمت ' + esc(when(sub.submittedAt)) + (waiting ? ' · درجتها تتضاف لما المدرس يعتمدها' : '') + '</p>' +
+            '</div>' +
+          '</div>'
+        : (sub.instant
+          ? '<div class="pending-mark"><span class="pill ok">الموضوعي ظاهر على طول</span>' +
+            '<p class="muted-line">سلّمت ' + esc(when(sub.submittedAt)) + '. الموضوعي ' + ((sub.autoScore || 0) + (sub.shortScore || 0)) + ' من ' + ((sub.maxAuto || 0) + (sub.shortMax || 0)) + '، وفيه ' + waiting + ' إجابة مكتوبة المدرس بيصححها ودرجتها تتضاف لما يعتمدها.</p></div>'
+          : '<div class="pending-mark"><span class="pill warn">مستني تصحيح المدرس</span>' +
+            '<p class="muted-line">سلّمت ' + esc(when(sub.submittedAt)) + '. الدرجة بتظهر لما المدرس يراجع تصحيحك ويعتمده.</p></div>'))) +
     (sub.comment ? '<div class="teacher-comment"><b>تعليق المدرس:</b> ' + esc(sub.comment) + '</div>' : '') +
     (function () {
       var sf = subFile(sub);
