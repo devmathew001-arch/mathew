@@ -7008,10 +7008,13 @@ function sHome(s) {
         '<div class="s-hero-chips">' + heroChips + '</div>' +
         '<div class="s-hero-actions">' + heroActs + '</div>' +
       '</div>' +
-      '<div class="s-ring" aria-hidden="true"><svg viewBox="0 0 44 44">' +
-        '<circle class="s-ring-bg" cx="22" cy="22" r="18" />' +
-        '<circle class="s-ring-fg" cx="22" cy="22" r="18" stroke-dasharray="' + ring + ' 113" />' +
-      '</svg><b>' + pctDone + '%</b></div>' +
+      '<div class="s-hero-side">' +
+        '<div class="s-ring" aria-hidden="true"><svg viewBox="0 0 44 44">' +
+          '<circle class="s-ring-bg" cx="22" cy="22" r="18" />' +
+          '<circle class="s-ring-fg" cx="22" cy="22" r="18" stroke-dasharray="' + ring + ' 113" />' +
+        '</svg><b>' + pctDone + '%</b></div>' +
+        '<span class="s-hero-cap">نسبة إنجاز المنهج</span>' +
+      '</div>' +
     '</section>' + sStats() +
     '<section class="t-card teacher-strip">' +
     avaImg(t ? t.photo : '', t ? t.name : '', 'lg') +
