@@ -647,3 +647,9 @@ html body.app-body.s-shell .doc-grid{grid-template-columns:repeat(auto-fit,minma
 html body.app-body.s-shell .lesson-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr)) !important}
 html body.app-body.s-shell .doc-card{padding:18px 20px !important}
 html body.app-body.s-shell .doc-main p{white-space:normal !important}
+
+/* ---------- v28: document rows span the page ---------- */
+html body.app-body.s-shell .s-docs-group{width:100% !important;display:block !important;text-align:start !important}
+html body.app-body.s-shell .doc-grid{width:100% !important;display:grid !important;grid-template-columns:repeat(auto-fit,minmax(400px,1fr)) !important;gap:12px !important}
+html body.app-body.s-shell .doc-grid:has(> .doc-card:only-child){grid-template-columns:minmax(0,1fr) !important}
+html body.app-body.s-shell .doc-card{width:100% !important}
