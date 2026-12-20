@@ -44,6 +44,11 @@
 <script src="../assets/pay.js?v=1"></script>
 <script>
 (function () {
+  try {
+    var qq = new URLSearchParams(location.search);
+    var pp = qq.get('p'), kk = qq.get('k');
+    if (pp && window.SZPay && SZPay.useProject) SZPay.useProject(pp, kk || undefined);
+  } catch (e) {}
   var q = new URLSearchParams(location.search);
   var id = q.get('s') || q.get('merchantOrderId') || '';
   var ic = document.getElementById('ic'), title = document.getElementById('title');

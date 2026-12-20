@@ -77,6 +77,11 @@
 <script src="../assets/pay.js?v=1"></script>
 <script>
 (function () {
+  try {
+    var qq = new URLSearchParams(location.search);
+    var pp = qq.get('p'), kk = qq.get('k');
+    if (pp && window.SZPay && SZPay.useProject) SZPay.useProject(pp, kk || undefined);
+  } catch (e) {}
   var id = '';
   try { id = new URLSearchParams(location.search).get('s') || ''; } catch (e) {}
   var amt = document.getElementById('amt'), btnAmt = document.getElementById('btnAmt');

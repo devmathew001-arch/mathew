@@ -163,15 +163,31 @@
     });
   }
 
+  /* both products have their own Supabase project, and a session lives in
+     exactly one of them: try this one, then the other, so a return page never
+     has to be told which project paid. */
+  var OTHER = { url: 'https://jnyyjbezwmmliosktxsa.supabase.co', key: 'sb_publishable_CmWy0qDoU250H_OjFwJJjw_uMQDqF6J' };
+  function both(fn) {
+    return fn(SB_URL, SB_KEY).then(function (a) {
+      if (a && a.id) return a;
+      if (OTHER.url === SB_URL) return a;
+      return fn(OTHER.url, OTHER.key).then(function (b) { return (b && b.id) ? b : a; });
+    });
+  }
   function status(id) {
-    return fetch(FN + '?action=status&s=' + encodeURIComponent(id))
-      .then(function (r) { return r.json(); }).catch(function () { return null; });
+    return both(function (base, key) {
+      return fetch(base + '/functions/v1/pay?action=status&s=' + encodeURIComponent(id), { headers: { apikey: key } })
+        .then(function (r) { return r.json(); }).catch(function () { return null; });
+    });
   }
 
   function simulate(id, result) {
-    return fetch(FN + '?action=simulate', {
-      method: 'POST', headers: hdr(null), body: JSON.stringify({ s: id, result: result || 'paid' })
-    }).then(function (r) { return r.json(); });
+    return both(function (base, key) {
+      return fetch(base + '/functions/v1/pay?action=simulate', {
+        method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ s: id, result: result || 'paid' })
+      }).then(function (r) { return r.json(); }).catch(function () { return null; });
+    });
   }
 
   /* the page we come back to: ?pay=<id> (our apps) or ?s=<id> (done page) */
