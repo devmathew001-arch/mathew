@@ -426,3 +426,12 @@ html body.app-body.s-shell .app-top .tb-cluster{flex:0 0 auto !important}
   html body.app-body.s-shell .app-top .tb-cluster > *{height:32px !important;min-width:32px !important;padding:0 6px !important}
   html body.app-body.s-shell .app-main{padding:6px 14px 104px !important}
 }
+
+/* --- v7: a phone bar that keeps the whole name --- */
+@media (max-width:560px){
+  html body.app-body.s-shell .app-top .tb-cluster .theme-btn,
+  html body.app-body.s-shell .app-top .tb-cluster .ntf-btn{display:none !important}
+  html body.app-body.s-shell .app-top .tb-cluster{gap:2px !important;padding:3px !important;border-radius:13px !important}
+  html body.app-body.s-shell .app-top .who{flex:1 1 auto !important}
+  html body.app-body.s-shell .app-top .who b{font-size:.88rem !important;max-width:none !important;white-space:nowrap !important}
+}
