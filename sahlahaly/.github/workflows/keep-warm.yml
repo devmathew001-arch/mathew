@@ -1,0 +1,35 @@
+# Keeps the Supabase project behind the menu warm, so the first customer who
+# scans a QR at opening time does not wait on a cold start.
+#
+# One lightweight read every ten minutes against the REST API with the same
+# publishable key that already ships in the page source. It never fails the run:
+# a missed ping is not an error worth an email.
+name: keep-warm
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Warm the database
+        continue-on-error: true
+        env:
+          SUPABASE_URL: https://dgtqkiqvhqjxdbqrgjvp.supabase.co
+          SUPABASE_KEY: sb_publishable_soqqTER_J7m1LYxsc6o1xw_WjPbCJyB
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 12 \
+            -H "apikey: $SUPABASE_KEY" -H "Authorization: Bearer $SUPABASE_KEY" \
+            "$SUPABASE_URL/rest/v1/venues?select=slug&limit=1" || echo 000)
+          echo "warm ping: HTTP $code"
+          if [ "$code" != "200" ]; then
+            echo "::warning::warm ping answered $code (not treated as a failure)"
+          fi
+          exit 0
