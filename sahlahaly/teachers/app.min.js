@@ -6674,20 +6674,25 @@ function collectCard(t) {
    The money lands in his Kashier / Paymob account, the card is typed on their
    hosted page, and a paid lesson opens by itself. No keys = the transfer
    proof flow he already has, untouched. */
-var GW_PROVIDERS = [
-  { k: 'kashier', name: 'كاشير', sub: 'Kashier · كروت ومحافظ' },
-  { k: 'paymob',  name: 'بيموب', sub: 'Paymob · كروت ومحافظ' },
-  { k: 'sandbox', name: 'وضع التجربة', sub: 'من غير أي حساب' }
-];
-function gwProv(k) {
-  for (var i = 0; i < GW_PROVIDERS.length; i++) if (GW_PROVIDERS[i].k === k) return GW_PROVIDERS[i];
-  return GW_PROVIDERS[0];
+function gwProv(id) {
+  if (window.SZPay && SZPay.provider) return SZPay.provider(id);
+  return { id: 'kashier', ar: 'كاشير', name: 'Kashier', logo: '', where: '', ready: true, fields: [] };
 }
-function gwSecret(name, label, saved, hint) {
-  return '<div class="field-block"><label>' + esc(label) + '</label>' +
-    '<input type="password" name="' + name + '" autocomplete="off" dir="ltr" placeholder="' +
-      (saved ? 'محفوظ ✓ — سيبه فاضي لو مش عايز تغيّره' : '••••••••') + '" />' +
-    (hint ? '<p class="fhint">' + esc(hint) + '</p>' : '') + '</div>';
+function gwProviders() {
+  return (window.SZPay && SZPay.PROVIDERS) ? SZPay.PROVIDERS : [gwProv('kashier'), gwProv('sandbox')];
+}
+function gwValue(g, f) {
+  if (f.k === 'merchant_id') return g.merchant_id || '';
+  if (f.k === 'integration_id') return g.integration_id || '';
+  if (f.k === 'iframe_id') return g.iframe_id || '';
+  return (g.config && g.config[f.k]) || '';
+}
+function gwHas(g, f) {
+  if (!f.secret) return true;
+  if (f.k === 'api_key') return !!g.has_api_key;
+  if (f.k === 'hmac_secret') return !!g.has_hmac_secret;
+  if (f.k === 'secret_key' || f.k === 'security_key' || f.k === 'server_key' || f.k === 'api_password') return !!g.has_secret_key;
+  return false;
 }
 function gatewayCard(t) {
   var gw = ui.payGw;
@@ -6703,38 +6708,36 @@ function gatewayCard(t) {
   }
   var g = ui.payGw || {};
   var on = !!g.enabled;
-  var prov = ui.gwProvider || g.provider || 'kashier';
-  var mode = ui.gwMode || g.mode || 'test';
-  var isK = prov === 'kashier', isP = prov === 'paymob';
+  var connected = g.provider || '';
+  var pick = ui.gwPick || (on ? connected : '');
+  var list = gwProviders();
 
-  var state = on
-    ? '<span class="pill ok">مفعّل · ' + esc(gwProv(g.provider).name) + (g.mode === 'test' ? ' · تجربة' : '') + '</span>'
-    : '<span class="pill warn">مقفول</span>';
+  var rows = list.map(function (p) {
+    var isOn = on && connected === p.id;
+    var state = isOn ? '<span class="pill ok">متصل</span>'
+      : (p.ready ? '<span class="pill warn">مش متصل</span>' : '<span class="pill">قريباً</span>');
+    return '<button type="button" class="gw-row' + (pick === p.id ? ' on' : '') + '" data-act="gw-pick" data-prov="' + esc(p.id) + '">' +
+        (p.logo ? '<img class="gw-logo" src="' + esc(p.logo) + '" alt="" loading="lazy" />' : '<span class="gw-logo gw-logo-txt">تجربة</span>') +
+        '<span class="gw-txt"><b>' + esc(p.ar || p.name) + '</b><i>' + esc(p.where || '') + '</i></span>' +
+        state +
+        '<span class="gw-go">' + (isOn ? 'إدارة' : (p.ready ? 'اربط' : 'مش متاح')) + '</span>' +
+      '</button>';
+  }).join('');
 
-  var fields = '';
-  if (isK) {
-    fields =
-      '<div class="form-grid2">' +
-        '<div class="field-block"><label>Merchant ID</label>' +
-          '<input type="text" name="gwMid" dir="ltr" placeholder="MID-XXXX-XXX" value="' + esc(g.merchant_id || '') + '" /></div>' +
-        '<div class="field-block"><label>الوضع</label>' +
-          '<select name="gwMode"><option value="test"' + (mode === 'test' ? ' selected' : '') + '>تجربة (test)</option>' +
-          '<option value="live"' + (mode === 'live' ? ' selected' : '') + '>حقيقي (live)</option></select></div>' +
-      '</div>' +
-      gwSecret('gwApi', 'API Key', g.has_api_key, 'من Kashier Dashboard ← Integrations.') +
-      gwSecret('gwSecret', 'Secret Key', g.has_secret_key, 'الـ Secret key اللي بيتبعت في Authorization.');
-  } else if (isP) {
-    fields =
-      '<div class="form-grid2">' +
-        '<div class="field-block"><label>Integration ID</label>' +
-          '<input type="text" name="gwInteg" dir="ltr" placeholder="123456" value="' + esc(g.integration_id || '') + '" /></div>' +
-        '<div class="field-block"><label>iFrame ID</label>' +
-          '<input type="text" name="gwIframe" dir="ltr" placeholder="123456" value="' + esc(g.iframe_id || '') + '" /></div>' +
-      '</div>' +
-      gwSecret('gwApi', 'API Key', g.has_api_key, 'من Paymob ← Settings ← API Keys.') +
-      gwSecret('gwHmac', 'HMAC Secret', g.has_hmac_secret, 'نفس الشاشة. بيتستخدم للتأكد إن التأكيد جاي من بيموب.');
-  } else {
-    fields = '<div class="note"><span>وضع التجربة بيمشي على نفس المسار الحقيقي: جلسة دفع، صفحة دفع، تأكيد، وفتح الحصة. ' +
+  var p = gwProv(pick || 'kashier');
+  var body = '';
+  if (pick && p.id !== 'sandbox' && p.fields && p.fields.length) {
+    body = p.fields.map(function (f) {
+      var val = gwValue(g, f);
+      var saved = gwHas(g, f);
+      return '<div class="field-block"><label>' + esc(f.label) + '</label>' +
+        (f.secret
+          ? '<input type="password" name="gw_' + f.k + '" autocomplete="off" dir="ltr" placeholder="' + (saved ? 'محفوظ ✓ — سيبه فاضي لو مش عايز تغيّره' : '••••••••') + '" />'
+          : '<input type="text" name="gw_' + f.k + '" dir="' + (f.dir || 'ltr') + '" value="' + esc(val) + '" placeholder="' + esc(f.ph || '') + '" />') +
+        '</div>';
+    }).join('');
+  } else if (pick === 'sandbox') {
+    body = '<div class="note"><span>وضع التجربة بيمشي على نفس المسار الحقيقي: جلسة دفع، صفحة دفع، تأكيد، وفتح الحصة. ' +
       'مفيش أي فلوس بتتحرك ومش محتاج حساب عند أي بوابة.</span></div>';
   }
 
@@ -6745,24 +6748,33 @@ function gatewayCard(t) {
       (ui.gwTest.url ? '<div class="form-actions"><a class="btn btn-glass btn-sm" target="_blank" rel="noopener" href="' + esc(ui.gwTest.url) + '">افتح صفحة الدفع التجريبية</a></div>' : '');
   }
 
+  var state = on
+    ? '<span class="pill ok">مفعّل · ' + esc(gwProv(connected).ar || gwProv(connected).name) + (g.mode === 'test' ? ' · تجربة' : '') + '</span>'
+    : '<span class="pill warn">مقفول</span>';
+
   return '<section class="t-card" id="set-gw"><div class="card-head"><div><h3>الدفع أونلاين</h3>' +
       '<p class="card-sub">اربط حسابك إنت عند كاشير أو بيموب، والطالب يدفع بالكارت على صفحتهم.</p></div>' + state + '</div>' +
     '<div class="note" style="margin-bottom:14px"><span>الفلوس بتتحول على حسابك إنت، مش على حساب سهلهالي. ' +
       'بيانات الكارت بتتكتب على صفحة البوابة، ومش بتوصل لسهلهالي ولا بتتحفظ عندنا.</span></div>' +
-    '<form data-form="gateway" novalidate>' +
-      '<div class="qtype-grid">' + GW_PROVIDERS.map(function (x) {
-        return '<label class="qtype-card' + (prov === x.k ? ' on' : '') + '">' +
-          '<input type="radio" name="gwProvider" value="' + x.k + '" data-act="gw-provider"' + (prov === x.k ? ' checked' : '') + ' />' +
-          '<b>' + esc(x.name) + '</b><span>' + esc(x.sub) + '</span></label>';
-      }).join('') + '</div>' +
-      '<div style="margin-top:14px">' + fields + '</div>' +
+    '<div class="gw-list">' + rows + '</div>' +
+    (pick ? ('<form data-form="gateway" novalidate class="gw-form">' +
+      '<input type="hidden" name="gwProvider" value="' + esc(p.id) + '" />' +
+      '<div class="gw-form-head"><b>' + esc(p.ar || p.name) + '</b>' +
+        (p.ready ? '' : '<span class="pill">لسه مش موصولة — محتاجة حساب عندهم ومراجعة KYC</span>') + '</div>' +
+      (p.fields && p.fields.length ? '<div class="form-grid2" style="margin-top:10px">' + body + '</div>' : body) +
+      (p.id !== 'sandbox' ? ('<div class="form-grid2" style="margin-top:10px">' +
+        '<div class="field-block"><label>الوضع</label><select name="gwMode">' +
+          '<option value="test"' + ((ui.gwMode || g.mode || 'test') === 'test' ? ' selected' : '') + '>تجربة (test)</option>' +
+          '<option value="live"' + ((ui.gwMode || g.mode) === 'live' ? ' selected' : '') + '>حقيقي (live)</option>' +
+        '</select></div></div>') : '') +
       '<label class="check-row" style="margin-top:12px"><span>فعّل الدفع بالكارت للطلبة</span>' +
-        '<span class="sw"><input type="checkbox" name="gwEnabled"' + (on ? ' checked' : '') + ' /><i></i></span></label>' +
+        '<span class="sw"><input type="checkbox" name="gwEnabled"' + (on && connected === p.id ? ' checked' : '') + ' /><i></i></span></label>' +
       '<p class="fhint">لو مقفول، الطالب بيكمل بنفس الطريقة اللي متعوّد عليها: تحويل ورفع صورة، وإنت بتأكدها.</p>' +
-      '<div class="form-actions"><button class="btn btn-solid" type="submit">احفظ إعدادات البوابة</button>' +
-        '<button type="button" class="btn btn-glass" data-act="gw-test">اختبر الاتصال</button></div>' +
+      '<div class="form-actions"><button class="btn btn-solid" type="submit"' + (p.ready ? '' : ' disabled') + '>احفظ إعدادات البوابة</button>' +
+        (p.ready ? '<button type="button" class="btn btn-glass" data-act="gw-test">اختبر الاتصال</button>' : '') +
+        '<button type="button" class="btn btn-glass" data-act="gw-close">إلغاء</button></div>' +
       testBox +
-    '</form>' +
+    '</form>') : '') +
     (on ? '<p class="fhint" style="margin-top:10px">آخر تحديث: ' + esc(g.updated_at ? fmtShort(g.updated_at) : '—') +
       (g.verified_at ? ' · آخر اختبار ناجح: ' + esc(fmtShort(g.verified_at)) : '') + '</p>' : '') +
   '</section>';
@@ -8661,6 +8673,13 @@ function newActs(el, act, id) {
   if (act === 'edit-group') { ui.compose = 'group'; ui.editId = id; render(); return true; }
   if (act === 'open-student') { go('#/teacher/student/' + id); return true; }
   if (act === 'pay-lesson') { ui.payLesson = id; go('#/student/pay'); return true; }
+  if (act === 'gw-pick') {
+    ui.gwPick = el.getAttribute('data-prov') || '';
+    ui.gwTest = null;
+    render();
+    return true;
+  }
+  if (act === 'gw-close') { ui.gwPick = ''; ui.gwTest = null; render(); return true; }
   if (act === 'gw-test') {
     var tgw = getTeacher(sess.id);
     if (!tgw || !window.SZPay) return true;
@@ -9833,24 +9852,23 @@ function onSubmit(e) {
   if (kind === 'gateway') {
     var tg = getTeacher(sess.id);
     if (!tg) return;
-    var gprov = d.gwProvider || ui.gwProvider || 'kashier';
-    var gcfg = {
-      provider: gprov, mode: d.gwMode || 'test',
-      merchantId: d.gwMid || '', publicKey: '',
-      iframeId: d.gwIframe || '', integrationId: d.gwInteg || '',
-      apiKey: d.gwApi || '', secretKey: d.gwSecret || '', hmacSecret: d.gwHmac || '',
-      enabled: !!d.gwEnabled
-    };
-    if (gprov === 'kashier' && !gcfg.merchantId) { toast('حط الـ Merchant ID بتاع كاشير الأول'); return; }
-    if (gprov === 'paymob' && (!gcfg.integrationId || !gcfg.iframeId)) { toast('ناقص Integration ID أو iFrame ID'); return; }
-    ui.gwProvider = gprov;
-    ui.gwMode = gcfg.mode;
+    var provId = d.gwProvider || ui.gwPick || 'kashier';
+    var vals = {};
+    var pv = gwProv(provId);
+    (pv.fields || []).forEach(function (f) { vals[f.k] = d['gw_' + f.k] || ''; });
+    var cfg = window.SZPay.toPayload(provId, vals, !!d.gwEnabled, d.gwMode || 'test');
+    if (provId === 'kashier' && !cfg.merchantId) { toast('\u062d\u0637 \u0627\u0644\u0640 Merchant ID \u0628\u062a\u0627\u0639 \u0643\u0627\u0634\u064a\u0631 \u0627\u0644\u0623\u0648\u0644'); return; }
+    if (provId === 'paymob' && (!cfg.integrationId || !cfg.iframeId)) { toast('\u0646\u0627\u0642\u0635 Integration ID \u0623\u0648 iFrame ID'); return; }
+    ui.gwMode = cfg.mode;
     ui.gwTest = null;
     ui.gwBusy = true; render();
-    SZPay.save('teacher', tg.id, gcfg, SB.tok).then(function (r) {
+    SZPay.save('teacher', tg.id, cfg, SB.tok).then(function (r) {
       ui.gwBusy = false;
-      if (r.ok) { ui.payGw = r.account; toast(gcfg.enabled ? 'الدفع الأونلاين اتفعّل' : 'الإعدادات اتحفظت، والدفع مقفول'); }
-      else { toast('ماحصلش حفظ' + (r.error === 'forbidden' ? ': ملكش صلاحية' : '')); }
+      if (r.ok) {
+        ui.payGw = r.account;
+        ui.gwPick = cfg.enabled ? provId : null;
+        toast(cfg.enabled ? '\u0627\u0644\u062f\u0641\u0639 \u0627\u0644\u0623\u0648\u0646\u0644\u0627\u064a\u0646 \u0627\u062a\u0641\u0639\u0651\u0644' : '\u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u062a\u062d\u0641\u0638\u062a\u060c \u0648\u0627\u0644\u062f\u0641\u0639 \u0645\u0642\u0641\u0648\u0644');
+      } else { toast('\u0645\u0627\u062d\u0635\u0644\u0634 \u062d\u0641\u0638' + (r.error === 'forbidden' ? ': \u0645\u0644\u0643\u0634 \u0635\u0644\u0627\u062d\u064a\u0629' : '')); }
       render();
     });
     return;

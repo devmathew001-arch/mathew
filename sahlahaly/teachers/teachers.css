@@ -3186,3 +3186,20 @@ html body .app-top .tb-cluster .acct-mail{display:none!important}
 /* the signed-in shell must not keep the login card that rendered before hydration:
    it sat behind the page and its footer circle floated over the bottom nav */
 html body.s-shell .app-main > .pva,html body.s-shell .app-main > .pva-card{display:none!important}
+
+/* ---------- payment gateway list ---------- */
+.gw-list{display:grid;gap:8px;margin:6px 0 4px}
+.gw-row{display:flex;align-items:center;gap:12px;width:100%;text-align:start;cursor:pointer;
+  padding:12px 14px;border-radius:16px;border:1px solid rgba(127,127,127,.18);
+  background:rgba(127,127,127,.05);font-family:inherit;color:inherit}
+.gw-row:hover{border-color:rgba(127,127,127,.34)}
+.gw-row.on{border-color:rgba(59,130,246,.55);background:rgba(59,130,246,.08)}
+.gw-logo{width:64px;height:34px;object-fit:contain;flex:0 0 auto;border-radius:8px;background:rgba(255,255,255,.9);padding:4px}
+.gw-logo-txt{display:grid;place-items:center;font-size:11px;font-weight:700;background:rgba(127,127,127,.14);color:inherit}
+.gw-txt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.gw-txt b{font-size:.95rem}
+.gw-txt i{font-style:normal;font-size:.76rem;opacity:.7}
+.gw-go{font-size:.78rem;font-weight:700;opacity:.8;white-space:nowrap}
+.gw-form{margin-top:14px;padding-top:14px;border-top:1px dashed rgba(127,127,127,.25)}
+.gw-form-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+@media(max-width:520px){.gw-logo{width:52px;height:30px}.gw-go{display:none}}

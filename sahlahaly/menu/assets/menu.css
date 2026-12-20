@@ -775,3 +775,19 @@ details.more>.f2{padding:4px 0 14px}
 .kds-card footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto}
 .kds-card footer b{font-size:16px}
 .kds-card footer .btn{min-height:42px}
+
+/* ---------- payment gateway picker ---------- */
+.gw-list{display:grid;gap:8px}
+.gw-row{display:flex;align-items:center;gap:12px;width:100%;text-align:start;cursor:pointer;
+  padding:11px 13px;border-radius:14px;border:1px solid var(--line, rgba(127,127,127,.18));
+  background:rgba(127,127,127,.05);font-family:inherit;color:inherit}
+.gw-row:hover{border-color:rgba(127,127,127,.34)}
+.gw-row.on{border-color:rgba(139,92,246,.6);background:rgba(139,92,246,.1)}
+.gw-logo{width:64px;height:34px;object-fit:contain;flex:0 0 auto;border-radius:8px;background:rgba(255,255,255,.92);padding:4px}
+.gw-logo-txt{display:grid;place-items:center;font-size:11px;font-weight:700;background:rgba(127,127,127,.14)}
+.gw-txt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.gw-txt b{font-size:.94rem}
+.gw-txt i{font-style:normal;font-size:.75rem;opacity:.7}
+.gw-go{font-size:.76rem;font-weight:700;opacity:.8;white-space:nowrap}
+.gw-form{margin-top:12px;padding-top:12px;border-top:1px dashed rgba(127,127,127,.25)}
+@media(max-width:520px){.gw-logo{width:50px;height:30px}.gw-go{display:none}}
