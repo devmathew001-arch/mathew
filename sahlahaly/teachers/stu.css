@@ -507,6 +507,11 @@ html body.app-body.s-shell .lesson-card .lc-progress:has(> i[style*="width: 0%"]
   html body.app-body.s-shell .app-main:has(> .s-hero) > .t-card.full{grid-column:1 / -1 !important}
 }
 @media (max-width:700px){
+  html body.app-body.s-shell .s-hero{grid-template-columns:minmax(0,1fr) !important;gap:16px !important;padding:20px 18px !important}
+  html body.app-body.s-shell .s-hero-kicker{white-space:normal !important}
+  html body.app-body.s-shell .s-hero-title{white-space:normal !important;font-size:1.28rem !important}
+  html body.app-body.s-shell .s-hero-chips{margin-bottom:12px !important}
+  html body.app-body.s-shell .s-hero-actions .btn{flex:1 1 auto !important}
   html body.app-body.s-shell .s-hero-side{
     flex-direction:row !important;align-items:center !important;gap:12px !important;
     padding-inline-start:0 !important;border-inline-start:0 !important;min-width:0 !important;
