@@ -4727,11 +4727,7 @@ function sHandouts(s) {
   });
 
   var total = list.length;
-  return '<section class="s-docs-head">' +
-      '<h1>الملازم</h1>' +
-      '<p>ملازم وملفات المدرس — تفتحها هنا على طول أو تنزّلها.</p>' +
-    '</section>' +
-    groups.map(function (g) {
+  return groups.map(function (g) {
     return '<section class="s-docs-group">' +
       '<div class="s-docs-gt"><h3>' + esc(g.name) + '</h3><span class="s-docs-count">' + g.items.length + ' ملف</span></div>' +
       '<div class="doc-grid">' +
