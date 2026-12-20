@@ -70,8 +70,9 @@
   }
 
   function hdr(token) {
-    var h = { apikey: SB_KEY, 'Content-Type': 'application/json' };
-    if (token) h.Authorization = 'Bearer ' + token;
+    /* the functions gateway wants an Authorization header even for a public
+       call, so a visitor's request carries the publishable key */
+    var h = { apikey: SB_KEY, Authorization: 'Bearer ' + (token || SB_KEY), 'Content-Type': 'application/json' };
     return h;
   }
   function rpc(name, args, token) {
@@ -176,7 +177,7 @@
   }
   function status(id) {
     return both(function (base, key) {
-      return fetch(base + '/functions/v1/pay?action=status&s=' + encodeURIComponent(id), { headers: { apikey: key } })
+      return fetch(base + '/functions/v1/pay?action=status&s=' + encodeURIComponent(id), { headers: { apikey: key, Authorization: 'Bearer ' + key } })
         .then(function (r) { return r.json(); }).catch(function () { return null; });
     });
   }
@@ -184,7 +185,7 @@
   function simulate(id, result) {
     return both(function (base, key) {
       return fetch(base + '/functions/v1/pay?action=simulate', {
-        method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' },
+        method: 'POST', headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
         body: JSON.stringify({ s: id, result: result || 'paid' })
       }).then(function (r) { return r.json(); }).catch(function () { return null; });
     });
