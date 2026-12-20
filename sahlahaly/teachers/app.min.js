@@ -6767,6 +6767,8 @@ function drawStudentShell(tab) {
   var s = getStudent(sess.id);
   var t = getTeacher(s.teacherId);
   document.body.classList.add('s-shell');
+  ['home','lessons','handouts','work','homework','attendance','grades','pay','profile','more'].forEach(function (k) { document.body.classList.remove('s-tab-' + k); });
+  document.body.classList.add('s-tab-' + (tab || 'home'));
   setTop(
     '<a class="brand" href="#/student/home" aria-label="سهلها لي"><img class="brand-mark" src="../assets/logo-256.png" alt="" /></a>' +
     '<div class="who">' + (s.photo && !isLogoPic(s.photo) ? '<img src="' + esc(s.photo) + '" alt="" />' : avatarInitials(s.name)) + '<div class="txt"><b>' + esc(s.name) + '</b><span>طالب' + (t ? ' · ' + esc(t.subject) : '') + '</span></div></div>' +
@@ -6804,6 +6806,19 @@ function viewStudent(tab) {
   var s = getStudent(sess.id);
   if (!s) return emptyBox('مفيش حساب', '');
   var html = '';
+  var sHead = {
+    home: ['أهلاً ' + String((s.name || '').split(' ')[0] || ''), 'ده ملخص حصصك وشغلك على النظام.'],
+    lessons: ['حصصي', 'الحصص المباشرة والمسجلة الخاصة بمرحلتك.'],
+    handouts: ['الملازم', 'ملازم وملفات المدرس — تفتحها هنا على طول أو تنزّلها.'],
+    work: ['الامتحانات', 'الامتحانات المتاحة وسجل اللي خلصته.'],
+    homework: ['الواجبات', 'الواجبات المطلوبة ومواعيد التسليم.'],
+    attendance: ['حضوري', 'سجل حضورك في كل حصة.'],
+    grades: ['درجاتي', 'نتايجك في الامتحانات والواجبات.'],
+    pay: ['الدفع', 'الاشتراك وطلبات التحويل.'],
+    profile: ['بياناتي', 'بياناتك على النظام.'],
+    more: ['المزيد', 'باقي أقسام حسابك.']
+  }[tab];
+  if (sHead) html += '<header class="s-page-head"><div><h1>' + esc(sHead[0]) + '</h1><p>' + esc(sHead[1]) + '</p></div></header>';
   if (ui.flash) { html += '<div class="note"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg><span>' + ui.flash + '</span></div>'; ui.flash = ''; }
   switch (tab) {
     case 'lessons': html += sLessons(s); break;
@@ -6969,17 +6984,29 @@ function sHome(s) {
       '<button type="button" class="btn btn-solid" data-act="ann-seen" data-id="' + esc(fresh.id) + '">تمام</button>' +
     '</div></div>' : '';
 
+  var heroActs = '';
+  if (next) {
+    if (lessonUnlocked(next, s) && next.kind === 'live' && next.streamUrl && lessonJoinOpen(next)) {
+      heroActs += '<a class="btn btn-solid" href="' + esc(next.streamUrl) + '" target="_blank" rel="noopener noreferrer">ادخل البث</a>';
+    }
+    heroActs += '<a class="btn btn-solid" href="#/student/watch/' + esc(next.id) + '">افتح الحصة</a>' +
+      '<a class="btn btn-glass" href="#/student/lessons">كل الحصص</a>';
+  } else {
+    heroActs += '<a class="btn btn-solid" href="#/student/lessons">كمّل مذاكرة</a>' +
+      (todo ? '<a class="btn btn-glass" href="#/student/work">الامتحانات</a>' : '');
+  }
+  var heroChips = '<span class="s-chip">خلصت ' + doneLessons + ' من ' + lessons.length + ' درس</span>' +
+    (s.grade ? '<span class="s-chip">' + esc(s.grade) + '</span>' : '') +
+    (todo ? '<span class="s-chip">' + todo + ' مستني تسليم</span>' : '');
   var html = annPopup + '<section class="s-hero">' +
-      '<p class="s-hero-kicker">' + esc(t ? t.subject : '') + '</p>' +
-      '<h1 class="s-hero-title">أهلاً ' + esc(firstName) + '، جاهز تكمل؟</h1>' +
-      '<p class="s-hero-sub">' + (todo ? 'فاضلك ' + todo + ' حاجة مستنية التسليم.' : 'مفيش حاجة مستنياك دلوقتي.') + '</p>' +
-      '<div class="s-hero-chips">' +
-        '<span class="s-chip">خلصت ' + doneLessons + ' من ' + lessons.length + ' درس</span>' +
-        (groups.length ? '<span class="s-chip">' + esc(s.grade || '—') + '</span>' : '') +
-      '</div>' +
-      '<div class="s-hero-actions">' +
-        '<a class="btn btn-solid" href="#/student/lessons">كمّل مذاكرة</a>' +
-        (todo ? '<a class="btn btn-glass" href="#/student/work">الامتحانات</a>' : '') +
+      '<div class="s-hero-main">' +
+        '<p class="s-hero-kicker">' + (next ? 'الحصة الجاية' : (t ? esc(t.subject) : 'أهلاً')) + '</p>' +
+        '<h1 class="s-hero-title">' + (next ? esc(next.title) : 'مفيش حصة جاية دلوقتي') + '</h1>' +
+        '<p class="s-hero-sub">' + (next
+          ? esc(when(next.startsAt)) + ' · ' + esc(String(next.duration || 60)) + ' دقيقة' + (t ? ' · ' + esc(t.name) : '')
+          : 'لما المدرس ينزل حصة جديدة هتلاقيها هنا.') + '</p>' +
+        '<div class="s-hero-chips">' + heroChips + '</div>' +
+        '<div class="s-hero-actions">' + heroActs + '</div>' +
       '</div>' +
       '<div class="s-ring" aria-hidden="true"><svg viewBox="0 0 44 44">' +
         '<circle class="s-ring-bg" cx="22" cy="22" r="18" />' +
@@ -7122,25 +7149,7 @@ function sLessons(s) {
     if (new Date(all[i].startsAt).getTime() + (Number(all[i].duration) || 60) * 60000 >= now) { hero = all[i]; break; }
   }
   if (!hero) hero = all[all.length - 1] || null;
-  if (hero) {
-    var g = hero.groupId ? getGroup(hero.groupId) : null;
-    var canJoin = lessonJoinOpen(hero);
-    html += '<section class="s-hero-lesson">' +
-      '<span class="s-hero-kicker">' + (parseTS(hero.startsAt) > new Date() ? 'الحصة الجاية' : 'آخر حصة') + '</span>' +
-      '<h3>' + esc(hero.title) + '</h3>' +
-      '<p>' + esc(when(hero.startsAt)) + (g ? ' · ' + esc(g.name) : '') + (hero.duration ? ' · ' + esc(hero.duration) + ' دقيقة' : '') + '</p>' +
-      '<div class="s-hero-actions">' +
-        (!lessonUnlocked(hero, s)
-          ? ((db.payReqs || []).some(function (r) { return r.studentId === s.id && r.lessonId === hero.id && r.status === 'pending'; })
-              ? '<span class="pill warn">التحويل مستني تأكيد المدرس</span>'
-              : '<a class="btn btn-solid" href="#/student/pay" data-act="pay-lesson" data-id="' + esc(hero.id) + '">ادفع الحصة' + (lessonPriceOf(hero, s) ? ' · ' + lessonPriceOf(hero, s) + ' ج.م' : '') + '</a>')
-          : '') +
-        (lessonUnlocked(hero, s) && hero.streamUrl && canJoin ? '<a class="btn btn-solid" href="' + esc(hero.streamUrl) + '" target="_blank" rel="noopener">ادخل البث</a>' : '') +
-        (lessonUnlocked(hero, s) ? '<a class="btn btn-glass" href="#/student/watch/' + esc(hero.id) + '">افتح الحصة</a>' : '') +
-      '</div>' +
-    '</section>';
-  }
-  var rest = all.filter(function (l) { return !hero || l.id !== hero.id; });
+  var rest = all;
   /* the next lessons always get a section, empty state and all, so the page never ends
      in a blank band under the hero */
   html += '<section class="t-card"><div class="card-head"><h3>الحصص الجاية</h3>' +
