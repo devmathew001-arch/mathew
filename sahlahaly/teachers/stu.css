@@ -597,3 +597,17 @@ html body.app-body.s-shell .watch-grid > .watch-side{grid-column:2 / span 1 !imp
   html body.app-body.s-shell .watch-grid > .watch-media,
   html body.app-body.s-shell .watch-grid > .watch-side{grid-column:1 / span 2 !important}
 }
+
+/* ---------- v24: lesson header uses its width ---------- */
+@media (min-width:901px){
+  html body.app-body.s-shell .watch-head{
+    display:grid !important;grid-template-columns:minmax(0,1fr) auto !important;
+    align-items:end !important;column-gap:26px !important;
+  }
+  html body.app-body.s-shell .watch-head > .back-link{grid-column:1 / -1 !important;margin-bottom:12px !important}
+  html body.app-body.s-shell .watch-head > .watch-kicker,
+  html body.app-body.s-shell .watch-head > .watch-title,
+  html body.app-body.s-shell .watch-head > .watch-sub,
+  html body.app-body.s-shell .watch-head > .watch-desc{grid-column:1 !important}
+  html body.app-body.s-shell .watch-head > .watch-acts{grid-column:2 !important;grid-row:2 / -1 !important;align-self:end !important;justify-content:flex-end !important;margin-top:0 !important}
+}
