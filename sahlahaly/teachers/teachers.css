@@ -3049,3 +3049,27 @@ body.s-shell #app > section.t-card,body.app-body #app > section.t-card{height:au
 .pick-card.pick-card b,.pick-card.pick-card span{padding-inline-start:0 !important}
 .pick-card input[type=radio]{position:absolute !important;top:17px !important;right:16px !important;left:auto !important;margin:0 !important;width:16px !important;height:16px !important}
 .pick-card b{font-weight:600;line-height:1.35}
+
+/* ---------- top bar: one calm light row, nothing bunched ---------- */
+.app-top{display:flex;align-items:center;gap:10px;min-height:58px;padding:8px 14px;background:#fff;border-bottom:1px solid #EAEFF6}
+.app-top .brand-mark{width:32px;height:32px;border-radius:10px}
+.app-top .who{gap:9px;min-width:0}
+.app-top .who img,.app-top .who .avatar{width:34px;height:34px;border-radius:50%;border:0;object-fit:cover}
+.app-top .who .avatar-ini{display:grid;place-items:center;background:#EEF3FF;color:#2F6BFF;font-weight:800;font-size:.95rem;box-shadow:inset 0 0 0 1px rgba(47,107,255,.18)}
+.app-top .who b{font-size:.88rem;font-weight:700;color:#131C2B;max-width:38vw}
+.app-top .who span{font-size:.72rem;color:#7A8699;margin-top:1px}
+.app-top .spacer{flex:1 1 auto}
+.app-top .tb-btn,.app-top .ntf-btn{width:34px;height:34px;min-width:34px;border-radius:11px;border:0;background:#F3F5F9;color:#3A4759;display:grid;place-items:center;padding:0}
+.app-top .tb-btn:hover,.app-top .ntf-btn:hover{background:#E9EEF7}
+.app-top .ntf-btn .ntf-dot{top:-3px;inset-inline-end:-3px}
+.app-top .acct{gap:8px}
+.app-top .acct .btn{background:#F3F5F9;border:0;color:#3A4759;font-size:.74rem;font-weight:700;padding:8px 12px;border-radius:11px}
+.app-top .acct .btn:hover{background:#E9EEF7}
+.app-top .link-chip{background:#EEF3FF;color:#2F6BFF;border:0;border-radius:11px;height:34px;padding:0 12px;font-weight:700;font-size:.74rem;display:inline-flex;align-items:center;gap:6px}
+.app-top .link-chip svg{width:15px;height:15px}
+@media (max-width:520px){
+  .app-top{gap:8px;padding:8px 12px}
+  .app-top .who b{max-width:30vw;font-size:.84rem}
+  .app-top .acct .btn{padding:8px 10px;font-size:.7rem}
+  .app-top .link-chip{padding:0 10px;font-size:.7rem}
+}
