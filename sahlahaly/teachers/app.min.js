@@ -2658,6 +2658,19 @@ function backHref() {
 /* what the main-site onboarding collects, shown on the teacher's own page */
 /* small drawn marks for the payment methods: shape and brand colour, not copied artwork */
 /* his own logo wins; otherwise a mark that belongs to the method, not a letter in a box */
+/* a payment detail is printed only when it is a real one: a placeholder like
+   01000000000 would send a student's money nowhere, so it is treated as missing */
+function payValueReal(v) {
+  var s = String(v == null ? '' : v).trim();
+  if (s.length < 5) return false;
+  var digits = s.replace(/\D/g, '');
+  if (digits && /^(\d)\1+$/.test(digits)) return false;
+  if (digits && /^0+$/.test(digits)) return false;
+  if (/0{4,}/.test(s)) return false;
+  if (/^(0123456789|1234567890|01000000000)$/.test(digits)) return false;
+  if (/(test|example|xxxx|placeholder|none|null)/i.test(s)) return false;
+  return true;
+}
 function payMark(kind, logo) {
   var src = logo || ('/assets/paylogos/' + (/^(instapay|wallet|fawry)$/.test(kind) ? kind : 'bank') + '.png?v=1');
   return '<img src="' + esc(src) + '" alt="" loading="lazy" style="max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain" />';
@@ -2719,16 +2732,18 @@ function pubProfileBlock(t) {
 
   var collect = t.collect || {};
   var ways = [];
-  if (collect.bank && collect.bank.v) ways.push(['bank', 'تحويل بنكي', collect.bank.v]);
-  if (collect.instapay && collect.instapay.v) ways.push(['instapay', 'إنستا باي', collect.instapay.v]);
-  if (collect.wallet && collect.wallet.v) ways.push(['wallet', 'محفظة إلكترونية', collect.wallet.v]);
-  if (collect.fawry && collect.fawry.code) ways.push(['fawry', 'فوري', collect.fawry.code]);
+  if (payValueReal(collect.bank && collect.bank.v)) ways.push(['bank', 'تحويل بنكي', collect.bank.v]);
+  if (payValueReal(collect.instapay && collect.instapay.v)) ways.push(['instapay', 'إنستا باي', collect.instapay.v]);
+  if (payValueReal(collect.wallet && collect.wallet.v)) ways.push(['wallet', 'محفظة إلكترونية', collect.wallet.v]);
+  if (payValueReal(collect.fawry && collect.fawry.code)) ways.push(['fawry', 'فوري', collect.fawry.code]);
   if (ways.length) {
     out += '<section class="pub-block pub-side"><h2>الدفع</h2><p class="pub-sub">الدفع بيتم مع المدرس مباشرة، وهو بيأكد التحويل من نظامه.</p>' +
       '<div class="pay-list">' + ways.map(function (w) {
         return '<div class="pay-card"><span class="pay-logo">' + payMark(w[0], payLogoOf(t, w[0])) + '</span>' +
           '<div class="pay-txt"><b>' + esc(w[1]) + '</b><span dir="ltr">' + esc(String(w[2])) + '</span></div></div>';
       }).join('') + '</div></section>';
+  } else {
+    out += '<section class="pub-block pub-side"><h2>الدفع</h2><p class="pub-sub">الدفع بالاتفاق مع المدرس — كلّمه على واتساب.</p></section>';
   }
 
   /* when he works */
@@ -2808,10 +2823,10 @@ function pubShared(t) {
   var upcoming = lessons.filter(function (l) { return parseTS(l.startsAt) > new Date(); }).slice(0, 4);
   var c = t.collect || {};
   var ways = [];
-  if (c.bank && c.bank.v) ways.push(['bank', 'تحويل بنكي', c.bank.v]);
-  if (c.instapay && c.instapay.v) ways.push(['instapay', 'إنستا باي', c.instapay.v]);
-  if (c.wallet && c.wallet.v) ways.push(['wallet', 'محفظة إلكترونية', c.wallet.v]);
-  if (c.fawry && c.fawry.code) ways.push(['fawry', 'فوري', c.fawry.code]);
+  if (payValueReal(c.bank && c.bank.v)) ways.push(['bank', 'تحويل بنكي', c.bank.v]);
+  if (payValueReal(c.instapay && c.instapay.v)) ways.push(['instapay', 'إنستا باي', c.instapay.v]);
+  if (payValueReal(c.wallet && c.wallet.v)) ways.push(['wallet', 'محفظة إلكترونية', c.wallet.v]);
+  if (payValueReal(c.fawry && c.fawry.code)) ways.push(['fawry', 'فوري', c.fawry.code]);
   return { groups: groups, upcoming: upcoming, ways: ways, pkgs: myPackages(t) };
 }
 
@@ -2891,6 +2906,8 @@ function pubLayoutA(t, d, extra) {
         return '<div class="pv-a-way"><span class="pv-a-logo">' + payMark(w[0], payLogoOf(t, w[0])) + '</span>' +
           '<div><b>' + esc(w[1]) + '</b><span dir="ltr">' + esc(w[2]) + '</span></div></div>';
       }).join('') + '</div></section>';
+  } else {
+    html += '<section class="pv-a-sec"><h2>الدفع</h2><p class="pv-a-paynote">الدفع بالاتفاق مع المدرس — كلّمه على واتساب.</p></section>';
   }
 
   if (d.upcoming.length) {
@@ -5701,6 +5718,7 @@ function sPay(s) {
     if (!obj || !obj.v && !obj.code) return '';
     var val = key === 'code' ? obj.code : obj.v;
     if (!val) return '';
+    if (!payValueReal(val)) return '';
     return '<div class="col-row"><span>' + esc(label) + '</span><b>' + esc(val) + '</b>' + (obj.holder ? '<i>' + esc(obj.holder) + '</i>' : '') + '</div>';
   }
   var payLessonObj = ui.payLesson ? getLesson(ui.payLesson) : null;
