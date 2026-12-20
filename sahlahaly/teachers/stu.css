@@ -410,3 +410,19 @@ html body.app-body.s-shell .app-main > .s-hero,
 html body.app-body.s-shell .app-main > .s-stats{margin-top:6px !important}
 html body.app-body.s-shell .lesson-grid{grid-template-columns:repeat(auto-fill,minmax(420px,1fr)) !important;align-items:start !important}
 html body.app-body.s-shell .t-card{box-shadow:0 1px 2px rgba(12,23,48,.05),0 18px 40px -34px rgba(12,23,48,.45) !important}
+
+/* --- v6: separation and a phone bar that does not collide --- */
+html body.app-body.s-shell{background-color:#E9EFFA !important}
+html body.app-body.s-shell .t-card{border-color:#E2E9F6 !important;box-shadow:0 1px 2px rgba(12,23,48,.06),0 22px 44px -36px rgba(12,23,48,.55) !important}
+html body.app-body.s-shell .app-top-in{flex-wrap:nowrap !important;align-items:center !important}
+html body.app-body.s-shell .app-top .who{flex:1 1 auto !important;min-width:0 !important;overflow:hidden !important}
+html body.app-body.s-shell .app-top .tb-cluster{flex:0 0 auto !important}
+@media (max-width:560px){
+  html body.app-body.s-shell .app-top .brand{display:none !important}
+  html body.app-body.s-shell .app-top{padding:10px 14px 6px !important}
+  html body.app-body.s-shell .app-top .who{gap:9px !important}
+  html body.app-body.s-shell .app-top .who img,html body.app-body.s-shell .app-top .who .avatar-ini{width:34px !important;height:34px !important;flex:0 0 34px !important;font-size:.8rem !important}
+  html body.app-body.s-shell .app-top .who b{font-size:.84rem !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}
+  html body.app-body.s-shell .app-top .tb-cluster > *{height:32px !important;min-width:32px !important;padding:0 6px !important}
+  html body.app-body.s-shell .app-main{padding:6px 14px 104px !important}
+}
