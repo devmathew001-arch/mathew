@@ -7300,9 +7300,9 @@ function stuWorkLi(w, kind, s, inHistory) {
   return '<div class="s-li s-li-work">' +
     '<div class="s-li-main"><b>' + esc(w.title) + '</b><span>' + (inHistory ? 'اتقفل ' : 'يقفل ') + esc(when(w.dueAt)) + '</span></div>' +
     '<div class="s-li-stats">' +
-      '<span><b>' + ((w.questions || []).length || (w.type === 'paper' ? '—' : 0)) + '</b>سؤال</span>' +
-      '<span><b>' + total + '</b>الدرجة</span>' +
-      '<span><b>' + (sub ? score + '/' + total : '—') + '</b>درجتك</span>' +
+      (((w.questions || []).length || w.type === 'paper') ? '<span><b>' + ((w.questions || []).length || '—') + '</b>سؤال</span>' : '') +
+      (total ? '<span><b>' + total + '</b>الدرجة</span>' : '') +
+      '<span><b>' + (sub ? (total ? score + '/' + total : score) : '—') + '</b>درجتك</span>' +
     '</div>' +
     '<div class="s-li-end"><span class="pill ' + tone + '">' + state + '</span>' + action + '</div>' +
   '</div>';
