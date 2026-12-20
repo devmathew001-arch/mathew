@@ -641,3 +641,9 @@ html body.app-body.s-shell .doc-acts{display:flex !important;gap:8px !important;
   html body.app-body.s-shell .doc-acts{width:100% !important}
   html body.app-body.s-shell .doc-acts .btn{flex:1 1 auto !important}
 }
+
+/* ---------- v27: lists fill the page, a lone item stretches ---------- */
+html body.app-body.s-shell .doc-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr)) !important}
+html body.app-body.s-shell .lesson-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr)) !important}
+html body.app-body.s-shell .doc-card{padding:18px 20px !important}
+html body.app-body.s-shell .doc-main p{white-space:normal !important}
