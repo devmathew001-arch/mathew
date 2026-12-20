@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>نتيجة الدفع · سهلهالي</title>
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#04050a" />
+<link rel="icon" type="image/png" href="../assets/favicon.png" />
+<link rel="stylesheet" href="../assets/fonts.css" />
+<link rel="stylesheet" href="../styles.css?v=23" />
+<style>
+  .done-wrap{max-width:480px;margin:0 auto;padding:64px 18px 80px;text-align:center}
+  .done-ic{width:74px;height:74px;border-radius:26px;margin:0 auto 18px;display:grid;place-items:center;
+    border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05)}
+  .done-ic.ok{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.35)}
+  .done-ic.bad{background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.35)}
+  .done-ic svg{width:34px;height:34px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .done-wrap h1{font-family:var(--ar-head);font-size:1.4rem;margin:0 0 8px}
+  .done-wrap p{color:var(--muted);font-size:.9rem;line-height:1.9;margin:0 0 6px}
+  .done-amt{font-family:var(--ar-head);font-size:1.9rem;margin:14px 0 4px}
+  .done-card{border:1px solid rgba(255,255,255,.1);border-radius:20px;background:rgba(255,255,255,.035);
+    padding:18px;margin:22px 0 0;text-align:right}
+  .done-card div{display:flex;justify-content:space-between;gap:10px;font-size:.84rem;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+  .done-card div:last-child{border-bottom:0}
+  .done-card span{color:var(--muted)}
+  .done-btn{display:inline-block;margin-top:22px;padding:13px 26px;border-radius:14px;text-decoration:none;
+    font-weight:700;font-size:.92rem;color:#fff;background:linear-gradient(120deg,#3b82f6,#8b5cf6 55%,#ec4899)}
+  .spin{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;
+    animation:sp .8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<main class="done-wrap">
+  <div class="done-ic" id="ic"><div class="spin"></div></div>
+  <h1 id="title">بنتأكد من الدفع…</h1>
+  <p id="sub">ثواني وبنشوف النتيجة من بوابة الدفع.</p>
+  <div class="done-amt" id="amt"></div>
+  <div class="done-card" id="meta" hidden></div>
+  <a class="done-btn" id="back" href="https://sahlahaly.com" hidden>رجوع</a>
+</main>
+
+<script src="../assets/pay.js?v=1"></script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var id = q.get('s') || q.get('merchantOrderId') || '';
+  var ic = document.getElementById('ic'), title = document.getElementById('title');
+  var sub = document.getElementById('sub'), amt = document.getElementById('amt');
+  var meta = document.getElementById('meta'), back = document.getElementById('back');
+
+  function ok(html) { ic.className = 'done-ic ok'; ic.innerHTML = '<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>'; }
+  function bad() { ic.className = 'done-ic bad'; ic.innerHTML = '<svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>'; }
+
+  if (!id) {
+    bad(); title.textContent = 'اللينك ناقص'; sub.textContent = 'افتح صفحة الدفع من النظام تاني.';
+    back.hidden = false; return;
+  }
+
+  var tries = 0;
+  function poll() {
+    SZPay.status(id).then(function (s) {
+      if (!s || s.error) {
+        bad(); title.textContent = 'مش لاقيين العملية'; sub.textContent = 'كلّم الدعم ومعاك رقم العملية: ' + id.slice(0, 8);
+        back.hidden = false; return;
+      }
+      var money = Number(s.amount || 0).toFixed(2) + ' ' + (s.currency === 'EGP' ? 'ج.م' : s.currency);
+      if (s.status === 'paid') {
+        ok(); title.textContent = 'الدفع تم';
+        sub.textContent = 'وصلت البوابة التأكيد، واللي اتدفع اتفتح على طول.';
+        amt.textContent = money;
+        meta.hidden = false;
+        meta.innerHTML =
+          '<div><span>الجهة</span><b>' + (s.tenant_name || '—') + '</b></div>' +
+          '<div><span>الغرض</span><b>' + (s.purpose === 'order' ? 'طلب' : s.purpose === 'lesson' ? 'حصة' : 'اشتراك') + '</b></div>' +
+          '<div><span>الطريقة</span><b>' + (s.provider === 'sandbox' ? 'تجريبي' : s.provider) + (s.mode === 'test' ? ' · تجربة' : '') + '</b></div>' +
+          '<div><span>رقم العملية</span><b dir="ltr" style="font-size:.76rem">' + s.id.slice(0, 8) + '</b></div>';
+        back.href = s.return_to || 'https://sahlahaly.com';
+        back.hidden = false;
+        return;
+      }
+      if (s.status === 'failed' || s.status === 'expired') {
+        bad(); title.textContent = 'الدفع ماحصلش';
+        sub.textContent = 'البوابة مردتش بتأكيد. تقدر تجرب تاني من النظام.';
+        amt.textContent = money; back.hidden = false;
+        back.href = s.return_to || 'https://sahlahaly.com';
+        return;
+      }
+      if (++tries < 10) { setTimeout(poll, 1500); return; }
+      title.textContent = 'لسه مستنيين التأكيد';
+      sub.textContent = 'لو الفلوس اتخصمت، التأكيد بيوصل خلال دقيقة. اقفل الصفحة وافتح النظام.';
+      back.hidden = false; back.href = s.return_to || 'https://sahlahaly.com';
+    });
+  }
+  poll();
+})();
+</script>
+</body>
+</html>

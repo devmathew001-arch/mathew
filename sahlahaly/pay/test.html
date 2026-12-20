@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>صفحة دفع تجريبية · سهلهالي</title>
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#04050a" />
+<link rel="icon" type="image/png" href="../assets/favicon.png" />
+<link rel="stylesheet" href="../assets/fonts.css" />
+<link rel="stylesheet" href="../styles.css?v=23" />
+<style>
+  .pay-wrap{max-width:520px;margin:0 auto;padding:40px 18px 70px}
+  .pay-brand{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+  .pay-brand img{width:34px;height:34px;border-radius:10px}
+  .pay-brand b{font-family:var(--ar-head);font-size:1rem}
+  .pay-card{border:1px solid rgba(255,255,255,.1);border-radius:22px;background:rgba(255,255,255,.035);padding:22px}
+  .pay-tag{display:inline-flex;align-items:center;gap:6px;font-size:.72rem;letter-spacing:.04em;
+    padding:5px 10px;border-radius:999px;background:rgba(255,196,0,.14);color:#ffd25e;border:1px solid rgba(255,196,0,.3)}
+  .pay-sum{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:18px 0 4px}
+  .pay-sum b{font-size:1.7rem;font-family:var(--ar-head)}
+  .pay-sum span{color:var(--muted);font-size:.84rem}
+  .pay-who{color:var(--muted);font-size:.85rem;margin:0 0 18px;line-height:1.8}
+  .pay-field{margin:0 0 12px}
+  .pay-field label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:6px}
+  .pay-field input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.14);
+    background:rgba(255,255,255,.04);color:var(--text);font-size:.9rem;direction:ltr;text-align:left}
+  .pay-field input[readonly]{opacity:.72}
+  .pay-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .pay-note{font-size:.76rem;color:var(--muted);line-height:1.9;margin:14px 0 0}
+  .pay-actions{display:grid;gap:10px;margin-top:18px}
+  .pay-btn{width:100%;padding:14px;border-radius:14px;border:0;font-size:.95rem;font-weight:700;
+    font-family:inherit;cursor:pointer;background:linear-gradient(120deg,#3b82f6,#8b5cf6 55%,#ec4899);color:#fff}
+  .pay-btn.ghost{background:rgba(255,255,255,.06);color:var(--text);border:1px solid rgba(255,255,255,.12)}
+  .pay-btn[disabled]{opacity:.6;cursor:default}
+  .pay-err{color:#ff9d9d;font-size:.84rem;margin-top:10px;min-height:1em}
+  .pay-foot{text-align:center;color:var(--muted);font-size:.75rem;margin-top:18px;line-height:1.9}
+</style>
+</head>
+<body>
+<main class="pay-wrap">
+  <div class="pay-brand">
+    <img src="../assets/logo.png" alt="" onerror="this.style.display='none'" />
+    <b>سهلهالي · الدفع</b>
+  </div>
+
+  <section class="pay-card">
+    <span class="pay-tag">وضع التجربة · مفيش فلوس بتتحرك</span>
+    <div class="pay-sum"><b id="amt">—</b><span id="cur">ج.م</span></div>
+    <p class="pay-who" id="who">جاري تحميل الطلب…</p>
+
+    <div class="pay-field">
+      <label>رقم الكارت</label>
+      <input value="4242 4242 4242 4242" readonly />
+    </div>
+    <div class="pay-row">
+      <div class="pay-field"><label>تاريخ الانتهاء</label><input value="12/30" readonly /></div>
+      <div class="pay-field"><label>CVV</label><input value="123" readonly /></div>
+    </div>
+    <div class="pay-field">
+      <label>الاسم على الكارت</label>
+      <input id="holder" value="TEST CARD" readonly />
+    </div>
+
+    <div class="pay-actions">
+      <button class="pay-btn" id="pay">ادفع <span id="btnAmt"></span></button>
+      <button class="pay-btn ghost" id="fail">جرّب فشل الدفع</button>
+    </div>
+    <p class="pay-err" id="err"></p>
+    <p class="pay-note">الصفحة دي بتشتغل من غير أي حساب عند كاشير أو بيموب. بتستخدم نفس المسار بتاع الدفع الحقيقي:
+      إنشاء جلسة، تأكيد، وفتح اللي اتدفع. لو مفعّلت كاشير أو بيموب بمفاتيحك، العميل بيتحوّل على صفحتهم هم،
+      وبيانات الكارت مش بتوصل لسهلهالي.</p>
+  </section>
+  <p class="pay-foot">سهلهالي · <a href="https://sahlahaly.com" style="color:inherit">sahlahaly.com</a></p>
+</main>
+
+<script src="../assets/pay.js?v=1"></script>
+<script>
+(function () {
+  var id = '';
+  try { id = new URLSearchParams(location.search).get('s') || ''; } catch (e) {}
+  var amt = document.getElementById('amt'), btnAmt = document.getElementById('btnAmt');
+  var who = document.getElementById('who'), err = document.getElementById('err');
+
+  if (!id) { who.textContent = 'اللينك ناقص رقم العملية.'; document.getElementById('pay').disabled = true; return; }
+
+  SZPay.status(id).then(function (s) {
+    if (!s || s.error) { who.textContent = 'مش لاقيين العملية دي.'; document.getElementById('pay').disabled = true; return; }
+    if (s.status === 'paid') { location.replace('done.html?s=' + encodeURIComponent(id)); return; }
+    amt.textContent = Number(s.amount || 0).toFixed(2);
+    btnAmt.textContent = '· ' + Number(s.amount || 0).toFixed(2) + ' ' + (s.currency === 'EGP' ? 'ج.م' : s.currency);
+    document.getElementById('cur').textContent = s.currency === 'EGP' ? 'ج.م' : (s.currency || '');
+    var what = s.purpose === 'order' ? 'طلب أونلاين' : (s.purpose === 'lesson' ? 'حصة' : 'اشتراك');
+    who.textContent = (s.tenant_name ? s.tenant_name + ' · ' : '') + what;
+    document.title = 'دفع ' + Number(s.amount || 0).toFixed(2) + ' · سهلهالي';
+  });
+
+  function run(result, btn) {
+    btn.disabled = true; err.textContent = '';
+    SZPay.simulate(id, result).then(function (r) {
+      if (r && (r.ok || r.status)) { location.href = 'done.html?s=' + encodeURIComponent(id); return; }
+      btn.disabled = false; err.textContent = 'حصلت مشكلة، جرّب تاني.';
+    });
+  }
+  document.getElementById('pay').onclick = function () { run('paid', this); };
+  document.getElementById('fail').onclick = function () { run('failed', this); };
+})();
+</script>
+</body>
+</html>

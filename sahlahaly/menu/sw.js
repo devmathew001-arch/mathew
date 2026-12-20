@@ -36,22 +36,19 @@ self.addEventListener('push', event => {
       shown = (await self.registration.getNotifications()).length;
     } catch (err) { hidden = true; }
     try {
-      await fetch(CFG.url + '/rest/v1/push_log', {
+      await fetch(CFG.url + '/rest/v1/rpc/push_receipt', {
         method: 'POST',
         headers: {
           apikey: CFG.key,
           Authorization: 'Bearer ' + CFG.key,
-          'Content-Type': 'application/json',
-          'Content-Profile': 'menu',
-          Prefer: 'return=minimal'
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          restaurant_id: d.restaurant_id || null,
-          sub_id: d.sub_id || null,
-          title,
-          body: String(d.body || '').slice(0, 300),
-          shown,
-          hidden
+          p_restaurant: d.restaurant_id || null,
+          p_title: title,
+          p_body: String(d.body || '').slice(0, 300),
+          p_shown: shown,
+          p_hidden: hidden
         })
       });
     } catch (err) { /* receipt is best effort */ }

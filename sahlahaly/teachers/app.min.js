@@ -1657,6 +1657,25 @@ function routeParts() {
   return raw.split('/').filter(Boolean);
 }
 
+/* back from the gateway: the session in the URL says whether it landed */
+function payReturnCheck() {
+  var sid = '';
+  try { sid = window.SZPay ? SZPay.returnedSession() : ''; } catch (e) { sid = ''; }
+  if (!sid) return;
+  try { history.replaceState(null, '', location.pathname + (location.hash || '')); } catch (e) {}
+  SZPay.status(sid).then(function (s) {
+    if (!s || s.error) return;
+    if (s.status === 'paid') {
+      toast('الدفع تم ✓ ' + Number(s.amount || 0).toFixed(0) + ' ج.م');
+      if (sess && sess.role === 'student') {
+        var st = getStudent(sess.id);
+        if (st && typeof sbPullStudent === 'function') sbPullStudent(st).then(function () { render(); });
+      }
+      render();
+    }
+  });
+}
+
 function go(hash) {
   if (location.hash === hash) { render(); return; }
   location.hash = hash;
@@ -1683,6 +1702,15 @@ function render() {
   }
   var p = routeParts();
   var app = $('#app');
+  /* a student on the pay page: is his teacher taking cards? */
+  if (p[0] === 'student' && p[1] === 'pay' && sess && sess.role === 'student' && ui.payGwCfg === undefined) {
+    var _gs = getStudent(sess.id);
+    var _gt = _gs ? getTeacher(_gs.teacherId) : null;
+    ui.payGwCfg = null;
+    if (_gt && window.SZPay) {
+      SZPay.config('teacher', _gt.id).then(function (c) { ui.payGwCfg = c || { enabled: false }; render(); });
+    } else { ui.payGwCfg = { enabled: false }; }
+  }
   ui.sticky = null;
   if (ui.statRoute !== location.hash) { ui.statRoute = location.hash; ui.statFilter = ''; }
 
@@ -5845,7 +5873,17 @@ function sPay(s) {
       (allow('wallet') ? line('فودافون كاش / محفظة', col.wallet) : '') + (allow('fawry') ? line('فوري', col.fawry) : '') ||
       '<p class="muted-line">المدرس لسه مضافش طرق تحصيل. كلمه على واتساب.</p>'));
 
-  var side = '<section class="s-panel">' +
+  var gwCfg = (ui.payGwCfg && ui.payGwCfg.enabled) ? ui.payGwCfg : null;
+  var cardPanel = gwCfg ? ('<section class="s-panel"><div class="s-panel-head"><h3>ادفع بالكارت</h3>' +
+      '<span class="pill ok">أونلاين</span></div>' +
+      '<p class="muted-line">الدفع بيتم على صفحة ' + esc(gwProv(gwCfg.provider).name) +
+        '، والحصة بتفتح لوحدها أول ما الدفع يتم.</p>' +
+      '<button type="button" class="btn btn-solid" data-act="pay-card"' + (ui.gwPaying ? ' disabled' : '') + '>' +
+        (ui.gwPaying ? 'بنجهّز صفحة الدفع…' : 'ادفع ' + esc(String(amount || 0)) + ' ج.م بالكارت') + '</button>' +
+      '<p class="fhint">بيانات الكارت بتتكتب عند البوابة، مش عندنا.</p>' +
+    '</section>') : '';
+
+  var side = cardPanel + '<section class="s-panel">' +
       '<div class="s-panel-head"><h3>طرق التحصيل</h3></div>' + methods +
     '</section>' +
     '<section class="s-panel">' +
@@ -6632,14 +6670,113 @@ function collectCard(t) {
     '</form></section>';
 }
 
+/* ---------- his own payment gateway ----------
+   The money lands in his Kashier / Paymob account, the card is typed on their
+   hosted page, and a paid lesson opens by itself. No keys = the transfer
+   proof flow he already has, untouched. */
+var GW_PROVIDERS = [
+  { k: 'kashier', name: 'كاشير', sub: 'Kashier · كروت ومحافظ' },
+  { k: 'paymob',  name: 'بيموب', sub: 'Paymob · كروت ومحافظ' },
+  { k: 'sandbox', name: 'وضع التجربة', sub: 'من غير أي حساب' }
+];
+function gwProv(k) {
+  for (var i = 0; i < GW_PROVIDERS.length; i++) if (GW_PROVIDERS[i].k === k) return GW_PROVIDERS[i];
+  return GW_PROVIDERS[0];
+}
+function gwSecret(name, label, saved, hint) {
+  return '<div class="field-block"><label>' + esc(label) + '</label>' +
+    '<input type="password" name="' + name + '" autocomplete="off" dir="ltr" placeholder="' +
+      (saved ? 'محفوظ ✓ — سيبه فاضي لو مش عايز تغيّره' : '••••••••') + '" />' +
+    (hint ? '<p class="fhint">' + esc(hint) + '</p>' : '') + '</div>';
+}
+function gatewayCard(t) {
+  var gw = ui.payGw;
+  if (gw === undefined) {
+    ui.payGw = null;
+    if (window.SZPay && SB.tok) {
+      SZPay.account('teacher', t.id, SB.tok).then(function (a) { ui.payGw = a || false; render(); });
+    } else { ui.payGw = false; }
+  }
+  if (ui.payGw === null) {
+    return '<section class="t-card"><div class="card-head"><h3>الدفع أونلاين</h3></div>' +
+      '<p class="muted-line">بنجيب إعدادات بوابة الدفع…</p></section>';
+  }
+  var g = ui.payGw || {};
+  var on = !!g.enabled;
+  var prov = ui.gwProvider || g.provider || 'kashier';
+  var mode = ui.gwMode || g.mode || 'test';
+  var isK = prov === 'kashier', isP = prov === 'paymob';
+
+  var state = on
+    ? '<span class="pill ok">مفعّل · ' + esc(gwProv(g.provider).name) + (g.mode === 'test' ? ' · تجربة' : '') + '</span>'
+    : '<span class="pill warn">مقفول</span>';
+
+  var fields = '';
+  if (isK) {
+    fields =
+      '<div class="form-grid2">' +
+        '<div class="field-block"><label>Merchant ID</label>' +
+          '<input type="text" name="gwMid" dir="ltr" placeholder="MID-XXXX-XXX" value="' + esc(g.merchant_id || '') + '" /></div>' +
+        '<div class="field-block"><label>الوضع</label>' +
+          '<select name="gwMode"><option value="test"' + (mode === 'test' ? ' selected' : '') + '>تجربة (test)</option>' +
+          '<option value="live"' + (mode === 'live' ? ' selected' : '') + '>حقيقي (live)</option></select></div>' +
+      '</div>' +
+      gwSecret('gwApi', 'API Key', g.has_api_key, 'من Kashier Dashboard ← Integrations.') +
+      gwSecret('gwSecret', 'Secret Key', g.has_secret_key, 'الـ Secret key اللي بيتبعت في Authorization.');
+  } else if (isP) {
+    fields =
+      '<div class="form-grid2">' +
+        '<div class="field-block"><label>Integration ID</label>' +
+          '<input type="text" name="gwInteg" dir="ltr" placeholder="123456" value="' + esc(g.integration_id || '') + '" /></div>' +
+        '<div class="field-block"><label>iFrame ID</label>' +
+          '<input type="text" name="gwIframe" dir="ltr" placeholder="123456" value="' + esc(g.iframe_id || '') + '" /></div>' +
+      '</div>' +
+      gwSecret('gwApi', 'API Key', g.has_api_key, 'من Paymob ← Settings ← API Keys.') +
+      gwSecret('gwHmac', 'HMAC Secret', g.has_hmac_secret, 'نفس الشاشة. بيتستخدم للتأكد إن التأكيد جاي من بيموب.');
+  } else {
+    fields = '<div class="note"><span>وضع التجربة بيمشي على نفس المسار الحقيقي: جلسة دفع، صفحة دفع، تأكيد، وفتح الحصة. ' +
+      'مفيش أي فلوس بتتحرك ومش محتاج حساب عند أي بوابة.</span></div>';
+  }
+
+  var testBox = '';
+  if (ui.gwTest) {
+    if (ui.gwTest.busy) testBox = '<p class="muted-line">بنجرب المفاتيح…</p>';
+    else testBox = '<div class="note" style="margin-top:10px"><span>' + esc(ui.gwTest.msg || '') + '</span></div>' +
+      (ui.gwTest.url ? '<div class="form-actions"><a class="btn btn-glass btn-sm" target="_blank" rel="noopener" href="' + esc(ui.gwTest.url) + '">افتح صفحة الدفع التجريبية</a></div>' : '');
+  }
+
+  return '<section class="t-card" id="set-gw"><div class="card-head"><div><h3>الدفع أونلاين</h3>' +
+      '<p class="card-sub">اربط حسابك إنت عند كاشير أو بيموب، والطالب يدفع بالكارت على صفحتهم.</p></div>' + state + '</div>' +
+    '<div class="note" style="margin-bottom:14px"><span>الفلوس بتتحول على حسابك إنت، مش على حساب سهلهالي. ' +
+      'بيانات الكارت بتتكتب على صفحة البوابة، ومش بتوصل لسهلهالي ولا بتتحفظ عندنا.</span></div>' +
+    '<form data-form="gateway" novalidate>' +
+      '<div class="qtype-grid">' + GW_PROVIDERS.map(function (x) {
+        return '<label class="qtype-card' + (prov === x.k ? ' on' : '') + '">' +
+          '<input type="radio" name="gwProvider" value="' + x.k + '" data-act="gw-provider"' + (prov === x.k ? ' checked' : '') + ' />' +
+          '<b>' + esc(x.name) + '</b><span>' + esc(x.sub) + '</span></label>';
+      }).join('') + '</div>' +
+      '<div style="margin-top:14px">' + fields + '</div>' +
+      '<label class="check-row" style="margin-top:12px"><span>فعّل الدفع بالكارت للطلبة</span>' +
+        '<span class="sw"><input type="checkbox" name="gwEnabled"' + (on ? ' checked' : '') + ' /><i></i></span></label>' +
+      '<p class="fhint">لو مقفول، الطالب بيكمل بنفس الطريقة اللي متعوّد عليها: تحويل ورفع صورة، وإنت بتأكدها.</p>' +
+      '<div class="form-actions"><button class="btn btn-solid" type="submit">احفظ إعدادات البوابة</button>' +
+        '<button type="button" class="btn btn-glass" data-act="gw-test">اختبر الاتصال</button></div>' +
+      testBox +
+    '</form>' +
+    (on ? '<p class="fhint" style="margin-top:10px">آخر تحديث: ' + esc(g.updated_at ? fmtShort(g.updated_at) : '—') +
+      (g.verified_at ? ' · آخر اختبار ناجح: ' + esc(fmtShort(g.verified_at)) : '') + '</p>' : '') +
+  '</section>';
+}
+
 function tSettings(t) {
   var tab = (location.hash.indexOf('/teacher/site') > -1) ? 'page' : (ui.setTab || 'account');
-  var tabs = [['account', 'حسابي'], ['page', 'صفحتي'], ['collect', 'التحصيل'],
+  var tabs = [['account', 'حسابي'], ['page', 'صفحتي'], ['collect', 'التحصيل'], ['pay', 'الدفع أونلاين'],
               ['reg', 'التسجيل'], ['plan', 'الاشتراك'], ['help', 'المساعدة']];
   var body = '';
   if (tab === 'account') body = tSettingsBody(t) + socialCard(t);
   else if (tab === 'page') body = siteEditorCard(t);
   else if (tab === 'collect') body = collectCard(t);
+  else if (tab === 'pay') body = gatewayCard(t);
   else if (tab === 'reg') body = regFormCard(t);
   else if (tab === 'plan') body = '<section class="t-card">' + planCardVisa(t) + '</section>';
   else body = faqCard(t);
@@ -7476,7 +7613,7 @@ function sProfile(s) {
     '</form>' +
   '</section>';
 
-  var side = '<section class="s-panel">' +
+  var side = cardPanel + '<section class="s-panel">' +
     '<div class="s-panel-head"><h3>المدرس</h3></div>' +
     '<div class="s-li" style="border-top:0;padding-top:0">' +
       avaImg(t ? t.photo : '', t ? t.name : '') +
@@ -8524,6 +8661,43 @@ function newActs(el, act, id) {
   if (act === 'edit-group') { ui.compose = 'group'; ui.editId = id; render(); return true; }
   if (act === 'open-student') { go('#/teacher/student/' + id); return true; }
   if (act === 'pay-lesson') { ui.payLesson = id; go('#/student/pay'); return true; }
+  if (act === 'gw-test') {
+    var tgw = getTeacher(sess.id);
+    if (!tgw || !window.SZPay) return true;
+    ui.gwTest = { busy: true }; render();
+    SZPay.verify('teacher', tgw.id, SB.tok).then(function (r) {
+      ui.gwTest = {
+        busy: false, ok: !!(r && r.ok),
+        msg: (r && r.ok) ? (r.note || 'المفاتيح شغالة') : SZPay.say((r && r.error) || 'offline'),
+        url: (r && r.checkout_url) || ''
+      };
+      render();
+    });
+    return true;
+  }
+  if (act === 'pay-card') {
+    var stu = getStudent(sess.id);
+    if (!stu) return true;
+    var tch = getTeacher(stu.teacherId);
+    if (!tch || !window.SZPay || ui.gwPaying) return true;
+    var lid = ui.payLesson || '';
+    var what = lid && getLesson(lid) ? ('حصة: ' + (getLesson(lid).title || '')) : ('اشتراك ' + esc(tch.name || ''));
+    ui.gwPaying = true; render();
+    SZPay.go({
+      kind: 'teacher', tenant: tch.id,
+      purpose: lid ? 'lesson' : 'package',
+      ref: lid ? { student_id: stu.id, lesson_id: lid } : { student_id: stu.id },
+      customer: { name: stu.name || '', phone: stu.phone || '' },
+      description: what,
+      returnTo: location.origin + location.pathname + '#/student/pay'
+    }).then(function (res) {
+      ui.gwPaying = false;
+      if (res && res.error) { toast(SZPay.say(res.error)); render(); }
+      else if (!res || !res.url) { toast(SZPay.say('offline')); render(); }
+    });
+    return true;
+  }
+
   if (act === 'pkg-assign') {
     var stuA = getStudent(id), pkgA = el.value || '';
     if (stuA) {
@@ -8708,6 +8882,12 @@ function newActs(el, act, id) {
 
 function onChange(e) {
   var el = e.target;
+  if (el && el.matches && el.matches('[data-act="gw-provider"]')) {
+    ui.gwProvider = el.value;
+    ui.gwTest = null;
+    render();
+    return;
+  }
 
   /* a package is picked from a select, so the change event carries the action */
   if (el && el.matches && el.matches('[data-act="h-move"]')) {
@@ -9650,6 +9830,32 @@ function onSubmit(e) {
     saveDB(); toast('طرق التحصيل اتحفظت'); render(); return;
   }
 
+  if (kind === 'gateway') {
+    var tg = getTeacher(sess.id);
+    if (!tg) return;
+    var gprov = d.gwProvider || ui.gwProvider || 'kashier';
+    var gcfg = {
+      provider: gprov, mode: d.gwMode || 'test',
+      merchantId: d.gwMid || '', publicKey: '',
+      iframeId: d.gwIframe || '', integrationId: d.gwInteg || '',
+      apiKey: d.gwApi || '', secretKey: d.gwSecret || '', hmacSecret: d.gwHmac || '',
+      enabled: !!d.gwEnabled
+    };
+    if (gprov === 'kashier' && !gcfg.merchantId) { toast('حط الـ Merchant ID بتاع كاشير الأول'); return; }
+    if (gprov === 'paymob' && (!gcfg.integrationId || !gcfg.iframeId)) { toast('ناقص Integration ID أو iFrame ID'); return; }
+    ui.gwProvider = gprov;
+    ui.gwMode = gcfg.mode;
+    ui.gwTest = null;
+    ui.gwBusy = true; render();
+    SZPay.save('teacher', tg.id, gcfg, SB.tok).then(function (r) {
+      ui.gwBusy = false;
+      if (r.ok) { ui.payGw = r.account; toast(gcfg.enabled ? 'الدفع الأونلاين اتفعّل' : 'الإعدادات اتحفظت، والدفع مقفول'); }
+      else { toast('ماحصلش حفظ' + (r.error === 'forbidden' ? ': ملكش صلاحية' : '')); }
+      render();
+    });
+    return;
+  }
+
   if (kind === 'pick-lesson') { go('#/teacher/attendance/' + d.lessonId); return; }
   if (kind === 'pick-work') { ui.gradeId = d.workId; render(); return; }
 
@@ -9982,6 +10188,7 @@ document.addEventListener('input', onInput);
 /* an emailed sign-in link lands here with the session in the hash */
 try { if (adoptHashSession()) { /* signed in from the link */ } } catch (e) {}
 render();
+payReturnCheck();
 ensureTopBtn();
 setTimeout(checkReminders, 1200);
 

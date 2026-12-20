@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — dashboard views (growth + account) */
-import * as L from './lib.js?v=52';
+import * as L from './lib.js?v=53';
 
 export function moreViews(ctx) {
   const { state, card, kpi, emptyBox, fieldRow, analytics, ordersTable, typeLabel } = ctx;
@@ -535,6 +535,8 @@ export function moreViews(ctx) {
   async function settings(host) {
     const r = await L.api.one('restaurants', { id: `eq.${rid()}`, select: '*' });
     const s = r.settings || {};
+    const gwTok = (L.getSession() || {}).access_token || '';
+    const gw = (window.SZPay && gwTok) ? (await window.SZPay.account('restaurant', rid(), gwTok)) || {} : {};
     const tr = (ar, en) => (L.getLang() === 'en' ? en : ar);
     const DAYS = [['sat', tr('السبت', 'Sat')], ['sun', tr('الأحد', 'Sun')], ['mon', tr('الإثنين', 'Mon')], ['tue', tr('الثلاثاء', 'Tue')], ['wed', tr('الأربعاء', 'Wed')], ['thu', tr('الخميس', 'Thu')], ['fri', tr('الجمعة', 'Fri')]];
     const dropZone = (id, label, val, wide) => `<div class="field">
@@ -682,6 +684,47 @@ export function moreViews(ctx) {
         </div>
       </section>
 
+      <section class="card" id="gw_card">
+        <div class="card-head"><h3>${tr('بوابة الدفع', 'Payment gateway')}</h3>
+          <span class="badge ${gw.enabled ? 'ok' : 'warn'} dot">${gw.enabled
+            ? tr('مفعّلة · ' + (gw.provider === 'kashier' ? 'كاشير' : gw.provider === 'paymob' ? 'بيموب' : 'تجربة'), 'On · ' + gw.provider)
+            : tr('مقفولة', 'Off')}</span></div>
+        <div class="card-pad stack" style="gap:12px">
+          <p class="hint" style="margin:0">${tr('اربط حسابك إنت عند كاشير أو بيموب، والعميل يدفع بالكارت على صفحتهم. الفلوس بتوصل لحسابك إنت، وبيانات الكارت مش بتوصل لسهلهالي.', 'Connect your own Kashier or Paymob account. The customer pays on their hosted page, the money lands in your account, and card data never reaches Sahlahaly.')}</p>
+          <div class="frow">
+            <div class="field"><label>${tr('البوابة', 'Provider')}</label>
+              <select id="gw_provider">
+                <option value="kashier" ${gw.provider === 'kashier' || !gw.provider ? 'selected' : ''}>Kashier · كاشير</option>
+                <option value="paymob" ${gw.provider === 'paymob' ? 'selected' : ''}>Paymob · بيموب</option>
+                <option value="sandbox" ${gw.provider === 'sandbox' ? 'selected' : ''}>${tr('وضع التجربة (من غير حساب)', 'Sandbox (no account)')}</option>
+              </select></div>
+            <div class="field"><label>${tr('الوضع', 'Mode')}</label>
+              <select id="gw_mode">
+                <option value="test" ${gw.mode !== 'live' ? 'selected' : ''}>${tr('تجربة', 'Test')}</option>
+                <option value="live" ${gw.mode === 'live' ? 'selected' : ''}>${tr('حقيقي', 'Live')}</option>
+              </select></div>
+          </div>
+          <div data-gwp="kashier" class="frow" style="display:${gw.provider === 'kashier' || !gw.provider ? 'grid' : 'none'}">
+            <div class="field"><label>Merchant ID</label><input id="gw_mid" dir="ltr" value="${esc(gw.merchant_id || '')}" placeholder="MID-XXXX-XXX"></div>
+            <div class="field"><label>API key</label><input id="gw_api" dir="ltr" type="password" placeholder="${gw.has_api_key ? tr('محفوظ ✓ — سيبه فاضي', 'saved ✓') : '••••••'}"></div>
+            <div class="field"><label>Secret key</label><input id="gw_secret" dir="ltr" type="password" placeholder="${gw.has_secret_key ? tr('محفوظ ✓ — سيبه فاضي', 'saved ✓') : '••••••'}"></div>
+          </div>
+          <div data-gwp="paymob" class="frow" style="display:${gw.provider === 'paymob' ? 'grid' : 'none'}">
+            <div class="field"><label>Integration ID</label><input id="gw_integ" dir="ltr" value="${esc(gw.integration_id || '')}"></div>
+            <div class="field"><label>iFrame ID</label><input id="gw_iframe" dir="ltr" value="${esc(gw.iframe_id || '')}"></div>
+            <div class="field"><label>API key</label><input id="gw_papi" dir="ltr" type="password" placeholder="${gw.has_api_key ? tr('محفوظ ✓', 'saved ✓') : '••••••'}"></div>
+            <div class="field"><label>HMAC secret</label><input id="gw_hmac" dir="ltr" type="password" placeholder="${gw.has_hmac_secret ? tr('محفوظ ✓', 'saved ✓') : '••••••'}"></div>
+          </div>
+          <label class="switch" style="align-self:start"><input type="checkbox" id="gw_on" ${gw.enabled ? 'checked' : ''}><i></i>
+            <span class="hint" style="margin-inline-start:8px">${tr('فعّل الدفع بالكارت للعملاء', 'Take card payments')}</span></label>
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <button class="btn primary sm" id="gw_save">${ic('check')} ${tr('احفظ البوابة', 'Save gateway')}</button>
+            <button class="btn sm" id="gw_test">${tr('اختبر الاتصال', 'Test connection')}</button>
+          </div>
+          <p class="hint" style="margin:0" id="gw_msg">${tr('لو البوابة مقفولة، الطلب بيمشي زي دلوقتي من غير دفع أونلاين.', 'With the gateway off, orders keep working exactly as they do now.')}</p>
+        </div>
+      </section>
+
       <div class="save-bar">
         <span class="hint" id="s_dirty"></span>
         <button class="btn primary" id="s_save">${ic('check')} ${t('save')}</button>
@@ -728,6 +771,43 @@ export function moreViews(ctx) {
       await L.api.upd('restaurants', { id: `eq.${rid()}` }, patch);
       L.toast(t('saved')); dirty.textContent = ''; setTimeout(() => location.reload(), 600);
     };
+
+    /* ------------------------------------------------ payment gateway */
+    const gProv = host.querySelector('#gw_provider');
+    if (gProv) {
+      const gMsg = host.querySelector('#gw_msg');
+      const showFields = () => host.querySelectorAll('[data-gwp]').forEach(el => {
+        el.style.display = el.dataset.gwp === gProv.value ? 'grid' : 'none';
+      });
+      gProv.onchange = showFields; showFields();
+      host.querySelector('#gw_save').onclick = async () => {
+        const pv = gProv.value;
+        const cfg = {
+          provider: pv,
+          mode: host.querySelector('#gw_mode').value,
+          merchantId: host.querySelector('#gw_mid').value,
+          integrationId: host.querySelector('#gw_integ').value,
+          iframeId: host.querySelector('#gw_iframe').value,
+          apiKey: (pv === 'paymob' ? host.querySelector('#gw_papi') : host.querySelector('#gw_api')).value,
+          secretKey: host.querySelector('#gw_secret').value,
+          hmacSecret: host.querySelector('#gw_hmac').value,
+          enabled: host.querySelector('#gw_on').checked
+        };
+        if (pv === 'kashier' && !cfg.merchantId.trim()) return L.toast(tr('حط الـ Merchant ID بتاع كاشير', 'Add the Kashier merchant id'), 'bad');
+        if (pv === 'paymob' && (!cfg.integrationId.trim() || !cfg.iframeId.trim())) return L.toast(tr('ناقص Integration ID أو iFrame ID', 'Integration or iframe id is missing'), 'bad');
+        const res = await window.SZPay.save('restaurant', rid(), cfg, gwTok);
+        if (res.ok) { L.toast(tr('البوابة اتحفظت', 'Gateway saved')); setTimeout(() => location.reload(), 700); }
+        else L.toast(tr('ماحصلش حفظ', 'Could not save'), 'bad');
+      };
+      host.querySelector('#gw_test').onclick = async () => {
+        gMsg.textContent = tr('بنجرب المفاتيح…', 'Testing…');
+        const res = await window.SZPay.verify('restaurant', rid(), gwTok);
+        gMsg.textContent = res.ok
+          ? (res.note || tr('المفاتيح شغالة.', 'Keys work.'))
+          : (window.SZPay.say(res.error) || tr('المفاتيح مش شغالة.', 'Keys did not work.'));
+        if (res.checkout_url) window.open(res.checkout_url, '_blank', 'noopener');
+      };
+    }
   }
 
 

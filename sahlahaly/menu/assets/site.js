@@ -1,5 +1,5 @@
 /* Sahlahaly Menu — public restaurant site + digital menu */
-import * as L from './lib.js?v=52';
+import * as L from './lib.js?v=53';
 
 const { ic, esc, money, num, t, L: pick } = L;
 const app = document.getElementById('app');
@@ -394,6 +394,9 @@ function openCart() {
     if (!r.ok || r.body?.ok === false) return L.toast(r.body?.error || t('error'), 'bad');
     st.cart = [];
     m.close();
+    const gwCfg = (window.SZPay && st.data && st.data.restaurant)
+      ? await window.SZPay.config('restaurant', st.data.restaurant.id) : { enabled: false };
+    const payNow = gwCfg && gwCfg.enabled;
     const done = L.modal({
       title: tr('تم استلام طلبك', 'Order received'),
       body: `<div class="stack" style="align-items:center;gap:12px;text-align:center;padding:10px 0">
@@ -401,10 +404,25 @@ function openCart() {
         <h2>${tr('طلبك في المطبخ', 'Your order is in')}</h2>
         <p class="muted">${tr('رقم الطلب', 'Order no.')} <b class="mono">#${r.body.number}</b></p>
         <p class="small muted">${tr('هيتواصلوا معاك لو محتاجين حاجة.', 'We will reach out if anything is needed.')}</p>
+        ${payNow ? `<p class="small muted">${tr('تقدر تدفع دلوقتي بالكارت على صفحة المطعم.', 'You can pay now by card on the restaurant page.')}</p>` : ''}
       </div>`,
-      footer: `<button class="btn primary block" data-ok>${tr('تمام', 'Done')}</button>`
+      footer: `${payNow ? `<button class="btn primary block" data-pay>${ic('card')} ${tr('ادفع أونلاين', 'Pay online')} · ${money(r.body.total, st.cur)}</button>` : ''}
+        <button class="btn ${payNow ? '' : 'primary'} block" data-ok>${tr('تمام', 'Done')}</button>`
     });
     done.el.querySelector('[data-ok]').onclick = () => { done.close(); render(); };
+    const payBtn = done.el.querySelector('[data-pay]');
+    if (payBtn) payBtn.onclick = async () => {
+      payBtn.disabled = true;
+      const res = await window.SZPay.go({
+        kind: 'restaurant', tenant: st.data.restaurant.id, purpose: 'order',
+        ref: { order_id: r.body.order_id },
+        customer: { name: cName || '', phone: cPhone || '' },
+        description: tr('طلب #', 'Order #') + r.body.number,
+        returnTo: L.publicSiteURL(st.slug)
+      });
+      payBtn.disabled = false;
+      if (res && res.error) { L.toast(window.SZPay.say(res.error), 'bad'); }
+    };
     render();
   };
 }
