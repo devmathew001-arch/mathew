@@ -500,7 +500,7 @@ html body.app-body.s-shell .lesson-card .lc-progress:has(> i[style*="width: 0%"]
     display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;
     gap:16px !important;align-items:start !important;
   }
-  html body.app-body.s-shell .app-main:has(> .s-hero) > *{margin-top:0 !important;margin-bottom:0 !important}
+  html body.app-body.s-shell .app-main:has(> .s-hero) > *{margin-top:0 !important;margin-bottom:0 !important;grid-column:auto !important;grid-row:auto !important;width:auto !important}
   html body.app-body.s-shell .app-main:has(> .s-hero) > .s-page-head,
   html body.app-body.s-shell .app-main:has(> .s-hero) > .s-hero,
   html body.app-body.s-shell .app-main:has(> .s-hero) > .s-stats,
