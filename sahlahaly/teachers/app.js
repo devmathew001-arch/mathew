@@ -7299,11 +7299,13 @@ function stuWorkLi(w, kind, s, inHistory) {
     : (!closed && !notOpen) ? '<a class="btn btn-solid btn-sm" href="' + href + '">' + (kind === 'exam' ? 'ابدأ الامتحان' : 'سلّم الواجب') + '</a>' : '';
   return '<div class="s-li s-li-work">' +
     '<div class="s-li-main"><b>' + esc(w.title) + '</b><span>' + (inHistory ? 'اتقفل ' : 'يقفل ') + esc(when(w.dueAt)) + '</span></div>' +
-    '<div class="s-li-stats">' +
-      (((w.questions || []).length || w.type === 'paper') ? '<span><b>' + ((w.questions || []).length || '—') + '</b>سؤال</span>' : '') +
-      (total ? '<span><b>' + total + '</b>الدرجة</span>' : '') +
-      '<span><b>' + (sub ? (total ? score + '/' + total : score) : '—') + '</b>درجتك</span>' +
-    '</div>' +
+    (function () {
+      var st = '';
+      if ((w.questions || []).length || w.type === 'paper') st += '<span><b>' + ((w.questions || []).length || '—') + '</b>سؤال</span>';
+      if (total) st += '<span><b>' + total + '</b>الدرجة</span>';
+      if (sub) st += '<span><b>' + (total ? score + '/' + total : score) + '</b>درجتك</span>';
+      return st ? '<div class="s-li-stats">' + st + '</div>' : '';
+    })() +
     '<div class="s-li-end"><span class="pill ' + tone + '">' + state + '</span>' + action + '</div>' +
   '</div>';
 }
