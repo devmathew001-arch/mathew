@@ -351,3 +351,35 @@ html body.s-shell .t-footer .in{max-width:none !important;margin-right:0 !import
 @media (min-width:1024px){html body.s-shell .t-footer{margin-right:246px !important}}
 html body.s-shell .t-footer a{color:#5B6B8C !important;text-decoration:none !important}
 html body.s-shell .t-footer a:hover{color:var(--s-brand) !important}
+
+/* --- v2: page canvas + rail, as longhands so nothing can shorthand over them --- */
+html body.s-shell{
+  background-color:#F2F6FC !important;
+  background-image:
+    radial-gradient(1100px 520px at 92% -12%, rgba(123,91,255,.13), transparent 62%),
+    radial-gradient(900px 480px at 4% -10%, rgba(47,107,255,.13), transparent 60%) !important;
+  background-attachment:scroll,fixed !important;
+  background-repeat:no-repeat,no-repeat !important;
+}
+html body.s-shell #app-tabs.tabs{
+  background-color:rgba(255,255,255,.94) !important;
+  border:1px solid #E4EBF7 !important;
+  border-radius:22px !important;
+  box-shadow:0 20px 50px -38px rgba(15,26,51,.55) !important;
+  backdrop-filter:blur(12px) !important;
+  -webkit-backdrop-filter:blur(12px) !important;
+}
+@media (min-width:1024px){
+  html body.s-shell #app-tabs.tabs{
+    left:auto !important;right:12px !important;top:12px !important;bottom:12px !important;
+    width:222px !important;height:auto !important;padding:16px 12px !important;
+    border-inline-start:1px solid #E4EBF7 !important;
+  }
+  html body.s-shell #app-tabs.tabs .tab{border-radius:13px !important}
+  html body.s-shell #app-tabs.tabs .tab.on,html body.s-shell #app-tabs.tabs .tab[aria-current="page"]{
+    background:linear-gradient(135deg,rgba(47,107,255,.14),rgba(123,91,255,.14)) !important;
+    border:1px solid rgba(47,107,255,.2) !important;
+    color:#2F6BFF !important;
+    box-shadow:none !important;
+  }
+}
