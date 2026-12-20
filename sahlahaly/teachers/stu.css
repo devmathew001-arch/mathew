@@ -532,3 +532,47 @@ html body.app-body.s-shell .lesson-card .lc-progress:has(> i[style*="width: 0%"]
 html body.app-body.s-shell .s-lessons{gap:10px !important}
 html body.app-body.s-shell .s-lessons > section.t-card:not(.s-toolbar) > .card-head{margin:0 2px 2px !important}
 html body.app-body.s-shell .t-card.s-toolbar{margin-bottom:0 !important}
+
+/* ---------- v21: lesson view ---------- */
+html body.app-body.s-shell .watch-grid{
+  display:grid !important;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr) !important;
+  gap:16px !important;align-items:start !important;
+}
+html body.app-body.s-shell .watch-head{
+  grid-column:1 / -1 !important;background:#fff !important;border:1px solid var(--s-line) !important;
+  border-radius:22px !important;padding:22px 24px 20px !important;
+  box-shadow:0 1px 2px rgba(12,23,48,.04),0 22px 44px -38px rgba(12,23,48,.5) !important;
+}
+html body.app-body.s-shell .watch-head .back-link{display:inline-block !important;margin:0 0 10px !important;font-size:.84rem !important;color:var(--s-mut) !important;font-weight:600 !important}
+html body.app-body.s-shell .watch-kicker{display:flex !important;gap:8px !important;flex-wrap:wrap !important;margin-bottom:10px !important}
+html body.app-body.s-shell .watch-title{margin:0 !important;font-size:1.5rem !important;line-height:1.3 !important;font-weight:800 !important;color:var(--s-ink) !important;letter-spacing:-.015em !important}
+html body.app-body.s-shell .watch-sub{margin:8px 0 0 !important;font-size:.92rem !important;color:var(--s-mut) !important}
+html body.app-body.s-shell .watch-desc{margin:10px 0 0 !important;font-size:.92rem !important;color:#4A5A78 !important;line-height:1.7 !important;max-width:78ch !important}
+html body.app-body.s-shell .watch-acts{display:flex !important;gap:10px !important;flex-wrap:wrap !important;margin-top:16px !important}
+html body.app-body.s-shell .watch-media{background:#fff !important;border:1px solid var(--s-line) !important;border-radius:22px !important;padding:14px !important;box-shadow:0 1px 2px rgba(12,23,48,.04),0 22px 44px -38px rgba(12,23,48,.5) !important}
+html body.app-body.s-shell .watch-stage{position:relative !important;aspect-ratio:16 / 9 !important;border-radius:16px !important;overflow:hidden !important;background:radial-gradient(120% 120% at 50% 0%,#F2F6FE,#E7EEFB) !important;display:grid !important;place-items:center !important;border:1px solid #E6EDF9 !important}
+html body.app-body.s-shell .watch-video{width:100% !important;height:100% !important;object-fit:contain !important;background:#0B1220 !important;display:block !important}
+html body.app-body.s-shell .stage-empty{display:flex !important;flex-direction:column !important;align-items:center !important;text-align:center !important;gap:8px !important;padding:24px !important;max-width:44ch !important}
+html body.app-body.s-shell .stage-ico{width:54px !important;height:54px !important;border-radius:50% !important;display:grid !important;place-items:center !important;background:#fff !important;color:#2F6BFF !important;font-size:1.1rem !important;box-shadow:0 10px 24px -14px rgba(12,23,48,.5) !important;margin-bottom:4px !important}
+html body.app-body.s-shell .stage-empty b{font-size:1rem !important;font-weight:800 !important;color:var(--s-ink) !important}
+html body.app-body.s-shell .stage-empty p{margin:0 !important;font-size:.86rem !important;color:var(--s-mut) !important;line-height:1.7 !important}
+html body.app-body.s-shell .stage-empty .btn{margin-top:8px !important}
+html body.app-body.s-shell .stage-cover{width:100% !important;height:100% !important;object-fit:cover !important;position:absolute !important;inset:0 !important;opacity:.9 !important}
+html body.app-body.s-shell .stage-link{position:relative !important;z-index:2 !important}
+html body.app-body.s-shell .stage-link b,html body.app-body.s-shell .stage-link p,html body.app-body.s-shell .stage-link .btn{position:relative !important;z-index:3 !important;background:rgba(255,255,255,.92) !important;padding:4px 10px !important;border-radius:10px !important}
+html body.app-body.s-shell .watch-side{background:#fff !important;border:1px solid var(--s-line) !important;border-radius:22px !important;padding:20px 22px !important;box-shadow:0 1px 2px rgba(12,23,48,.04),0 22px 44px -38px rgba(12,23,48,.5) !important}
+html body.app-body.s-shell .watch-side h3{margin:0 0 12px !important;font-size:.98rem !important;font-weight:800 !important;color:var(--s-ink) !important}
+html body.app-body.s-shell .watch-side .watch-side-h{margin:20px 0 10px !important;padding-top:16px !important;border-top:1px solid #EEF3FB !important}
+html body.app-body.s-shell .watch-facts{margin:0 !important;display:grid !important;gap:0 !important}
+html body.app-body.s-shell .watch-facts > div{display:flex !important;align-items:baseline !important;justify-content:space-between !important;gap:12px !important;padding:10px 0 !important;border-bottom:1px solid #F1F5FB !important}
+html body.app-body.s-shell .watch-facts > div:last-child{border-bottom:0 !important}
+html body.app-body.s-shell .watch-facts dt{font-size:.82rem !important;color:var(--s-mut) !important;margin:0 !important}
+html body.app-body.s-shell .watch-facts dd{margin:0 !important;font-size:.88rem !important;font-weight:700 !important;color:var(--s-ink) !important;text-align:end !important}
+@media (max-width:900px){
+  html body.app-body.s-shell .watch-grid{grid-template-columns:minmax(0,1fr) !important}
+  html body.app-body.s-shell .watch-head{padding:18px 16px !important;border-radius:18px !important}
+  html body.app-body.s-shell .watch-title{font-size:1.24rem !important}
+  html body.app-body.s-shell .watch-media{padding:10px !important;border-radius:18px !important}
+  html body.app-body.s-shell .watch-stage{aspect-ratio:4 / 3 !important}
+  html body.app-body.s-shell .watch-side{padding:16px !important;border-radius:18px !important}
+}

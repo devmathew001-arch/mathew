@@ -5193,30 +5193,60 @@ function sWatch(id) {
   var cover = l.cover || '';
   var hand = getFile(l.handoutId), book = getFile(l.bookId);
   var isFile = /\.(mp4|webm|ogg)(\?|$)/i.test(l.videoUrl || '');
-  var html = '<section class="t-card watch-main">' + back +
-    '<h2 class="view-title">' + esc(l.title) + '</h2>' +
-    '<p class="lc-meta">' + esc(when(l.startsAt)) + ' · ' + esc(String(l.duration || 60)) + ' دقيقة</p>' +
-    (l.desc ? '<p class="lc-desc">' + esc(l.desc) + '</p>' : '') +
+  var tch = null;
+  try { tch = getTeacher(l.teacherId); } catch (e) { tch = null; }
+  var att = attendanceFor(l.id, s.id);
+  var attWord = att ? (att.status === 'present' ? 'حاضر' : att.status === 'late' ? 'متأخر' : 'غايب') : 'لسه متسجلش';
+  var kindChip = l.kind === 'live' ? '<span class="pill live">بث مباشر</span>' : '<span class="pill">حصة مسجلة</span>';
+  var attChip = att ? '<span class="pill ' + (att.status === 'present' ? 'ok' : att.status === 'late' ? 'warn' : 'bad') + '">' + esc(attWord) + '</span>' : '';
+  var acts = '';
+  if (l.kind === 'live' && l.streamUrl && lessonJoinOpen(l)) acts += '<a class="btn btn-solid" href="' + esc(l.streamUrl) + '" target="_blank" rel="noopener noreferrer">ادخل البث</a>';
+  acts += '<button type="button" class="btn btn-glass" data-act="ics" data-id="' + esc(l.id) + '">ضيف للتقويم</button>' +
+    '<a class="btn btn-glass" href="#/student/lessons">كل الحصص</a>';
+  var filesHtml = (hand ? '<a class="lc-file" href="' + esc(hand.url || hand.dataUrl) + '" target="_blank" rel="noopener"><b>ورقة الحصة</b><span>' + esc(hand.name || 'افتح الملف') + '</span></a>' : '') +
+    (book ? '<a class="lc-file" href="' + esc(book.url || book.dataUrl) + '" target="_blank" rel="noopener"><b>الكتاب / المذكرة</b><span>' + esc(book.name || 'افتح الملف') + '</span></a>' : '');
+
+  var html = '<section class="watch-head">' + back +
+    '<div class="watch-kicker">' + kindChip + attChip + '</div>' +
+    '<h1 class="watch-title">' + esc(l.title) + '</h1>' +
+    '<p class="watch-sub">' + esc(when(l.startsAt)) + ' · ' + esc(String(l.duration || 60)) + ' دقيقة' + (tch ? ' · ' + esc(tch.name) : '') + '</p>' +
+    (l.desc ? '<p class="watch-desc">' + esc(l.desc) + '</p>' : '') +
+    '<div class="watch-acts">' + acts + '</div>' +
   '</section>';
+
+  var stage = '';
   if (isFile) {
-    html += '<section class="t-card watch-media"><video class="watch-video" controls preload="metadata" playsinline' + (cover ? ' poster="' + esc(cover) + '"' : '') +
-      ' ontimeupdate="saveWatch(\'' + esc(l.id) + '\', this.currentTime, this.duration)" src="' + esc(l.videoUrl) + '"></video>' +
-      noteBox('الفيديو بيتبث من مكانه على النت، محتاج اتصال عشان يتفرج. مفيش تحميل أوفلاين في النسخة دي.') + '</section>';
+    stage = '<video class="watch-video" controls preload="metadata" playsinline' + (cover ? ' poster="' + esc(cover) + '"' : '') +
+      ' ontimeupdate="saveWatch(\'' + esc(l.id) + '\', this.currentTime, this.duration)" src="' + esc(l.videoUrl) + '"></video>';
   } else if (l.videoUrl) {
-    html += '<section class="t-card watch-media">' +
-      (cover ? '<div class="lc-cover big"><img src="' + esc(cover) + '" alt="" /></div>' : '') +
-      '<a class="btn btn-solid" style="width:100%;justify-content:center" href="' + esc(l.videoUrl) + '" target="_blank" rel="noopener noreferrer">افتح الحصة المسجلة</a>' +
-      '<p class="muted-line" style="margin-top:10px">الفيديو على لينك برّه النظام، بيتفتح في تاب جديد.</p>' +
-    '</section>';
+    stage = '<div class="stage-empty stage-link">' +
+      (cover ? '<img src="' + esc(cover) + '" alt="" class="stage-cover" />' : '<span class="stage-ico">▶</span>') +
+      '<b>الحصة على لينك خارجي</b>' +
+      '<p>بتفتح في تاب جديد على المتصفح.</p>' +
+      '<a class="btn btn-solid" href="' + esc(l.videoUrl) + '" target="_blank" rel="noopener noreferrer">افتح الحصة المسجلة</a>' +
+    '</div>';
   } else {
-    html += '<section class="t-card watch-media">' + emptyBox('الفيديو لسه مش مرفوع', 'المدرس هينزله قريب.') + '</section>';
+    stage = '<div class="stage-empty">' +
+      '<span class="stage-ico">▶</span>' +
+      '<b>الفيديو لسه مش مرفوع</b>' +
+      '<p>المدرس هينزله قبل الحصة. ملفات الحصة موجودة على الجنب لو محتاجها.</p>' +
+    '</div>';
   }
-  if (hand || book) {
-    html += '<section class="t-card watch-side"><h3 style="margin:0 0 10px">ملفات الحصة</h3><div class="lc-files">' +
-      (hand ? '<a class="lc-file" href="' + esc(hand.url || hand.dataUrl) + '" target="_blank" rel="noopener"><b>ورقة الحصة</b><span>' + esc(hand.name || 'افتح الملف') + '</span></a>' : '') +
-      (book ? '<a class="lc-file" href="' + esc(book.url || book.dataUrl) + '" target="_blank" rel="noopener"><b>الكتاب / المذكرة</b><span>' + esc(book.name || 'افتح الملف') + '</span></a>' : '') +
-    '</div></section>';
-  }
+  html += '<section class="watch-media"><div class="watch-stage">' + stage + '</div>' +
+    (isFile ? noteBox('الفيديو بيتبث من مكانه على النت، محتاج اتصال عشان يتفرج. مفيش تحميل أوفلاين في النسخة دي.') : '') +
+  '</section>';
+
+  html += '<aside class="watch-side">' +
+    '<h3>تفاصيل الحصة</h3>' +
+    '<dl class="watch-facts">' +
+      '<div><dt>الميعاد</dt><dd>' + esc(when(l.startsAt)) + '</dd></div>' +
+      '<div><dt>المدة</dt><dd>' + esc(String(l.duration || 60)) + ' دقيقة</dd></div>' +
+      (tch ? '<div><dt>المدرس</dt><dd>' + esc(tch.name) + '</dd></div>' : '') +
+      '<div><dt>حضورك</dt><dd>' + esc(attWord) + '</dd></div>' +
+    '</dl>' +
+    (filesHtml ? '<h3 class="watch-side-h">ملفات الحصة</h3><div class="lc-files">' + filesHtml + '</div>' : '') +
+  '</aside>';
+
   return '<div class="watch-grid">' + html + '</div>';
 }
 
