@@ -6976,8 +6976,12 @@ function sHome(s) {
     '<section class="t-card teacher-strip">' +
     avaImg(t ? t.photo : '', t ? t.name : '', 'lg') +
     '<div class="grow"><b>' + esc(t ? t.name : '') + '</b>' +
-    '<p>' + esc(t ? t.subject + ' · ' + t.stage : '') + '</p></div>' +
-    (String(t && t.phone || '').replace(/\D/g, '') ? '<a class="btn btn-glass btn-sm" href="https://wa.me/' + String(t.phone).replace(/\D/g, '') + '" target="_blank" rel="noopener">واتساب المدرس</a>' : '') + '</section>';
+    '<p>' + esc(t ? t.subject + ' · ' + t.stage : '') + '</p>' +
+    '<p class="strip-meta">' + (next ? 'أقرب حصة: <b>' + esc(next.title) + '</b> · ' + esc(when(next.startsAt)) : 'مفيش حصة جاية لسه') +
+    (t && t.slug ? ' · <a href="#/t/' + esc(t.slug) + '">صفحة المدرس</a>' : '') + '</p></div>' +
+    '<div class="strip-acts">' +
+    (String(t && t.phone || '').replace(/\D/g, '') ? '<a class="btn btn-glass btn-sm" href="https://wa.me/' + String(t.phone).replace(/\D/g, '') + '" target="_blank" rel="noopener">واتساب</a>' : '') +
+    (t && t.slug ? '<a class="btn btn-solid btn-sm" href="#/t/' + esc(t.slug) + '">صفحة المدرس</a>' : '') + '</div></section>';
 
   var myCerts = (db.certs || []).filter(function (c) { return c.studentId === s.id; }).sort(function (a, b) { return byDate(b.at, a.at); });
   if (myCerts.length) {

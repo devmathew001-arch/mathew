@@ -3141,3 +3141,14 @@ html body #app-tabs .tab.on{color:#fff!important;background:linear-gradient(135d
   html body.s-shell .app-main > .teacher-strip{grid-column:1/-1!important;flex-direction:row!important;align-items:center!important}
   html body.s-shell .app-main > .teacher-strip .grow{width:auto!important}
 }
+
+/* ---- v4 mobile: kill the empty band, one-line hero title, richer teacher strip ---- */
+@media (max-width:430px){
+  html body.s-shell .app-main{padding-top:58px!important}
+  html body.s-shell .s-hero{margin-top:0!important}
+  html body.s-shell .s-hero h1,.s-hero h1{font-size:20px!important;line-height:1.35!important;white-space:nowrap}
+}
+.teacher-strip .strip-meta{margin:6px 0 0;font-size:.8rem;color:#5A6B8C}
+.teacher-strip .strip-meta a{color:#2F6BFF;text-decoration:none}
+.teacher-strip .strip-acts{display:flex;gap:8px;flex-shrink:0}
+@media (max-width:700px){.teacher-strip{flex-wrap:wrap}.teacher-strip .strip-acts{width:100%}.teacher-strip .strip-acts .btn{flex:1}}
