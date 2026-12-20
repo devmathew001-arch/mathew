@@ -3152,3 +3152,32 @@ html body #app-tabs .tab.on{color:#fff!important;background:linear-gradient(135d
 .teacher-strip .strip-meta a{color:#2F6BFF;text-decoration:none}
 .teacher-strip .strip-acts{display:flex;gap:8px;flex-shrink:0}
 @media (max-width:700px){.teacher-strip{flex-wrap:wrap}.teacher-strip .strip-acts{width:100%}.teacher-strip .strip-acts .btn{flex:1}}
+
+/* ---- v5 top bar: one bar for both shells ---- */
+html body .app-top{display:flex!important;align-items:center!important;gap:12px!important;min-height:62px!important;height:auto!important;padding:9px 16px!important;background:rgba(255,255,255,.94)!important;border-bottom:1px solid #E8EEF7!important;box-shadow:0 10px 24px -22px rgba(15,35,80,.5)!important}
+html body .app-top .brand .brand-mark{width:30px!important;height:30px!important;border-radius:9px!important}
+html body .app-top .tb-brand{font-size:0!important}
+html body .app-top .who{display:flex!important;align-items:center!important;gap:10px!important;min-width:0!important;flex:0 1 auto!important;padding:0!important;border:0!important;background:transparent!important}
+html body .app-top .who .txt{min-width:0!important;display:block!important}
+html body .app-top .who b{display:block!important;font-size:.95rem!important;font-weight:700!important;color:#101B33!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;line-height:1.3!important}
+html body .app-top .who span{display:block!important;font-size:.72rem!important;color:#6C7C9C!important;white-space:nowrap!important;line-height:1.3!important;margin-top:1px!important}
+html body .app-top .who img,html body .app-top .who .avatar-ini{width:38px!important;height:38px!important;border-radius:50%!important;flex:0 0 38px!important;object-fit:cover!important}
+html body .app-top .avatar-ini{display:grid!important;place-items:center!important;background:linear-gradient(135deg,#2F6BFF,#7B5BFF)!important;color:#fff!important;font-weight:700!important;font-size:.92rem!important;box-shadow:0 0 0 2px #fff,0 0 0 3.5px #DCE7FF!important}
+html body .app-top .who img{box-shadow:0 0 0 2px #fff,0 0 0 3.5px #DCE7FF!important}
+html body .app-top .tb-cluster{display:flex!important;align-items:center!important;gap:3px!important;margin-inline-start:auto!important;padding:4px!important;border:1px solid #E8EEF7!important;border-radius:15px!important;background:#F5F8FD!important;flex:0 0 auto!important}
+html body .app-top .tb-cluster > *{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:11px!important;height:34px!important;min-width:34px!important;padding:0 9px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;color:#44557A!important;font-size:.8rem!important}
+html body .app-top .tb-cluster > *:hover{background:#E9F0FF!important;color:#2F6BFF!important}
+html body .app-top .tb-cluster .acct{border:0!important;background:transparent!important;padding:0!important;display:inline-flex!important;align-items:center!important;gap:0!important;margin:0!important}
+html body .app-top .tb-cluster .acct-btn{background:linear-gradient(135deg,#2F6BFF,#6E5BFF)!important;color:#fff!important;font-weight:600!important;border-radius:11px!important;padding:0 12px!important}
+html body .app-top .tb-cluster .acct-btn:hover{filter:brightness(1.06)!important}
+html body .app-top .tb-cluster .acct-ic{width:16px!important;height:16px!important}
+html body .app-top .tb-cluster .acct-mail{display:none!important}
+@media (max-width:520px){
+  html body .app-top{gap:9px!important;padding:7px 10px!important;min-height:58px!important}
+  html body .app-top .who span{display:none!important}
+  html body .app-top .who b{font-size:.9rem!important;max-width:none!important}
+  html body .app-top .tb-cluster .lc-lbl{display:none!important}
+  html body .app-top .tb-cluster .acct-lbl{display:none!important}
+  html body .app-top .tb-cluster .acct-btn{width:34px!important;min-width:34px!important;padding:0!important}
+  html body .app-top .tb-cluster > *{min-width:32px!important;padding:0 7px!important}
+}

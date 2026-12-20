@@ -1191,13 +1191,14 @@ function accountChip(t) {
   if (sess && sess.role === 'staff') {
     return '<div class="acct">' +
       '<span class="acct-who" title="' + esc((SB && SB.email) || '') + '">' + esc(sess.staffName || '') + ' · ' + esc(staffRoleLabel(sess.staffRole)) + '</span>' +
-      '<button type="button" class="btn btn-glass btn-sm" data-act="switch-account">خروج</button>' +
+      '<button type="button" class="btn btn-glass btn-sm acct-btn" data-act="switch-account"><span class="acct-lbl">خروج</span></button>' +
     '</div>';
   }
   var mail = (SB && SB.email) || (t && t.email) || '';
   return '<div class="acct">' +
-    (mail ? '<span class="acct-mail" dir="ltr" title="' + esc(mail) + '">' + esc(mail) + '</span>' : '') +
-    '<button type="button" class="btn btn-glass btn-sm" data-act="switch-account">تغيير الحساب</button>' +
+    '<button type="button" class="btn btn-glass btn-sm acct-btn" data-act="switch-account" title="تغيير الحساب">' +
+      '<svg class="acct-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7h4v4"/><path d="M19 7l-6 6"/><path d="M11 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5"/></svg>' +
+      '<span class="acct-lbl">تغيير الحساب</span></button>' +
   '</div>';
 }
 
@@ -3496,13 +3497,14 @@ function drawTeacherShell(tab) {
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4zM10 5v14"/></svg></button>' +
     '<a class="brand tb-brand" href="#/teacher/overview" aria-label="سهلها لي"><img class="brand-mark" src="../assets/logo-256.png" alt="" /></a>' +
     '<div class="spacer"></div>' +
+    '<span class="tb-cluster">' +
     '<button type="button" class="link-chip" data-act="copy-link" title="انسخ لينك صفحتك">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a4 4 0 0 0 6 .5l2-2a4 4 0 0 0-5.6-5.6l-1 1"/><path d="M14 11a4 4 0 0 0-6-.5l-2 2A4 4 0 0 0 11.6 18l1-1"/></svg>' +
-      'لينك صفحتك' +
+      '<span class="lc-lbl">لينك صفحتك</span>' +
     '</button>' +
     '<button type="button" class="tb-btn" data-act="notify" aria-label="الإشعارات">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a6 6 0 0 0-6 6v4l-2 3h16l-2-3v-4a6 6 0 0 0-6-6zM10 20a2 2 0 0 0 4 0"/></svg></button>' +
-    accountChip(t)
+    accountChip(t) + '</span>'
   );
   var navHtml = T_NAV.map(function (grp) {
     var items = grp.items.filter(function (x) { return staffAllowed(x[0]); }).map(function (x) {
@@ -6757,7 +6759,7 @@ function drawStudentShell(tab) {
   setTop(
     '<a class="brand" href="#/student/home" aria-label="سهلها لي"><img class="brand-mark" src="../assets/logo-256.png" alt="" /></a>' +
     '<div class="who">' + (s.photo ? '<img src="' + esc(s.photo) + '" alt="" />' : avatarInitials(s.name)) + '<div class="txt"><b>' + esc(s.name) + '</b><span>طالب' + (t ? ' · ' + esc(t.subject) : '') + '</span></div></div>' +
-    '<div class="spacer"></div>' +
+    '<div class="spacer"></div><span class="tb-cluster">' +
     (function () {
       var un = notifUnread(s);
       return '<button type="button" class="btn btn-glass btn-sm ntf-btn" data-act="s-notifs" aria-label="الإشعارات">' +
@@ -6765,7 +6767,7 @@ function drawStudentShell(tab) {
         (un ? '<i class="ntf-dot">' + (un > 9 ? '9+' : un) + '</i>' : '') + '</button>';
     })() +
     themeBtn() +
-    accountChip(s)
+    accountChip(s) + '</span>'
   );
   /* five destinations on the bar, the rest behind «المزيد»: eight buttons on a
      phone is what made it feel crowded */
