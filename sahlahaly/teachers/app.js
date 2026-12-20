@@ -7483,14 +7483,11 @@ function sProfile(s) {
       '<div class="s-li-main"><b>' + esc(t ? t.name : '—') + '</b>' +
         '<span>' + esc(t ? ((t.subject || '') + (t.stage ? ' · ' + t.stage : '')) : '') + '</span></div>' +
     '</div>' +
+    '<div class="col-row"><span>مرحلتي</span><b>' +
+      esc(studentGroupIds(s).map(function (id) { var g = getGroup(id); return g ? g.name : ''; }).filter(Boolean).join('، ') || s.grade || '—') +
+    '</b></div>' +
     (t && String(t.phone || '').replace(/\D/g, '') ? '<a class="btn btn-glass btn-sm" style="width:100%;margin-top:6px" href="https://wa.me/' + String(t.phone).replace(/\D/g, '') + '" target="_blank" rel="noopener">كلّمه على واتساب</a>' : '') +
     (t && t.slug ? '<a class="btn btn-glass btn-sm" style="width:100%;margin-top:8px" href="#/t/' + esc(t.slug) + '">صفحة المدرس</a>' : '') +
-  '</section>' +
-  '<section class="s-panel">' +
-    '<div class="s-panel-head"><h3>مرحلتي</h3></div>' +
-    (studentGroupIds(s).length
-      ? '<div class="s-li-chips">' + studentGroupIds(s).map(function (id) { var g = getGroup(id); return g ? '<span class="s-tag">' + esc(g.name) + '</span>' : ''; }).join('') + '</div>'
-      : '<p class="muted-line">مفيش مرحلة لسه.</p>') +
   '</section>' +
   '<section class="s-panel">' +
     '<div class="s-panel-head"><h3>حضوري</h3>' + (attRows.length ? '<span class="s-docs-count">' + attRows.length + '</span>' : '') + '</div>' +
