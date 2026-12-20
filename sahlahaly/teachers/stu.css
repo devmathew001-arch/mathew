@@ -587,3 +587,13 @@ html body.app-body.s-shell .watch-head .back-link{order:0 !important}
   html body.app-body.s-shell .watch-media,
   html body.app-body.s-shell .watch-side{grid-column:1 / -1 !important}
 }
+
+/* ---------- v23: lesson view header spans the full width ---------- */
+html body.app-body.s-shell .watch-grid > .watch-head{grid-column:1 / span 2 !important;width:100% !important}
+html body.app-body.s-shell .watch-grid > .watch-media{grid-column:1 / span 1 !important}
+html body.app-body.s-shell .watch-grid > .watch-side{grid-column:2 / span 1 !important}
+@media (max-width:900px){
+  html body.app-body.s-shell .watch-grid > .watch-head,
+  html body.app-body.s-shell .watch-grid > .watch-media,
+  html body.app-body.s-shell .watch-grid > .watch-side{grid-column:1 / span 2 !important}
+}
