@@ -7352,13 +7352,13 @@ function sAttendancePage(s) {
   return '<section class="s-panel">' +
     '<div class="s-panel-head"><h3>حضوري</h3><span class="s-docs-count">' + rows.length + ' حصة</span></div>' +
     '<div class="s-sum">' +
-      '<div class="s-sum-main"><b>' + f.attPct + '%</b><span>نسبة الحضور</span>' +
-        '<i class="s-bar"><u style="width:' + Math.max(3, f.attPct) + '%"></u></i></div>' +
+      '<div class="s-sum-main"><b>' + f.attPct + '%</b><span>نسبة الحضور</span></div>' +
       '<div class="s-sum-cells">' +
         '<div><b>' + present + '</b><span>حاضر</span></div>' +
         '<div><b>' + late + '</b><span>متأخر</span></div>' +
         '<div><b>' + absent + '</b><span>غايب</span></div>' +
       '</div>' +
+      '<i class="s-bar"><u style="width:' + Math.max(3, f.attPct) + '%"></u></i>' +
     '</div>' +
     '<div class="s-list">' + items.join('') + '</div>' +
   '</section>';
@@ -7391,13 +7391,13 @@ function sGrades(s, heading, whoWord) {
   return '<section class="s-panel">' +
     '<div class="s-panel-head"><h3>' + esc(heading || 'درجاتي') + '</h3><span class="s-docs-count">' + rows.length + ' نتيجة</span></div>' +
     '<div class="s-sum">' +
-      '<div class="s-sum-main"><b>' + got + '<i>/' + max + '</i></b><span>إجمالي ' + esc(word) + '</span>' +
-        '<i class="s-bar"><u style="width:' + Math.max(3, pct) + '%"></u></i></div>' +
+      '<div class="s-sum-main"><b>' + got + '<i>/' + max + '</i></b><span>إجمالي ' + esc(word) + '</span></div>' +
       '<div class="s-sum-cells">' +
         '<div><b>' + autoGot + (autoMax ? '<i>/' + autoMax + '</i>' : '') + '</b><span>موضوعي</span></div>' +
         '<div><b>' + (teachMax ? teachGot + '<i>/' + teachMax + '</i>' : '—') + '</b><span>مقالي</span></div>' +
         '<div><b>' + pct + '%</b><span>النسبة</span></div>' +
       '</div>' +
+      '<i class="s-bar"><u style="width:' + Math.max(3, pct) + '%"></u></i>' +
     '</div>' +
     '<div class="s-list">' + rows.join('') + '</div>' +
   '</section>' + noteBox('الدرجة بتيجي من المدرس: الموضوعي بيتصحح لوحده، والمقالي المدرس بيحطه.');

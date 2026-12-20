@@ -764,3 +764,16 @@ html body.app-body.s-shell .att-row:first-of-type{border-top:0 !important}
   html body.app-body.s-shell .res-score{width:96px !important;height:96px !important}
   html body.app-body.s-shell .res-split{justify-content:center !important}
 }
+
+/* ---------- v31: header no longer overflows left; summary bar spans; quiet empties ---------- */
+html body.app-body.s-shell .app-top{
+  width:auto !important;max-width:none !important;display:block !important;box-sizing:border-box !important;
+}
+html body.app-body.s-shell .s-sum .s-bar{grid-column:1 / -1 !important;margin-top:0 !important}
+html body.app-body.s-shell .s-sum{align-items:stretch !important}
+html body.app-body.s-shell .s-panel > .empty{
+  border:0 !important;background:transparent !important;padding:6px 2px !important;
+  display:flex !important;flex-direction:column !important;gap:3px !important;text-align:start !important;align-items:flex-start !important;
+}
+html body.app-body.s-shell .s-panel > .empty b{font-size:.92rem !important;color:var(--s-ink-2) !important;font-weight:700 !important}
+html body.app-body.s-shell .s-panel > .empty{font-size:.84rem !important;color:var(--s-mut) !important;line-height:1.6 !important}
