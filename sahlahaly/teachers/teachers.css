@@ -3132,3 +3132,12 @@ body.s-shell{background:radial-gradient(120% 90% at 0% 0,#F3F0FF 0%,#F7F9FE 42%,
 body.s-shell .t-card{border-color:#EAEFF9}
 body.s-shell .review-card{background:linear-gradient(180deg,#FFFFFF,#FAFBFF)}
 .rate-star.on span,.rate-show{color:#F5A623}
+
+/* ---- v3 light: mobile tab bar + balanced student home ---- */
+html body #app-tabs{background:rgba(255,255,255,.97)!important;border-top:1px solid #E8EEF7!important;box-shadow:0 -10px 26px -20px rgba(15,35,80,.45)!important;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+html body #app-tabs .tab{color:#5A6B8C!important;border:1px solid transparent!important}
+html body #app-tabs .tab.on{color:#fff!important;background:linear-gradient(135deg,#2F6BFF,#7B5BFF)!important;border-color:transparent!important;box-shadow:0 8px 18px -10px rgba(47,107,255,.6)}
+@media (min-width:1024px){
+  html body.s-shell .app-main > .teacher-strip{grid-column:1/-1!important;flex-direction:row!important;align-items:center!important}
+  html body.s-shell .app-main > .teacher-strip .grow{width:auto!important}
+}
