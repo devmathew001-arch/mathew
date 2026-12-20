@@ -576,3 +576,14 @@ html body.app-body.s-shell .watch-facts dd{margin:0 !important;font-size:.88rem 
   html body.app-body.s-shell .watch-stage{aspect-ratio:4 / 3 !important}
   html body.app-body.s-shell .watch-side{padding:16px !important;border-radius:18px !important}
 }
+
+/* ---------- v22: force lesson view layout ---------- */
+html body.app-body.s-shell .watch-head{display:block !important}
+html body.app-body.s-shell .watch-media{display:block !important;grid-column:1 / 2 !important}
+html body.app-body.s-shell .watch-side{display:block !important;grid-column:2 / 3 !important}
+html body.app-body.s-shell .watch-stage{width:100% !important;display:grid !important;place-items:center !important}
+html body.app-body.s-shell .watch-head .back-link{order:0 !important}
+@media (max-width:900px){
+  html body.app-body.s-shell .watch-media,
+  html body.app-body.s-shell .watch-side{grid-column:1 / -1 !important}
+}
