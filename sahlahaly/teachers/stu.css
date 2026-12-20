@@ -383,3 +383,6 @@ html body.s-shell #app-tabs.tabs{
     box-shadow:none !important;
   }
 }
+
+/* --- v3: the old canvas was a fixed gradient painted on body::before --- */
+html body.s-shell::before,html body.s-shell::after{display:none !important;content:none !important;background:none !important}
