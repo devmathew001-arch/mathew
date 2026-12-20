@@ -3182,3 +3182,7 @@ html body .app-top .tb-cluster .acct-mail{display:none!important}
   html body .app-top .tb-cluster > *{min-width:32px!important;padding:0 7px!important}
 }
 @media (max-width:520px){html body .app-top .tb-nav-toggle{display:none!important}html body .app-top .brand.tb-brand{display:flex!important;width:30px!important}}
+
+/* the signed-in shell must not keep the login card that rendered before hydration:
+   it sat behind the page and its footer circle floated over the bottom nav */
+html body.s-shell .app-main > .pva,html body.s-shell .app-main > .pva-card{display:none!important}
