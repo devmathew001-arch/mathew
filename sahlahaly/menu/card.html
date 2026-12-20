@@ -1,20 +1,323 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-theme="dark">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>كارت الولاء</title>
-<meta name="theme-color" content="#0a0a0f">
+<meta name="theme-color" content="#f6f4fb">
+<link rel="icon" href="https://sahlahaly.com/assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://jnyyjbezwmmliosktxsa.supabase.co" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&family=Manrope:wght@300;400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="./assets/menu.css?v=54">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Manrope:wght@600;700;800&display=swap">
+<style>
+  :root{
+    --ink:#161320; --ink-2:#3b3550; --muted:#8b86a3;
+    --violet:#7c5cff; --blue:#4c7dff; --pink:#ff5ea8;
+    --brand:linear-gradient(120deg,var(--violet),var(--blue) 55%,var(--pink));
+    --glass:rgba(255,255,255,.86); --line:rgba(20,16,40,.08);
+    --pad:20px; --r:26px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Cairo",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:
+      radial-gradient(120% 60% at 85% -10%,rgba(124,92,255,.20),transparent 60%),
+      radial-gradient(100% 55% at 0% 0%,rgba(255,94,168,.16),transparent 55%),
+      #f6f4fb;
+    color:var(--ink); min-height:100dvh;
+  }
+  .page{max-width:560px;margin-inline:auto;padding:0 0 34px}
+
+  /* cover, with the restaurant name fully readable above the card */
+  .cover{position:relative;height:210px;border-end-start-radius:30px;border-end-end-radius:30px;overflow:hidden;background:#2a2438}
+  .cover img{width:100%;height:100%;object-fit:cover;display:block}
+  .cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,8,20,.55),rgba(10,8,20,.15) 45%,rgba(10,8,20,.75))}
+  .cover .who{position:absolute;inset-block-end:46px;inset-inline:var(--pad);z-index:2;display:flex;align-items:center;gap:12px}
+  .cover .logo{width:56px;height:56px;border-radius:18px;background:#fff;overflow:hidden;display:grid;place-items:center;
+    font-weight:900;font-size:22px;color:var(--violet);box-shadow:0 8px 24px -12px rgba(0,0,0,.6);flex:none}
+  .cover .logo img{width:100%;height:100%;object-fit:cover}
+  .cover h1{margin:0;font-size:23px;font-weight:800;color:#fff;line-height:1.2;letter-spacing:-.01em}
+  .cover p{margin:2px 0 0;font-size:12.5px;color:rgba(255,255,255,.82);font-weight:600}
+
+  /* the card itself: white glass, generous */
+  .card{
+    margin:-26px var(--pad) 0;position:relative;z-index:3;
+    background:var(--glass);backdrop-filter:blur(18px);
+    border:1px solid rgba(255,255,255,.9);
+    border-radius:var(--r);box-shadow:0 30px 60px -34px rgba(40,20,90,.45);
+    padding:22px;
+  }
+  .card .top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .card .name{font-size:20px;font-weight:800;letter-spacing:-.01em}
+  .card .sub{font-size:12.5px;color:var(--muted);font-weight:600;margin-block-start:3px}
+  .level{font-size:11.5px;font-weight:800;padding:6px 12px;border-radius:99px;color:#fff;background:var(--brand)}
+
+  .stamps{display:flex;flex-wrap:wrap;gap:8px;margin-block:20px 6px;justify-content:center}
+  .stamps i{width:31px;height:31px;border-radius:50%;display:block;
+    background:#fff;box-shadow:inset 0 0 0 1.5px rgba(20,16,40,.13)}
+  .stamps i.on{background:var(--brand);box-shadow:0 8px 18px -10px rgba(124,92,255,.95),inset 0 0 0 0 transparent;
+    position:relative}
+  .stamps i.on::after{content:"";position:absolute;inset:0;border-radius:50%;
+    background:radial-gradient(60% 60% at 50% 30%,rgba(255,255,255,.55),transparent 70%)}
+  .stamps-note{text-align:center;font-size:13px;font-weight:700;color:var(--ink-2);margin-block-start:10px}
+  .stamps-note b{color:var(--violet)}
+
+  .lines{margin-block-start:20px;border-block-start:1px solid var(--line);padding-block-start:16px;display:flex;flex-direction:column;gap:12px}
+  .line{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  .line .k{font-size:12.5px;color:var(--muted);font-weight:700}
+  .line .v{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
+  .line .v.small{font-size:15px}
+
+  /* the QR block: the code, then a number you can actually read */
+  .qrblock{margin-block-start:22px;text-align:center}
+  .qrbox{display:inline-grid;place-items:center;background:#fff;border-radius:22px;padding:14px;
+    box-shadow:0 18px 40px -26px rgba(40,20,90,.55),inset 0 0 0 1px var(--line)}
+  .qrbox canvas,.qrbox img{display:block;width:210px;height:210px}
+  .member{margin-block-start:14px}
+  .member .lab{font-size:11.5px;font-weight:800;color:var(--muted);letter-spacing:.04em}
+  .member .num{margin-block-start:4px;font-family:"Manrope",monospace;font-size:20px;font-weight:800;letter-spacing:.06em;direction:ltr}
+  .member .hint{font-size:12px;color:var(--muted);margin-block-start:6px}
+
+  .actions{display:flex;gap:10px;margin-block-start:22px}
+  .btn{flex:1;height:52px;border:0;border-radius:16px;font:inherit;font-size:15px;font-weight:800;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+  .btn.primary{background:var(--brand);color:#fff;box-shadow:0 16px 30px -18px rgba(124,92,255,.9)}
+  .btn.ghost{background:rgba(20,16,40,.05);color:var(--ink-2)}
+
+  .rewards{margin:18px var(--pad) 0}
+  .rewards h2{font-size:15px;margin:0 0 10px;color:var(--ink-2);font-weight:800}
+  .rw{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--glass);
+    border:1px solid rgba(255,255,255,.9);border-radius:18px;padding:14px 16px;margin-block-end:10px;
+    box-shadow:0 16px 34px -30px rgba(40,20,90,.5)}
+  .rw .t{font-size:14.5px;font-weight:800}
+  .rw .c{font-size:12px;color:var(--muted);font-weight:700;margin-block-start:2px}
+  .rw .p{font-size:12.5px;font-weight:800;color:var(--violet);white-space:nowrap}
+
+  /* the screen a guest gets with no card: a join card, never a dead message */
+  .nocard .card{margin:26px var(--pad) 0}
+  .nocard .nt{font-size:23px;font-weight:900;margin:0;letter-spacing:-.01em}
+  .nocard .nd{font-size:13.5px;color:var(--muted);font-weight:700;margin:8px 0 0;line-height:1.75}
+  .nocard .lead{margin:0 var(--pad) 0;font-size:12.5px;font-weight:800;color:var(--muted);letter-spacing:.02em}
+  .field{margin-block-start:14px}
+  .field label{display:block;font-size:12.5px;font-weight:800;color:var(--muted);margin-block-end:6px}
+  .field input{width:100%;height:52px;border-radius:16px;border:1px solid var(--line);background:#fff;
+    font:inherit;font-size:16px;font-weight:700;padding:0 14px;color:var(--ink)}
+  .field input:focus{outline:2px solid rgba(124,92,255,.45);border-color:transparent}
+  .nocard .btn{margin-block-start:14px;width:100%}
+  .err{color:#e0356b;font-size:13px;font-weight:800;margin:12px 0 0}
+  .mine{margin:22px var(--pad) 0}
+  .mine a{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--glass);
+    border:1px solid rgba(255,255,255,.9);border-radius:18px;padding:16px;margin-block-end:10px;
+    text-decoration:none;color:var(--ink);font-weight:800;font-size:14.5px;
+    box-shadow:0 16px 34px -30px rgba(40,20,90,.5)}
+  .mine a span{color:var(--muted);font-size:12px;font-weight:700}
+  .msg{margin:26px var(--pad);text-align:center;color:var(--muted);font-size:14px;font-weight:600;line-height:1.7}
+  .skel{height:220px;margin:26px var(--pad);border-radius:var(--r);background:linear-gradient(90deg,rgba(255,255,255,.7),rgba(240,238,250,.9),rgba(255,255,255,.7));background-size:400% 100%;animation:sh 1.4s infinite}
+  @keyframes sh{0%{background-position:100% 0}100%{background-position:-100% 0}}
+</style>
 </head>
 <body>
-<div id="app" class="wrap" style="padding-block:30px"></div>
-<div class="toasts"></div>
+<div class="page" id="page">
+  <div class="skel"></div>
+</div>
+
+<script>
+const CFG = { url: 'https://jnyyjbezwmmliosktxsa.supabase.co', key: 'sb_publishable_CmWy0qDoU250H_OjFwJJjw_uMQDqF6J' };
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = (n) => Number(n || 0).toLocaleString('en-US');
+
+function tokenFromUrl() {
+  const h = location.hash || '';
+  const m = h.match(/\/c\/([^/?#]+)/);
+  if (m) return decodeURIComponent(m[1]);
+  const q = new URLSearchParams(location.search);
+  return q.get('c') || q.get('token') || '';
+}
+
+async function rpc(fn, args) {
+  const r = await fetch(CFG.url + '/rest/v1/rpc/' + fn, {
+    method: 'POST',
+    headers: { apikey: CFG.key, Authorization: 'Bearer ' + CFG.key, 'Content-Type': 'application/json', 'Content-Profile': 'menu' },
+    body: JSON.stringify(args)
+  });
+  return { ok: r.ok, body: await r.json().catch(() => null) };
+}
+
+function render(data) {
+  const c = data.card || {}, cu = data.customer || {}, rest = data.restaurant || {}, loy = data.loyalty || {};
+  const goal = Number(loy.stamp_goal || 8);
+  const stamps = Number(cu.stamps || 0);
+  const rewards = (data.rewards || []).filter((r) => r.is_active !== false);
+  const level = data.level || {};
+
+  $('#page').innerHTML = `
+    <div class="cover">
+      ${rest.cover_url ? `<img src="${esc(rest.cover_url)}" alt="">` : ''}
+      <div class="who">
+        ${rest.logo_url ? `<span class="logo"><img src="${esc(rest.logo_url)}" alt=""></span>` : ''}
+        <div>
+          <h1>${esc(rest.name_ar || '')}</h1>
+          <p>${esc(rest.tagline_ar || 'كارت الولاء')}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="top">
+        <div>
+          <div class="name">${esc(cu.name || '')}</div>
+        </div>
+        ${level.name_ar ? `<span class="level">${esc(level.name_ar)}</span>` : ''}
+      </div>
+
+      <div class="stamps">${Array.from({ length: Math.min(goal, 12) }).map((_, i) => `<i class="${i < stamps ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="stamps-note">${stamps >= goal
+        ? 'مبروك! عندك ' + num(stamps) + ' أختام — اطلب مكافأتك'
+        : 'فاضل <b>' + num(goal - stamps) + '</b> أختام على ' + esc(loy.stamp_reward_ar || 'مكافأتك')}</div>
+
+      <div class="lines">
+        <div class="line"><span class="k">النقاط</span><span class="v">${num(cu.points)}</span></div>
+        <div class="line"><span class="k">المطعم</span><span class="v small">${esc(rest.name_ar || '')}</span></div>
+      </div>
+
+      <div class="qrblock">
+        <div class="qrbox" id="qrbox"></div>
+        <div class="member">
+          <div class="lab">رقم العضوية</div>
+          <div class="num">${esc(cu.membership_no || '')}</div>
+          <div class="hint">الكاشير بيقرا الكود ده عشان يضيف ختم</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" id="copy">انسخ اللينك</button>
+        <a class="btn ghost" href="tel:${esc(String(rest.phone || '').replace(/[^\d+]/g, ''))}">كلّم المطعم</a>
+      </div>
+    </div>
+
+    ${rewards.length ? `<div class="rewards">
+      <h2>مكافآتك</h2>
+      ${rewards.slice(0, 4).map((r) => `<div class="rw">
+        <div><div class="t">${esc(r.name_ar || '')}</div><div class="c">${esc(r.description_ar || '')}</div></div>
+        <div class="p">${num(r.points_cost)} نقطة</div>
+      </div>`).join('')}
+    </div>` : ''}
+  `;
+
+  const box = $('#qrbox');
+  if (window.QRCode && box) new window.QRCode(box, { text: c.token || tokenFromUrl(), width: 210, height: 210, correctLevel: window.QRCode.CorrectLevel.M, colorDark: '#161320', colorLight: '#ffffff' });
+  $('#copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(location.href); $('#copy').textContent = 'اتنسخ'; }
+    catch { $('#copy').textContent = 'مش قادر أنسخ'; }
+  };
+}
+
+const LS = {
+  get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+  keys: () => { try { return Object.keys(localStorage); } catch (e) { return []; } }
+};
+
+/* the restaurant, when the link carries one: ?r=slug, or #/r/slug */
+function slugFromUrl() {
+  const q = new URLSearchParams(location.search);
+  const qs = q.get('r') || q.get('slug') || q.get('restaurant');
+  if (qs) return qs;
+  const m = (location.hash || '').match(/\/(?:r|s)\/([^/?#]+)/);
+  return m ? decodeURIComponent(m[1]) : '';
+}
+
+/* cards this phone already holds: the tap page stores card_<slug> */
+function savedCards() {
+  return LS.keys().filter((k) => k.indexOf('card_') === 0)
+    .map((k) => ({ slug: k.slice(5), token: LS.get(k) }))
+    .filter((c) => c.token);
+}
+
+/* No token, or a token that is gone: show the join card, never a dead end. */
+async function noCard(reason) {
+  const slug = slugFromUrl();
+  const mine = savedCards();
+  let rest = null;
+  if (slug) {
+    try {
+      const p = await rpc('public_site', { p_slug: slug });
+      if (p.ok && p.body && p.body.restaurant) rest = p.body.restaurant;
+    } catch (e) {}
+  }
+  const title = rest ? esc(rest.name_ar || '') : 'كارتي';
+  const sub = reason === 'invalid'
+    ? 'الكارت ده مش موجود. اعمل كارت جديد في ثانية.'
+    : 'اسمك ورقم موبايلك وبس، ونقاطك بتتجمع مع كل طلب.';
+
+  $('#page').innerHTML = `
+    <div class="nocard">
+      ${mine.length ? `<div class="mine">${mine.map((c) => `<a href="#/c/${encodeURIComponent(c.token)}">كارت ${esc(c.slug)}<span>افتح</span></a>`).join('')}</div>` : ''}
+      <div class="card">
+        <h1 class="nt">${title}</h1>
+        <p class="nd">${sub}</p>
+        ${slug ? `
+          <div class="field"><label for="jName">الاسم</label><input id="jName" autocomplete="name" placeholder="اسمك"></div>
+          <div class="field"><label for="jPhone">رقم الموبايل</label><input id="jPhone" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx"></div>
+          <p class="err" id="jErr" hidden></p>
+          <button class="btn primary" id="jGo" type="button">اعمل كارت المطعم</button>
+        ` : `
+          <a class="btn primary" href="https://sahlahaly.com/menu/">اختار مطعمك</a>
+        `}
+      </div>
+    </div>`;
+
+  if (!slug) return;
+  $('#jGo').onclick = async () => {
+    const name = ($('#jName').value || '').trim();
+    const phone = ($('#jPhone').value || '').trim();
+    const err = $('#jErr');
+    const bad = (m) => { err.hidden = false; err.textContent = m; };
+    if (name.length < 2) return bad('اكتب اسمك');
+    if (phone.replace(/\D/g, '').length < 8) return bad('رقم الموبايل مش مظبوط');
+    const btn = $('#jGo');
+    btn.disabled = true; btn.textContent = 'بنجهز كارتك…';
+    /* p_email keeps the call on the 5-arg overload */
+    const r = await rpc('join_loyalty', { p_slug: slug, p_name: name, p_phone: phone, p_birthday: null, p_email: null });
+    if (!r.ok || !r.body || r.body.ok === false) {
+      btn.disabled = false; btn.textContent = 'اعمل كارت المطعم';
+      return bad(r.body && r.body.error === 'loyalty_off'
+        ? 'المطعم مش مفعّل الكارت دلوقتي'
+        : 'مش قادرين نعمل الكارت، جرّب تاني');
+    }
+    LS.set('card_' + slug, r.body.token);
+    location.hash = '#/c/' + encodeURIComponent(r.body.token);
+    location.reload();
+  };
+}
+
+(async function boot() {
+  const token = tokenFromUrl();
+  if (!token) return noCard('missing');
+  const r = await rpc('card_by_token', { p_token: token });
+  if (!r.ok || !r.body || r.body.ok === false) return noCard('invalid');
+  /* card_by_token's restaurant has no cover/logo/tagline, so take those from
+     the public site payload the tap page already uses */
+  try {
+    const slug = (r.body.restaurant || {}).slug;
+    if (slug) {
+      const pub = await rpc('public_site', { p_slug: slug });
+      if (pub.ok && pub.body && pub.body.restaurant) {
+        const pr = pub.body.restaurant;
+        r.body.restaurant = Object.assign({}, r.body.restaurant, {
+          cover_url: pr.cover_url || (r.body.restaurant || {}).cover_url,
+          logo_url: pr.logo_url || (r.body.restaurant || {}).logo_url,
+          tagline_ar: pr.tagline_ar || '',
+          name_ar: pr.name_ar || (r.body.restaurant || {}).name_ar
+        });
+      }
+    }
+  } catch (e) { /* cover is decoration; the card still works without it */ }
+  render(r.body);
+})();
+</script>
 <script src="./assets/vendor/qrcode.min.js"></script>
-<script type="module" src="./assets/card.js?v=54"></script>
 </body>
 </html>
