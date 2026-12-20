@@ -527,3 +527,8 @@ html body.app-body.s-shell .lesson-card .lc-progress:has(> i[style*="width: 0%"]
   html body.app-body.s-shell .review-card .review-form{max-width:none !important}
   html body.app-body.s-shell .review-card .review-copy h3{font-size:1.12rem !important}
 }
+
+/* ---------- v20: lessons vertical rhythm ---------- */
+html body.app-body.s-shell .s-lessons{gap:10px !important}
+html body.app-body.s-shell .s-lessons > section.t-card:not(.s-toolbar) > .card-head{margin:0 2px 2px !important}
+html body.app-body.s-shell .t-card.s-toolbar{margin-bottom:0 !important}
