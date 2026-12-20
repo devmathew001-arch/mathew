@@ -812,3 +812,10 @@ html body.app-body.s-shell .q-head{justify-content:flex-start !important;gap:10p
 html body.app-body.s-shell .q-block{display:flex !important;flex-direction:column !important;gap:4px !important}
 html body.app-body.s-shell .q-block .q-text{margin:0 !important}
 html body.app-body.s-shell .q-block .q-answer{margin:2px 0 0 !important}
+
+/* ---------- v39: option rows are a line, not a 70px block ---------- */
+html body.app-body.s-shell .take-opt input[type="radio"],
+html body.app-body.s-shell .take-opt input[type="checkbox"]{
+  min-height:0 !important;height:18px !important;width:18px !important;flex:0 0 18px !important;
+}
+html body.app-body.s-shell .take-opt{min-height:0 !important;margin-top:0 !important;margin-bottom:8px !important}
