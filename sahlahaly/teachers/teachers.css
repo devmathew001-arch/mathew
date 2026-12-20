@@ -3073,3 +3073,62 @@ body.s-shell #app > section.t-card,body.app-body #app > section.t-card{height:au
   .app-top .acct .btn{padding:8px 10px;font-size:.7rem}
   .app-top .link-chip{padding:0 10px;font-size:.7rem}
 }
+
+/* ============ v2 light brand shell: teacher dashboard + student portal ============
+   same palette as the teacher page and the login: white surfaces, one blue-violet
+   accent, soft grey lines, nothing dark. look only — no layout or behaviour change. */
+body{background:radial-gradient(120% 90% at 100% 0,#EEF4FF 0%,#F7F9FE 38%,#FBFCFE 100%) fixed!important;color:#131C2B}
+.app-top{background:rgba(255,255,255,.92)!important;border-bottom:1px solid #E8EEF7!important;box-shadow:0 1px 2px rgba(16,32,64,.04)}
+/* cards */
+.t-card,.card,.page-fill{background:#fff;border:1px solid #E8EEF7;border-radius:18px;box-shadow:0 1px 2px rgba(16,32,64,.04),0 12px 28px -22px rgba(16,32,64,.28)}
+.t-card{padding:18px}
+.card-head h3,.card-head h2{font-size:1.02rem;font-weight:800;color:#131C2B}
+.card-sub,.muted-line,.fhint{color:#6B7787}
+.pg-head{margin-bottom:20px}
+.pg-head-t h1{font-size:1.5rem;font-weight:800;letter-spacing:-.2px;color:#131C2B}
+.pg-head-t p{color:#6B7787;font-size:.86rem;margin:4px 0 0}
+/* buttons */
+.btn{border-radius:12px;font-weight:700;transition:background .15s,border-color .15s,transform .1s}
+.btn:active{transform:translateY(1px)}
+.btn-solid{background:linear-gradient(180deg,#3F7BFF,#2F6BFF);border:0;color:#fff;box-shadow:0 6px 16px -8px rgba(47,107,255,.7)}
+.btn-solid:hover{background:linear-gradient(180deg,#3773FF,#255FEF)}
+.btn-glass{background:#F3F6FC;border:1px solid #E4EBF6;color:#2B3A50}
+.btn-glass:hover{background:#EAF1FB}
+/* pills + states */
+.pill{border-radius:999px;font-weight:700;font-size:.72rem;padding:4px 10px;background:#F1F5FB;color:#4A5A72;border:1px solid #E6EDF7}
+.pill.ok{background:#E9F8F0;color:#137A4B;border-color:#C8EEDB}
+.pill.warn{background:#FFF6E6;color:#8A5B00;border-color:#F6E3BE}
+.pill.bad{background:#FDECEC;color:#A52020;border-color:#F6CFCF}
+.pill.ghost{background:#F7F9FC;color:#7A8699}
+/* rows, tables, lists */
+.row-item,.att-row,.ask-row{border:1px solid #EDF2F9;border-radius:14px;background:#fff;padding:12px 14px}
+.row-item+.row-item,.att-row+.att-row{margin-top:8px}
+.row-item h4{font-size:.94rem;font-weight:700;color:#16202F}
+.row-item p,.att-row p{color:#6B7787;font-size:.8rem}
+.t-split{gap:16px}
+.stats{gap:12px}
+.stat,.s4{background:linear-gradient(180deg,#F7FAFF,#FFFFFF);border:1px solid #E8EEF7;border-radius:16px;padding:14px}
+.stat b,.s4 b{font-size:1.35rem;font-weight:800;color:#131C2B}
+.stat span,.s4 span{color:#6B7787;font-size:.76rem}
+/* forms */
+.inp,textarea.inp,select.inp{background:#F8FAFD;border:1px solid #E2E9F4;border-radius:12px;color:#16202F}
+.inp:focus,textarea.inp:focus,select.inp:focus{background:#fff;border-color:#9DBAFF;box-shadow:0 0 0 3px rgba(47,107,255,.12);outline:0}
+.field-block label{font-weight:700;color:#33415A;font-size:.82rem}
+/* nav rail + bottom bar */
+.t-side,.side,.nav-grp{background:transparent}
+.tab{border-radius:12px;color:#4A5A72;font-weight:700}
+.tab.on{background:#EEF3FF;color:#2F6BFF}
+.tab-badge{background:#2F6BFF;color:#fff}
+.app-tabs,#app-tabs{background:#fff;border-top:1px solid #E8EEF7;box-shadow:0 -6px 20px -16px rgba(16,32,64,.4)}
+#app-tabs .tab{border-radius:12px}
+#app-tabs .tab.on{background:#EEF3FF;color:#2F6BFF}
+/* empty states + notes */
+.empty{background:#F8FAFD;border:1px dashed #DCE5F2;border-radius:16px;color:#6B7787}
+.empty b{color:#33415A}
+.note{background:#F4F8FF;border:1px solid #E2EBFA;border-radius:14px;color:#33415A}
+.warn-line{background:#FFF8EC;border:1px solid #F5E3C2;border-radius:14px;color:#7A5200}
+/* student portal specifics */
+body.s-shell{background:radial-gradient(120% 90% at 0% 0,#F3F0FF 0%,#F7F9FE 42%,#FBFCFE 100%) fixed!important}
+body.s-shell .t-card{border-color:#EAEFF9}
+body.s-shell .review-card{background:linear-gradient(180deg,#FFFFFF,#FAFBFF)}
+.rate-star.on span,.rate-show{color:#F5A623}
