@@ -443,3 +443,9 @@ html body.app-body.s-shell .app-top .tb-cluster{flex:0 0 auto !important}
   html body.app-body.s-shell .app-top .who b{font-size:.9rem !important;white-space:nowrap !important;overflow:visible !important;text-overflow:clip !important}
   html body.app-body.s-shell .app-top .tb-cluster .acct-btn{width:auto !important;min-width:0 !important;padding:0 10px !important}
 }
+@media (max-width:560px){
+  html body.app-body.s-shell .app-top .who,
+  html body.app-body.s-shell .app-top .who .txt{overflow:visible !important;min-width:0 !important}
+  html body.app-body.s-shell .app-top{gap:6px !important}
+  html body.app-body.s-shell .app-top .who b{max-width:none !important}
+}
