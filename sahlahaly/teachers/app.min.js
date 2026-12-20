@@ -7284,80 +7284,124 @@ function workSplit(list) {
   return { open: open, done: done };
 }
 
+/* ---------- student lists: one shape for every record screen ---------- */
+function stuWorkLi(w, kind, s, inHistory) {
+  var sub = subFor(kind, w.id, s.id);
+  var closed = parseTS(w.dueAt) < new Date();
+  var notOpen = parseTS(w.opensAt) > new Date();
+  var total = (w.questions || []).reduce(function (a, q) { return a + (Number(q.points) || 1); }, 0);
+  var score = sub ? (Number(sub.autoScore) || 0) + (Number(sub.teacherScore) || 0) : null;
+  var state = sub ? (sub.teacherScore === null || sub.teacherScore === undefined ? 'سلّمت · بيتصحح' : 'متصحح')
+    : notOpen ? 'لسه مفتحش' : closed ? 'فاته الميعاد' : 'مستني تسليمك';
+  var tone = sub ? 'ok' : notOpen ? 'ghost' : closed ? 'bad' : 'warn';
+  var href = '#/student/' + (kind === 'exam' ? 'exam' : 'hw') + '/' + esc(w.id);
+  var action = sub ? '<a class="btn btn-glass btn-sm" href="' + href + '">شوف النتيجة</a>'
+    : (!closed && !notOpen) ? '<a class="btn btn-solid btn-sm" href="' + href + '">' + (kind === 'exam' ? 'ابدأ الامتحان' : 'سلّم الواجب') + '</a>' : '';
+  return '<div class="s-li s-li-work">' +
+    '<div class="s-li-main"><b>' + esc(w.title) + '</b><span>' + (inHistory ? 'اتقفل ' : 'يقفل ') + esc(when(w.dueAt)) + '</span></div>' +
+    '<div class="s-li-stats">' +
+      '<span><b>' + ((w.questions || []).length || (w.type === 'paper' ? '—' : 0)) + '</b>سؤال</span>' +
+      '<span><b>' + total + '</b>الدرجة</span>' +
+      '<span><b>' + (sub ? score + '/' + total : '—') + '</b>درجتك</span>' +
+    '</div>' +
+    '<div class="s-li-end"><span class="pill ' + tone + '">' + state + '</span>' + action + '</div>' +
+  '</div>';
+}
+
+function stuList(title, count, items, emptyTitle, emptyBody) {
+  return '<section class="s-panel">' +
+    '<div class="s-panel-head"><h3>' + esc(title) + '</h3>' + (count ? '<span class="s-docs-count">' + count + '</span>' : '') + '</div>' +
+    (items.length ? '<div class="s-list">' + items.join('') + '</div>' : emptyBox(emptyTitle, emptyBody || '')) +
+  '</section>';
+}
+
 function sWork(s) {
   var f = stuFacts(s);
   var sp = workSplit(f.exams);
-  return '<section class="t-card full"><div class="card-head"><h3>امتحانات متاحة</h3>' +
-      (sp.open.length ? '<span class="pill warn">' + sp.open.length + '</span>' : '') + '</div>' +
-      (sp.open.length ? sp.open.map(function (e) { return stuWorkRow(e, 'exam', s, false); }).join('')
-        : emptyBox('مفيش امتحان متاح دلوقتي', 'لما المدرس ينزل امتحان، هتلاقيه هنا مع عدد الأسئلة والدرجة وآخر ميعاد.')) +
-    '</section>' +
-    '<section class="t-card full"><div class="card-head"><h3>سجل الامتحانات</h3>' +
-      (sp.done.length ? '<span class="pill">' + sp.done.length + '</span>' : '') + '</div>' +
-      (sp.done.length ? sp.done.map(function (e) { return stuWorkRow(e, 'exam', s, true); }).join('')
-        : emptyBox('مفيش امتحانات فاتت', 'كل امتحان يعدي هيظهر هنا بدرجته وتاريخه.') ) +
-    '</section>';
+  return stuList('امتحانات متاحة', sp.open.length,
+      sp.open.map(function (e) { return stuWorkLi(e, 'exam', s, false); }),
+      'مفيش امتحان متاح دلوقتي', 'لما المدرس ينزل امتحان، هتلاقيه هنا مع عدد الأسئلة والدرجة وآخر ميعاد.') +
+    stuList('سجل الامتحانات', sp.done.length,
+      sp.done.map(function (e) { return stuWorkLi(e, 'exam', s, true); }),
+      'مفيش امتحانات فاتت', 'كل امتحان يعدي هيظهر هنا بدرجته وتاريخه.');
 }
-
 function sHomework(s) {
   var f = stuFacts(s);
   var sp = workSplit(f.hws);
-  return '<section class="t-card full"><div class="card-head"><h3>واجبات مطلوبة</h3>' +
-      (sp.open.length ? '<span class="pill warn">' + sp.open.length + '</span>' : '') + '</div>' +
-      (sp.open.length ? sp.open.map(function (h) { return stuWorkRow(h, 'homework', s, false); }).join('')
-        : emptyBox('مفيش واجب مطلوب دلوقتي', 'الواجب اللي المدرس ينزله هيظهر هنا، وتسلمه من هنا على طول.')) +
-    '</section>' +
-    '<section class="t-card full"><div class="card-head"><h3>سجل الواجبات</h3>' +
-      (sp.done.length ? '<span class="pill">' + sp.done.length + '</span>' : '') + '</div>' +
-      (sp.done.length ? sp.done.map(function (h) { return stuWorkRow(h, 'homework', s, true); }).join('')
-        : emptyBox('مفيش واجبات فاتت', 'الواجبات اللي تسلمها هتظهر هنا بحالتها ودرجتها.')) +
-    '</section>';
+  return stuList('واجبات مطلوبة', sp.open.length,
+      sp.open.map(function (h) { return stuWorkLi(h, 'homework', s, false); }),
+      'مفيش واجب مطلوب دلوقتي', 'الواجب اللي المدرس ينزله هيظهر هنا، وتسلمه من هنا على طول.') +
+    stuList('سجل الواجبات', sp.done.length,
+      sp.done.map(function (h) { return stuWorkLi(h, 'homework', s, true); }),
+      'مفيش واجبات فاتت', 'الواجبات اللي تسلمها هتظهر هنا بحالتها ودرجتها.');
 }
-
 function sAttendancePage(s) {
   var f = stuFacts(s);
-  return '<section class="t-card full"><div class="card-head"><h3>حضوري</h3>' +
-      (f.past.length ? '<span class="pill ' + (f.attPct >= 75 ? 'ok' : 'warn') + '">' + f.attPct + '%</span>' : '') + '</div>' +
-      (f.past.length
-        ? '<div class="big-stat"><b>' + f.attPct + '%</b><span>حضرت ' + f.attended + ' من ' + f.past.length + ' حصة</span></div>' +
-          f.attRows.sort(function (a, b) { return byDate(b.l.startsAt, a.l.startsAt); }).map(function (x) {
-            return '<div class="att-row"><div class="grow"><b>' + esc(x.l.title) + '</b><p>' + esc(when(x.l.startsAt)) + '</p></div>' +
-              '<span class="pill ' + (x.a.status === 'absent' ? 'bad' : x.a.status === 'late' ? 'warn' : 'ok') + '">' +
-              (x.a.status === 'present' ? 'حاضر' : x.a.status === 'late' ? 'متأخر' : 'غايب') + '</span></div>';
-          }).join('')
-        : emptyBox('مفيش حضور مسجل', 'كل حصة تحضرها أو تغيب عنها هتتسجل هنا بالنوع والتاريخ.')) +
-    '</section>';
+  if (!f.past.length) return stuList('حضوري', 0, [], 'مفيش حضور مسجل', 'كل حصة تحضرها أو تغيب عنها هتتسجل هنا بالنوع والتاريخ.');
+  var rows = f.attRows.slice().sort(function (a, b) { return byDate(b.l.startsAt, a.l.startsAt); });
+  var present = 0, late = 0, absent = 0;
+  rows.forEach(function (x) {
+    if (x.a.status === 'late') late++; else if (x.a.status === 'absent') absent++; else present++;
+  });
+  var items = rows.map(function (x) {
+    var st = x.a.status === 'absent' ? ['bad', 'غايب'] : x.a.status === 'late' ? ['warn', 'متأخر'] : ['ok', 'حاضر'];
+    return '<div class="s-li"><span class="s-dot ' + st[0] + '"></span>' +
+      '<div class="s-li-main"><b>' + esc(x.l.title) + '</b><span>' + esc(when(x.l.startsAt)) + '</span></div>' +
+      '<span class="pill ' + st[0] + '">' + st[1] + '</span></div>';
+  });
+  return '<section class="s-panel">' +
+    '<div class="s-panel-head"><h3>حضوري</h3><span class="s-docs-count">' + rows.length + ' حصة</span></div>' +
+    '<div class="s-sum">' +
+      '<div class="s-sum-main"><b>' + f.attPct + '%</b><span>نسبة الحضور</span>' +
+        '<i class="s-bar"><u style="width:' + Math.max(3, f.attPct) + '%"></u></i></div>' +
+      '<div class="s-sum-cells">' +
+        '<div><b>' + present + '</b><span>حاضر</span></div>' +
+        '<div><b>' + late + '</b><span>متأخر</span></div>' +
+        '<div><b>' + absent + '</b><span>غايب</span></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="s-list">' + items.join('') + '</div>' +
+  '</section>';
 }
-
 function sGrades(s, heading, whoWord) {
   var subs = db.subs.filter(function (x) { return x.studentId === s.id; });
   var word = whoWord || 'درجاتك';
-  var html = '<section class="t-card"><h3>' + esc(heading || 'درجاتي') + '</h3>';
-  if (!subs.length) html += emptyBox('مفيش درجات لسه', 'لما تسلّم امتحان أو واجب، درجتك تظهر هنا.');
-  else {
-    var got = 0, max = 0, rows = '';
-    subs.forEach(function (x) {
-      var w = x.kind === 'exam' ? getExam(x.refId) : getHw(x.refId);
-      if (!w) return;
-      var auto = Number(x.autoScore) || 0;
-      var teach = (x.teacherScore === null || x.teacherScore === undefined || x.teacherScore === '') ? null : (Number(x.teacherScore) || 0);
-      var maxAuto = Number(x.maxAuto);
-      var total = (w.questions || []).reduce(function (a, q) { return a + (Number(q.points) || 1); }, 0);
-      var essayPoints = (w.questions || []).filter(function (q) { return q.type === 'essay'; }).reduce(function (a, q) { return a + (Number(q.points) || 1); }, 0);
-      got += auto + (teach || 0); max += total;
-      rows += pRow(w.title,
-        (x.kind === 'exam' ? 'امتحان' : 'واجب') + ' · ' + fmtShort(x.submittedAt),
-        '<b class="p-score">' + (auto + (teach || 0)) + '<i>/' + total + '</i></b>',
-        [['موضوعي', auto + ' / ' + (isNaN(maxAuto) || !maxAuto ? '—' : maxAuto)],
-         ['مقالي', essayPoints ? (teach === null ? '<span class="pill warn">مستني</span>' : teach + ' / ' + essayPoints) : '—']]);
-    });
-    html += rows;
-    if (max) html += '<p style="font-size:.84rem;color:var(--muted);margin:14px 0 0">إجمالي ' + esc(word) + ': <b style="color:#1b2431">' + got + ' من ' + max + '</b></p>';
-  }
-  html += '</section>' + noteBox('الدرجة بتيجي من المدرس: الموضوعي بيتصحح لوحده، والمقالي المدرس بيحطه.');
-  return html;
+  var got = 0, max = 0, autoGot = 0, autoMax = 0, teachGot = 0, teachMax = 0, rows = [];
+  subs.forEach(function (x) {
+    var w = x.kind === 'exam' ? getExam(x.refId) : getHw(x.refId);
+    if (!w) return;
+    var auto = Number(x.autoScore) || 0;
+    var teach = (x.teacherScore === null || x.teacherScore === undefined || x.teacherScore === '') ? null : (Number(x.teacherScore) || 0);
+    var mAuto = Number(x.maxAuto);
+    var total = (w.questions || []).reduce(function (a, q) { return a + (Number(q.points) || 1); }, 0);
+    var essayPoints = (w.questions || []).filter(function (q) { return q.type === 'essay'; }).reduce(function (a, q) { return a + (Number(q.points) || 1); }, 0);
+    got += auto + (teach || 0); max += total;
+    autoGot += auto; if (!isNaN(mAuto) && mAuto) autoMax += mAuto;
+    teachGot += (teach || 0); teachMax += essayPoints;
+    rows.push('<div class="s-li">' +
+      '<div class="s-li-main"><b>' + esc(w.title) + '</b><span>' + (x.kind === 'exam' ? 'امتحان' : 'واجب') + ' · ' + esc(fmtShort(x.submittedAt)) + '</span></div>' +
+      '<div class="s-li-chips">' +
+        '<span class="s-tag">موضوعي <b>' + auto + (isNaN(mAuto) || !mAuto ? '' : ' / ' + mAuto) + '</b></span>' +
+        (essayPoints ? '<span class="s-tag">مقالي <b>' + (teach === null ? 'مستني' : teach + ' / ' + essayPoints) + '</b></span>' : '') +
+      '</div>' +
+      '<b class="s-li-score">' + (auto + (teach || 0)) + '<i>/' + total + '</i></b></div>');
+  });
+  if (!rows.length) return stuList(heading || 'درجاتي', 0, [], 'مفيش درجات لسه', 'لما تسلّم امتحان أو واجب، درجتك تظهر هنا.');
+  var pct = max ? Math.round(got / max * 100) : 0;
+  return '<section class="s-panel">' +
+    '<div class="s-panel-head"><h3>' + esc(heading || 'درجاتي') + '</h3><span class="s-docs-count">' + rows.length + ' نتيجة</span></div>' +
+    '<div class="s-sum">' +
+      '<div class="s-sum-main"><b>' + got + '<i>/' + max + '</i></b><span>إجمالي ' + esc(word) + '</span>' +
+        '<i class="s-bar"><u style="width:' + Math.max(3, pct) + '%"></u></i></div>' +
+      '<div class="s-sum-cells">' +
+        '<div><b>' + autoGot + (autoMax ? '<i>/' + autoMax + '</i>' : '') + '</b><span>موضوعي</span></div>' +
+        '<div><b>' + (teachMax ? teachGot + '<i>/' + teachMax + '</i>' : '—') + '</b><span>مقالي</span></div>' +
+        '<div><b>' + pct + '%</b><span>النسبة</span></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="s-list">' + rows.join('') + '</div>' +
+  '</section>' + noteBox('الدرجة بتيجي من المدرس: الموضوعي بيتصحح لوحده، والمقالي المدرس بيحطه.');
 }
-
 function sChat(s) {
   var t = getTeacher(s.teacherId);
   var dm = 'dm:' + s.teacherId + ':' + s.id;

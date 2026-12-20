@@ -657,3 +657,110 @@ html body.app-body.s-shell .doc-card{width:100% !important}
 /* ---------- v29: the docs section is a full-width row wherever it lands ---------- */
 html body.app-body.s-shell .s-docs-group{grid-column:1 / -1 !important;justify-self:stretch !important;align-self:start !important;max-width:none !important}
 html body.app-body.s-shell .doc-grid{grid-column:1 / -1 !important}
+
+/* ---------- v30: one full-width column per page + the record-list system ---------- */
+html body.app-body.s-shell .app-main{display:block !important}
+html body.app-body.s-shell .s-panel{
+  background:#fff !important;border:1px solid var(--s-line) !important;border-radius:20px !important;
+  padding:20px 22px !important;
+  box-shadow:0 1px 2px rgba(12,23,48,.04),0 22px 44px -40px rgba(12,23,48,.45) !important;
+}
+html body.app-body.s-shell .s-panel + .s-panel{margin-top:16px !important}
+html body.app-body.s-shell .s-panel-head{display:flex !important;align-items:center !important;justify-content:space-between !important;gap:12px !important;margin:0 2px 14px !important}
+html body.app-body.s-shell .s-panel-head h3{margin:0 !important;font-size:1rem !important;font-weight:800 !important;color:var(--s-ink) !important}
+html body.app-body.s-shell .s-panel .empty{margin:4px 0 !important}
+
+html body.app-body.s-shell .s-sum{display:grid !important;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr) !important;gap:18px !important;align-items:center !important;
+  background:linear-gradient(135deg,#F5F8FF,#EEF4FF) !important;border:1px solid #E6EEFB !important;border-radius:16px !important;padding:16px 18px !important;margin:0 0 14px !important}
+html body.app-body.s-shell .s-sum-main{display:flex !important;flex-direction:column !important;gap:2px !important;min-width:0 !important}
+html body.app-body.s-shell .s-sum-main b{font-size:1.9rem !important;font-weight:800 !important;color:var(--s-ink) !important;letter-spacing:-.02em !important;line-height:1.1 !important;font-variant-numeric:tabular-nums !important}
+html body.app-body.s-shell .s-sum-main b i{font-style:normal !important;font-size:1rem !important;color:var(--s-mut) !important;font-weight:700 !important}
+html body.app-body.s-shell .s-sum-main span{font-size:.8rem !important;color:var(--s-mut) !important;font-weight:600 !important}
+html body.app-body.s-shell .s-bar{display:block !important;height:6px !important;border-radius:99px !important;background:#DFE8F8 !important;margin-top:10px !important;overflow:hidden !important}
+html body.app-body.s-shell .s-bar u{display:block !important;height:100% !important;border-radius:99px !important;background:linear-gradient(90deg,#2F6BFF,#7B5BFF) !important}
+html body.app-body.s-shell .s-sum-cells{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:10px !important}
+html body.app-body.s-shell .s-sum-cells > div{background:#fff !important;border:1px solid #E6EEFB !important;border-radius:12px !important;padding:10px 12px !important;display:flex !important;flex-direction:column !important;gap:2px !important}
+html body.app-body.s-shell .s-sum-cells b{font-size:1.15rem !important;font-weight:800 !important;color:var(--s-ink) !important;font-variant-numeric:tabular-nums !important;line-height:1.2 !important}
+html body.app-body.s-shell .s-sum-cells b i{font-style:normal !important;font-size:.78rem !important;color:var(--s-mut) !important;font-weight:700 !important}
+html body.app-body.s-shell .s-sum-cells span{font-size:.74rem !important;color:var(--s-mut) !important;font-weight:600 !important}
+
+html body.app-body.s-shell .s-list{display:block !important}
+html body.app-body.s-shell .s-li{display:flex !important;align-items:center !important;gap:14px !important;padding:13px 4px !important;border-top:1px solid var(--s-line-2) !important}
+html body.app-body.s-shell .s-li:first-child{border-top:0 !important}
+html body.app-body.s-shell .s-li-main{display:flex !important;flex-direction:column !important;gap:3px !important;min-width:0 !important;flex:1 1 auto !important}
+html body.app-body.s-shell .s-li-main b{font-size:.95rem !important;font-weight:700 !important;color:var(--s-ink) !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}
+html body.app-body.s-shell .s-li-main span{font-size:.79rem !important;color:var(--s-mut) !important}
+html body.app-body.s-shell .s-dot{width:9px !important;height:9px !important;border-radius:99px !important;flex:0 0 auto !important;background:#C9D6EE !important}
+html body.app-body.s-shell .s-dot.ok{background:#0E9F6E !important}
+html body.app-body.s-shell .s-dot.warn{background:#E0A100 !important}
+html body.app-body.s-shell .s-dot.bad{background:#D92D20 !important}
+html body.app-body.s-shell .s-tag{display:inline-flex !important;align-items:center !important;gap:5px !important;background:#F4F7FE !important;border:1px solid #E6EEFB !important;border-radius:99px !important;padding:4px 10px !important;font-size:.75rem !important;color:#4A5A78 !important;font-weight:600 !important;white-space:nowrap !important}
+html body.app-body.s-shell .s-tag b{color:var(--s-ink) !important;font-weight:800 !important}
+html body.app-body.s-shell .s-li-chips{display:flex !important;gap:8px !important;flex-wrap:wrap !important;flex:0 0 auto !important}
+html body.app-body.s-shell .s-li-score{font-size:1.15rem !important;font-weight:800 !important;color:var(--s-ink) !important;font-variant-numeric:tabular-nums !important;flex:0 0 auto !important;min-width:64px !important;text-align:end !important}
+html body.app-body.s-shell .s-li-score i{font-style:normal !important;font-size:.8rem !important;color:var(--s-mut) !important;font-weight:700 !important}
+html body.app-body.s-shell .s-li-work{gap:18px !important}
+html body.app-body.s-shell .s-li-stats{display:flex !important;gap:18px !important;flex:0 0 auto !important}
+html body.app-body.s-shell .s-li-stats span{display:flex !important;flex-direction:column !important;gap:1px !important;font-size:.72rem !important;color:var(--s-mut) !important;font-weight:600 !important}
+html body.app-body.s-shell .s-li-stats b{font-size:.98rem !important;font-weight:800 !important;color:var(--s-ink) !important;font-variant-numeric:tabular-nums !important}
+html body.app-body.s-shell .s-li-end{display:flex !important;align-items:center !important;gap:10px !important;flex:0 0 auto !important}
+
+/* exam sheet */
+html body.app-body.s-shell .take-q{background:#fff !important;border:1px solid var(--s-line) !important;border-radius:16px !important;padding:18px 18px 16px !important;margin:0 0 12px !important}
+html body.app-body.s-shell .take-q .qn{font-size:.76rem !important;font-weight:700 !important;color:#2F6BFF !important}
+html body.app-body.s-shell .take-q .qt{font-size:1rem !important;font-weight:700 !important;color:var(--s-ink) !important;line-height:1.7 !important;margin:6px 0 12px !important}
+html body.app-body.s-shell .take-opt{display:flex !important;align-items:center !important;gap:10px !important;padding:11px 14px !important;border:1px solid #E6EEFB !important;border-radius:12px !important;margin-bottom:8px !important;cursor:pointer !important;background:#FAFCFF !important}
+html body.app-body.s-shell .take-opt:last-of-type{margin-bottom:0 !important}
+html body.app-body.s-shell .take-opt:hover{border-color:#C9DAFB !important;background:#F5F9FF !important}
+html body.app-body.s-shell .take-opt input{accent-color:#2F6BFF !important;width:18px !important;height:18px !important;margin:0 !important;flex:0 0 auto !important}
+html body.app-body.s-shell .take-opt span{font-size:.93rem !important;color:var(--s-ink-2) !important}
+html body.app-body.s-shell .take-opt:has(input:checked){border-color:#2F6BFF !important;background:#EEF4FF !important}
+html body.app-body.s-shell .take-text{width:100% !important;border:1px solid #E6EEFB !important;border-radius:12px !important;padding:12px 14px !important;font-family:inherit !important;font-size:.95rem !important;background:#FAFCFF !important;color:var(--s-ink) !important}
+html body.app-body.s-shell .take-text:focus{outline:none !important;border-color:#2F6BFF !important;background:#fff !important;box-shadow:0 0 0 3px rgba(47,107,255,.12) !important}
+
+/* result */
+html body.app-body.s-shell .res-head{display:grid !important;grid-template-columns:auto minmax(0,1fr) !important;gap:22px !important;align-items:center !important;
+  background:linear-gradient(135deg,#F5F8FF,#EEF4FF) !important;border:1px solid #E6EEFB !important;border-radius:18px !important;padding:20px !important;margin-bottom:6px !important}
+html body.app-body.s-shell .res-score{display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:center !important;width:116px !important;height:116px !important;border-radius:99px !important;background:#fff !important;border:1px solid #E6EEFB !important;box-shadow:0 14px 30px -26px rgba(12,23,48,.7) !important}
+html body.app-body.s-shell .res-score b{font-size:2rem !important;font-weight:800 !important;color:var(--s-ink) !important;line-height:1 !important;font-variant-numeric:tabular-nums !important}
+html body.app-body.s-shell .res-score i{font-style:normal !important;font-size:.78rem !important;color:var(--s-mut) !important;font-weight:600 !important;margin-top:4px !important}
+html body.app-body.s-shell .res-bar{height:8px !important;border-radius:99px !important;background:#DFE8F8 !important;overflow:hidden !important;margin:2px 0 10px !important}
+html body.app-body.s-shell .res-bar i{display:block !important;height:100% !important;border-radius:99px !important;background:linear-gradient(90deg,#2F6BFF,#7B5BFF) !important}
+html body.app-body.s-shell .res-pct{margin:0 0 10px !important;font-size:.9rem !important;font-weight:700 !important;color:var(--s-ink) !important}
+html body.app-body.s-shell .res-split{display:flex !important;gap:10px !important;flex-wrap:wrap !important;margin-bottom:10px !important}
+html body.app-body.s-shell .res-split span{background:#fff !important;border:1px solid #E6EEFB !important;border-radius:10px !important;padding:8px 12px !important;font-size:.79rem !important;color:var(--s-mut) !important;font-weight:600 !important}
+html body.app-body.s-shell .res-split b{color:var(--s-ink) !important;font-weight:800 !important}
+html body.app-body.s-shell .res-when{margin:0 !important;font-size:.79rem !important;color:var(--s-mut) !important}
+html body.app-body.s-shell .pending-mark{background:linear-gradient(135deg,#F5F8FF,#EEF4FF) !important;border:1px solid #E6EEFB !important;border-radius:16px !important;padding:18px !important}
+html body.app-body.s-shell .q-block{background:#fff !important;border:1px solid var(--s-line) !important;border-radius:14px !important;padding:15px 16px !important;margin:0 0 10px !important}
+html body.app-body.s-shell .q-head{display:flex !important;align-items:center !important;justify-content:space-between !important;gap:12px !important;margin-bottom:8px !important}
+html body.app-body.s-shell .q-head > span:first-child{font-size:.76rem !important;font-weight:700 !important;color:#2F6BFF !important}
+html body.app-body.s-shell .q-text{font-size:.95rem !important;font-weight:700 !important;color:var(--s-ink) !important;line-height:1.65 !important;margin-bottom:8px !important}
+html body.app-body.s-shell .q-answer{margin:0 !important;font-size:.88rem !important;color:var(--s-ink-2) !important}
+html body.app-body.s-shell .q-right{margin:6px 0 0 !important;font-size:.82rem !important;color:var(--s-ok) !important;font-weight:700 !important}
+html body.app-body.s-shell .teacher-comment{background:#F5F8FF !important;border:1px solid #E6EEFB !important;border-radius:12px !important;padding:12px 14px !important;font-size:.88rem !important;color:var(--s-ink-2) !important;margin-top:10px !important}
+
+/* pay + profile rows */
+html body.app-body.s-shell .col-row{display:flex !important;align-items:center !important;justify-content:space-between !important;gap:14px !important;padding:12px 2px !important;border-top:1px solid var(--s-line-2) !important;flex-wrap:wrap !important}
+html body.app-body.s-shell .col-row:first-of-type{border-top:0 !important}
+html body.app-body.s-shell .col-row span{font-size:.85rem !important;color:var(--s-mut) !important;font-weight:600 !important}
+html body.app-body.s-shell .col-row b{font-size:.98rem !important;font-weight:800 !important;color:var(--s-ink) !important;letter-spacing:.01em !important;word-break:break-word !important;margin-inline-start:auto !important}
+html body.app-body.s-shell .col-row i{font-style:normal !important;font-size:.78rem !important;color:var(--s-mut) !important;flex:0 0 auto !important}
+html body.app-body.s-shell .att-row{padding:12px 2px !important;border-top:1px solid var(--s-line-2) !important}
+html body.app-body.s-shell .att-row:first-of-type{border-top:0 !important}
+
+@media (max-width:760px){
+  html body.app-body.s-shell .s-panel{padding:16px 14px !important;border-radius:16px !important}
+  html body.app-body.s-shell .s-sum{grid-template-columns:minmax(0,1fr) !important;gap:12px !important;padding:14px !important}
+  html body.app-body.s-shell .s-li{flex-wrap:wrap !important;gap:10px !important}
+  html body.app-body.s-shell .s-li-main{flex:1 1 100% !important}
+  html body.app-body.s-shell .s-li-main b{white-space:normal !important}
+  html body.app-body.s-shell .s-li-chips{flex:1 1 auto !important}
+  html body.app-body.s-shell .s-li-score{min-width:0 !important;text-align:start !important}
+  html body.app-body.s-shell .s-li-stats{gap:14px !important;flex:1 1 auto !important}
+  html body.app-body.s-shell .s-li-end{flex:1 1 100% !important;justify-content:space-between !important}
+  html body.app-body.s-shell .s-li-end .btn{flex:1 1 auto !important}
+  html body.app-body.s-shell .res-head{grid-template-columns:minmax(0,1fr) !important;gap:14px !important;justify-items:center !important;text-align:center !important}
+  html body.app-body.s-shell .res-score{width:96px !important;height:96px !important}
+  html body.app-body.s-shell .res-split{justify-content:center !important}
+}
