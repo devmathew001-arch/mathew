@@ -435,3 +435,11 @@ html body.app-body.s-shell .app-top .tb-cluster{flex:0 0 auto !important}
   html body.app-body.s-shell .app-top .who{flex:1 1 auto !important}
   html body.app-body.s-shell .app-top .who b{font-size:.88rem !important;max-width:none !important;white-space:nowrap !important}
 }
+
+/* --- v8: on a phone the name is the one thing that must not be cut --- */
+@media (max-width:560px){
+  html body.app-body.s-shell .app-top .who img,
+  html body.app-body.s-shell .app-top .who .avatar-ini{display:none !important}
+  html body.app-body.s-shell .app-top .who b{font-size:.9rem !important;white-space:nowrap !important;overflow:visible !important;text-overflow:clip !important}
+  html body.app-body.s-shell .app-top .tb-cluster .acct-btn{width:auto !important;min-width:0 !important;padding:0 10px !important}
+}
