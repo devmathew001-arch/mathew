@@ -7134,7 +7134,7 @@ function sLessons(s) {
   var live = lessons.filter(function (l) { return l.kind !== 'recorded'; });
   var rec = lessons.filter(function (l) { return l.kind === 'recorded'; });
   var filter = ui.lessonFilter || 'all';
-  var html = '<div class="s-lessons"><section class="t-card"><div class="card-head"><h3>حصصي</h3><span class="pill">' + lessons.length + '</span></div>' +
+  var html = '<div class="s-lessons"><section class="t-card s-toolbar"><div class="card-head"><span class="s-count">' + lessons.length + ' حصة</span><span class="pill">' + lessons.length + '</span></div>' +
     '<div class="seg lesson-filter"><button type="button" class="' + (filter === 'all' ? 'on' : '') + '" data-act="lesson-filter" data-kind="all">الكل</button>' +
     '<button type="button" class="' + (filter === 'live' ? 'on' : '') + '" data-act="lesson-filter" data-kind="live">بث مباشر</button>' +
     '<button type="button" class="' + (filter === 'recorded' ? 'on' : '') + '" data-act="lesson-filter" data-kind="recorded">مسجلة</button></div></section>';
