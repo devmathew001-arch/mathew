@@ -799,3 +799,16 @@ html body.app-body.s-shell .s-panel .pkg-bar{margin-top:12px !important}
 /* ---------- v37: amounts never wrap ---------- */
 html body.app-body.s-shell .s-sum-main b{white-space:nowrap !important}
 html body.app-body.s-shell .s-sum-cells b{white-space:nowrap !important}
+
+/* ---------- v38: exam sheet and result header ---------- */
+html body.app-body.s-shell .view-title{font-size:1.35rem !important;line-height:1.4 !important;margin:6px 0 4px !important;letter-spacing:-.01em !important;font-weight:800 !important}
+html body.app-body.s-shell .back-link{font-size:.82rem !important;font-weight:700 !important;color:var(--s-brand) !important;text-decoration:none !important}
+html body.app-body.s-shell .res-meta{display:flex !important;flex-direction:column !important}
+html body.app-body.s-shell .res-meta .res-pct{order:1 !important;margin:0 0 8px !important}
+html body.app-body.s-shell .res-meta .res-bar{order:2 !important;margin:0 0 10px !important}
+html body.app-body.s-shell .res-meta .res-split{order:3 !important;margin-bottom:8px !important}
+html body.app-body.s-shell .res-meta .res-when{order:4 !important}
+html body.app-body.s-shell .q-head{justify-content:flex-start !important;gap:10px !important}
+html body.app-body.s-shell .q-block{display:flex !important;flex-direction:column !important;gap:4px !important}
+html body.app-body.s-shell .q-block .q-text{margin:0 !important}
+html body.app-body.s-shell .q-block .q-answer{margin:2px 0 0 !important}
