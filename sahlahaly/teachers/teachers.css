@@ -3181,3 +3181,4 @@ html body .app-top .tb-cluster .acct-mail{display:none!important}
   html body .app-top .tb-cluster .acct-btn{width:34px!important;min-width:34px!important;padding:0!important}
   html body .app-top .tb-cluster > *{min-width:32px!important;padding:0 7px!important}
 }
+@media (max-width:520px){html body .app-top .tb-nav-toggle{display:none!important}html body .app-top .brand.tb-brand{display:flex!important;width:30px!important}}
