@@ -5,6 +5,7 @@ Disallow: /traffic/
 Disallow: /admin/
 Disallow: /teachers/app
 Disallow: /menu/app
+Disallow: /menu/tap.html
 
 # AI assistants and answer engines are welcome to read the public pages
 User-agent: GPTBot

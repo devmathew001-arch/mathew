@@ -245,6 +245,17 @@ begin
     end if;
     return jsonb_build_object('ok', true, 'order_id', v_order);
 
+  elsif s.purpose = 'plan' and to_regclass('public.plan_purchases') is not null then
+    -- a platform plan bought through the same pipeline: the price came from
+    -- plans + pay_addons, never from the browser
+    insert into public.plan_purchases (plan_id, product, addons, amount_egp, session_id,
+                                       buyer_name, buyer_phone, buyer_email, status, created_at)
+    values (coalesce(s.ref->>'plan_id',''), nullif(s.ref->>'product',''),
+            coalesce((select array_agg(value) from jsonb_array_elements_text(coalesce(s.ref->'addons','[]'::jsonb))), '{}'),
+            s.amount, s.id, coalesce(s.customer->>'name',''), coalesce(s.customer->>'phone',''),
+            coalesce(s.customer->>'email',''), 'paid', now());
+    return jsonb_build_object('ok', true, 'plan', s.ref->>'plan_id');
+
   elsif s.tenant_kind = 'invitation' and to_regclass('public.invitation_tips') is not null then
     -- "ابعت نقطة للعريس": the guest's gift, recorded against the invitation
     v_inv := s.tenant_id;

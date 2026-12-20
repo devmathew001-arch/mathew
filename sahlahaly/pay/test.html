@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>صفحة دفع تجريبية · سهلهالي</title>
+<title>اختبار دفع · سهلهالي</title>
 <meta name="robots" content="noindex" />
 <meta name="theme-color" content="#04050a" />
 <link rel="icon" type="image/png" href="../assets/favicon.png" />
@@ -19,16 +19,12 @@
     padding:5px 10px;border-radius:999px;background:rgba(255,196,0,.14);color:#ffd25e;border:1px solid rgba(255,196,0,.3)}
   .pay-sum{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:18px 0 4px}
   .pay-sum b{font-size:1.7rem;font-family:var(--ar-head)}
-  .pay-sum span{color:var(--muted);font-size:.84rem}
-  .pay-who{color:var(--muted);font-size:.85rem;margin:0 0 18px;line-height:1.8}
-  .pay-field{margin:0 0 12px}
-  .pay-field label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:6px}
-  .pay-field input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.14);
-    background:rgba(255,255,255,.04);color:var(--text);font-size:.9rem;direction:ltr;text-align:left}
-  .pay-field input[readonly]{opacity:.72}
-  .pay-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .pay-note{font-size:.76rem;color:var(--muted);line-height:1.9;margin:14px 0 0}
-  .pay-actions{display:grid;gap:10px;margin-top:18px}
+  .pay-who{color:var(--muted);font-size:.88rem;margin:0 0 16px;line-height:1.9}
+  .pay-steps{margin:0 0 16px;padding:0;list-style:none;display:grid;gap:8px}
+  .pay-steps li{display:flex;gap:8px;font-size:.82rem;color:var(--muted);line-height:1.8}
+  .pay-steps i{flex:0 0 auto;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;
+    font-style:normal;font-size:.7rem;background:rgba(255,255,255,.09);color:var(--text)}
+  .pay-actions{display:grid;gap:10px;margin-top:16px}
   .pay-btn{width:100%;padding:14px;border-radius:14px;border:0;font-size:.95rem;font-weight:700;
     font-family:inherit;cursor:pointer;background:linear-gradient(120deg,#3b82f6,#8b5cf6 55%,#ec4899);color:#fff}
   .pay-btn.ghost{background:rgba(255,255,255,.06);color:var(--text);border:1px solid rgba(255,255,255,.12)}
@@ -41,40 +37,30 @@
 <main class="pay-wrap">
   <div class="pay-brand">
     <img src="../assets/logo.png" alt="" onerror="this.style.display='none'" />
-    <b>سهلهالي · الدفع</b>
+    <b>سهلهالي · اختبار الدفع</b>
   </div>
 
   <section class="pay-card">
-    <span class="pay-tag">وضع التجربة · مفيش فلوس بتتحرك</span>
+    <span class="pay-tag">صفحة اختبار — مش صفحة دفع حقيقية</span>
     <div class="pay-sum"><b id="amt">—</b><span id="cur">ج.م</span></div>
     <p class="pay-who" id="who">جاري تحميل الطلب…</p>
 
-    <div class="pay-field">
-      <label>رقم الكارت</label>
-      <input value="4242 4242 4242 4242" readonly />
-    </div>
-    <div class="pay-row">
-      <div class="pay-field"><label>تاريخ الانتهاء</label><input value="12/30" readonly /></div>
-      <div class="pay-field"><label>CVV</label><input value="123" readonly /></div>
-    </div>
-    <div class="pay-field">
-      <label>الاسم على الكارت</label>
-      <input id="holder" value="TEST CARD" readonly />
-    </div>
+    <ul class="pay-steps">
+      <li><i>1</i><span>في الدفع الحقيقي، العميل بيتحوّل على صفحة البوابة نفسها (كاشير أو بيموب) ويدفع بالكارت أو إنستاباي أو المحفظة زي ما هي متاحة عنده.</span></li>
+      <li><i>2</i><span>البوابة بترجّع العميل بعد الدفع، وإحنا بنقرا النتيجة من التأكيد اللي بيوصل من البوابة.</span></li>
+      <li><i>3</i><span>الصفحة دي بتقلّد خطوة التأكيد بس، عشان نجرّب المسار كامل من غير أي حساب عند أي بوابة. مفيش بيانات كارت هنا خالص.</span></li>
+    </ul>
 
     <div class="pay-actions">
-      <button class="pay-btn" id="pay">ادفع <span id="btnAmt"></span></button>
-      <button class="pay-btn ghost" id="fail">جرّب فشل الدفع</button>
+      <button class="pay-btn" id="pay">قلّد: الدفع نجح <span id="btnAmt"></span></button>
+      <button class="pay-btn ghost" id="fail">قلّد: الدفع فشل</button>
     </div>
     <p class="pay-err" id="err"></p>
-    <p class="pay-note">الصفحة دي بتشتغل من غير أي حساب عند كاشير أو بيموب. بتستخدم نفس المسار بتاع الدفع الحقيقي:
-      إنشاء جلسة، تأكيد، وفتح اللي اتدفع. لو مفعّلت كاشير أو بيموب بمفاتيحك، العميل بيتحوّل على صفحتهم هم،
-      وبيانات الكارت مش بتوصل لسهلهالي.</p>
   </section>
   <p class="pay-foot">سهلهالي · <a href="https://sahlahaly.com" style="color:inherit">sahlahaly.com</a></p>
 </main>
 
-<script src="../assets/pay.js?v=2"></script>
+<script src="../assets/pay.js?v=3"></script>
 <script>
 (function () {
   try {
@@ -95,9 +81,9 @@
     amt.textContent = Number(s.amount || 0).toFixed(2);
     btnAmt.textContent = '· ' + Number(s.amount || 0).toFixed(2) + ' ' + (s.currency === 'EGP' ? 'ج.م' : s.currency);
     document.getElementById('cur').textContent = s.currency === 'EGP' ? 'ج.م' : (s.currency || '');
-    var what = s.purpose === 'order' ? 'طلب أونلاين' : (s.purpose === 'lesson' ? 'حصة' : 'اشتراك');
+    var what = s.purpose === 'order' ? 'طلب أونلاين' : (s.purpose === 'lesson' ? 'حصة' : (s.purpose === 'plan' ? 'اشتراك' : 'دفعة'));
     who.textContent = (s.tenant_name ? s.tenant_name + ' · ' : '') + what;
-    document.title = 'دفع ' + Number(s.amount || 0).toFixed(2) + ' · سهلهالي';
+    document.title = 'اختبار دفع ' + Number(s.amount || 0).toFixed(2) + ' · سهلهالي';
   });
 
   function run(result, btn) {

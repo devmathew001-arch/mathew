@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>صفحة التاتش — إعدادات</title>
+<meta name="theme-color" content="#f4f1ea">
+<link rel="icon" href="https://sahlahaly.com/assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Manrope:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="./assets/tap-admin.css?v=1">
+</head>
+<body>
+<div class="mesh" aria-hidden="true"><i></i><i></i></div>
+
+<div class="shell">
+  <header class="top">
+    <div class="logo" id="restLogo">S</div>
+    <div>
+      <h1>صفحة التاتش <span id="restName" style="font-weight:600;color:var(--muted)"></span></h1>
+      <p>الاستيكرات اللي على الترابيزات، والمنيو، والتقييم — كل حاجة من مكان واحد.</p>
+    </div>
+    <div class="right">
+      <a class="btn ghost sm" href="./app.html" id="backBtn">لوحة المطعم</a>
+      <button class="btn primary sm" id="saveBtn" type="button">حفظ</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div>
+      <section class="card" id="planCard" hidden></section>
+
+      <section class="card">
+        <h2>الصفحة اللي الزائر بيشوفها</h2>
+        <p class="hint">الأزرار دي بتظهر للزائر بعد ما يلمس الاستيكر. سيب أي خانة فاضية وزرارها هيختفي.</p>
+
+        <div class="field">
+          <label for="fReview">لينك التقييم على جوجل</label>
+          <input id="fReview" dir="ltr" placeholder="https://g.page/r/.../review">
+          <p class="note">من Google Business Profile: «اطلب تقييمات» ← انسخ اللينك.</p>
+        </div>
+
+        <div class="two">
+          <div class="field"><label for="fSsid">اسم شبكة الواي فاي</label><input id="fSsid" dir="ltr" placeholder="ElNakhla_Guest"></div>
+          <div class="field"><label for="fPass">باسورد الواي فاي</label><input id="fPass" dir="ltr" placeholder="••••••••"></div>
+        </div>
+
+        <div class="field">
+          <label for="fMenu">لينك منيو خارجي (اختياري)</label>
+          <input id="fMenu" dir="ltr" placeholder="https://sahlahaly.com/menu/slug">
+          <p class="note">سايبه فاضي؟ الزرار بيفتح منيو سهلهالي بتاع المطعم.</p>
+        </div>
+
+        <div class="toggle">
+          <div class="t"><b>صندوق الاقتراحات</b><span>الزائر يبعت ملاحظة من غير اسم — بتوصل في «التقييمات»</span></div>
+          <button class="sw" id="swFeedback" role="switch" aria-checked="true" type="button"></button>
+        </div>
+        <div class="toggle">
+          <div class="t"><b>الواي فاي على الصفحة</b><span>يظهر زرار الاتصال لما تحط اسم الشبكة</span></div>
+          <button class="sw" id="swWifi" role="switch" aria-checked="true" type="button"></button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>الاستيكرات — لينك لكل واحد</h2>
+        <p class="hint">كل استيكر ليه لينك خاص، فالتابات بتتفرق. الصق اللينك على الاستيكر أو اطبعه QR.</p>
+        <div id="stickList"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-block-start:6px">
+          <button class="btn ghost sm" id="addStick" type="button">+ استيكر جديد</button>
+          <button class="btn ghost sm" id="printBtn" type="button">اطبع الاستيكرات</button>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <section class="card">
+        <h2>الهاردوير</h2>
+        <p class="hint">تختار قبل الدفع: ٥ استيكرات NFC أو كارت واحد. +٢٧٠ ج.م، والشحن ٦٠ ج.م لوحده.</p>
+        <div class="hw" id="hwPick">
+          <label data-v="stickers" class="on"><input type="radio" name="hw" value="stickers" checked><span class="p">+270</span><b>٥ استيكرات</b><span>تتلزق على الترابيزات</span></label>
+          <label data-v="card"><input type="radio" name="hw" value="card"><span class="p">+270</span><b>كارت واحد</b><span>NFC كارت للكاشير</span></label>
+        </div>
+        <div class="field"><label for="hAddr">عنوان التوصيل</label><textarea id="hAddr" placeholder="المحافظة، الشارع، رقم العمارة، الدور"></textarea></div>
+        <div class="two">
+          <div class="field"><label for="hPhone">رقم الموبايل</label><input id="hPhone" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx"></div>
+          <div class="field"><label for="hPhone2">رقم احتياطي</label><input id="hPhone2" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx"></div>
+        </div>
+        <div class="field"><label for="hEmail">الإيميل</label><input id="hEmail" dir="ltr" inputmode="email" placeholder="you@restaurant.com"></div>
+        <button class="btn primary" id="orderHw" type="button" style="width:100%">اطلب الهاردوير</button>
+        <p class="note" id="hwState"></p>
+      </section>
+
+      <section class="card">
+        <h2>التابات</h2>
+        <p class="hint">عدد المرات اللي كل استيكر اتلمس فيها (آخر ٥٠٠).</p>
+        <div id="stats" style="font-size:13px"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="print-only" id="printSheet"></div>
+<div class="toast" id="toast"></div>
+
+<script src="./assets/vendor/qrcode.min.js"></script>
+<script type="module" src="./assets/tap-admin.js?v=1"></script>
+</body>
+</html>

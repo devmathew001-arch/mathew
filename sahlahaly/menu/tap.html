@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>امسح واختار</title>
+<meta name="theme-color" content="#ffffff">
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="امسح الاستيكر على الترابيزة: المنيو، تقييم جوجل، اقتراحك، والواي فاي.">
+<link rel="icon" href="https://sahlahaly.com/assets/logo.png">
+<link rel="apple-touch-icon" href="https://sahlahaly.com/assets/logo.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://jnyyjbezwmmliosktxsa.supabase.co" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Manrope:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="./assets/tap.css?v=2">
+</head>
+<body>
+<div class="page" id="page">
+  <div class="hero" id="hero">
+    <div class="hero-img" id="heroImg"></div>
+    <div class="logo" id="logo" hidden></div>
+  </div>
+  <div class="head" id="head"></div>
+  <div class="stamps" id="stamps"></div>
+  <button class="cta" id="qrCta" type="button" hidden></button>
+  <div class="list" id="list"></div>
+  <div class="socials" id="socials"></div>
+  <div class="wordmark" id="wordmark"></div>
+  <div class="langline"><button id="langBtn" type="button">EN</button></div>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="grab"></div>
+  <div class="sheet-head">
+    <div><h2 id="sheetTitle">—</h2><p id="sheetSub"></p></div>
+    <button class="x" id="sheetX" type="button" aria-label="إغلاق">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="sheet-body" id="sheetBody"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="./assets/vendor/qrcode.min.js"></script>
+<script type="module" src="./assets/tap.js?v=2"></script>
+</body>
+</html>

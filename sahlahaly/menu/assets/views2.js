@@ -465,6 +465,7 @@ export function moreViews(ctx) {
               <button class="btn sm" data-copy="${esc(menuURL)}">${ic('copy')} ${t('copy_link')}</button>
               <a class="btn sm" href="${esc(menuURL)}" target="_blank">${ic('globe')} ${t('view_site')}</a>
               <button class="btn sm" onclick="window.print()">${ic('download')} PDF</button>
+              <a class="btn sm" href="./tap-admin.html">صفحة التاتش</a>
             </div>
           </div></div>`)}
         ${card(t('tables'), `<div class="card-pad grid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))">

@@ -121,6 +121,33 @@ async function teacherPrice(tenant: string, ref: any, purpose: string) {
   return { price };
 }
 
+async function planPrice(ref: any) {
+  const planId = String(ref?.plan_id || "");
+  if (!planId) return { error: "missing_plan" };
+  const plan = await onePublic(
+    `/rest/v1/plans?select=id,product,price_egp,billing,is_active&id=eq.${encodeURIComponent(planId)}&limit=1`,
+  );
+  if (!plan || plan.is_active === false) return { error: "plan_not_found" };
+  let price = Number(plan.price_egp || 0);
+  if (!(price > 0)) return { error: "no_price" };
+
+  const wanted: string[] = Array.isArray(ref?.addons) ? ref.addons.map((x: unknown) => String(x)) : [];
+  let addonTotal = 0;
+  if (wanted.length) {
+    const rows = await (await fetch(
+      `${SUPABASE_URL}/rest/v1/pay_addons?select=code,price_egp,is_active&code=in.(${wanted.map(encodeURIComponent).join(",")})`,
+      { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Accept-Profile": "public" } },
+    )).json().catch(() => []);
+    const list = Array.isArray(rows) ? rows : [];
+    for (const code of wanted) {
+      const row = list.find((r: any) => r.code === code && r.is_active !== false);
+      if (!row) return { error: "unknown_addon", addon: code };
+      addonTotal += Number(row.price_egp || 0);
+    }
+  }
+  return { price: Math.round((price + addonTotal) * 100) / 100, plan_id: plan.id, product: plan.product, addons: wanted };
+}
+
 async function orderTotal(tenant: string, ref: any) {
   const orderId = String(ref?.order_id || "");
   if (!orderId) return { error: "missing_ref" };
@@ -293,9 +320,9 @@ serve(async (req) => {
       const kind = String(b.kind || "");
       const tenant = String(b.tenant || "");
       const purpose = String(b.purpose || "");
-      if (!["teacher", "restaurant"].includes(kind)) return json({ error: "bad_kind" }, 400);
+      if (!["teacher", "restaurant", "platform"].includes(kind)) return json({ error: "bad_kind" }, 400);
       if (!/^[0-9a-f-]{36}$/i.test(tenant)) return json({ error: "bad_tenant" }, 400);
-      if (!["lesson", "package", "order"].includes(purpose)) return json({ error: "bad_purpose" }, 400);
+      if (!["lesson", "package", "order", "plan"].includes(purpose)) return json({ error: "bad_purpose" }, 400);
 
       const acc = await accountOf(kind, tenant);
       if (!acc || !acc.enabled) return json({ error: "gateway_off" }, 400);
@@ -304,8 +331,8 @@ serve(async (req) => {
       }
 
       // price comes from the thing being bought, never from the caller
-      const check = purpose === "order"
-        ? await orderTotal(tenant, b.ref || {})
+      const check = purpose === "order" ? await orderTotal(tenant, b.ref || {})
+        : purpose === "plan" ? await planPrice(b.ref || {})
         : await teacherPrice(tenant, b.ref || {}, purpose);
       if ((check as any).error) return json({ error: (check as any).error }, 400);
       const amount = Number((check as any).price);
