@@ -4726,18 +4726,31 @@ function sHandouts(s) {
     return { name: nm || 'الملازم', items: list.filter(function (h) { return (h.folderName || folderNameOf(t, h.folderId) || '') === nm; }) };
   });
 
-  return groups.map(function (g) {
-    return '<section class="t-card"><div class="card-head"><h3>' + esc(g.name) + '</h3><span class="pill">' + g.items.length + '</span></div>' +
-      '<p class="muted-line">تشوفها هنا على طول، أو تنزّلها PDF وتحتفظ بيها.</p>' +
+  var total = list.length;
+  return '<section class="s-docs-head">' +
+      '<h1>الملازم</h1>' +
+      '<p>ملازم وملفات المدرس — تفتحها هنا على طول أو تنزّلها.</p>' +
+    '</section>' +
+    groups.map(function (g) {
+    return '<section class="s-docs-group">' +
+      '<div class="s-docs-gt"><h3>' + esc(g.name) + '</h3><span class="s-docs-count">' + g.items.length + ' ملف</span></div>' +
+      '<div class="doc-grid">' +
       g.items.map(function (h) {
         var f = getFile(h.fileId) || (h.fileUrl ? { url: h.fileUrl, name: h.fileName, size: h.fileSize } : null);
-        return '<div class="row-item"><div class="grow"><h4>' + esc(h.title) + '</h4>' +
-          '<p>' + (f ? esc(f.name) + ' · ' + fmtSize(f.size) : '') + '</p>' +
-          '<div class="form-actions" style="margin-top:8px">' +
-            (f ? '<a class="btn btn-solid btn-sm" href="' + esc(f.url || f.dataUrl) + '" target="_blank" rel="noopener">افتحها</a>' +
-                 '<a class="btn btn-glass btn-sm" href="' + esc(f.url || f.dataUrl) + '" download="' + esc(f.name) + '">نزّلها</a>' : '') +
-          '</div></div></div>';
-      }).join('') + '</section>';
+        var nm = f ? String(f.name || '') : '';
+        var ext = (nm.split('.').pop() || 'PDF').toUpperCase();
+        if (ext.length > 4) ext = 'PDF';
+        return '<article class="doc-card">' +
+          '<span class="doc-ico">' + esc(ext) + '</span>' +
+          '<div class="doc-main"><h4>' + esc(h.title) + '</h4>' +
+            '<p>' + (f ? esc(nm) + (f.size ? ' · ' + fmtSize(f.size) : '') : 'الملف مش متاح دلوقتي') + '</p></div>' +
+          (f ? '<div class="doc-acts">' +
+            '<a class="btn btn-solid btn-sm" href="' + esc(f.url || f.dataUrl) + '" target="_blank" rel="noopener">افتحها</a>' +
+            '<a class="btn btn-glass btn-sm" href="' + esc(f.url || f.dataUrl) + '" download="' + esc(nm) + '">نزّلها</a>' +
+          '</div>' : '') +
+        '</article>';
+      }).join('') +
+      '</div></section>';
   }).join('');
 }
 /* the teacher sets how many questions, then each question picks a type and
