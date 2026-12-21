@@ -132,20 +132,27 @@
 })();
 
 /* --- Invitation fixes, 2026-12-21 -------------------------------------------
-   1) The Hijri date line on the invitation designs was rendering in the theme's
-      calligraphic face and sitting hard against the line under it. Force the
-      modern Arabic face of the design and give it room below.
-   2) The Google map used the legacy maps.google.com/maps?...&output=embed URL.
-      That URL 301s to /maps/embed, and the 301 itself carries
+   1) Hijri date line on the invitation designs: it was rendering in the theme's
+      calligraphic face (Amiri / Lateef) and sitting hard against the line under
+      it. Use the design's modern Arabic face and give it room below.
+   2) The same line was invisible on the dark-band designs (rakkas-bands,
+      burgundy, olive): a generic `.date.v-stack .hijri` colour rule overrode
+      the theme's own colour.
+   3) The Google map used the legacy maps.google.com/maps?...&output=embed URL.
+      That URL 301s to /maps/embed and the 301 itself carries
       X-Frame-Options: SAMEORIGIN, which Safari (iOS) refuses to frame, so the
-      map never loads and the "الخريطة بتتحمّل…" line stays. Load the
-      redirect-free embed URL instead, and only once the box is on screen.
-   Scoped to the invitation pages: nothing here touches other pages.          */
+      map never loads and the "map is loading" line stays. Load the
+      redirect-free embed URL instead, only once the box is on screen.
+   Scoped to the invitation pages; nothing here touches other pages.          */
 (function () {
-  var css = '[data-theme] .date .hijri,[data-theme] .date.v-stack .hijri,[data-theme] .date.v-numeral .hijri{font-family:"Noto Kufi Arabic","Noto Sans Arabic",sans-serif!important;font-style:normal!important;font-weight:500!important;letter-spacing:0!important;line-height:1.55!important;margin:0 0 6px!important;padding:0!important}'
-    + '[data-theme="cairo-grid"] .date .hijri{font-family:"Cairo",sans-serif!important}'
-    + '[data-theme="messiri-split"] .date .hijri{font-family:"El Messiri",sans-serif!important}'
-    + '[data-theme="lalezar-poster"] .date .hijri{font-family:"Lalezar",sans-serif!important}';
+  var base = '[data-theme] .date .hijri,[data-theme] .date.v-stack .hijri,[data-theme] .date.v-numeral .hijri';
+  var css = base + '{font-family:"Noto Kufi Arabic","Noto Sans Arabic",sans-serif!important;font-style:normal!important;font-weight:500!important;letter-spacing:0!important;line-height:1.55!important;margin:0 0 6px!important;padding:0!important}'
+    + '[data-theme="cairo-grid"] .date .hijri,[data-theme="cairo-grid"] .date.v-stack .hijri,[data-theme="cairo-grid"] .date.v-numeral .hijri{font-family:"Cairo",sans-serif!important}'
+    + '[data-theme="messiri-split"] .date .hijri,[data-theme="messiri-split"] .date.v-stack .hijri,[data-theme="messiri-split"] .date.v-numeral .hijri{font-family:"El Messiri",sans-serif!important}'
+    + '[data-theme="lalezar-poster"] .date .hijri,[data-theme="lalezar-poster"] .date.v-stack .hijri,[data-theme="lalezar-poster"] .date.v-numeral .hijri{font-family:"Lalezar",sans-serif!important}'
+    + '[data-theme="rakkas-bands"] .date .hijri,[data-theme="rakkas-bands"] .date.v-stack .hijri{color:inherit!important}'
+    + '[data-theme="burgundy"] .date .hijri,[data-theme="burgundy"] .date.v-stack .hijri{color:#8a5d66!important}'
+    + '[data-theme="olive"] .date .hijri,[data-theme="olive"] .date.v-stack .hijri{color:#7d7857!important}';
   var st = document.createElement('style');
   st.id = 'sz-inv-fix';
   st.appendChild(document.createTextNode(css));
