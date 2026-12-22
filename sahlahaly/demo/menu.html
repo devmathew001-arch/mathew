@@ -141,21 +141,12 @@
   .grid{display:grid;gap:16px;grid-template-columns:1fr}
   @media (min-width:640px){.grid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px}}
   @media (min-width:1040px){.grid{gap:24px}}
-  /* short sections fill the row instead of leaving empty columns */
-  @media (min-width:900px){
-    .grid.few-2{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .grid.few-3{grid-template-columns:repeat(3,minmax(0,1fr))}
-    .grid.few-1{grid-template-columns:minmax(0,1fr)}
-    /* one item in a section: a full-bleed feature panel, no empty columns */
-    body:not([data-theme="editorial"]) .grid.few-1 .card{display:block;min-height:300px}
-    body:not([data-theme="editorial"]) .grid.few-1 .media{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
-    body:not([data-theme="editorial"]) .grid.few-1 .body{position:relative;z-index:2;min-height:300px;padding:30px clamp(22px,4vw,44px);
-      justify-content:flex-end;gap:8px;background:linear-gradient(to top,var(--surface) 0%,color-mix(in srgb,var(--surface) 97%,transparent) 58%,color-mix(in srgb,var(--surface) 40%,transparent) 84%,transparent 100%)}
-    body:not([data-theme="editorial"]) .grid.few-1 .card h3{font-size:clamp(1.4rem,2.2vw,1.8rem)}
-    body:not([data-theme="editorial"]) .grid.few-1 .card .desc{-webkit-line-clamp:2;font-size:.92rem;max-width:52ch}
-    body:not([data-theme="editorial"]) .grid.few-1 .foot{justify-content:flex-start;gap:18px;padding-top:6px;margin-top:0}
-    body[data-theme="night"] .grid.few-1 .body{background:linear-gradient(to top,rgba(11,10,9,.97) 0%,rgba(11,10,9,.92) 58%,rgba(11,10,9,.3) 88%,transparent 100%)}
-    body:not([data-theme="editorial"]) .grid.few-1 .tag-opts{inset-block-end:auto;inset-block-start:12px;inset-inline-start:auto;inset-inline-end:12px}
+  @media (min-width:1040px){
+    .card .body{padding:21px 21px 18px;gap:9px}
+    .card h3{font-size:1.11rem;line-height:1.5}
+    .card .desc{font-size:.87rem;line-height:1.85}
+    .price{font-size:1.1rem}
+    .add{width:44px;height:44px;flex:0 0 44px}
   }
 
   .card{position:relative;display:flex;flex-direction:column;overflow:hidden;cursor:pointer;
@@ -168,12 +159,16 @@
   .media img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
   .card:hover .media img{transform:scale(1.07)}
   .card.out .media img{filter:grayscale(1)}
-  .mono{position:absolute;inset:0;display:grid;place-items:center;
-    font-family:var(--font-serif);font-size:clamp(3.4rem,7vw,4.8rem);color:rgba(255,246,232,.72);
+  .tile{position:absolute;inset:0;display:grid;place-items:center;padding:20px 18px;overflow:hidden;
     background:var(--tile,linear-gradient(150deg,#C1613A,#8A3B22))}
-  .mono:after{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 20% 0%,rgba(255,255,255,.22),transparent 60%)}
-  .mono:before{content:"";position:absolute;width:64%;aspect-ratio:1;border-radius:50%;
-    border:1px solid rgba(255,255,255,.18);box-shadow:0 0 0 14px rgba(255,255,255,.04)}
+  .tile:before{content:"";position:absolute;inset:0;
+    background:repeating-linear-gradient(45deg,rgba(255,255,255,.055) 0 1px,transparent 1px 15px),
+               radial-gradient(120% 90% at 20% 0%,rgba(255,255,255,.2),transparent 62%)}
+  .tile:after{content:"";position:absolute;width:74%;aspect-ratio:1;border-radius:50%;
+    border:1px solid rgba(255,255,255,.2);box-shadow:0 0 0 16px rgba(255,255,255,.04),0 0 0 34px rgba(255,255,255,.022)}
+  .tile .tname{position:relative;z-index:2;max-width:9ch;text-align:center;color:#FFF7EC;
+    font-family:var(--font-name);font-weight:800;font-size:clamp(1.15rem,1.55vw,1.45rem);line-height:1.6;
+    letter-spacing:-.01em;text-shadow:0 2px 20px rgba(40,15,5,.4)}
   .tag-opts{position:absolute;inset-block-end:10px;inset-inline-start:10px;font-size:.68rem;font-weight:800;
     padding:5px 10px;border-radius:999px;background:rgba(10,8,6,.5);color:#fff;
     -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
@@ -532,7 +527,7 @@ function render() {
     n++;
     return `<section class="sec" id="sec-${esc(c.slug)}">
       <div class="cat-head"><h2>${esc(nm(c))}</h2><span class="cnt">${fmt(list.length)} ${t('أصناف', 'items')}</span><i class="rule"></i></div>
-      <div class="grid${list.length <= 3 ? ' few few-' + list.length : ''}">${list.map((it, k) => card(it, k)).join('')}</div>
+      <div class="grid">${list.map((it, k) => card(it, k)).join('')}</div>
     </section>`;
   }).join('');
   $('menu').innerHTML = closedBanner + (body || `<div class="cat-head"><h2>${t('مفيش أصناف في القسم ده', 'No items in this section')}</h2><i class="rule"></i></div>`);
@@ -561,7 +556,7 @@ function card(i, k) {
   const tile = TILES[((i.code || '').charCodeAt(0) + k) % TILES.length];
   return `<article class="card reveal${i.available ? '' : ' out'}" data-item="${esc(i.code)}" style="--d:${Math.min(k, 8) * 60}ms;--tile:${tile}">
     <div class="media">
-      ${i.image_path ? `<img src="${photo(i.image_path)}" alt="${esc(nm(i))}" loading="lazy">` : `<div class="mono">${esc(nm(i).trim().charAt(0))}</div>`}
+      ${i.image_path ? `<img src="${photo(i.image_path)}" alt="${esc(nm(i))}" loading="lazy">` : `<div class="tile"><span class="tname">${esc(nm(i))}</span></div>`}
       ${hasOpts ? `<span class="tag-opts">${t('فيه اختيارات وإضافات', 'Options & extras')}</span>` : ''}
       ${i.available ? '' : `<span class="tag-sold">${t('خلص النهاردة', 'Sold out today')}</span>`}
     </div>
